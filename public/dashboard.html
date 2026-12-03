@@ -16,6 +16,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="category-picker.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -665,10 +666,13 @@
         </div>
 
         <!-- Category -->
-        <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionCategory">Category</label>
-        <select id="transactionCategory"
-          class="w-full rounded-lg border border-slate-300 p-2.5 text-sm mb-3 outline-none focus:border-primary"
-          required></select>
+        <label class="block text-xs font-semibold text-text-muted mb-1" for="dashboardCategoryBtn">Category</label>
+        <input type="hidden" id="transactionCategory" value="Food & Dining">
+        <button type="button" id="dashboardCategoryBtn" onclick="openDashboardCategoryPicker()"
+          class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm mb-3 text-left flex items-center justify-between gap-2 outline-none focus:border-primary">
+          <span id="dashboardCategoryDisplay" class="flex items-center gap-2 min-w-0 truncate"></span>
+          <span class="material-symbols-outlined text-slate-400 text-[18px] shrink-0">expand_more</span>
+        </button>
 
         <!-- Account (Cash / Bank / TNG) -->
         <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionAccountType">Account</label>
@@ -2699,13 +2703,22 @@
       renderModalReceiptItemsPreview();
     }
 
+    function openDashboardCategoryPicker() {
+      if (!window.FinWiseCategoryPicker) return;
+      FinWiseCategoryPicker.open({
+        inputId: 'transactionCategory',
+        displayId: 'dashboardCategoryDisplay',
+        getType: () => document.getElementById('transactionType')?.value || 'expense'
+      });
+    }
+
     function updateCategoryOptions(selected = "") {
-      const type = document.getElementById("transactionType").value;
-      const categorySelect = document.getElementById("transactionCategory");
-      const list = transactionCategories[type] || [];
-      categorySelect.innerHTML = list.map(item => `<option value="${escapeHtml(item)}">${escapeHtml(item)}</option>`).join("");
-      if (selected && list.includes(selected)) {
-        categorySelect.value = selected;
+      if (window.FinWiseCategoryPicker) {
+        FinWiseCategoryPicker.renderDisplay({
+          inputId: 'transactionCategory',
+          displayId: 'dashboardCategoryDisplay',
+          getType: () => document.getElementById('transactionType')?.value || 'expense'
+        }, selected);
       }
     }
 
@@ -3115,9 +3128,15 @@
         uploadBtn.classList.add('opacity-50', 'pointer-events-none');
       }
 
-      // 2. Prepare compressed payload
+      // 2. Prepare compressed payload (include user's custom categories for active type)
+      const activeTxType = document.getElementById("transactionType")?.value || "expense";
+      const dynamicCats = window.FinWiseCategoryPicker
+        ? FinWiseCategoryPicker.getCategoryNames(activeTxType)
+        : (transactionCategories[activeTxType] || []);
       let payload = {
-        filename: file ? (file.name || "receipt_scan.jpg") : "demo_receipt.jpg"
+        filename: file ? (file.name || "receipt_scan.jpg") : "demo_receipt.jpg",
+        transactionType: activeTxType,
+        categories: dynamicCats
       };
 
       if (file) {
@@ -3210,19 +3229,32 @@
       const extractedDate = (parsed.date && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)) ? parsed.date : todayStr;
       const extractedAmount = Number(parsed.amount || 25.00).toFixed(2);
 
-      const expenseList = (typeof transactionCategories !== 'undefined' && transactionCategories.expense) ? transactionCategories.expense : [];
-      const incomeList = (typeof transactionCategories !== 'undefined' && transactionCategories.income) ? transactionCategories.income : [];
-      let finalType = "expense";
-      let finalCategory = "Food & Dining";
+      const expenseList = window.FinWiseCategoryPicker
+        ? FinWiseCategoryPicker.getCategoryNames('expense')
+        : ((typeof transactionCategories !== 'undefined' && transactionCategories.expense) ? transactionCategories.expense : []);
+      const incomeList = window.FinWiseCategoryPicker
+        ? FinWiseCategoryPicker.getCategoryNames('income')
+        : ((typeof transactionCategories !== 'undefined' && transactionCategories.income) ? transactionCategories.income : []);
+      let finalType = activeTxType || "expense";
+      const activeList = finalType === "income" ? incomeList : expenseList;
+      let finalCategory = activeList[0] || "Food & Dining";
 
-      if (incomeList.includes(parsed.category)) {
-        finalType = "income";
-        finalCategory = parsed.category;
-      } else if (expenseList.includes(parsed.category)) {
-        finalType = "expense";
-        finalCategory = parsed.category;
+      const rawAiCat = (parsed.category || "").trim();
+      const matchedActive = activeList.find(c => c.toLowerCase() === rawAiCat.toLowerCase());
+      if (matchedActive) {
+        finalCategory = matchedActive;
       } else {
-        finalCategory = "Other Expenses";
+        const matchedExp = expenseList.find(c => c.toLowerCase() === rawAiCat.toLowerCase());
+        const matchedInc = incomeList.find(c => c.toLowerCase() === rawAiCat.toLowerCase());
+        if (matchedExp) {
+          finalType = "expense";
+          finalCategory = matchedExp;
+        } else if (matchedInc) {
+          finalType = "income";
+          finalCategory = matchedInc;
+        } else {
+          finalCategory = activeList[0] || "Other Expenses";
+        }
       }
 
       const itemList = normalizeReceiptItemsClient(parsed.receipt_items || parsed.items || [], finalCategory);
@@ -3255,7 +3287,9 @@
         updateCategoryOptions(finalCategory);
       }
       const catSelect = document.getElementById("transactionCategory");
+      const catBtn = document.getElementById("dashboardCategoryBtn");
       if (catSelect) catSelect.value = finalCategory;
+      updateCategoryOptions(finalCategory);
 
       const amtInput = document.getElementById("transactionAmount");
       if (amtInput) amtInput.value = extractedAmount;
@@ -3270,7 +3304,7 @@
       if (dateInput) dateInput.value = extractedDate;
 
       // 5. Visual Flash Effect on inputs to highlight auto-fill
-      [amtInput, descInput, detailsInput, dateInput, catSelect].forEach(el => {
+      [amtInput, descInput, detailsInput, dateInput, catBtn].forEach(el => {
         if (!el) return;
         el.classList.add("ring-2", "ring-emerald-500", "border-emerald-500", "bg-emerald-50/40");
         setTimeout(() => {

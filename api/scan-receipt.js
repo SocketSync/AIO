@@ -72,10 +72,24 @@ function normalizeReceiptItems(rawReceiptItems, rawLegacyItems, fallbackCategory
   return normalized.slice(0, 40);
 }
 
-function buildScanResultPayload(parsed, engine, scanDuration) {
+function resolveDynamicCategory(rawCategory, allowedCategories) {
+  const cleaned = sanitizeText(rawCategory || '', 60);
+  if (Array.isArray(allowedCategories) && allowedCategories.length > 0) {
+    if (cleaned) {
+      const exact = allowedCategories.find(c => c === cleaned);
+      if (exact) return exact;
+      const ci = allowedCategories.find(c => c.toLowerCase() === cleaned.toLowerCase());
+      if (ci) return ci;
+    }
+    return allowedCategories[0];
+  }
+  return cleaned || "Food & Dining";
+}
+
+function buildScanResultPayload(parsed, engine, scanDuration, allowedCategories = null) {
   const parsedAmount = Math.abs(parseFloat(parsed.amount)) || 0.00;
   const todayStr = new Date().toISOString().slice(0, 10);
-  const resolvedCategory = parsed.category || "Food & Dining";
+  const resolvedCategory = resolveDynamicCategory(parsed.category, allowedCategories);
   const normalizedReceiptItems = normalizeReceiptItems(
     parsed.receipt_items,
     parsed.items,
@@ -120,7 +134,17 @@ module.exports = async (req, res) => {
   const scanStart = Date.now();
 
   try {
-    const { imageBase64, mimeType = 'image/jpeg', filename = '', apiKey = '' } = req.body || {};
+    const {
+      imageBase64,
+      mimeType = 'image/jpeg',
+      filename = '',
+      apiKey = '',
+      categories = null,
+    } = req.body || {};
+
+    const allowedCategories = Array.isArray(categories)
+      ? categories.map(c => sanitizeText(c, 60)).filter(Boolean).slice(0, 40)
+      : null;
 
     const geminiKey = (apiKey || process.env.GEMINI_API_KEY || '').trim();
     const hasValidKey = geminiKey && !geminiKey.includes('your-gemini') && geminiKey.length > 20;
@@ -139,16 +163,21 @@ module.exports = async (req, res) => {
       try {
         const cleanBase64 = imageBase64.replace(/^data:[^;]+;base64,/, '');
         const effectiveMimeType = (mimeType && mimeType.includes('pdf')) ? 'application/pdf' : (mimeType || 'image/jpeg');
-        const cacheKey = crypto.createHash('sha256').update(`${effectiveMimeType}:${cleanBase64}`).digest('hex');
+        const categorySignature = allowedCategories ? allowedCategories.join('|') : 'default';
+        const cacheKey = crypto.createHash('sha256').update(`${effectiveMimeType}:${categorySignature}:${cleanBase64}`).digest('hex');
         const cached = getCachedScan(cacheKey);
         if (cached) {
           return res.status(200).json({ ...cached, cached: true });
         }
 
+        const categoryPromptLine = (allowedCategories && allowedCategories.length > 0)
+          ? `3. Category: pick the closest matching category ONLY from this exact list: ${allowedCategories.map(c => `"${c}"`).join(', ')}. If uncertain, use "${allowedCategories[0]}".`
+          : `3. Category from: "Food & Dining", "Groceries", "Shopping", "Transportation", "Entertainment", "Bills & Utilities", "Health & Wellness", "Education & Self-Care", "Salary", "Freelance", "Investments", "Other Expenses".`;
+
         const prompt = `Extract receipt/invoice JSON for FinWise:
 1. Exact merchant/store name.
 2. Final total amount paid (look for TOTAL/JUMLAH/GRAND TOTAL/AMOUNT DUE, including tax & rounding).
-3. Category from: "Food & Dining", "Groceries", "Shopping", "Transportation", "Entertainment", "Bills & Utilities", "Health & Wellness", "Education & Self-Care", "Salary", "Freelance", "Investments", "Other Expenses".
+${categoryPromptLine}
 4. Date in YYYY-MM-DD format.
 5. "receipt_items": array of { "item_name", "price", "quantity", "category" } (use [] for simple transfers).
 6. "items": up to 6 brief item strings.
@@ -202,7 +231,7 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
                 if (jsonMatch) {
                   const parsed = JSON.parse(jsonMatch[0]);
                   const scanDuration = ((Date.now() - scanStart) / 1000).toFixed(1);
-                  const payload = buildScanResultPayload(parsed, `gemini (${modelName})`, scanDuration);
+                  const payload = buildScanResultPayload(parsed, `gemini (${modelName})`, scanDuration, allowedCategories);
                   setCachedScan(cacheKey, payload);
                   return res.status(200).json(payload);
                 }
@@ -270,7 +299,7 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
               if (jsonMatch) {
                 const parsed = JSON.parse(jsonMatch[0]);
                 const scanDuration = ((Date.now() - scanStart) / 1000).toFixed(1);
-                const payload = buildScanResultPayload(parsed, 'openai (gpt-4o-mini)', scanDuration);
+                const payload = buildScanResultPayload(parsed, 'openai (gpt-4o-mini)', scanDuration, allowedCategories);
                 setCachedScan(cacheKey, payload);
                 return res.status(200).json(payload);
               }
