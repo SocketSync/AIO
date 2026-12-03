@@ -208,6 +208,15 @@
           <span class="text-xs font-bold text-primary">${existing ? 'Edit Account' : 'Add Custom Account'}</span>
           <span id="${prefix}AccLogoPreview" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-slate-200">${renderLogoHtml(previewAcc, 'sm')}</span>
         </div>
+        ${!existing ? `
+        <div>
+          <select id="${prefix}AccPresetSelect"
+            class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 outline-none focus:border-primary">
+            <option value="">Choose Malaysian Bank / E-Wallet Preset...</option>
+            ${DEFAULT_ACCOUNTS.map((d, di) => `<option value="${di}">${esc(d.emoji)} ${esc(d.name)} (${esc(d.type)})</option>`).join('')}
+            <option value="__custom__">+ Other / Custom...</option>
+          </select>
+        </div>` : ''}
         <div class="grid grid-cols-3 gap-2">
           <input id="${prefix}AccName" type="text" maxlength="40" value="${esc(nameVal)}" placeholder="Name (e.g. Maybank, Wise)"
             class="col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium outline-none focus:border-primary" />
@@ -287,6 +296,30 @@
         refreshPreview();
       });
     });
+    const presetSelect = document.getElementById(`${prefix}AccPresetSelect`);
+    if (presetSelect) {
+      presetSelect.addEventListener('change', (e) => {
+        const val = e.target.value;
+        const nameEl = document.getElementById(`${prefix}AccName`);
+        const typeEl = document.getElementById(`${prefix}AccType`);
+        const emojiEl = document.getElementById(`${prefix}AccEmoji`);
+        if (val === '__custom__') {
+          if (nameEl) { nameEl.value = ''; nameEl.focus(); }
+          draftBadge = null;
+          refreshPreview();
+        } else if (val !== '') {
+          const preset = DEFAULT_ACCOUNTS[parseInt(val, 10)];
+          if (preset) {
+            if (nameEl) nameEl.value = preset.name;
+            if (typeEl) typeEl.value = preset.type;
+            if (emojiEl) emojiEl.value = preset.emoji || '💳';
+            draftBadge = preset.badge ? { ...preset.badge } : null;
+            draftLogoUrl = '';
+            refreshPreview();
+          }
+        }
+      });
+    }
     const urlInput = document.getElementById(`${prefix}AccLogoUrl`);
     if (urlInput) urlInput.addEventListener('input', refreshPreview);
     const emojiInput = document.getElementById(`${prefix}AccEmoji`);
