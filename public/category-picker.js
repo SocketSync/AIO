@@ -1,5 +1,5 @@
 /**
- * FinWise Interactive Category Grid Picker & CRUD Manager
+ * AIO-286: FinWise Interactive Category Grid Picker & CRUD Manager
  * Persists custom Expense & Income categories (with emojis) in localStorage.
  */
 (function (global) {
@@ -111,6 +111,11 @@
     `;
     document.body.appendChild(modalEl);
     document.getElementById('fwCatCloseBtn').addEventListener('click', close);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && modalEl && !modalEl.classList.contains('hidden')) {
+        close();
+      }
+    });
     document.getElementById('fwCatEditToggleBtn').addEventListener('click', function () {
       isManageMode = !isManageMode;
       editingIndex = null;
