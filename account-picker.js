@@ -1,6 +1,6 @@
 /**
- * FinWise Interactive Account Picker & CRUD Manager
- * Persists custom accounts (Cash, Banks, E-Wallets, Cards) with custom logos/icons in localStorage.
+ * AIO-283: FinWise Malaysian Bank, Digital Bank, E-Wallet & Cash Account Manager
+ * Persists custom accounts with brand badges/custom logos in localStorage.
  */
 (function (global) {
   const STORAGE_KEY = 'finwise_custom_accounts_v1';
@@ -518,10 +518,17 @@
     modalEl.classList.remove('flex');
   }
 
+  function resetDefaultAccounts() {
+    const seeded = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+    saveAccounts(seeded);
+    return seeded;
+  }
+
   global.FinWiseAccountPicker = {
     getAccounts,
     getAccountNames,
     findAccountByName,
+    resetDefaultAccounts,
     renderDisplay,
     open,
     close
