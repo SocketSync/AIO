@@ -3,7 +3,7 @@
  * Persists custom accounts (Cash, Banks, E-Wallets, Cards) with custom logos/icons in localStorage.
  */
 (function (global) {
-  const STORAGE_KEY = 'finwise_custom_accounts_v2';
+  const STORAGE_KEY = 'finwise_custom_accounts_v3';
   const PRESET_EMOJIS = ['💵', '🏦', '📱', '💳', '🪙', '🏛️', '💎', '🛍️', '🧾', '🌍'];
   const PRESET_BRAND_LOGOS = [
     { name: 'Maybank', type: 'Bank', code: 'MBB', bg: '#FFC400', fg: '#111827' },
@@ -19,34 +19,35 @@
   const DEFAULT_ACCOUNTS = [
     // Cash
     { id: 'acc_cash', name: 'Cash', type: 'Cash', emoji: '💵', logoUrl: '', balance: 0 },
-    // Major Local & Islamic Banks
+    // Major Malaysian Commercial & Islamic Banks
     { id: 'acc_maybank', name: 'Maybank', type: 'Bank', emoji: '🏦', badge: { code: 'MBB', bg: '#FFC400', fg: '#111827' }, logoUrl: '', balance: 0 },
     { id: 'acc_cimb', name: 'CIMB Bank', type: 'Bank', emoji: '🏦', badge: { code: 'CIMB', bg: '#DC2626', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
-    { id: 'acc_public', name: 'Public Bank', type: 'Bank', emoji: '🏦', badge: { code: 'PBB', bg: '#B91C1C', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
+    { id: 'acc_public', name: 'Public Bank', type: 'Bank', emoji: '🏦', badge: { code: 'PBB', bg: '#2563EB', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
     { id: 'acc_rhb', name: 'RHB Bank', type: 'Bank', emoji: '🏦', badge: { code: 'RHB', bg: '#0284C7', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
     { id: 'acc_hlb', name: 'Hong Leong Bank', type: 'Bank', emoji: '🏦', badge: { code: 'HLB', bg: '#1D4ED8', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
-    { id: 'acc_ambank', name: 'AmBank', type: 'Bank', emoji: '🏦', badge: { code: 'AM', bg: '#EAB308', fg: '#111827' }, logoUrl: '', balance: 0 },
-    { id: 'acc_bank_islam', name: 'Bank Islam', type: 'Bank', emoji: '🏦', badge: { code: 'BIMB', bg: '#991B1B', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
-    { id: 'acc_muamalat', name: 'Bank Muamalat', type: 'Bank', emoji: '🏦', badge: { code: 'BMMB', bg: '#EA580C', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
-    { id: 'acc_bank_rakyat', name: 'Bank Rakyat', type: 'Bank', emoji: '🏦', badge: { code: 'BR', bg: '#0369A1', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
-    { id: 'acc_bsn', name: 'BSN (Bank Simpanan Nasional)', type: 'Bank', emoji: '🏦', badge: { code: 'BSN', bg: '#16A34A', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
+    { id: 'acc_ambank', name: 'AmBank', type: 'Bank', emoji: '🏦', badge: { code: 'AM', bg: '#EA580C', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
+    { id: 'acc_bank_islam', name: 'Bank Islam', type: 'Bank', emoji: '🏦', badge: { code: 'BIMB', bg: '#78350F', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
+    { id: 'acc_bank_rakyat', name: 'Bank Rakyat', type: 'Bank', emoji: '🏦', badge: { code: 'BR', bg: '#16A34A', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
+    { id: 'acc_bsn', name: 'BSN (Bank Simpanan Nasional)', type: 'Bank', emoji: '🏦', badge: { code: 'BSN', bg: '#0284C7', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
+    { id: 'acc_uob', name: 'UOB Malaysia', type: 'Bank', emoji: '🏦', badge: { code: 'UOB', bg: '#15803D', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
+    { id: 'acc_ocbc', name: 'OCBC Bank', type: 'Bank', emoji: '🏦', badge: { code: 'OCBC', bg: '#DC2626', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
+    { id: 'acc_scb', name: 'Standard Chartered', type: 'Bank', emoji: '🏦', badge: { code: 'SCB', bg: '#059669', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
+    { id: 'acc_hsbc', name: 'HSBC Bank', type: 'Bank', emoji: '🏦', badge: { code: 'HSBC', bg: '#DB0011', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
     { id: 'acc_alliance', name: 'Alliance Bank', type: 'Bank', emoji: '🏦', badge: { code: 'ALB', bg: '#7C3AED', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
     { id: 'acc_affin', name: 'Affin Bank', type: 'Bank', emoji: '🏦', badge: { code: 'AB', bg: '#1E40AF', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
-    // Foreign & Digital Banks in Malaysia
-    { id: 'acc_ocbc', name: 'OCBC Bank', type: 'Bank', emoji: '🏦', badge: { code: 'OCBC', bg: '#DC2626', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
-    { id: 'acc_uob', name: 'UOB Malaysia', type: 'Bank', emoji: '🏦', badge: { code: 'UOB', bg: '#1E3A8A', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
-    { id: 'acc_hsbc', name: 'HSBC Malaysia', type: 'Bank', emoji: '🏦', badge: { code: 'HSBC', bg: '#DB0011', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
-    { id: 'acc_scb', name: 'Standard Chartered', type: 'Bank', emoji: '🏦', badge: { code: 'SCB', bg: '#059669', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
-    { id: 'acc_gxbank', name: 'GXBank', type: 'Bank', emoji: '🏦', badge: { code: 'GX', bg: '#EC4899', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
+    { id: 'acc_agrobank', name: 'Agrobank', type: 'Bank', emoji: '🏦', badge: { code: 'AGRO', bg: '#16A34A', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
+    { id: 'acc_muamalat', name: 'Bank Muamalat', type: 'Bank', emoji: '🏦', badge: { code: 'BMMB', bg: '#DC2626', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
+    // Malaysian Digital Banks
+    { id: 'acc_gxbank', name: 'GXBank', type: 'Bank', emoji: '🏦', badge: { code: 'GX', bg: '#7C3AED', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
+    { id: 'acc_boost_bank', name: 'Boost Bank', type: 'Bank', emoji: '🏦', badge: { code: 'BSTB', bg: '#EA580C', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
     { id: 'acc_aeon', name: 'AEON Bank', type: 'Bank', emoji: '🏦', badge: { code: 'AEON', bg: '#EAB308', fg: '#111827' }, logoUrl: '', balance: 0 },
-    { id: 'acc_boost_bank', name: 'Boost Bank', type: 'Bank', emoji: '🏦', badge: { code: 'BSTB', bg: '#2563EB', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
-    // Popular E-Wallets & Cards
+    // Popular E-Wallets & Multi-Currency
     { id: 'acc_tng', name: 'TNG eWallet', type: 'E-Wallet', emoji: '📱', badge: { code: 'TNG', bg: '#0284C7', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
     { id: 'acc_grabpay', name: 'GrabPay', type: 'E-Wallet', emoji: '📱', badge: { code: 'GRAB', bg: '#16A34A', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
     { id: 'acc_shopeepay', name: 'ShopeePay', type: 'E-Wallet', emoji: '📱', badge: { code: 'SPAY', bg: '#EA580C', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
     { id: 'acc_boost', name: 'Boost', type: 'E-Wallet', emoji: '📱', badge: { code: 'BST', bg: '#DC2626', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
-    { id: 'acc_mae', name: 'MAE (Maybank)', type: 'Card', emoji: '💳', badge: { code: 'MAE', bg: '#FFC400', fg: '#111827' }, logoUrl: '', balance: 0 },
-    { id: 'acc_wise', name: 'Wise', type: 'Card', emoji: '🌍', badge: { code: 'WISE', bg: '#0F766E', fg: '#FFFFFF' }, logoUrl: '', balance: 0 }
+    { id: 'acc_bigpay', name: 'BigPay', type: 'E-Wallet', emoji: '💳', badge: { code: 'BIG', bg: '#2563EB', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
+    { id: 'acc_wise', name: 'Wise', type: 'Card', emoji: '🌍', badge: { code: 'WISE', bg: '#16A34A', fg: '#FFFFFF' }, logoUrl: '', balance: 0 }
   ];
 
   function esc(str) {
@@ -97,13 +98,14 @@
   function renderLogoHtml(acc, size = 'md') {
     const dim = size === 'sm' ? 'w-7 h-5 text-[9px]' : 'w-9 h-7 text-[10px]';
     const imgDim = size === 'sm' ? 'w-6 h-6' : 'w-8 h-8';
-    const fallbackHtml = (acc && acc.badge && acc.badge.code)
-      ? `<span class="inline-flex items-center justify-center ${dim} rounded-md font-extrabold tracking-tight shrink-0 shadow-2xs" style="background:${esc(acc.badge.bg)};color:${esc(acc.badge.fg)};">${esc(acc.badge.code)}</span>`
-      : `<span class="${size === 'sm' ? 'text-base' : 'text-xl'} leading-none shrink-0">${esc((acc && acc.emoji) ? acc.emoji : '💳')}</span>`;
     if (acc && acc.logoUrl) {
-      return `<span class="inline-flex items-center shrink-0"><img src="${esc(acc.logoUrl)}" alt="${esc(acc.name)}" class="${imgDim} rounded-lg object-cover border border-slate-200 bg-white shrink-0" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.classList.remove('hidden');" /><span class="hidden">${fallbackHtml}</span></span>`;
+      return `<img src="${esc(acc.logoUrl)}" alt="${esc(acc.name)}" class="${imgDim} rounded-lg object-cover border border-slate-200 bg-white shrink-0" onerror="this.style.display='none'" />`;
     }
-    return fallbackHtml;
+    if (acc && acc.badge && acc.badge.code) {
+      return `<span class="inline-flex items-center justify-center ${dim} rounded-md font-extrabold tracking-tight shrink-0 shadow-2xs" style="background:${esc(acc.badge.bg)};color:${esc(acc.badge.fg)};">${esc(acc.badge.code)}</span>`;
+    }
+    const emoji = (acc && acc.emoji) ? acc.emoji : '💳';
+    return `<span class="${size === 'sm' ? 'text-base' : 'text-xl'} leading-none shrink-0">${esc(emoji)}</span>`;
   }
 
   let modalEl = null;
@@ -146,11 +148,6 @@
     `;
     document.body.appendChild(modalEl);
     document.getElementById('fwAccCloseBtn').addEventListener('click', close);
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && modalEl && !modalEl.classList.contains('hidden')) {
-        close();
-      }
-    });
     document.getElementById('fwAccEditToggleBtn').addEventListener('click', function () {
       isManageMode = !isManageMode;
       editingIndex = null;
@@ -329,44 +326,29 @@
     const body = document.getElementById('fwAccModalBody');
 
     if (!isManageMode) {
-      const renderGridItems = () => {
-        const gridWrap = document.getElementById('fwAccGridWrap');
-        if (!gridWrap) return;
-        const q = searchQuery.toLowerCase().trim();
-        const indexed = list.map((acc, idx) => ({ acc, idx })).filter(({ acc }) =>
-          !q || acc.name.toLowerCase().includes(q) || (acc.type || '').toLowerCase().includes(q)
-        );
-        if (indexed.length === 0) {
-          gridWrap.innerHTML = '<div class="py-6 text-center text-xs text-slate-500">No matching accounts found</div>';
-          return;
-        }
-        const tiles = indexed.map(({ acc, idx }) => {
-          const isSel = acc.name === currentSelected;
-          const balText = acc.balance ? `RM ${Number(acc.balance).toFixed(2)}` : acc.type;
-          return `
-            <button type="button" data-acc-idx="${idx}"
-              class="fw-acc-tile rounded-xl border p-2.5 flex items-center gap-2.5 text-left transition-all ${
-                isSel
-                  ? 'border-primary bg-indigo-50/80 ring-1 ring-primary shadow-xs'
-                  : 'border-slate-200 bg-white hover:border-primary/60 hover:bg-slate-50'
-              }">
-              ${renderLogoHtml(acc, 'md')}
-              <div class="min-w-0 flex-1">
-                <div class="text-xs font-bold text-slate-900 truncate">${esc(acc.name)}</div>
-                <div class="text-[10px] font-medium text-slate-500 truncate">${esc(balText)}</div>
-              </div>
-              ${isSel ? '<span class="material-symbols-outlined text-primary text-[18px] shrink-0">check_circle</span>' : ''}
-            </button>
-          `;
-        }).join('');
-        gridWrap.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${tiles}</div>`;
-        gridWrap.querySelectorAll('.fw-acc-tile').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const acc = list[parseInt(btn.getAttribute('data-acc-idx'), 10)];
-            selectAndClose(acc);
-          });
-        });
-      };
+      const q = searchQuery.toLowerCase().trim();
+      const indexed = list.map((acc, idx) => ({ acc, idx })).filter(({ acc }) =>
+        !q || acc.name.toLowerCase().includes(q) || (acc.type || '').toLowerCase().includes(q)
+      );
+      const tiles = indexed.map(({ acc, idx }) => {
+        const isSel = acc.name === currentSelected;
+        const balText = acc.balance ? `RM ${Number(acc.balance).toFixed(2)}` : acc.type;
+        return `
+          <button type="button" data-acc-idx="${idx}"
+            class="fw-acc-tile rounded-xl border p-2.5 flex items-center gap-2.5 text-left transition-all ${
+              isSel
+                ? 'border-primary bg-indigo-50/80 ring-1 ring-primary shadow-xs'
+                : 'border-slate-200 bg-white hover:border-primary/60 hover:bg-slate-50'
+            }">
+            ${renderLogoHtml(acc, 'md')}
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold text-slate-900 truncate">${esc(acc.name)}</div>
+              <div class="text-[10px] font-medium text-slate-500 truncate">${esc(balText)}</div>
+            </div>
+            ${isSel ? '<span class="material-symbols-outlined text-primary text-[18px] shrink-0">check_circle</span>' : ''}
+          </button>
+        `;
+      }).join('');
 
       body.innerHTML = `
         <div class="relative flex items-center">
@@ -375,7 +357,10 @@
             placeholder="Search banks, e-wallets, cash..."
             class="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-primary" />
         </div>
-        <div id="fwAccGridWrap"></div>
+        ${indexed.length === 0
+          ? '<div class="py-6 text-center text-xs text-slate-500">No matching accounts found</div>'
+          : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${tiles}</div>`
+        }
         <button type="button" id="fwAccQuickAddBtn"
           class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 hover:border-primary hover:bg-indigo-50/50 text-xs font-bold text-primary flex items-center justify-center gap-1.5 transition-colors">
           <span class="material-symbols-outlined text-[16px]">add_circle</span>
@@ -383,15 +368,26 @@
         </button>
       `;
 
-      renderGridItems();
-
       const searchEl = document.getElementById('fwAccSearchInput');
       if (searchEl) {
         searchEl.addEventListener('input', (e) => {
+          const pos = e.target.selectionStart;
           searchQuery = e.target.value;
-          renderGridItems();
+          renderModal();
+          const reFocused = document.getElementById('fwAccSearchInput');
+          if (reFocused) {
+            reFocused.focus();
+            if (typeof pos === 'number') reFocused.setSelectionRange(pos, pos);
+          }
         });
       }
+
+      body.querySelectorAll('.fw-acc-tile').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const acc = list[parseInt(btn.getAttribute('data-acc-idx'), 10)];
+          selectAndClose(acc);
+        });
+      });
       document.getElementById('fwAccQuickAddBtn').addEventListener('click', () => {
         isManageMode = true;
         showAddForm = true;
