@@ -87,6 +87,7 @@
   let showAddForm = false;
   let draftLogoUrl = '';
   let draftBadge = null;
+  let searchQuery = '';
 
   function ensureModal() {
     if (modalEl) return modalEl;
@@ -327,12 +328,23 @@
     const body = document.getElementById('fwAccModalBody');
 
     if (!isManageMode) {
-      const tiles = list.map((acc, idx) => {
+      const q = searchQuery.toLowerCase().trim();
+      const indexed = list
+        .map((acc, idx) => ({ acc, idx }))
+        .filter(({ acc }) => {
+          if (!q) return true;
+          const nameMatch = (acc.name || '').toLowerCase().includes(q);
+          const typeMatch = (acc.type || '').toLowerCase().includes(q);
+          const codeMatch = (acc.badge && acc.badge.code ? acc.badge.code : '').toLowerCase().includes(q);
+          return nameMatch || typeMatch || codeMatch;
+        });
+
+      const tiles = indexed.map(({ acc, idx }) => {
         const isSel = acc.name === currentSelected;
         const balText = acc.balance ? `RM ${Number(acc.balance).toFixed(2)}` : acc.type;
         return `
           <button type="button" data-acc-idx="${idx}"
-            class="fw-acc-tile rounded-xl border p-3 flex items-center gap-3 text-left transition-all ${
+            class="fw-acc-tile rounded-xl border p-2.5 flex items-center gap-2.5 text-left transition-all ${
               isSel
                 ? 'border-primary bg-indigo-50/80 ring-1 ring-primary shadow-xs'
                 : 'border-slate-200 bg-white hover:border-primary/60 hover:bg-slate-50'
@@ -348,15 +360,45 @@
       }).join('');
 
       body.innerHTML = `
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          ${tiles}
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[18px]">search</span>
+          <input id="fwAccSearchInput" type="text" value="${esc(searchQuery)}"
+            placeholder="Search banks, e-wallets, cash..."
+            class="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-8 py-2 text-xs font-medium text-slate-900 outline-none focus:border-primary" />
+          ${searchQuery ? `<button type="button" id="fwAccSearchClear" aria-label="Clear search" class="absolute right-2.5 text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined text-[16px]">close</span></button>` : ''}
         </div>
+        ${indexed.length === 0
+          ? '<div class="py-6 text-center text-xs text-slate-500">No matching accounts found</div>'
+          : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${tiles}</div>`
+        }
         <button type="button" id="fwAccQuickAddBtn"
           class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 hover:border-primary hover:bg-indigo-50/50 text-xs font-bold text-primary flex items-center justify-center gap-1.5 transition-colors">
           <span class="material-symbols-outlined text-[16px]">add_circle</span>
           <span>Add Account</span>
         </button>
       `;
+
+      const searchEl = document.getElementById('fwAccSearchInput');
+      if (searchEl) {
+        searchEl.addEventListener('input', (e) => {
+          const pos = e.target.selectionStart;
+          searchQuery = e.target.value;
+          renderModal();
+          const reFocused = document.getElementById('fwAccSearchInput');
+          if (reFocused) {
+            reFocused.focus();
+            if (typeof pos === 'number') reFocused.setSelectionRange(pos, pos);
+          }
+        });
+      }
+      const clearBtn = document.getElementById('fwAccSearchClear');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          searchQuery = '';
+          renderModal();
+          document.getElementById('fwAccSearchInput')?.focus();
+        });
+      }
 
       body.querySelectorAll('.fw-acc-tile').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -536,6 +578,7 @@
     showAddForm = false;
     draftBadge = null;
     draftLogoUrl = '';
+    searchQuery = '';
     const modal = ensureModal();
     renderModal();
     modal.classList.remove('hidden');
