@@ -554,11 +554,18 @@
     return seeded;
   }
 
+  function isDefaultPresetAccount(name) {
+    if (!name) return false;
+    const lower = String(name).trim().toLowerCase();
+    return DEFAULT_ACCOUNTS.some(a => a.name.toLowerCase() === lower);
+  }
+
   global.FinWiseAccountPicker = {
     getAccounts,
     getAccountNames,
     findAccountByName,
     resetDefaultAccounts,
+    isDefaultPresetAccount,
     renderDisplay,
     open,
     close
