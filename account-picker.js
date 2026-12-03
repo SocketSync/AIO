@@ -119,6 +119,11 @@
     `;
     document.body.appendChild(modalEl);
     document.getElementById('fwAccCloseBtn').addEventListener('click', close);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && modalEl && !modalEl.classList.contains('hidden')) {
+        close();
+      }
+    });
     document.getElementById('fwAccEditToggleBtn').addEventListener('click', function () {
       isManageMode = !isManageMode;
       editingIndex = null;
