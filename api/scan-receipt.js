@@ -86,10 +86,26 @@ function resolveDynamicCategory(rawCategory, allowedCategories) {
   return cleaned || "Food & Dining";
 }
 
-function buildScanResultPayload(parsed, engine, scanDuration, allowedCategories = null) {
+function resolveDynamicAccount(rawAccount, allowedAccounts) {
+  const cleaned = sanitizeText(rawAccount || '', 80);
+  if (!Array.isArray(allowedAccounts) || allowedAccounts.length === 0) return null;
+  if (!cleaned) return null;
+  const exact = allowedAccounts.find(a => a === cleaned);
+  if (exact) return exact;
+  const ci = allowedAccounts.find(a => a.toLowerCase() === cleaned.toLowerCase());
+  if (ci) return ci;
+  const partial = allowedAccounts.find(a =>
+    a.toLowerCase().includes(cleaned.toLowerCase()) ||
+    cleaned.toLowerCase().includes(a.toLowerCase())
+  );
+  return partial || null;
+}
+
+function buildScanResultPayload(parsed, engine, scanDuration, allowedCategories = null, allowedAccounts = null) {
   const parsedAmount = Math.abs(parseFloat(parsed.amount)) || 0.00;
   const todayStr = new Date().toISOString().slice(0, 10);
   const resolvedCategory = resolveDynamicCategory(parsed.category, allowedCategories);
+  const resolvedAccount = resolveDynamicAccount(parsed.account, allowedAccounts);
   const normalizedReceiptItems = normalizeReceiptItems(
     parsed.receipt_items,
     parsed.items,
@@ -110,7 +126,8 @@ function buildScanResultPayload(parsed, engine, scanDuration, allowedCategories 
     category: sanitizeText(resolvedCategory, 60),
     date: (parsed.date && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)) ? parsed.date : todayStr,
     receipt_items: normalizedReceiptItems,
-    items: summaryItems
+    items: summaryItems,
+    account: resolvedAccount
   };
 }
 
@@ -140,10 +157,14 @@ module.exports = async (req, res) => {
       filename = '',
       apiKey = '',
       categories = null,
+      accounts = null,
     } = req.body || {};
 
     const allowedCategories = Array.isArray(categories)
       ? categories.map(c => sanitizeText(c, 60)).filter(Boolean).slice(0, 40)
+      : null;
+    const allowedAccounts = Array.isArray(accounts)
+      ? accounts.map(a => sanitizeText(a, 80)).filter(Boolean).slice(0, 40)
       : null;
 
     const geminiKey = (apiKey || process.env.GEMINI_API_KEY || '').trim();
@@ -164,7 +185,8 @@ module.exports = async (req, res) => {
         const cleanBase64 = imageBase64.replace(/^data:[^;]+;base64,/, '');
         const effectiveMimeType = (mimeType && mimeType.includes('pdf')) ? 'application/pdf' : (mimeType || 'image/jpeg');
         const categorySignature = allowedCategories ? allowedCategories.join('|') : 'default';
-        const cacheKey = crypto.createHash('sha256').update(`${effectiveMimeType}:${categorySignature}:${cleanBase64}`).digest('hex');
+        const accountSignature = allowedAccounts ? allowedAccounts.join('|') : 'default';
+        const cacheKey = crypto.createHash('sha256').update(`${effectiveMimeType}:${categorySignature}:${accountSignature}:${cleanBase64}`).digest('hex');
         const cached = getCachedScan(cacheKey);
         if (cached) {
           return res.status(200).json({ ...cached, cached: true });
@@ -173,6 +195,9 @@ module.exports = async (req, res) => {
         const categoryPromptLine = (allowedCategories && allowedCategories.length > 0)
           ? `3. Category: pick the closest matching category ONLY from this exact list: ${allowedCategories.map(c => `"${c}"`).join(', ')}. If uncertain, use "${allowedCategories[0]}".`
           : `3. Category from: "Food & Dining", "Groceries", "Shopping", "Transportation", "Entertainment", "Bills & Utilities", "Health & Wellness", "Education & Self-Care", "Salary", "Freelance", "Investments", "Other Expenses".`;
+        const accountPromptLine = (allowedAccounts && allowedAccounts.length > 0)
+          ? `\n7. "account": if a payment method is clearly shown on the receipt, pick the closest match from [${allowedAccounts.map(a => `"${a}"`).join(', ')}]; otherwise null.`
+          : '';
 
         const prompt = `Extract receipt/invoice JSON for FinWise:
 1. Exact merchant/store name.
@@ -180,8 +205,8 @@ module.exports = async (req, res) => {
 ${categoryPromptLine}
 4. Date in YYYY-MM-DD format.
 5. "receipt_items": array of { "item_name", "price", "quantity", "category" } (use [] for simple transfers).
-6. "items": up to 6 brief item strings.
-Return pure JSON only with keys: merchant, amount, currency, category, date, receipt_items, items.`;
+6. "items": up to 6 brief item strings.${accountPromptLine}
+Return pure JSON only with keys: merchant, amount, currency, category, date, receipt_items, items, account.`;
 
         const modelsToTry = ['gemini-2.5-flash-lite', 'gemini-2.0-flash-lite', 'gemini-2.5-flash', 'gemini-flash-latest'];
         let lastError = null;
@@ -231,7 +256,7 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
                 if (jsonMatch) {
                   const parsed = JSON.parse(jsonMatch[0]);
                   const scanDuration = ((Date.now() - scanStart) / 1000).toFixed(1);
-                  const payload = buildScanResultPayload(parsed, `gemini (${modelName})`, scanDuration, allowedCategories);
+                  const payload = buildScanResultPayload(parsed, `gemini (${modelName})`, scanDuration, allowedCategories, allowedAccounts);
                   setCachedScan(cacheKey, payload);
                   return res.status(200).json(payload);
                 }
@@ -299,7 +324,7 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
               if (jsonMatch) {
                 const parsed = JSON.parse(jsonMatch[0]);
                 const scanDuration = ((Date.now() - scanStart) / 1000).toFixed(1);
-                const payload = buildScanResultPayload(parsed, 'openai (gpt-4o-mini)', scanDuration, allowedCategories);
+                const payload = buildScanResultPayload(parsed, 'openai (gpt-4o-mini)', scanDuration, allowedCategories, allowedAccounts);
                 setCachedScan(cacheKey, payload);
                 return res.status(200).json(payload);
               }

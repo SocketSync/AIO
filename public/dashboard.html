@@ -17,6 +17,7 @@
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="category-picker.js"></script>
+  <script src="account-picker.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -674,29 +675,17 @@
           <span class="material-symbols-outlined text-slate-400 text-[18px] shrink-0">expand_more</span>
         </button>
 
-        <!-- Account (Cash / Bank / TNG) -->
-        <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionAccountType">Account</label>
-        <select id="transactionAccountType"
-          class="w-full rounded-lg border border-slate-300 p-2.5 text-sm mb-3 outline-none focus:border-primary"
-          onchange="handleDashboardAccountTypeChange()" required>
-          <option value="">Select Account</option>
-          <option value="Cash">Cash</option>
-          <option value="Bank">Bank</option>
-          <option value="E-Wallet">TNG (Touch 'n Go eWallet)</option>
-        </select>
-        <div id="dashboardBankPickerWrap" class="hidden mb-3 relative">
-          <input type="hidden" id="transactionBankName" value="">
-          <button type="button" id="dashboardBankToggleBtn" onclick="toggleDashboardBankMenu()"
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-left flex items-center justify-between gap-2 outline-none focus:border-primary">
-            <span id="dashboardBankSelectedDisplay" class="flex items-center gap-2.5 min-w-0 truncate text-slate-500">
-              <span>Select Malaysian Bank</span>
-            </span>
-            <span class="material-symbols-outlined text-slate-400 text-[18px] shrink-0">expand_more</span>
-          </button>
-          <div id="dashboardBankMenu"
-            class="hidden absolute left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg z-30 divide-y divide-slate-100">
-          </div>
-        </div>
+        <!-- Account (Interactive Custom Account Picker) -->
+        <label class="block text-xs font-semibold text-text-muted mb-1" for="dashboardAccountBtn">Account</label>
+        <input type="hidden" id="transactionAccountType" value="">
+        <input type="hidden" id="transactionBankName" value="">
+        <button type="button" id="dashboardAccountBtn" onclick="openDashboardAccountPicker()"
+          class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm mb-3 text-left flex items-center justify-between gap-2 outline-none focus:border-primary">
+          <span id="dashboardAccountDisplay" class="flex items-center gap-2 min-w-0 truncate text-slate-500">
+            <span>Select Account</span>
+          </span>
+          <span class="material-symbols-outlined text-slate-400 text-[18px] shrink-0">expand_more</span>
+        </button>
 
         <!-- Note (Single-line merchant / title) -->
         <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionDescription">Note</label>
@@ -2754,28 +2743,27 @@
       document.getElementById("transactionAmount").value = record ? record.amount : "";
       document.getElementById("transactionDescription").value = record ? record.description : "";
       populateDashboardBankOptions();
-      const accTypeEl = document.getElementById("transactionAccountType");
-      const bankNameEl = document.getElementById("transactionBankName");
-      const bankWrapEl = document.getElementById("dashboardBankPickerWrap");
-      const bankMenuEl = document.getElementById("dashboardBankMenu");
-      if (bankMenuEl) bankMenuEl.classList.add("hidden");
-      if (accTypeEl) {
-        accTypeEl.value = record && record.account_type ? record.account_type : "";
-      }
-      if (bankWrapEl) {
-        if (record && record.account_type === "Bank") {
-          bankWrapEl.classList.remove("hidden");
-          selectDashboardBank(record.account_name || "");
-        } else {
-          bankWrapEl.classList.add("hidden");
-          selectDashboardBank("");
-        }
+      if (window.FinWiseAccountPicker) {
+        FinWiseAccountPicker.renderDisplay({
+          typeInputId: 'transactionAccountType',
+          nameInputId: 'transactionBankName',
+          displayId: 'dashboardAccountDisplay'
+        }, record ? (record.account_name || '') : '', record ? (record.account_type || '') : '');
       }
 
       const dialog = document.getElementById("transactionDialog");
       dialog.classList.remove("hidden");
       dialog.classList.add("flex");
       document.getElementById("transactionAmount").focus();
+    }
+
+    function openDashboardAccountPicker() {
+      if (!window.FinWiseAccountPicker) return;
+      FinWiseAccountPicker.open({
+        typeInputId: 'transactionAccountType',
+        nameInputId: 'transactionBankName',
+        displayId: 'dashboardAccountDisplay'
+      });
     }
 
     const MALAYSIAN_BANKS = [
@@ -3133,10 +3121,14 @@
       const dynamicCats = window.FinWiseCategoryPicker
         ? FinWiseCategoryPicker.getCategoryNames(activeTxType)
         : (transactionCategories[activeTxType] || []);
+      const dynamicAccounts = window.FinWiseAccountPicker
+        ? FinWiseAccountPicker.getAccountNames()
+        : ["Cash", "Maybank", "TNG eWallet"];
       let payload = {
         filename: file ? (file.name || "receipt_scan.jpg") : "demo_receipt.jpg",
         transactionType: activeTxType,
-        categories: dynamicCats
+        categories: dynamicCats,
+        accounts: dynamicAccounts
       };
 
       if (file) {
@@ -3303,6 +3295,20 @@
       const dateInput = document.getElementById("transactionDate");
       if (dateInput) dateInput.value = extractedDate;
 
+      if (parsed.account && window.FinWiseAccountPicker) {
+        const existingAcc = document.getElementById("transactionBankName")?.value;
+        if (!existingAcc) {
+          const matchedAcc = FinWiseAccountPicker.findAccountByName(parsed.account);
+          if (matchedAcc) {
+            FinWiseAccountPicker.renderDisplay({
+              typeInputId: 'transactionAccountType',
+              nameInputId: 'transactionBankName',
+              displayId: 'dashboardAccountDisplay'
+            }, matchedAcc.name, matchedAcc.type);
+          }
+        }
+      }
+
       // 5. Visual Flash Effect on inputs to highlight auto-fill
       [amtInput, descInput, detailsInput, dateInput, catBtn].forEach(el => {
         if (!el) return;
@@ -3372,19 +3378,10 @@
       const type = (rawType === "income" || rawType === "expense") ? rawType : "expense";
       const category = (document.getElementById("transactionCategory").value || "Other Expenses").replace(/[<>]/g, "").trim();
       const accountType = (document.getElementById("transactionAccountType")?.value || "").trim();
-      if (!accountType) {
-        alert("Please select an Account (Cash, Bank, or TNG).");
+      const accountName = (document.getElementById("transactionBankName")?.value || "").trim();
+      if (!accountType && !accountName) {
+        alert("Please select an Account.");
         return;
-      }
-      let accountName = accountType;
-      if (accountType === "Bank") {
-        accountName = (document.getElementById("transactionBankName")?.value || "").trim();
-        if (!accountName) {
-          alert("Please select a Malaysian bank.");
-          return;
-        }
-      } else if (accountType === "E-Wallet") {
-        accountName = "Touch 'n Go eWallet";
       }
       const rawNote = (document.getElementById("transactionDescription").value || "").replace(/[<>]/g, "").trim().slice(0, 150);
       const description = rawNote || category;
