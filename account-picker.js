@@ -195,9 +195,19 @@
     const balVal = existing && existing.balance ? existing.balance : '';
     const urlVal = draftLogoUrl || (existing ? (existing.logoUrl || '') : '');
 
+    const previewAcc = {
+      name: nameVal || 'Account',
+      emoji: emojiVal,
+      logoUrl: urlVal,
+      badge: urlVal ? null : (draftBadge || (existing ? existing.badge : null))
+    };
+
     return `
       <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2.5">
-        <div class="text-xs font-bold text-primary">${existing ? 'Edit Account' : 'Add Custom Account'}</div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-primary">${existing ? 'Edit Account' : 'Add Custom Account'}</span>
+          <span id="${prefix}AccLogoPreview" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-slate-200">${renderLogoHtml(previewAcc, 'sm')}</span>
+        </div>
         <div class="grid grid-cols-3 gap-2">
           <input id="${prefix}AccName" type="text" maxlength="40" value="${esc(nameVal)}" placeholder="Name (e.g. Maybank, Wise)"
             class="col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium outline-none focus:border-primary" />
@@ -246,12 +256,21 @@
 
   function wireFormEvents(prefix, onSave, onCancel) {
     const body = document.getElementById('fwAccModalBody');
+    const refreshPreview = () => {
+      const previewEl = document.getElementById(`${prefix}AccLogoPreview`);
+      if (!previewEl) return;
+      const logoUrl = (document.getElementById(`${prefix}AccLogoUrl`)?.value || '').trim();
+      const emoji = (document.getElementById(`${prefix}AccEmoji`)?.value || '💳').trim() || '💳';
+      const name = (document.getElementById(`${prefix}AccName`)?.value || 'Account').trim();
+      previewEl.innerHTML = renderLogoHtml({ name, emoji, logoUrl, badge: logoUrl ? null : draftBadge }, 'sm');
+    };
     body.querySelectorAll('[data-pick-emoji]').forEach(btn => {
       btn.addEventListener('click', () => {
         document.getElementById(`${prefix}AccEmoji`).value = btn.getAttribute('data-pick-emoji');
         draftBadge = null;
         draftLogoUrl = '';
         document.getElementById(`${prefix}AccLogoUrl`).value = '';
+        refreshPreview();
       });
     });
     body.querySelectorAll('[data-pick-brand]').forEach(btn => {
@@ -265,8 +284,13 @@
         draftBadge = { code: b.code, bg: b.bg, fg: b.fg };
         draftLogoUrl = '';
         document.getElementById(`${prefix}AccLogoUrl`).value = '';
+        refreshPreview();
       });
     });
+    const urlInput = document.getElementById(`${prefix}AccLogoUrl`);
+    if (urlInput) urlInput.addEventListener('input', refreshPreview);
+    const emojiInput = document.getElementById(`${prefix}AccEmoji`);
+    if (emojiInput) emojiInput.addEventListener('input', () => { draftBadge = null; refreshPreview(); });
     const fileInput = document.getElementById(`${prefix}AccLogoFile`);
     if (fileInput) {
       fileInput.addEventListener('change', (e) => {
@@ -274,6 +298,7 @@
         readImageAsDataUrl(f, (dataUrl) => {
           draftLogoUrl = dataUrl;
           document.getElementById(`${prefix}AccLogoUrl`).value = dataUrl;
+          refreshPreview();
         });
       });
     }
