@@ -395,6 +395,8 @@ class DatabaseService {
     return updated;
   }
 
+  /// AIO-128: Update user monthly budget preference in Supabase and local profile cache.
+  Future<UserProfile> updateMonthlyBudget(String userId, double newBudget) async {
   /// Update user monthly budget
   Future<UserProfile> updateMonthlyBudget(
       String userId, double newBudget) async {
@@ -421,7 +423,7 @@ class DatabaseService {
     throw Exception('User profile not found');
   }
 
-  /// READ: Fetch transactions from Supabase (or local store)
+  /// AIO-134: READ — Fetch transactions from Supabase with automatic local in-memory cache fallback for offline access.
   Future<List<TransactionRecord>> getTransactions(String userId) async {
     final client = _supabaseService.client;
     if (client != null) {
@@ -454,7 +456,7 @@ class DatabaseService {
     return List.from(list);
   }
 
-  /// Validate and sanitize transaction inputs (Integrity: numeric amount, valid title)
+  /// AIO-139: Validate and sanitize user-provided transaction text fields (strip angle brackets, trim, and cap length).
   TransactionRecord _validateAndSanitizeTransaction(TransactionRecord tx) {
     if (tx.amount.isNaN ||
         tx.amount.isInfinite ||
