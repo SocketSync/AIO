@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/subscription_sandbox.dart';
 import '../theme/app_theme.dart';
 import '../widgets/responsive_page_container.dart';
 
@@ -11,16 +12,12 @@ class SimulatorScreen extends StatefulWidget {
 
 class _SimulatorScreenState extends State<SimulatorScreen> {
   // Simulator State
-  static const double baseline6MoTotal = 3900.0;
-  static const double monthlyIncome = 1500.0;
-  static const int baselineSavingsPct = 15;
-  static const double diningBudget = 480.0;
-
   double _savingsPct = 25.0;
   double _diningCutPct = 20.0;
-  bool _gymActive = true;
-  bool _netflixActive = false;
-  double _customExpense = 0.0;
+  List<SimulatedSubscription> _subscriptions =
+      SubscriptionSandboxCalculator.defaultSubscriptions();
+  int _customSubCounter = 1;
+  String? _customError;
   final TextEditingController _customNameCtrl = TextEditingController();
   final TextEditingController _customValCtrl = TextEditingController();
 
@@ -37,31 +34,69 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
     setState(() {
       _savingsPct = 25.0;
       _diningCutPct = 20.0;
-      _gymActive = true;
-      _netflixActive = false;
-      _customExpense = 0.0;
+      _subscriptions = SubscriptionSandboxCalculator.defaultSubscriptions();
+      _customError = null;
       _customNameCtrl.clear();
       _customValCtrl.clear();
     });
   }
 
+  void _toggleSubscription(String id) {
+    setState(() {
+      _subscriptions = _subscriptions
+          .map((s) => s.id == id ? s.copyWith(isActive: !s.isActive) : s)
+          .toList();
+    });
+  }
+
+  void _addCustomSubscription() {
+    final err = SubscriptionSandboxCalculator.validateCustomSubscription(
+      _customNameCtrl.text,
+      _customValCtrl.text,
+    );
+    if (err != null) {
+      setState(() => _customError = err);
+      return;
+    }
+    final cleanedName =
+        SubscriptionSandboxCalculator.sanitizeName(_customNameCtrl.text);
+    final cost = double.parse(_customValCtrl.text.replaceAll(',', '').trim());
+    setState(() {
+      _customError = null;
+      _subscriptions = [
+        ..._subscriptions,
+        SimulatedSubscription(
+          id: 'custom_${_customSubCounter++}',
+          name: cleanedName,
+          monthlyCost: cost,
+          isActive: true,
+          isCustom: true,
+        ),
+      ];
+      _customNameCtrl.clear();
+      _customValCtrl.clear();
+    });
+  }
+
+  void _removeCustomSubscription(String id) {
+    setState(() {
+      _subscriptions = _subscriptions.where((s) => s.id != id).toList();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Computations
-    final savingsDiffPct = _savingsPct - baselineSavingsPct;
-    final savingsMonthlyGain = (savingsDiffPct / 100.0) * monthlyIncome;
-    final diningMonthlySaved = (_diningCutPct / 100.0) * diningBudget;
-
-    double recurringDeduction = 0.0;
-    if (_gymActive) recurringDeduction += 89.0;
-    if (_netflixActive) recurringDeduction += 29.0;
-    recurringDeduction += _customExpense;
-
-    final netMonthlyDelta = savingsMonthlyGain + diningMonthlySaved - recurringDeduction;
-    final total6MoDelta = netMonthlyDelta * 6.0;
-    final simulated6MoTotal = (baseline6MoTotal + total6MoDelta).clamp(1000.0, 99999.0);
-
-    final isPositive = total6MoDelta >= 0;
+    final result = SubscriptionSandboxCalculator.calculate(
+      savingsPct: _savingsPct,
+      diningCutPct: _diningCutPct,
+      subscriptions: _subscriptions,
+    );
+    final savingsMonthlyGain = result.savingsMonthlyGain;
+    final diningMonthlySaved = result.diningMonthlySaved;
+    final recurringDeduction = result.recurringDeduction;
+    final total6MoDelta = result.total6MoDelta;
+    final simulated6MoTotal = result.simulated6MoTotal;
+    final isPositive = result.isPositive;
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -542,28 +577,163 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                     const SizedBox(height: 12),
 
                     Row(
+                      children: _subscriptions
+                          .where((s) => !s.isCustom)
+                          .map((sub) {
+                        final isFirst = sub.id == 'gym';
+                        return Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(right: isFirst ? 10 : 0),
+                            child: _buildSubscriptionToggle(
+                              title: sub.name,
+                              cost: 'RM ${sub.monthlyCost.toStringAsFixed(sub.monthlyCost.truncateToDouble() == sub.monthlyCost ? 0 : 2)}/mo',
+                              icon: sub.id == 'gym'
+                                  ? Icons.fitness_center
+                                  : Icons.tv,
+                              isActive: sub.isActive,
+                              onToggle: () => _toggleSubscription(sub.id),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 14),
+                    const Divider(height: 1, color: AppColors.surfaceContainerHigh),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Add Custom Subscription',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
                       children: [
                         Expanded(
-                          child: _buildSubscriptionToggle(
-                            title: 'Gym Sub',
-                            cost: 'RM 89/mo',
-                            icon: Icons.fitness_center,
-                            isActive: _gymActive,
-                            onToggle: () => setState(() => _gymActive = !_gymActive),
+                          flex: 3,
+                          child: TextField(
+                            key: const Key('customSubNameField'),
+                            controller: _customNameCtrl,
+                            decoration: const InputDecoration(
+                              hintText: 'e.g. Spotify',
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
+                              border: OutlineInputBorder(),
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 8),
                         Expanded(
-                          child: _buildSubscriptionToggle(
-                            title: 'Netflix Plan',
-                            cost: 'RM 29/mo',
-                            icon: Icons.tv,
-                            isActive: _netflixActive,
-                            onToggle: () => setState(() => _netflixActive = !_netflixActive),
+                          flex: 2,
+                          child: TextField(
+                            key: const Key('customSubCostField'),
+                            controller: _customValCtrl,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: const InputDecoration(
+                              hintText: 'RM/mo',
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
+                              border: OutlineInputBorder(),
+                            ),
                           ),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton(
+                          key: const Key('addCustomSubButton'),
+                          onPressed: _addCustomSubscription,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                          ),
+                          child: const Text('Add'),
                         ),
                       ],
                     ),
+                    if (_customError != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        _customError!,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.alertCoral,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                    if (_subscriptions.any((s) => s.isCustom)) ...[
+                      const SizedBox(height: 10),
+                      ..._subscriptions
+                          .where((s) => s.isCustom)
+                          .map((sub) => Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surfaceContainerLow,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: sub.isActive
+                                          ? AppColors.alertCoral
+                                              .withValues(alpha: 0.4)
+                                          : AppColors.borderNeutral,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          '${sub.name} (RM ${sub.monthlyCost.toStringAsFixed(2)}/mo)',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.onSurface,
+                                            decoration: sub.isActive
+                                                ? TextDecoration.none
+                                                : TextDecoration.lineThrough,
+                                          ),
+                                        ),
+                                      ),
+                                      Switch(
+                                        key: Key('toggleCustomSub_${sub.id}'),
+                                        value: sub.isActive,
+                                        activeThumbColor: AppColors.alertCoral,
+                                        onChanged: (_) =>
+                                            _toggleSubscription(sub.id),
+                                      ),
+                                      IconButton(
+                                        key: Key('removeCustomSub_${sub.id}'),
+                                        icon: const Icon(
+                                          Icons.delete_outline,
+                                          size: 18,
+                                          color: AppColors.textMuted,
+                                        ),
+                                        onPressed: () =>
+                                            _removeCustomSubscription(sub.id),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )),
+                    ],
                   ],
                 ),
               ),
