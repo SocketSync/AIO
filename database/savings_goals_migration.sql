@@ -36,26 +36,26 @@ ALTER TABLE public.savings_goals ENABLE ROW LEVEL SECURITY;
 -- SELECT
 DROP POLICY IF EXISTS "savings_goals_select_own" ON public.savings_goals;
 CREATE POLICY "savings_goals_select_own"
-  ON public.savings_goals FOR SELECT
+  ON public.savings_goals FOR SELECT TO authenticated
   USING (auth.uid() = user_id);
 
 -- INSERT
 DROP POLICY IF EXISTS "savings_goals_insert_own" ON public.savings_goals;
 CREATE POLICY "savings_goals_insert_own"
-  ON public.savings_goals FOR INSERT
+  ON public.savings_goals FOR INSERT TO authenticated
   WITH CHECK (auth.uid() = user_id);
 
 -- UPDATE
 DROP POLICY IF EXISTS "savings_goals_update_own" ON public.savings_goals;
 CREATE POLICY "savings_goals_update_own"
-  ON public.savings_goals FOR UPDATE
+  ON public.savings_goals FOR UPDATE TO authenticated
   USING (auth.uid() = user_id)
   WITH CHECK (auth.uid() = user_id);
 
 -- DELETE
 DROP POLICY IF EXISTS "savings_goals_delete_own" ON public.savings_goals;
 CREATE POLICY "savings_goals_delete_own"
-  ON public.savings_goals FOR DELETE
+  ON public.savings_goals FOR DELETE TO authenticated
   USING (auth.uid() = user_id);
 
 -- 5. Performance index on user_id (for fast per-user queries)

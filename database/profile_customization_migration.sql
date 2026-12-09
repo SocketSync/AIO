@@ -9,7 +9,8 @@ ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS overspending_alerts_enabled
 
 UPDATE public.profiles
 SET username = lower(regexp_replace(split_part(email, '@', 1), '[^a-zA-Z0-9_]', '', 'g'))
-WHERE username IS NULL OR btrim(username) = '';
+WHERE id <> '00000000-0000-4000-8000-000000000001'::uuid
+  AND (username IS NULL OR btrim(username) = '');
 
 DO $$
 BEGIN
@@ -23,6 +24,7 @@ BEGIN
   END IF;
 END $$;
 
+ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS profiles_username_format;
 ALTER TABLE public.profiles
   ADD CONSTRAINT profiles_username_format
   CHECK (
@@ -30,10 +32,12 @@ ALTER TABLE public.profiles
     OR username ~ '^[A-Za-z0-9_]{3,30}$'
   );
 
+ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS profiles_bio_limit;
 ALTER TABLE public.profiles
   ADD CONSTRAINT profiles_bio_limit
   CHECK (bio IS NULL OR char_length(bio) <= 160);
 
+ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS profiles_theme_preference;
 ALTER TABLE public.profiles
   ADD CONSTRAINT profiles_theme_preference
   CHECK (theme_preference IN ('light', 'dark', 'system'));
