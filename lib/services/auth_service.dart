@@ -62,6 +62,18 @@ class AuthService extends ChangeNotifier {
   }
 
   static const _uuid = Uuid();
+  static const String demoEmail = 'demo@finwise-app.xyz';
+  static const String demoUserId = '00000000-0000-4000-8000-000000000001';
+
+  static bool isDemoIdentity({String? userId, String? email}) {
+    final cleanEmail = (email ?? '').trim().toLowerCase();
+    return userId == demoUserId || cleanEmail == demoEmail;
+  }
+
+  bool get isDemoUser => isDemoIdentity(
+        userId: _currentUser?.id,
+        email: _currentUser?.email,
+      );
 
   /// Configured Google Sign-In client requesting email and profile scopes
   /// for the Google authentication entry point (AIO-72).
@@ -345,6 +357,28 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
 
     final cleanEmail = email.trim().toLowerCase();
+
+    // If Supabase is configured and demo logs in, attempt live Supabase Auth first
+    // so RLS-authenticated features (e.g. savings_goals) receive a valid auth.uid().
+    if (cleanEmail == demoEmail && SupabaseService.isConfigured) {
+      final client = SupabaseService().client;
+      if (client != null) {
+        try {
+          final response = await client.auth
+              .signInWithPassword(email: cleanEmail, password: password)
+              .timeout(const Duration(seconds: 10));
+          if (response.user != null) {
+            _setUserFromSupabase(response.user!);
+            _isSessionInitialized = true;
+            _isLoading = false;
+            notifyListeners();
+            return _currentUser;
+          }
+        } catch (e) {
+          debugPrint('[AuthService] Demo Supabase sign-in fallback notice: $e');
+        }
+      }
+    }
 
     // 1. If account exists in the local database registry, verify password hash
     if (_registeredAccounts.containsKey(cleanEmail)) {
@@ -697,9 +731,8 @@ class AuthService extends ChangeNotifier {
       final cleanNewEmail = newEmail.trim().toLowerCase();
 
       // Security Check: Demo account is strictly prohibited from altering profile information
-      if (cleanOldEmail == 'demo@finwise-app.xyz' ||
-          cleanNewEmail == 'demo@finwise-app.xyz' ||
-          _currentUser?.id == '00000000-0000-4000-8000-000000000001') {
+      if (isDemoIdentity(userId: _currentUser?.id, email: cleanOldEmail) ||
+          isDemoIdentity(email: cleanNewEmail)) {
         _errorMessage =
             'On demo account, you cannot alter or delete profile info. The demo account is strictly reserved for testing input and output transactions, while profile information is strictly prohibited to edit or delete.';
         _isLoading = false;
@@ -798,8 +831,7 @@ class AuthService extends ChangeNotifier {
     final cleanEmail = user.email.toLowerCase().trim();
 
     // Security Check: Demo account is strictly prohibited from deletion
-    if (cleanEmail == 'demo@finwise-app.xyz' ||
-        user.id == '00000000-0000-4000-8000-000000000001') {
+    if (isDemoIdentity(userId: user.id, email: cleanEmail)) {
       _errorMessage =
           'On demo account, you cannot alter or delete profile info. The demo account is strictly reserved for testing input and output transactions, while profile information is strictly prohibited to edit or delete.';
       notifyListeners();
