@@ -62,9 +62,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final auth = context.read<AuthService>();
     if (auth.currentUser?.email.toLowerCase().trim() == 'demo@finwise-app.xyz' ||
         auth.currentUser?.id == '00000000-0000-4000-8000-000000000001') {
-      _showDemoRestrictedDialog();
+      showDemoRestrictedDialog();
       return;
     }
+
+  Future<void> save(ProfileProvider profile) async {
     if (!_formKey.currentState!.validate()) return;
     final success = await profile.save(context.read<AuthService>());
     if (!mounted) return;
@@ -79,7 +81,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   /// AIO-131: Displays a restriction dialog blocking destructive actions on the demo account.
-  void _showDemoRestrictedDialog() {
+  void showDemoRestrictedDialog() {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -112,12 +114,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _reset(ProfileProvider profile) async {
+  /// AIO-131: Prompts the user for explicit confirmation before executing protected account deletion.
+  Future<void> confirmDeleteProfile() async {
+    final auth = Provider.of<AuthService>(context, listen: false);
+    final user = auth.currentUser;
+    if (user?.email.toLowerCase().trim() == 'demo@finwise-app.xyz' ||
+        user?.id == '00000000-0000-4000-8000-000000000001') {
+      showDemoRestrictedDialog();
+      return;
+  Future<void> reset(ProfileProvider profile) async {
     await profile.reset();
     if (!mounted) return;
     _syncControllers(profile);
   }
 
-  Future<void> _export(ProfileProvider profile) async {
+  Future<void> export(ProfileProvider profile) async {
     setState(() => _isExporting = true);
     try {
       final auth = context.read<AuthService>();
@@ -154,7 +165,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _deleteAccount() async {
+  Future<void> deleteAccount() async {
     final auth = context.read<AuthService>();
     final confirmed = await showDialog<bool>(
       context: context,
@@ -167,7 +178,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
   }
 
-  ThemeMode _themeMode(String value) {
+  ThemeMode themeMode(String value) {
     if (value == 'light') return ThemeMode.light;
     if (value == 'dark') return ThemeMode.dark;
     return ThemeMode.system;
@@ -205,13 +216,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               actions: [
                 TextButton(
                   onPressed: profile.isDirty && !profile.isSaving
-                      ? () => _reset(profile)
+                      ? () => reset(profile)
                       : null,
                   child: const Text('Reset'),
                 ),
                 TextButton(
                   onPressed: profile.isDirty && !profile.isSaving
-                      ? () => _save(profile)
+                      ? () => save(profile)
                       : null,
                   child: profile.isSaving
                       ? const SizedBox(
@@ -401,10 +412,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             const SizedBox(height: AppTheme.sectionSpacing),
                             DataPrivacySection(
                               isExporting: _isExporting,
-                              onExport: () => _export(profile),
+                              onExport: () => export(profile),
                             ),
                             const SizedBox(height: AppTheme.sectionSpacing),
-                            _DangerZone(onDelete: _deleteAccount),
+                            _DangerZone(onDelete: deleteAccount),
                             const SizedBox(height: 80),
                           ],
                         ),
@@ -438,29 +449,24 @@ class _ProfileHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget avatar;
-    if (avatarBytes != null) {
-      avatar = CircleAvatar(
-        radius: 44,
-        backgroundImage: MemoryImage(avatarBytes!),
-      );
-    } else if (avatarUrl != null && avatarUrl!.isNotEmpty) {
-      avatar = CircleAvatar(
-        radius: 44,
-        backgroundImage:
-            avatarUrl!.startsWith('http') ? NetworkImage(avatarUrl!) : null,
-        child: avatarUrl!.startsWith('http')
-            ? null
-            : Text(initial,
-                style:
-                    const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-      );
-    } else {
-      avatar = CircleAvatar(
-        radius: 44,
-        child: Text(initial,
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-      );
-    }
+    if (avatarUrl != null && avatarUrl.isNotEmpty) {
+    avatar = CircleAvatar(
+      radius: 44,
+      backgroundImage:
+          avatarUrl.startsWith('http') ? NetworkImage(avatarUrl) : null,
+      child: avatarUrl.startsWith('http')
+          ? null
+          : Text(initial,
+              style:
+                  const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+    );
+  } else {
+    avatar = CircleAvatar(
+      radius: 44,
+      child: Text(initial,
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+    );
+  }
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
