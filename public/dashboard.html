@@ -2845,6 +2845,9 @@
     // --- SMART RECEIPT AI SCANNER ---
     let activeCameraStream = null;
     let currentFacingMode = "environment";
+    let cameraModalSessionToken = 0;
+    let activeScanAbortController = null;
+    let activeScanAbortedByUser = false;
 
     function updateGeminiBadgeStatus() {
       const badgePill = document.getElementById('receiptBadgePill');
@@ -2872,16 +2875,20 @@
       const loader = document.getElementById('liveCameraLoading');
       if (!modal) return;
 
+      cameraModalSessionToken += 1;
+      const sessionToken = cameraModalSessionToken;
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       if (loader) loader.classList.remove('hidden');
 
-      await startCameraStream(currentFacingMode);
+      await startCameraStream(currentFacingMode, sessionToken);
     }
 
-    async function startCameraStream(facing) {
+    async function startCameraStream(facing, sessionToken = cameraModalSessionToken) {
+      const modal = document.getElementById('liveCameraModal');
       const video = document.getElementById('liveCameraVideo');
       const loader = document.getElementById('liveCameraLoading');
+      const isSessionStale = () => sessionToken !== cameraModalSessionToken || !modal || modal.classList.contains('hidden');
 
       if (activeCameraStream) {
         activeCameraStream.getTracks().forEach(t => t.stop());
@@ -2899,6 +2906,10 @@
         };
 
         const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        if (isSessionStale()) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
         activeCameraStream = stream;
         if (video) {
           video.srcObject = stream;
@@ -2906,10 +2917,26 @@
         }
         if (loader) loader.classList.add('hidden');
       } catch (err) {
+        if (isSessionStale()) return;
+        const errName = String(err && err.name || '');
+        if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+          closeLiveCameraModal();
+          const banner = document.getElementById('smartReceiptBanner');
+          const bannerTitle = document.getElementById('receiptBannerTitle');
+          const bannerSub = document.getElementById('receiptBannerSubtitle');
+          if (banner) banner.className = "p-3 sm:p-3.5 bg-amber-50/80 rounded-xl mb-4 border border-amber-200 transition-all flex flex-col gap-2.5";
+          if (bannerTitle) bannerTitle.textContent = "Camera Permission Denied";
+          if (bannerSub) bannerSub.textContent = "Allow camera access in your browser settings or upload a receipt image/PDF.";
+          return;
+        }
         console.warn("Camera ideal access failed, trying default video:", err);
         try {
           // Fallback for laptop webcams without 'environment' facing mode
           const fallbackStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          if (isSessionStale()) {
+            fallbackStream.getTracks().forEach(t => t.stop());
+            return;
+          }
           activeCameraStream = fallbackStream;
           if (video) {
             video.srcObject = fallbackStream;
@@ -2917,8 +2944,19 @@
           }
           if (loader) loader.classList.add('hidden');
         } catch (fatalErr) {
-          console.warn("Direct camera access unavailable, using native file picker:", fatalErr);
+          if (isSessionStale()) return;
+          const fatalName = String(fatalErr && fatalErr.name || '');
           closeLiveCameraModal();
+          if (fatalName === 'NotAllowedError' || fatalName === 'PermissionDeniedError') {
+            const banner = document.getElementById('smartReceiptBanner');
+            const bannerTitle = document.getElementById('receiptBannerTitle');
+            const bannerSub = document.getElementById('receiptBannerSubtitle');
+            if (banner) banner.className = "p-3 sm:p-3.5 bg-amber-50/80 rounded-xl mb-4 border border-amber-200 transition-all flex flex-col gap-2.5";
+            if (bannerTitle) bannerTitle.textContent = "Camera Permission Denied";
+            if (bannerSub) bannerSub.textContent = "Allow camera access in your browser settings or upload a receipt image/PDF.";
+            return;
+          }
+          console.warn("Direct camera access unavailable, using native file picker:", fatalErr);
           const cameraInput = document.getElementById('receiptCameraInput');
           if (cameraInput) cameraInput.click();
         }
@@ -2927,10 +2965,12 @@
 
     async function toggleCameraFacing() {
       currentFacingMode = currentFacingMode === "environment" ? "user" : "environment";
-      await startCameraStream(currentFacingMode);
+      cameraModalSessionToken += 1;
+      await startCameraStream(currentFacingMode, cameraModalSessionToken);
     }
 
     function closeLiveCameraModal() {
+      cameraModalSessionToken += 1;
       const modal = document.getElementById('liveCameraModal');
       const video = document.getElementById('liveCameraVideo');
       if (activeCameraStream) {
@@ -2948,9 +2988,14 @@
       const video = document.getElementById('liveCameraVideo');
       const canvas = document.getElementById('liveCameraCanvas');
       if (!video || !canvas) return;
+      if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+        const loader = document.getElementById('liveCameraLoading');
+        if (loader) loader.classList.remove('hidden');
+        return;
+      }
 
-      let width = video.videoWidth || 1280;
-      let height = video.videoHeight || 720;
+      let width = video.videoWidth;
+      let height = video.videoHeight;
 
       // Resize to max 1024px on longest side to cut payload & AI vision tokens
       const maxDim = 1024;
@@ -2985,6 +3030,26 @@
     async function handleReceiptFileSelected(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
+      const banner = document.getElementById('smartReceiptBanner');
+      const bannerTitle = document.getElementById('receiptBannerTitle');
+      const bannerSub = document.getElementById('receiptBannerSubtitle');
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'];
+      const lowerName = String(file.name || '').toLowerCase();
+      const hasAllowedExt = /\.(jpe?g|png|webp|heic|heif|pdf)$/.test(lowerName);
+      if ((file.type && !allowedTypes.includes(file.type.toLowerCase())) || (!file.type && !hasAllowedExt)) {
+        if (banner) banner.className = "p-3 sm:p-3.5 bg-red-50/80 rounded-xl mb-4 border border-red-200 transition-all flex flex-col gap-2.5";
+        if (bannerTitle) bannerTitle.textContent = "Unsupported File Format";
+        if (bannerSub) bannerSub.textContent = "Please choose a JPG, PNG, WebP, HEIC, or PDF receipt.";
+        event.target.value = '';
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        if (banner) banner.className = "p-3 sm:p-3.5 bg-red-50/80 rounded-xl mb-4 border border-red-200 transition-all flex flex-col gap-2.5";
+        if (bannerTitle) bannerTitle.textContent = "File Too Large";
+        if (bannerSub) bannerSub.textContent = "Receipt file exceeds the 10 MB upload limit.";
+        event.target.value = '';
+        return;
+      }
       await executeReceiptScan(file);
       event.target.value = '';
     }
@@ -3020,14 +3085,19 @@
     }
 
     async function compressReceiptFileToDataUrl(file, maxDim = 1024, quality = 0.68) {
+      const lowerName = String(file.name || '').toLowerCase();
+      const isPdf = (file.type && file.type.toLowerCase().includes('pdf')) || lowerName.endsWith('.pdf');
       const rawDataUrl = await new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
         reader.onerror = () => resolve(null);
         reader.readAsDataURL(file);
       });
-      if (!rawDataUrl || (file.type && file.type.includes('pdf'))) {
-        return { dataUrl: rawDataUrl, mimeType: file.type || 'application/octet-stream' };
+      if (!rawDataUrl || isPdf) {
+        return {
+          dataUrl: rawDataUrl,
+          mimeType: isPdf ? 'application/pdf' : (file.type || 'application/octet-stream')
+        };
       }
       return await new Promise((resolve) => {
         const img = new Image();
@@ -3062,7 +3132,9 @@
     function computeScanClientKey(payload) {
       const b64 = String(payload.imageBase64 || '');
       if (!b64) return '';
-      return `${payload.mimeType || 'image/jpeg'}:${b64.length}:${b64.slice(0, 64)}:${b64.slice(-64)}`;
+      const txType = payload.transactionType || 'expense';
+      const catsKey = Array.isArray(payload.categories) ? payload.categories.join('|') : '';
+      return `${txType}:${catsKey}:${payload.mimeType || 'image/jpeg'}:${b64.length}:${b64.slice(0, 64)}:${b64.slice(-64)}`;
     }
 
     function readSessionScanCache(key) {
@@ -3145,27 +3217,65 @@
         }
       }
 
-      // 3. Request AI parsing (reusing identical session scans first)
+      // 3. Request AI parsing (reusing identical session scans first, with 25s abort timeout)
       let parsed = null;
+      let scanTimedOut = false;
+      let scanCancelled = false;
+      let scanHttpError = null;
       const startTime = Date.now();
       const scanKey = computeScanClientKey(payload);
       const cachedScan = readSessionScanCache(scanKey);
       if (cachedScan) {
         parsed = cachedScan;
       } else {
+        if (activeScanAbortController) {
+          activeScanAbortedByUser = true;
+          activeScanAbortController.abort();
+        }
+        const controller = new AbortController();
+        activeScanAbortController = controller;
+        activeScanAbortedByUser = false;
+        const timeoutId = setTimeout(() => {
+          controller.abort();
+        }, 25000);
         try {
           const res = await fetch('/api/scan-receipt', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+            body: JSON.stringify(payload),
+            signal: controller.signal
           });
           if (res.ok) {
             parsed = await res.json();
             if (parsed && parsed.merchant) {
               writeSessionScanCache(scanKey, parsed);
             }
+          } else {
+            try {
+              const errJson = await res.json();
+              scanHttpError = errJson && errJson.message ? errJson.message : ('Server returned HTTP ' + res.status);
+            } catch (_) {
+              scanHttpError = 'Server returned HTTP ' + res.status;
+            }
           }
-        } catch (_) { }
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            if (activeScanAbortedByUser) scanCancelled = true;
+            else scanTimedOut = true;
+          } else if (file) {
+            scanHttpError = 'Network error uploading receipt for scanning.';
+          }
+        } finally {
+          clearTimeout(timeoutId);
+          if (activeScanAbortController === controller) {
+            activeScanAbortController = null;
+          }
+        }
+      }
+
+      if (scanCancelled) {
+        resetReceiptBannerState();
+        return;
       }
 
       // Ensure minimum 1.2s scan feedback so user feels the AI at work
@@ -3174,6 +3284,15 @@
         await new Promise(r => setTimeout(r, 1200 - elapsed));
       }
       const totalElapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+
+      if (scanTimedOut || (file && scanHttpError)) {
+        if (banner) banner.className = "p-3 sm:p-3.5 bg-amber-50/80 rounded-xl mb-4 border border-amber-200 transition-all flex flex-col gap-2.5";
+        if (badgePill) { badgePill.className = "bg-amber-100 text-amber-800 rounded-full px-2 py-0.5 text-[10px] font-bold leading-none shrink-0"; badgePill.textContent = "Retry"; }
+        if (bannerTitle) bannerTitle.textContent = scanTimedOut ? "⏳ Receipt Scan Timed Out" : "⚠️ Receipt Scan Failed";
+        if (bannerSub) bannerSub.textContent = scanTimedOut ? "AI scanner took too long (>25s). Please retry." : scanHttpError;
+        resetScanButtons(scanBtn, uploadBtn);
+        return;
+      }
 
       // Handle API-level errors gracefully
       if (parsed && parsed.invalidApiKey) {
@@ -3355,6 +3474,11 @@
     }
 
     function closeTransactionDialog() {
+      if (activeScanAbortController) {
+        activeScanAbortedByUser = true;
+        activeScanAbortController.abort();
+        activeScanAbortController = null;
+      }
       closeLiveCameraModal();
       const dialog = document.getElementById("transactionDialog");
       dialog.classList.add("hidden");

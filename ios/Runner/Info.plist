@@ -51,6 +51,10 @@
 	<true/>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
+	<key>NSCameraUsageDescription</key>
+	<string>FinWise needs camera access to capture receipts for AI expense extraction.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>FinWise needs photo library access to upload saved receipts for AI expense extraction.</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
 	<key>UISupportedInterfaceOrientations</key>
