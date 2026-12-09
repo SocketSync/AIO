@@ -27,7 +27,14 @@
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function isSafeLogoUrl(url) {
+    const trimmed = String(url || '').trim();
+    if (!trimmed) return false;
+    return /^https?:\/\//i.test(trimmed) || /^data:image\//i.test(trimmed);
   }
 
   function loadAccounts() {
@@ -70,7 +77,7 @@
   function renderLogoHtml(acc, size = 'md') {
     const dim = size === 'sm' ? 'w-7 h-5 text-[9px]' : 'w-9 h-7 text-[10px]';
     const imgDim = size === 'sm' ? 'w-6 h-6' : 'w-8 h-8';
-    if (acc && acc.logoUrl) {
+    if (acc && isSafeLogoUrl(acc.logoUrl)) {
       return `<img src="${esc(acc.logoUrl)}" alt="${esc(acc.name)}" class="${imgDim} rounded-lg object-cover border border-slate-200 bg-white shrink-0" onerror="this.style.display='none'" />`;
     }
     if (acc && acc.badge && acc.badge.code) {
@@ -193,7 +200,9 @@
     const emojiVal = existing ? (existing.emoji || '💳') : '💳';
     const nameVal = existing ? existing.name : '';
     const typeVal = existing ? (existing.type || 'Bank') : 'Bank';
-    const balVal = existing && existing.balance ? existing.balance : '';
+    const balVal = existing && existing.balance !== undefined && existing.balance !== null && existing.balance !== ''
+      ? existing.balance
+      : '';
     const urlVal = draftLogoUrl || (existing ? (existing.logoUrl || '') : '');
 
     const previewAcc = {
@@ -458,6 +467,8 @@
 
       const rows = list.map((acc, idx) => {
         if (editingIndex === idx) {
+          draftBadge = acc.badge || null;
+          draftLogoUrl = acc.logoUrl || '';
           return renderAccountForm('fwEdit', acc);
         }
         return `
@@ -509,6 +520,9 @@
           saveAccounts(accounts);
           showAddForm = false;
           renderDisplay(activeConfig, newAcc.name, newAcc.type);
+          if (activeConfig && typeof activeConfig.onChange === 'function') {
+            activeConfig.onChange(newAcc.name, newAcc.type);
+          }
           renderModal();
         }, () => {
           showAddForm = false;
@@ -634,6 +648,8 @@
     if (!name) return false;
     const lower = String(name).trim().toLowerCase();
     return DEFAULT_ACCOUNTS.some(a => a.name.toLowerCase() === lower);
+  }
+
   function getAccountLogoStyle(name) {
     const found = findAccountByName(name);
     if (found && found.badge) return found.badge;
