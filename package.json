@@ -1,0 +1,13 @@
+{
+  "name": "finwise-serverless-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FinWise Vercel serverless functions and web portal tooling",
+  "engines": {
+    "node": "20.x"
+  },
+  "scripts": {
+    "check:api": "node -e \"const fs=require('fs'),cp=require('child_process');for(const f of fs.readdirSync('api').filter(x=>x.endsWith('.js')))cp.execFileSync(process.execPath,['--check','api/'+f],{stdio:'inherit'});\"",
+    "check:parity": "node -e \"const fs=require('fs'),crypto=require('crypto');for(const f of fs.readdirSync('public')){if(fs.existsSync(f)){const h1=crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'),h2=crypto.createHash('sha256').update(fs.readFileSync('public/'+f)).digest('hex');if(h1!==h2)throw new Error('Parity mismatch: '+f);}}console.log('All public/ files match root.');\""
+  }
+}

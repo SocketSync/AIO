@@ -12,7 +12,9 @@
 3. Configure the project:
    - **Framework Preset**: `Other`
    - **Root Directory**: `./` (leave default)
-   - **Build & Development Settings**: Leave default (no build command needed; `vercel.json` and `api/` are pre-configured).
+   - **Build & Development Settings**: Leave default (no build command needed; `vercel.json`, `package.json`, and `api/` are pre-configured).
+   - **Environment Variables**: Add `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GEMINI_API_KEY`, `APP_URL=https://finwise-app.xyz`, and optional `OPENAI_API_KEY` / `CRON_SECRET`.
+   - **Static Output Note**: Vercel serves static HTML/JS from `public/`, whereas `netlify.toml` publishes `.`. Keep root HTML/JS files identical to `public/`.
 4. Click **Deploy**. Vercel will deploy the site in ~15 seconds.
 
 ---
