@@ -570,8 +570,11 @@
         <input type="file" id="receiptUploadInput" accept="image/*, application/pdf" class="hidden"
           onchange="handleReceiptFileSelected(event)" />
 
-        <!-- Smart Receipt AI Scanner Banner -->
+        <!-- Smart Receipt AI Scanner Banner (supports drag & drop) -->
         <div id="smartReceiptBanner"
+          ondragover="event.preventDefault(); this.classList.add('ring-2','ring-primary','bg-indigo-100/70');"
+          ondragleave="this.classList.remove('ring-2','ring-primary','bg-indigo-100/70');"
+          ondrop="handleReceiptDrop(event)"
           class="p-3 sm:p-3.5 bg-indigo-50/70 rounded-xl mb-4 border border-indigo-100/80 transition-all flex flex-col gap-2.5">
           <!-- Top Row: Icon + Title & Gemini AI Badge + Demo -->
           <div class="flex items-center justify-between gap-2">
@@ -2669,12 +2672,19 @@
       if (countEl) countEl.textContent = String(pendingReceiptItems.length);
       list.innerHTML = `
         <p class="text-[11px] font-semibold text-text-muted">Details:</p>
-        ${pendingReceiptItems.map((it, idx) => `
-          <div class="flex items-center justify-between gap-2 text-[11px] text-slate-700 leading-snug">
-            <span class="truncate">${parseInt(it.quantity, 10) || 1}x ${escapeHtml(it.item_name)}</span>
-            <button type="button" onclick="removePendingReceiptItem(${idx})" class="text-slate-400 hover:text-alert-coral font-bold leading-none shrink-0" title="Remove item">×</button>
-          </div>
-        `).join('')}
+        ${pendingReceiptItems.map((it, idx) => {
+          const price = Number(it.price || 0);
+          const priceTag = price > 0 ? `<span class="text-[10px] font-semibold text-slate-500 shrink-0">${escapeHtml(curr)} ${price.toFixed(2)}</span>` : '';
+          return `
+            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-700 leading-snug">
+              <span class="truncate">${parseInt(it.quantity, 10) || 1}x ${escapeHtml(it.item_name)}</span>
+              <span class="flex items-center gap-1.5 shrink-0">
+                ${priceTag}
+                <button type="button" onclick="removePendingReceiptItem(${idx})" class="text-slate-400 hover:text-alert-coral font-bold leading-none shrink-0" title="Remove item">×</button>
+              </span>
+            </div>
+          `;
+        }).join('')}
       `;
     }
 
@@ -2997,6 +3007,24 @@
       await executeReceiptScan(null);
     }
 
+    let lastScannedReceiptFile = null;
+
+    function handleReceiptDrop(event) {
+      event.preventDefault();
+      const banner = document.getElementById('smartReceiptBanner');
+      if (banner) banner.classList.remove('ring-2', 'ring-primary', 'bg-indigo-100/70');
+      const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+      if (file) {
+        executeReceiptScan(file);
+      }
+    }
+
+    function retryLastReceiptScan() {
+      if (lastScannedReceiptFile) {
+        executeReceiptScan(lastScannedReceiptFile);
+      }
+    }
+
     function resetReceiptBannerState() {
       const banner = document.getElementById('smartReceiptBanner');
       const bannerTitle = document.getElementById('receiptBannerTitle');
@@ -3145,8 +3173,10 @@
         }
       }
 
+      if (file) lastScannedReceiptFile = file;
       // 3. Request AI parsing (reusing identical session scans first)
       let parsed = null;
+      let scanFetchError = null;
       const startTime = Date.now();
       const scanKey = computeScanClientKey(payload);
       const cachedScan = readSessionScanCache(scanKey);
@@ -3164,8 +3194,13 @@
             if (parsed && parsed.merchant) {
               writeSessionScanCache(scanKey, parsed);
             }
+          } else {
+            const errJson = await res.json().catch(() => null);
+            scanFetchError = (errJson && errJson.message) || `Receipt scan failed (${res.status}).`;
           }
-        } catch (_) { }
+        } catch (err) {
+          scanFetchError = (err && err.message) || 'Network error while scanning receipt.';
+        }
       }
 
       // Ensure minimum 1.2s scan feedback so user feels the AI at work
@@ -3183,14 +3218,19 @@
         resetScanButtons(scanBtn, uploadBtn);
         return;
       }
-      if (parsed && (parsed.rateLimited || parsed.allModelsFailed)) {
+      if ((parsed && (parsed.rateLimited || parsed.allModelsFailed || parsed.success === false)) || (file && (!parsed || !parsed.merchant))) {
+        const errMsg = (parsed && parsed.message) || scanFetchError || "Could not extract receipt details. Please retry with a clearer photo.";
         if (banner) banner.className = "p-3 sm:p-3.5 bg-amber-50/80 rounded-xl mb-4 border border-amber-200 transition-all flex flex-col gap-2.5";
-        if (badgePill) { badgePill.className = "bg-amber-100 text-amber-800 rounded-full px-2 py-0.5 text-[10px] font-bold leading-none shrink-0"; badgePill.textContent = "Retry"; }
-        if (bannerTitle) bannerTitle.textContent = parsed.rateLimited ? "⏳ Rate Limited" : "⚠️ AI Unavailable";
-        if (bannerSub) bannerSub.textContent = parsed.message || "Please try again in a moment.";
+        if (badgePill) {
+          badgePill.className = "bg-amber-100 text-amber-800 rounded-full px-2 py-0.5 text-[10px] font-bold leading-none shrink-0 cursor-pointer hover:bg-amber-200";
+          badgePill.textContent = "Retry";
+          badgePill.onclick = retryLastReceiptScan;
+        }
+        if (bannerTitle) bannerTitle.textContent = (parsed && parsed.rateLimited) ? "⏳ Rate Limited" : "⚠️ Scan Failed — Retry";
+        if (bannerSub) bannerSub.textContent = errMsg;
         resetScanButtons(scanBtn, uploadBtn);
         if (toast && toastText) {
-          toastText.textContent = parsed.message;
+          toastText.textContent = errMsg;
           toast.className = "mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-xs font-medium flex items-center justify-between";
           toast.classList.remove('hidden');
         }
@@ -3319,7 +3359,7 @@
       });
 
       // 6. Reset Banner to Success State with real scan time
-      const isGeminiEngine = parsed.engine && parsed.engine.includes('gemini');
+      const isGeminiEngine = parsed.engine && (parsed.engine.includes('gemini') || parsed.engine.includes('openai'));
       const scanTime = parsed.scanDuration || totalElapsed;
       if (banner) banner.className = "p-3 sm:p-3.5 bg-emerald-50/80 rounded-xl mb-4 border border-emerald-200 transition-all flex flex-col gap-2.5";
       if (badgePill) {
