@@ -448,7 +448,7 @@
           <label class="block text-xs font-semibold text-text-muted mb-1" for="modalAccountBtn">Account</label>
           <input type="hidden" id="modal-account-type" value="">
           <input type="hidden" id="modal-bank-name" value="">
-          <button type="button" id="modalAccountBtn" onclick="openModalAccountPicker()"
+          <button type="button" id="modalAccountBtn" onclick="openModalAccountPicker(event)"
             class="w-full pl-3 pr-3 py-2.5 rounded-xl border border-slate-300 hover:border-primary/60 text-xs font-semibold text-left bg-white flex items-center justify-between gap-2 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all">
             <span id="modalAccountDisplay" class="flex items-center gap-2 min-w-0 truncate text-slate-500 font-normal">
               <span>Select Account</span>
@@ -1297,7 +1297,8 @@
       document.getElementById('modal-amount').focus();
     }
 
-    function openModalAccountPicker() {
+    function openModalAccountPicker(e) {
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
       if (!window.FinWiseAccountPicker) return;
       FinWiseAccountPicker.open({
         typeInputId: 'modal-account-type',
