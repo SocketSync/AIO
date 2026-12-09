@@ -4,7 +4,7 @@
   "private": true,
   "description": "FinWise Vercel serverless functions and web portal tooling",
   "engines": {
-    "node": "20.x"
+    "node": "22.x"
   },
   "scripts": {
     "check:api": "node -e \"const fs=require('fs'),cp=require('child_process');for(const f of fs.readdirSync('api').filter(x=>x.endsWith('.js')))cp.execFileSync(process.execPath,['--check','api/'+f],{stdio:'inherit'});\"",
