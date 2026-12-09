@@ -1,6 +1,8 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:finwise_app/main.dart';
 import 'package:finwise_app/models/transaction_record.dart';
@@ -20,6 +22,7 @@ import 'package:finwise_app/services/database_service.dart';
 
 void main() {
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     await AuthService().signOut();
   });
 
@@ -185,8 +188,11 @@ void main() {
     expect(find.text('Add Transaction'), findsOneWidget);
     expect(find.text('Amount'), findsOneWidget);
     expect(find.text('RM'), findsOneWidget);
-    expect(find.text('Description'), findsOneWidget);
     expect(find.text('Category'), findsOneWidget);
+    expect(find.text('Account'), findsOneWidget);
+    expect(find.text('Note'), findsOneWidget);
+    expect(find.text('Description'), findsOneWidget);
+    expect(find.text('Date'), findsOneWidget);
     expect(find.text('Save Transaction'), findsOneWidget);
   });
 
@@ -650,7 +656,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Enter amount'), findsOneWidget);
-    expect(find.text('Please provide a description'), findsOneWidget);
+    expect(find.text('Please select an account'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField).first, '0');
     await tester.ensureVisible(saveButton);
@@ -658,6 +664,200 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Enter valid amount > 0'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      '14. MainNavigationShell bottom nav routes Goals, Insights, Profile, Home and + correctly without swapping active tab',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    await AuthService().signInWithPassword(
+      email: 'demo@finwise-app.xyz',
+      password: 'FinWise2026!',
+    );
+
+    await tester.pumpWidget(const FinWiseApp());
+    await tester.pumpAndSettle();
+
+    FontWeight? weightFor(Key key, String label) {
+      final finder = find.descendant(
+        of: find.byKey(key),
+        matching: find.text(label),
+      );
+      return tester.widget<Text>(finder).style?.fontWeight;
+    }
+
+    int currentShellTab() =>
+        tester
+            .widgetList<IndexedStack>(
+              find.descendant(
+                of: find.byType(MainNavigationShell),
+                matching: find.byType(IndexedStack),
+              ),
+            )
+            .first
+            .index ??
+        -1;
+
+    expect(currentShellTab(), 0);
+    expect(weightFor(const Key('nav_home'), 'Home'), FontWeight.bold);
+    expect(weightFor(const Key('nav_goals'), 'Goals'), FontWeight.normal);
+    expect(weightFor(const Key('nav_insights'), 'Insights'), FontWeight.normal);
+
+    // Tap Goals -> index 1, Goals active, Insights inactive
+    await tester.tap(find.byKey(const Key('nav_goals')));
+    await tester.pumpAndSettle();
+    expect(currentShellTab(), 1);
+    expect(weightFor(const Key('nav_goals'), 'Goals'), FontWeight.bold);
+    expect(weightFor(const Key('nav_insights'), 'Insights'), FontWeight.normal);
+
+    // Tap Insights -> index 2, Insights active, Goals inactive
+    await tester.tap(find.byKey(const Key('nav_insights')));
+    await tester.pumpAndSettle();
+    expect(currentShellTab(), 2);
+    expect(weightFor(const Key('nav_insights'), 'Insights'), FontWeight.bold);
+    expect(weightFor(const Key('nav_goals'), 'Goals'), FontWeight.normal);
+    expect(find.text('AI Financial Assistant'), findsOneWidget);
+
+    // Tap Profile -> index 4, Profile active
+    await tester.tap(find.byKey(const Key('nav_profile')));
+    await tester.pumpAndSettle();
+    expect(currentShellTab(), 4);
+    expect(weightFor(const Key('nav_profile'), 'Profile'), FontWeight.bold);
+
+    // Tap Home -> back to index 0
+    await tester.tap(find.byKey(const Key('nav_home')));
+    await tester.pumpAndSettle();
+    expect(currentShellTab(), 0);
+    expect(weightFor(const Key('nav_home'), 'Home'), FontWeight.bold);
+
+    // Tap center '+' button -> opens AddTransactionScreen
+    await tester.tap(find.byKey(const Key('nav_add')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AddTransactionScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      '15. FinWiseScrollBehavior enables touch, mouse, and trackpad drag scrolling on MaterialApp',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const FinWiseApp());
+    await tester.pumpAndSettle();
+
+    final MaterialApp app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.scrollBehavior, isA<FinWiseScrollBehavior>());
+    final Set<PointerDeviceKind> devices = app.scrollBehavior!.dragDevices;
+    expect(devices.contains(PointerDeviceKind.touch), isTrue);
+    expect(devices.contains(PointerDeviceKind.mouse), isTrue);
+    expect(devices.contains(PointerDeviceKind.trackpad), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      '16. Redesigned InsightsScreen renders all sections cleanly without overflow on mobile and desktop viewports',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    await AuthService().signInWithPassword(
+      email: 'demo@finwise-app.xyz',
+      password: 'FinWise2026!',
+    );
+
+    await tester.pumpWidget(const FinWiseApp(initialRoute: '/insights'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('SMART ADVISORY'), findsOneWidget);
+    expect(find.text('AI Financial Assistant'), findsOneWidget);
+    expect(find.text('Cash Flow Forecast'), findsOneWidget);
+    expect(find.text('Predicted Surplus'), findsOneWidget);
+    expect(find.text('High Confidence'), findsOneWidget);
+    expect(find.text('Behavioral Diagnostic'), findsOneWidget);
+    expect(find.text('Spending Behavior Habit'), findsOneWidget);
+    expect(find.text('Recurring Expense Alert'), findsOneWidget);
+    expect(find.text('Smart Optimization'), findsOneWidget);
+    expect(find.text('Ask FinWise Assistant'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Resize to desktop viewport and verify interactive quick-prompt evaluation
+    tester.view.physicalSize = const Size(1280, 800);
+    await tester.pumpAndSettle();
+
+    final chipFinder = find.text('Can I afford dining out tonight?');
+    await tester.ensureVisible(chipFinder);
+    await tester.tap(chipFinder);
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+
+    expect(find.text('FinWise Live Response'), findsOneWidget);
+    expect(find.textContaining('surplus'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      '17. AddTransactionScreen preserves field order and supports Cash, searchable Malaysian Bank, and TNG eWallet Account selection',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    await AuthService().signInWithPassword(
+      email: 'demo@finwise-app.xyz',
+      password: 'FinWise2026!',
+    );
+
+    await tester.pumpWidget(const FinWiseApp());
+    await tester.pumpAndSettle();
+
+    final NavigatorState navigator = tester.state(find.byType(Navigator));
+    navigator.pushNamed('/add-transaction');
+    await tester.pumpAndSettle();
+
+    // Verify top-to-bottom vertical field ordering:
+    // Type -> Date -> Amount -> Category -> Account -> Note -> Description -> Save Transaction
+    final double typeY = tester.getTopLeft(find.text('Expense')).dy;
+    final double dateY = tester.getTopLeft(find.text('Date')).dy;
+    final double amountY = tester.getTopLeft(find.text('Amount')).dy;
+    final double categoryY = tester.getTopLeft(find.text('Category')).dy;
+    final double accountY = tester.getTopLeft(find.text('Account')).dy;
+    final double noteY = tester.getTopLeft(find.text('Note')).dy;
+    final double descriptionY = tester.getTopLeft(find.text('Description')).dy;
+    final double saveY = tester.getTopLeft(find.text('Save Transaction')).dy;
+
+    expect(typeY < dateY, isTrue);
+    expect(dateY < amountY, isTrue);
+    expect(amountY < categoryY, isTrue);
+    expect(categoryY < accountY, isTrue);
+    expect(accountY < noteY, isTrue);
+    expect(noteY < descriptionY, isTrue);
+    expect(descriptionY < saveY, isTrue);
+
+    // Open Account picker and verify Cash, Bank, and TNG options
+    final accountFinder = find.text('Select Account');
+    await tester.ensureVisible(accountFinder);
+    await tester.tap(accountFinder);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cash'), findsOneWidget);
+    expect(find.text('Bank'), findsOneWidget);
+    expect(find.text('TNG'), findsOneWidget);
+
+    // Select Bank -> searchable Malaysian banks list
+    await tester.tap(find.text('Bank'));
+    await tester.pumpAndSettle();
+    expect(find.text('Select Malaysian Bank'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).last, 'Maybank');
+    await tester.pumpAndSettle();
+    expect(find.text('Maybank'), findsOneWidget);
+
+    await tester.tap(find.text('Maybank'));
+    await tester.pumpAndSettle();
+    expect(find.text('Maybank'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
