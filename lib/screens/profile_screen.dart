@@ -83,6 +83,47 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  /// AIO-131: Displays a restriction dialog blocking destructive actions on the demo account.
+  void _showDemoRestrictedDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        icon: const Icon(Icons.shield_outlined, color: AppColors.alertCoral, size: 44),
+        title: const Text(
+          'Demo Account Restricted',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          textAlign: TextAlign.center,
+        ),
+        content: const Text(
+          'On the demo account, you cannot delete or alter profile info. The demo account is strictly for demonstrating input and output functions (transactions, expenses, and analytics), while editing or deleting the profile is strictly prohibited.',
+          style: TextStyle(fontSize: 13, height: 1.5),
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            ),
+            child: const Text('Understood'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// AIO-131: Prompts the user for explicit confirmation before executing protected account deletion.
+  Future<void> _confirmDeleteProfile() async {
+    final auth = Provider.of<AuthService>(context, listen: false);
+    final user = auth.currentUser;
+    if (user?.email.toLowerCase().trim() == 'demo@finwise-app.xyz' ||
+        user?.id == '00000000-0000-4000-8000-000000000001') {
+      _showDemoRestrictedDialog();
+      return;
   Future<void> _reset(ProfileProvider profile) async {
     await profile.reset();
     if (!mounted) return;
