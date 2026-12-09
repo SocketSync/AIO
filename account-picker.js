@@ -5,21 +5,47 @@
 (function (global) {
   const STORAGE_KEY = 'finwise_custom_accounts_v1';
   const PRESET_EMOJIS = ['💵', '🏦', '📱', '💳', '🪙', '🏛️', '💎', '🛍️', '🧾', '🌏'];
+  const MALAYSIAN_BANKS = [
+    { name: 'Maybank', code: 'MBB', bg: '#FFC400', fg: '#111827' },
+    { name: 'CIMB Bank', code: 'CIMB', bg: '#DC2626', fg: '#FFFFFF' },
+    { name: 'Public Bank', code: 'PBB', bg: '#B91C1C', fg: '#FFFFFF' },
+    { name: 'RHB Bank', code: 'RHB', bg: '#0284C7', fg: '#FFFFFF' },
+    { name: 'Hong Leong Bank', code: 'HLB', bg: '#1D4ED8', fg: '#FFFFFF' },
+    { name: 'AmBank', code: 'AM', bg: '#E11D48', fg: '#FFFFFF' },
+    { name: 'UOB Malaysia', code: 'UOB', bg: '#1E3A8A', fg: '#FFFFFF' },
+    { name: 'OCBC Bank Malaysia', code: 'OCBC', bg: '#DC2626', fg: '#FFFFFF' },
+    { name: 'HSBC Bank Malaysia', code: 'HSBC', bg: '#DB0011', fg: '#FFFFFF' },
+    { name: 'Standard Chartered Malaysia', code: 'SCB', bg: '#059669', fg: '#FFFFFF' },
+    { name: 'Bank Islam', code: 'BIMB', bg: '#991B1B', fg: '#FFFFFF' },
+    { name: 'Bank Rakyat', code: 'BR', bg: '#0369A1', fg: '#FFFFFF' },
+    { name: 'Bank Muamalat', code: 'BMMB', bg: '#EA580C', fg: '#FFFFFF' },
+    { name: 'Affin Bank', code: 'AB', bg: '#1E40AF', fg: '#FFFFFF' },
+    { name: 'Alliance Bank', code: 'ALB', bg: '#0F766E', fg: '#FFFFFF' },
+    { name: 'BSN (Bank Simpanan Nasional)', code: 'BSN', bg: '#0284C7', fg: '#FFFFFF' },
+    { name: 'Agrobank', code: 'AGRO', bg: '#15803D', fg: '#FFFFFF' },
+    { name: 'GXBank', code: 'GX', bg: '#4F46E5', fg: '#FFFFFF' },
+    { name: 'Aeon Bank', code: 'AEON', bg: '#9333EA', fg: '#FFFFFF' },
+    { name: 'Boost Bank', code: 'BST', bg: '#EA580C', fg: '#FFFFFF' }
+  ];
+
   const PRESET_BRAND_LOGOS = [
-    { name: 'Maybank', type: 'Bank', code: 'MBB', bg: '#FFC400', fg: '#111827' },
-    { name: 'CIMB Bank', type: 'Bank', code: 'CIMB', bg: '#DC2626', fg: '#FFFFFF' },
-    { name: 'Public Bank', type: 'Bank', code: 'PBB', bg: '#B91C1C', fg: '#FFFFFF' },
-    { name: 'RHB Bank', type: 'Bank', code: 'RHB', bg: '#0284C7', fg: '#FFFFFF' },
-    { name: 'Hong Leong Bank', type: 'Bank', code: 'HLB', bg: '#1D4ED8', fg: '#FFFFFF' },
+    ...MALAYSIAN_BANKS.map(b => ({ name: b.name, type: 'Bank', code: b.code, bg: b.bg, fg: b.fg })),
     { name: 'TNG eWallet', type: 'E-Wallet', code: 'TNG', bg: '#0284C7', fg: '#FFFFFF' },
-    { name: 'GrabPay', type: 'E-Wallet', code: 'GRAB', bg: '#059669', fg: '#FFFFFF' },
-    { name: 'GXBank', type: 'Bank', code: 'GX', bg: '#4F46E5', fg: '#FFFFFF' }
+    { name: 'GrabPay', type: 'E-Wallet', code: 'GRAB', bg: '#059669', fg: '#FFFFFF' }
   ];
 
   const DEFAULT_ACCOUNTS = [
     { id: 'acc_cash', name: 'Cash', type: 'Cash', emoji: '💵', logoUrl: '', balance: 0 },
-    { id: 'acc_bank', name: 'Maybank', type: 'Bank', emoji: '🏦', badge: { code: 'MBB', bg: '#FFC400', fg: '#111827' }, logoUrl: '', balance: 0 },
-    { id: 'acc_tng', name: "TNG eWallet", type: 'E-Wallet', emoji: '📱', badge: { code: 'TNG', bg: '#0284C7', fg: '#FFFFFF' }, logoUrl: '', balance: 0 }
+    { id: 'acc_tng', name: 'TNG eWallet', type: 'E-Wallet', emoji: '📱', badge: { code: 'TNG', bg: '#0284C7', fg: '#FFFFFF' }, logoUrl: '', balance: 0 },
+    ...MALAYSIAN_BANKS.map(b => ({
+      id: 'acc_bank_' + b.code.toLowerCase(),
+      name: b.name,
+      type: 'Bank',
+      emoji: '🏦',
+      badge: { code: b.code, bg: b.bg, fg: b.fg },
+      logoUrl: '',
+      balance: 0
+    }))
   ];
 
   function esc(str) {
@@ -52,18 +78,32 @@
   }
 
   function getAccounts() {
-    return loadAccounts();
+    return getMergedAccounts();
   }
 
   function getAccountNames() {
-    return loadAccounts().map(a => a.name);
+    return getMergedAccounts().map(a => a.name);
+  }
+
+  function getMergedAccounts() {
+    const saved = loadAccounts();
+    const seen = new Set(saved.map(a => String(a.name || '').trim().toLowerCase()));
+    const merged = [...saved];
+    DEFAULT_ACCOUNTS.forEach(def => {
+      const key = def.name.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        merged.push({ ...def, badge: def.badge ? { ...def.badge } : undefined });
+      }
+    });
+    return merged;
   }
 
   function findAccountByName(name) {
     if (!name) return null;
-    const list = loadAccounts();
+    const list = getMergedAccounts();
     return list.find(a => a.name === name) ||
-      list.find(a => a.name.toLowerCase() === String(name).toLowerCase()) ||
+      list.find(a => a.name.toLowerCase() === String(name).trim().toLowerCase()) ||
       null;
   }
 
@@ -95,7 +135,10 @@
     modalEl.id = 'finwiseAccountPickerModal';
     modalEl.className = 'hidden fixed inset-0 z-[92] items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-xs p-3';
     modalEl.addEventListener('click', function (e) {
-      if (e.target === modalEl) close();
+      if (e.target === modalEl) {
+        e.stopPropagation();
+        close();
+      }
     });
     modalEl.innerHTML = `
       <div class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[84vh]">
@@ -361,8 +404,9 @@
     const body = document.getElementById('fwAccModalBody');
 
     if (!isManageMode) {
+      const allAccounts = getMergedAccounts();
       const q = searchQuery.toLowerCase().trim();
-      const indexed = list
+      const filtered = allAccounts
         .map((acc, idx) => ({ acc, idx }))
         .filter(({ acc }) => {
           if (!q) return true;
@@ -372,7 +416,10 @@
           return nameMatch || typeMatch || codeMatch;
         });
 
-      const tiles = indexed.map(({ acc, idx }) => {
+      const primaryItems = filtered.filter(({ acc }) => acc.type !== 'Bank');
+      const bankItems = filtered.filter(({ acc }) => acc.type === 'Bank');
+
+      const renderTile = ({ acc, idx }) => {
         const isSel = acc.name === currentSelected;
         const balText = acc.balance ? `RM ${Number(acc.balance).toFixed(2)}` : acc.type;
         return `
@@ -390,7 +437,22 @@
             ${isSel ? '<span class="material-symbols-outlined text-primary text-[18px] shrink-0">check_circle</span>' : ''}
           </button>
         `;
-      }).join('');
+      };
+
+      const sectionsHtml = [
+        primaryItems.length > 0
+          ? `<div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Cash &amp; E-Wallets</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${primaryItems.map(renderTile).join('')}</div>
+            </div>`
+          : '',
+        bankItems.length > 0
+          ? `<div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Malaysian Banks</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${bankItems.map(renderTile).join('')}</div>
+            </div>`
+          : ''
+      ].filter(Boolean).join('');
 
       body.innerHTML = `
         <div class="relative flex items-center">
@@ -400,9 +462,9 @@
             class="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-8 py-2 text-xs font-medium text-slate-900 outline-none focus:border-primary" />
           ${searchQuery ? `<button type="button" id="fwAccSearchClear" aria-label="Clear search" class="absolute right-2.5 text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined text-[16px]">close</span></button>` : ''}
         </div>
-        ${indexed.length === 0
+        ${filtered.length === 0
           ? '<div class="py-6 text-center text-xs text-slate-500">No matching accounts found</div>'
-          : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${tiles}</div>`
+          : `<div class="space-y-3">${sectionsHtml}</div>`
         }
         <button type="button" id="fwAccQuickAddBtn"
           class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 hover:border-primary hover:bg-indigo-50/50 text-xs font-bold text-primary flex items-center justify-center gap-1.5 transition-colors">
@@ -435,7 +497,7 @@
 
       body.querySelectorAll('.fw-acc-tile').forEach(btn => {
         btn.addEventListener('click', () => {
-          const acc = list[parseInt(btn.getAttribute('data-acc-idx'), 10)];
+          const acc = allAccounts[parseInt(btn.getAttribute('data-acc-idx'), 10)];
           selectAndClose(acc);
         });
       });
@@ -634,6 +696,8 @@
     if (!name) return false;
     const lower = String(name).trim().toLowerCase();
     return DEFAULT_ACCOUNTS.some(a => a.name.toLowerCase() === lower);
+  }
+
   function getAccountLogoStyle(name) {
     const found = findAccountByName(name);
     if (found && found.badge) return found.badge;
