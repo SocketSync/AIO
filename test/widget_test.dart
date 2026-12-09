@@ -19,6 +19,7 @@ import 'package:finwise_app/screens/receipt_scanner_screen.dart';
 import 'package:finwise_app/screens/simulator_screen.dart';
 import 'package:finwise_app/services/auth_service.dart';
 import 'package:finwise_app/services/database_service.dart';
+import 'package:finwise_app/widgets/add_edit_transaction_dialog.dart';
 
 void main() {
   setUp(() async {
@@ -853,12 +854,93 @@ void main() {
 
     await tester.enterText(find.byType(TextField).last, 'Maybank');
     await tester.pumpAndSettle();
-    expect(find.text('Maybank'), findsOneWidget);
+    final maybankTile = find.descendant(
+      of: find.byType(ListTile),
+      matching: find.text('Maybank'),
+    );
+    expect(maybankTile, findsOneWidget);
 
-    await tester.tap(find.text('Maybank'));
+    await tester.tap(maybankTile);
     await tester.pumpAndSettle();
     expect(find.text('Maybank'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      '18. AIO-102: AddEditTransactionDialog pre-populates fields, preserves receiptItems prices, and rejects invalid amount',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final original = TransactionRecord(
+      id: 'tx_edit_001',
+      userId: 'aio102_user',
+      title: 'AEON Mall',
+      amount: 120.00,
+      type: TransactionType.expense,
+      categoryId: 'groceries',
+      accountType: 'Bank',
+      accountName: 'Maybank',
+      date: DateTime(2026, 12, 1),
+      receiptItems: const [
+        {'item_name': 'Milk', 'quantity': 2, 'price': 12.50, 'category': 'Groceries'},
+      ],
+    );
+
+    List<Map<String, dynamic>>? savedItems;
+    double? savedAmount;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AddEditTransactionDialog(
+            transactionToEdit: original,
+            onSave: ({
+              required String title,
+              required double amount,
+              required TransactionType type,
+              required String categoryId,
+              String? accountType,
+              String? accountName,
+              required DateTime date,
+              String? notes,
+              List<Map<String, dynamic>> receiptItems = const [],
+            }) {
+              savedAmount = amount;
+              savedItems = receiptItems;
+              return true;
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Edit Transaction'), findsOneWidget);
+    expect(find.text('Maybank'), findsOneWidget);
+
+    // Invalid amount check
+    await tester.enterText(find.widgetWithText(TextFormField, '120.00'), '0');
+    final submitBtn = find.text('Update Transaction');
+    await tester.ensureVisible(submitBtn);
+    await tester.tap(submitBtn);
+    await tester.pump();
+    expect(find.text('Enter a valid amount greater than 0'), findsOneWidget);
+    expect(savedAmount, isNull);
+
+    // Valid edit preserves receiptItems price
+    await tester.enterText(find.widgetWithText(TextFormField, '0'), '135.50');
+    await tester.ensureVisible(submitBtn);
+    await tester.tap(submitBtn);
+    await tester.pumpAndSettle();
+
+    expect(savedAmount, 135.50);
+    expect(savedItems, isNotNull);
+    expect(savedItems!.first['price'], 12.50);
+
+    // copyWith clearNotes works cleanly
+    final cleared = original.copyWith(clearNotes: true);
+    expect(cleared.notes, isNull);
   });
 }
 

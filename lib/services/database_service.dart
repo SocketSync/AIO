@@ -396,8 +396,6 @@ class DatabaseService {
   }
 
   /// AIO-128: Update user monthly budget preference in Supabase and local profile cache.
-  Future<UserProfile> updateMonthlyBudget(String userId, double newBudget) async {
-  /// Update user monthly budget
   Future<UserProfile> updateMonthlyBudget(
       String userId, double newBudget) async {
     final client = _supabaseService.client;
@@ -594,18 +592,18 @@ class DatabaseService {
     }
 
     await Future.delayed(const Duration(milliseconds: 200));
-    final list = _userTransactions[userId];
-
-    if (list != null) {
-      final index = list.indexWhere((t) => t.id == updatedRecord.id);
-      if (index != -1) {
-        list[index] = updatedRecord.copyWith(updatedAt: DateTime.now());
-        debugPrint(
-            '[DatabaseService:Local] Updated transaction: ${updatedRecord.title}');
-        return list[index];
-      }
+    final list = _userTransactions.putIfAbsent(userId, () => []);
+    final savedRecord = updatedRecord.copyWith(updatedAt: DateTime.now());
+    final index = list.indexWhere((t) => t.id == updatedRecord.id);
+    if (index != -1) {
+      list[index] = savedRecord;
+    } else {
+      list.insert(0, savedRecord);
     }
-    throw Exception('Transaction record not found: ${updatedRecord.id}');
+    list.sort((a, b) => b.date.compareTo(a.date));
+    debugPrint(
+        '[DatabaseService:Local] Updated transaction: ${updatedRecord.title}');
+    return savedRecord;
   }
 
   /// DELETE: Remove transaction
