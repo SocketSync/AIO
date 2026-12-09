@@ -19,6 +19,7 @@ class TransactionProvider extends ChangeNotifier {
   // Filters
   String? _selectedCategory;
   TransactionType? _selectedType;
+  DateTime? _selectedMonth;
   String _searchQuery = '';
 
   // Getters
@@ -28,11 +29,20 @@ class TransactionProvider extends ChangeNotifier {
   String get currentUserId => _currentUserId;
   String? get selectedCategory => _selectedCategory;
   TransactionType? get selectedType => _selectedType;
+  DateTime? get selectedMonth => _selectedMonth;
   String get searchQuery => _searchQuery;
+
+  List<TransactionRecord> get _monthScopedTransactions {
+    final month = _selectedMonth;
+    if (month == null) return _transactions;
+    return _transactions
+        .where((t) => t.date.year == month.year && t.date.month == month.month)
+        .toList();
+  }
 
   List<TransactionRecord> get filteredTransactions {
     final q = _searchQuery.toLowerCase();
-    return _transactions.where((t) {
+    return _monthScopedTransactions.where((t) {
       final matchesCategory = _selectedCategory == null || t.categoryId == _selectedCategory;
       final matchesType = _selectedType == null || t.type == _selectedType;
       final matchesReceiptItem = q.isNotEmpty &&
@@ -123,26 +133,37 @@ class TransactionProvider extends ChangeNotifier {
     return sorted.take(5).toList();
   }
 
-  /// AIO-106: Computes total cash-flow inflow across all income transactions.
+  /// AIO-106 / AIO-100: Computes total cash-flow inflow for the active month scope (or all time).
   double get totalIncome {
-    return _transactions
+    return _monthScopedTransactions
         .where((t) => t.type == TransactionType.income)
         .fold(0.0, (sum, t) => sum + t.amount);
   }
 
-  /// AIO-106: Computes total cash-flow outflow across all expense transactions.
+  /// AIO-106 / AIO-100: Computes total cash-flow outflow for the active month scope (or all time).
   double get totalExpense {
-    return _transactions
+    return _monthScopedTransactions
         .where((t) => t.type == TransactionType.expense)
         .fold(0.0, (sum, t) => sum + t.amount);
   }
 
-  /// AIO-106: Computes net monthly cash-flow balance (totalIncome minus totalExpense).
+  /// AIO-106 / AIO-100: Computes net cash-flow balance (totalIncome minus totalExpense).
   double get totalBalance => totalIncome - totalExpense;
+
+  double get allTimeBalance {
+    final inc = _transactions
+        .where((t) => t.type == TransactionType.income)
+        .fold(0.0, (sum, t) => sum + t.amount);
+    final exp = _transactions
+        .where((t) => t.type == TransactionType.expense)
+        .fold(0.0, (sum, t) => sum + t.amount);
+    return inc - exp;
+  }
 
   Map<String, double> get categoryExpenses {
     final map = <String, double>{};
-    for (var t in _transactions.where((t) => t.type == TransactionType.expense)) {
+    for (var t in _monthScopedTransactions
+        .where((t) => t.type == TransactionType.expense)) {
       map[t.categoryId] = (map[t.categoryId] ?? 0.0) + t.amount;
     }
     return map;
@@ -280,9 +301,27 @@ class TransactionProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setMonthFilter(DateTime? month) {
+    _selectedMonth = month == null ? null : DateTime(month.year, month.month, 1);
+    notifyListeners();
+  }
+
+  void previousMonth() {
+    final base = _selectedMonth ?? DateTime.now();
+    _selectedMonth = DateTime(base.year, base.month - 1, 1);
+    notifyListeners();
+  }
+
+  void nextMonth() {
+    final base = _selectedMonth ?? DateTime.now();
+    _selectedMonth = DateTime(base.year, base.month + 1, 1);
+    notifyListeners();
+  }
+
   void clearFilters() {
     _selectedCategory = null;
     _selectedType = null;
+    _selectedMonth = null;
     _searchQuery = '';
     notifyListeners();
   }
@@ -296,6 +335,7 @@ class TransactionProvider extends ChangeNotifier {
     _currentUserId = '';
     _selectedCategory = null;
     _selectedType = null;
+    _selectedMonth = null;
     _searchQuery = '';
     if (!_disposed) {
       notifyListeners();

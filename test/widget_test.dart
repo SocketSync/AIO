@@ -853,11 +853,82 @@ void main() {
 
     await tester.enterText(find.byType(TextField).last, 'Maybank');
     await tester.pumpAndSettle();
-    expect(find.text('Maybank'), findsOneWidget);
+    final maybankTile = find.descendant(
+      of: find.byType(ListTile),
+      matching: find.text('Maybank'),
+    );
+    expect(maybankTile, findsOneWidget);
 
-    await tester.tap(find.text('Maybank'));
+    await tester.tap(maybankTile);
     await tester.pumpAndSettle();
     expect(find.text('Maybank'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('18. AIO-100: TransactionProvider month filters recalculate totals and handle Dec/Jan year rollover',
+      () async {
+    final provider = TransactionProvider();
+    await provider.fetchTransactions('aio100_user');
+    await provider.addTransaction(
+      title: 'Dec Salary',
+      amount: 3000,
+      type: TransactionType.income,
+      categoryId: 'salary',
+      date: DateTime(2025, 12, 15),
+    );
+    await provider.addTransaction(
+      title: 'Dec Rent',
+      amount: 800,
+      type: TransactionType.expense,
+      categoryId: 'bills_utilities',
+      date: DateTime(2025, 12, 20),
+    );
+    await provider.addTransaction(
+      title: 'Jan Groceries',
+      amount: 250,
+      type: TransactionType.expense,
+      categoryId: 'groceries',
+      date: DateTime(2026, 1, 5),
+    );
+
+    // All Months default
+    expect(provider.selectedMonth, isNull);
+    expect(provider.filteredTransactions.length, 3);
+    expect(provider.totalIncome, 3000.0);
+    expect(provider.totalExpense, 1050.0);
+    expect(provider.totalBalance, 1950.0);
+
+    // December 2025
+    provider.setMonthFilter(DateTime(2025, 12, 1));
+    expect(provider.filteredTransactions.length, 2);
+    expect(provider.totalIncome, 3000.0);
+    expect(provider.totalExpense, 800.0);
+    expect(provider.totalBalance, 2200.0);
+
+    // Rollover to January 2026
+    provider.nextMonth();
+    expect(provider.selectedMonth, DateTime(2026, 1, 1));
+    expect(provider.filteredTransactions.length, 1);
+    expect(provider.totalIncome, 0.0);
+    expect(provider.totalExpense, 250.0);
+    expect(provider.totalBalance, -250.0);
+
+    // Empty month (Feb 2026)
+    provider.nextMonth();
+    expect(provider.selectedMonth, DateTime(2026, 2, 1));
+    expect(provider.filteredTransactions, isEmpty);
+    expect(provider.totalIncome, 0.0);
+    expect(provider.totalExpense, 0.0);
+    expect(provider.totalBalance, 0.0);
+
+    // Roll backward Jan -> Dec
+    provider.previousMonth();
+    provider.previousMonth();
+    expect(provider.selectedMonth, DateTime(2025, 12, 1));
+
+    // Clear resets to All Months
+    provider.clearFilters();
+    expect(provider.selectedMonth, isNull);
+    expect(provider.filteredTransactions.length, 3);
   });
 }

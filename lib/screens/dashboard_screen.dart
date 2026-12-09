@@ -341,31 +341,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: ResponsivePageContainer(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 600),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // 1. Total Balance Summary Card
-                      // AIO-95: Renders the dashboard net balance card with total balance, monthly income, and expense summary.
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [AppColors.primary, AppColors.primaryContainer],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.25),
-                              blurRadius: 14,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -394,12 +369,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Expanded(
+                            Expanded(
                               child: Text(
-                                'Total Net Balance',
+                                provider.selectedMonth == null
+                                    ? 'Total Net Balance'
+                                    : 'Net Balance (${DateFormat('MMM yyyy').format(provider.selectedMonth!)})',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 13, color: AppColors.primaryFixedDim, fontWeight: FontWeight.w500),
+                                style: const TextStyle(fontSize: 13, color: AppColors.primaryFixedDim, fontWeight: FontWeight.w500),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -532,20 +509,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                      // 2. Quick Action Buttons Grid (Budgeting, AI Insights, Forecast, Simulator)
-                      // AIO-96: Displays quick action tiles for core financial modules and navigation shortcuts.
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Quick Services',
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.onSurface),
-                          ),
-                          Text(
-                            '5 Core Modules',
-                            style: TextStyle(fontSize: 11, color: AppColors.textMuted, fontWeight: FontWeight.w500),
-                          ),
-                        ],
                   // 2. Quick Action Buttons Grid (Budgeting, Savings Goals, AI Insights, Forecast, Simulator)
                   const Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -666,6 +629,65 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   const SizedBox(height: 12),
 
+                  // Month Filter Bar (AIO-100)
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Previous Month',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: provider.previousMonth,
+                        icon: const Icon(Icons.chevron_left, size: 20, color: AppColors.primary),
+                      ),
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceContainerLowest,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: provider.selectedMonth != null
+                                  ? AppColors.primary.withValues(alpha: 0.45)
+                                  : AppColors.borderNeutral,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.calendar_month, size: 15, color: AppColors.primary),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  provider.selectedMonth == null
+                                      ? 'All Months'
+                                      : DateFormat('MMMM yyyy').format(provider.selectedMonth!),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.onSurface,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Next Month',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: provider.nextMonth,
+                        icon: const Icon(Icons.chevron_right, size: 20, color: AppColors.primary),
+                      ),
+                      if (provider.selectedMonth != null)
+                        TextButton(
+                          onPressed: () => provider.setMonthFilter(null),
+                          child: const Text('All', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+
                   // Category Filter Horizontal Scroll
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
@@ -740,7 +762,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ],
                         ),
                       ),
-                      if (provider.selectedCategory != null || provider.searchQuery.isNotEmpty)
+                      if (provider.selectedCategory != null ||
+                          provider.selectedMonth != null ||
+                          provider.searchQuery.isNotEmpty)
                         TextButton(
                           onPressed: () {
                             _searchController.clear();
