@@ -341,31 +341,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: ResponsivePageContainer(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 600),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // 1. Total Balance Summary Card
-                      // AIO-95: Renders the dashboard net balance card with total balance, monthly income, and expense summary.
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [AppColors.primary, AppColors.primaryContainer],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.25),
-                              blurRadius: 14,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -532,20 +507,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                      // 2. Quick Action Buttons Grid (Budgeting, AI Insights, Forecast, Simulator)
-                      // AIO-96: Displays quick action tiles for core financial modules and navigation shortcuts.
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Quick Services',
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.onSurface),
-                          ),
-                          Text(
-                            '5 Core Modules',
-                            style: TextStyle(fontSize: 11, color: AppColors.textMuted, fontWeight: FontWeight.w500),
-                          ),
-                        ],
                   // 2. Quick Action Buttons Grid (Budgeting, Savings Goals, AI Insights, Forecast, Simulator)
                   const Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -648,10 +609,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onChanged: (val) => provider.setSearchQuery(val),
                       style: const TextStyle(fontSize: 13),
                       decoration: InputDecoration(
-                        hintText: 'Search transactions by description...',
+                        hintText: 'Search merchant, category, account, notes, or items...',
                         prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.textMuted),
-                        suffixIcon: _searchController.text.isNotEmpty
+                        suffixIcon: (provider.searchQuery.trim().isNotEmpty ||
+                                _searchController.text.isNotEmpty)
                             ? IconButton(
+                                tooltip: 'Clear search',
                                 icon: const Icon(Icons.clear, size: 18, color: AppColors.textMuted),
                                 onPressed: () {
                                   _searchController.clear();
@@ -740,7 +703,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ],
                         ),
                       ),
-                      if (provider.selectedCategory != null || provider.searchQuery.isNotEmpty)
+                      if (provider.selectedCategory != null ||
+                          provider.searchQuery.trim().isNotEmpty)
                         TextButton(
                           onPressed: () {
                             _searchController.clear();
@@ -758,6 +722,47 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       padding: EdgeInsets.symmetric(vertical: 40),
                       child: Center(
                         child: CircularProgressIndicator(color: AppColors.primary),
+                      ),
+                    )
+                  else if (transactions.isEmpty && provider.transactions.isNotEmpty)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
+                      margin: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerLowest,
+                        borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
+                        border: Border.all(color: AppColors.borderNeutral),
+                      ),
+                      child: Column(
+                        children: [
+                          const Icon(Icons.search_off, size: 32, color: AppColors.textMuted),
+                          const SizedBox(height: 10),
+                          const Text(
+                            'No matching transactions',
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'No records matched your search or filter criteria.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                          ),
+                          const SizedBox(height: 14),
+                          ElevatedButton.icon(
+                            onPressed: () {
+                              _searchController.clear();
+                              provider.clearFilters();
+                            },
+                            icon: const Icon(Icons.clear, size: 16),
+                            label: const Text('Clear Search'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                          ),
+                        ],
                       ),
                     )
                   else if (transactions.isEmpty)

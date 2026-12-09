@@ -853,11 +853,55 @@ void main() {
 
     await tester.enterText(find.byType(TextField).last, 'Maybank');
     await tester.pumpAndSettle();
-    expect(find.text('Maybank'), findsOneWidget);
+    final maybankTile = find.descendant(
+      of: find.byType(ListTile),
+      matching: find.text('Maybank'),
+    );
+    expect(maybankTile, findsOneWidget);
 
-    await tester.tap(find.text('Maybank'));
+    await tester.tap(maybankTile);
     await tester.pumpAndSettle();
     expect(find.text('Maybank'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('18. AIO-101: TransactionProvider search matches merchant, category, account, notes, and receipt_items',
+      () async {
+    final provider = TransactionProvider();
+    await provider.fetchTransactions('aio101_user');
+    await provider.addTransaction(
+      title: 'Village Grocer',
+      amount: 64.50,
+      type: TransactionType.expense,
+      categoryId: 'groceries',
+      accountType: 'Bank',
+      accountName: 'Maybank',
+      date: DateTime(2026, 12, 4),
+      notes: 'Weekly pantry restock',
+      receiptItems: const [
+        {'item_name': 'Artisan Sourdough', 'quantity': 1, 'price': 14.50, 'category': 'Bakery'},
+      ],
+    );
+
+    provider.setSearchQuery('  village  ');
+    expect(provider.filteredTransactions.length, 1);
+
+    provider.setSearchQuery('Groceries');
+    expect(provider.filteredTransactions.length, 1);
+
+    provider.setSearchQuery('Maybank');
+    expect(provider.filteredTransactions.length, 1);
+
+    provider.setSearchQuery('pantry');
+    expect(provider.filteredTransactions.length, 1);
+
+    provider.setSearchQuery('Sourdough');
+    expect(provider.filteredTransactions.length, 1);
+
+    provider.setSearchQuery('nonexistent_keyword');
+    expect(provider.filteredTransactions, isEmpty);
+
+    provider.setSearchQuery('');
+    expect(provider.filteredTransactions.length, 1);
   });
 }
