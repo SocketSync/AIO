@@ -4,55 +4,55 @@
  */
 (function (global) {
   const STORAGE_KEY = 'finwise_custom_accounts_v1';
-  const MIGRATION_KEY = 'finwise_accounts_v3_migrated';
-  const PRESET_EMOJIS = ['💵', '🏦', '📱', '💳', '🪙', '🏛️', '💎', '🛍️', '🧾', '🌏'];
+  const MIGRATION_KEY = 'finwise_accounts_v4_migrated';
+  const PRESET_EMOJIS = ['💵', '🏦', '💳', '📱', '💰', '🪙', '🏛️', '💎', '🛍️', '🌐'];
 
   const COMMERCIAL_BANKS = [
-    { name: 'Maybank', code: 'MBB', bg: '#FFC400', fg: '#111827' },
-    { name: 'CIMB Bank', code: 'CIMB', bg: '#DC2626', fg: '#FFFFFF' },
-    { name: 'Public Bank', code: 'PBB', bg: '#B91C1C', fg: '#FFFFFF' },
-    { name: 'RHB Bank', code: 'RHB', bg: '#0284C7', fg: '#FFFFFF' },
-    { name: 'Hong Leong Bank', code: 'HLB', bg: '#1D4ED8', fg: '#FFFFFF' },
-    { name: 'AmBank', code: 'AM', bg: '#E11D48', fg: '#FFFFFF' },
-    { name: 'Alliance Bank', code: 'ALB', bg: '#0F766E', fg: '#FFFFFF' },
-    { name: 'Affin Bank', code: 'AB', bg: '#1E40AF', fg: '#FFFFFF' },
-    { name: 'BSN (Bank Simpanan Nasional)', code: 'BSN', bg: '#0284C7', fg: '#FFFFFF' },
-    { name: 'Agrobank', code: 'AGRO', bg: '#15803D', fg: '#FFFFFF' },
-    { name: 'UOB Malaysia', code: 'UOB', bg: '#1E3A8A', fg: '#FFFFFF' },
-    { name: 'OCBC Bank', code: 'OCBC', bg: '#DC2626', fg: '#FFFFFF' },
-    { name: 'HSBC Bank Malaysia', code: 'HSBC', bg: '#DB0011', fg: '#FFFFFF' },
-    { name: 'Standard Chartered Malaysia', code: 'SCB', bg: '#059669', fg: '#FFFFFF' },
-    { name: 'Citibank Malaysia', code: 'CITI', bg: '#0369A1', fg: '#FFFFFF' },
-    { name: 'Bank of China (Malaysia)', code: 'BOC', bg: '#B91C1C', fg: '#FFFFFF' },
-    { name: 'ICBC Malaysia', code: 'ICBC', bg: '#991B1B', fg: '#FFFFFF' }
+    { name: 'Maybank', code: 'MBB', bg: '#FFC400', fg: '#111827', domain: 'maybank2u.com.my' },
+    { name: 'CIMB Bank', code: 'CIMB', bg: '#DC2626', fg: '#FFFFFF', domain: 'cimb.com.my' },
+    { name: 'Public Bank', code: 'PBB', bg: '#B91C1C', fg: '#FFFFFF', domain: 'pbebank.com' },
+    { name: 'RHB Bank', code: 'RHB', bg: '#0284C7', fg: '#FFFFFF', domain: 'rhbgroup.com' },
+    { name: 'Hong Leong Bank', code: 'HLB', bg: '#1D4ED8', fg: '#FFFFFF', domain: 'hlb.com.my' },
+    { name: 'AmBank', code: 'AM', bg: '#E11D48', fg: '#FFFFFF', domain: 'ambank.com.my' },
+    { name: 'Alliance Bank', code: 'ALB', bg: '#0F766E', fg: '#FFFFFF', domain: 'alliancebank.com.my' },
+    { name: 'Affin Bank', code: 'AB', bg: '#1E40AF', fg: '#FFFFFF', domain: 'affingroup.com' },
+    { name: 'BSN (Bank Simpanan Nasional)', code: 'BSN', bg: '#0284C7', fg: '#FFFFFF', domain: 'bsn.com.my' },
+    { name: 'Agrobank', code: 'AGRO', bg: '#15803D', fg: '#FFFFFF', domain: 'agrobank.com.my' },
+    { name: 'UOB Malaysia', code: 'UOB', bg: '#1E3A8A', fg: '#FFFFFF', domain: 'uob.com.my' },
+    { name: 'OCBC Bank', code: 'OCBC', bg: '#DC2626', fg: '#FFFFFF', domain: 'ocbc.com.my' },
+    { name: 'HSBC Bank Malaysia', code: 'HSBC', bg: '#DB0011', fg: '#FFFFFF', domain: 'hsbc.com.my' },
+    { name: 'Standard Chartered Malaysia', code: 'SCB', bg: '#059669', fg: '#FFFFFF', domain: 'sc.com' },
+    { name: 'Citibank Malaysia', code: 'CITI', bg: '#0369A1', fg: '#FFFFFF', domain: 'citibank.com.my' },
+    { name: 'Bank of China (Malaysia)', code: 'BOC', bg: '#B91C1C', fg: '#FFFFFF', domain: 'bankofchina.com.my' },
+    { name: 'ICBC Malaysia', code: 'ICBC', bg: '#991B1B', fg: '#FFFFFF', domain: 'icbcmy.com' }
   ];
 
   const ISLAMIC_BANKS = [
-    { name: 'Bank Islam', code: 'BIMB', bg: '#991B1B', fg: '#FFFFFF' },
-    { name: 'Bank Rakyat', code: 'BR', bg: '#0369A1', fg: '#FFFFFF' },
-    { name: 'Bank Muamalat', code: 'BMMB', bg: '#EA580C', fg: '#FFFFFF' },
-    { name: 'MBSB Bank', code: 'MBSB', bg: '#1D4ED8', fg: '#FFFFFF' },
-    { name: 'Al Rajhi Bank Malaysia', code: 'ARBM', bg: '#0F766E', fg: '#FFFFFF' },
-    { name: 'Kuwait Finance House (KFH)', code: 'KFH', bg: '#047857', fg: '#FFFFFF' }
+    { name: 'Bank Islam', code: 'BIMB', bg: '#991B1B', fg: '#FFFFFF', domain: 'bankislam.com' },
+    { name: 'Bank Rakyat', code: 'BR', bg: '#0369A1', fg: '#FFFFFF', domain: 'bankrakyat.com.my' },
+    { name: 'Bank Muamalat', code: 'BMMB', bg: '#EA580C', fg: '#FFFFFF', domain: 'muamalat.com.my' },
+    { name: 'MBSB Bank', code: 'MBSB', bg: '#1D4ED8', fg: '#FFFFFF', domain: 'mbsbbank.com' },
+    { name: 'Al Rajhi Bank Malaysia', code: 'ARBM', bg: '#0F766E', fg: '#FFFFFF', domain: 'alrajhibank.com.my' },
+    { name: 'Kuwait Finance House (KFH)', code: 'KFH', bg: '#047857', fg: '#FFFFFF', domain: 'kfh.com.my' }
   ];
 
   const DIGITAL_BANKS = [
-    { name: 'GXBank', code: 'GX', bg: '#4F46E5', fg: '#FFFFFF' },
-    { name: 'Boost Bank', code: 'BSTB', bg: '#EA580C', fg: '#FFFFFF' },
-    { name: 'AEON Bank', code: 'AEON', bg: '#9333EA', fg: '#FFFFFF' },
-    { name: 'Ryt Bank', code: 'RYT', bg: '#0F172A', fg: '#FFFFFF' },
-    { name: 'KAF Digital Bank', code: 'KAF', bg: '#0D9488', fg: '#FFFFFF' }
+    { name: 'GXBank', code: 'GX', bg: '#4F46E5', fg: '#FFFFFF', domain: 'gxbank.my' },
+    { name: 'Boost Bank', code: 'BSTB', bg: '#EA580C', fg: '#FFFFFF', domain: 'myboostbank.co' },
+    { name: 'AEON Bank', code: 'AEON', bg: '#9333EA', fg: '#FFFFFF', domain: 'aeonbank.com.my' },
+    { name: 'Ryt Bank', code: 'RYT', bg: '#0F172A', fg: '#FFFFFF', domain: 'rytbank.my' },
+    { name: 'KAF Digital Bank', code: 'KAF', bg: '#0D9488', fg: '#FFFFFF', domain: 'kaf.com.my' }
   ];
 
   const EWALLETS = [
-    { name: 'TNG eWallet', code: 'TNG', bg: '#0284C7', fg: '#FFFFFF' },
-    { name: 'MAE by Maybank2u', code: 'MAE', bg: '#FFC400', fg: '#111827' },
-    { name: 'GrabPay', code: 'GRAB', bg: '#059669', fg: '#FFFFFF' },
-    { name: 'ShopeePay', code: 'SPAY', bg: '#EA580C', fg: '#FFFFFF' },
-    { name: 'Boost', code: 'BOOST', bg: '#DC2626', fg: '#FFFFFF' },
-    { name: 'BigPay', code: 'BIG', bg: '#2563EB', fg: '#FFFFFF' },
-    { name: 'Setel', code: 'SETEL', bg: '#0EA5E9', fg: '#FFFFFF' },
-    { name: 'Wise', code: 'WISE', bg: '#16A34A', fg: '#FFFFFF' }
+    { name: 'TNG eWallet', code: 'TNG', bg: '#0284C7', fg: '#FFFFFF', domain: 'touchngo.com.my' },
+    { name: 'MAE by Maybank2u', code: 'MAE', bg: '#FFC400', fg: '#111827', domain: 'maybank2u.com.my' },
+    { name: 'GrabPay', code: 'GRAB', bg: '#059669', fg: '#FFFFFF', domain: 'grab.com' },
+    { name: 'ShopeePay', code: 'SPAY', bg: '#EA580C', fg: '#FFFFFF', domain: 'shopee.com.my' },
+    { name: 'Boost', code: 'BOOST', bg: '#DC2626', fg: '#FFFFFF', domain: 'myboost.co' },
+    { name: 'BigPay', code: 'BIG', bg: '#2563EB', fg: '#FFFFFF', domain: 'bigpayme.com' },
+    { name: 'Setel', code: 'SETEL', bg: '#0EA5E9', fg: '#FFFFFF', domain: 'setel.com' },
+    { name: 'Wise', code: 'WISE', bg: '#16A34A', fg: '#FFFFFF', domain: 'wise.com' }
   ];
 
   const PRESET_BRAND_LOGOS = [
@@ -69,6 +69,7 @@
       name: b.name,
       type: 'Bank',
       emoji: '🏦',
+      domain: b.domain,
       badge: { code: b.code, bg: b.bg, fg: b.fg },
       logoUrl: '',
       balance: 0
@@ -79,6 +80,7 @@
       type: 'Bank',
       subType: 'Islamic Bank',
       emoji: '🕌',
+      domain: b.domain,
       badge: { code: b.code, bg: b.bg, fg: b.fg },
       logoUrl: '',
       balance: 0
@@ -88,6 +90,7 @@
       name: b.name,
       type: 'Digital Bank',
       emoji: '📲',
+      domain: b.domain,
       badge: { code: b.code, bg: b.bg, fg: b.fg },
       logoUrl: '',
       balance: 0
@@ -97,6 +100,7 @@
       name: b.name,
       type: 'E-Wallet',
       emoji: '📱',
+      domain: b.domain,
       badge: { code: b.code, bg: b.bg, fg: b.fg },
       logoUrl: '',
       balance: 0
@@ -137,6 +141,7 @@
       type: item.type || (preset ? preset.type : 'Other'),
       subType: item.subType || (preset ? preset.subType : undefined),
       emoji: item.emoji || (preset ? preset.emoji : '💳'),
+      domain: item.domain || (preset ? preset.domain : undefined),
       badge: item.badge || (preset && preset.badge ? { ...preset.badge } : undefined),
       logoUrl: item.logoUrl || '',
       balance: Number(item.balance) || 0
@@ -205,17 +210,40 @@
       null;
   }
 
+  function getFaviconUrl(domain) {
+    if (!domain) return '';
+    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+  }
+
   function renderLogoHtml(acc, size = 'md') {
-    const dim = size === 'sm' ? 'w-7 h-5 text-[9px]' : 'w-9 h-7 text-[10px]';
-    const imgDim = size === 'sm' ? 'w-6 h-6' : 'w-8 h-8';
-    if (acc && acc.logoUrl) {
-      return `<img src="${esc(acc.logoUrl)}" alt="${esc(acc.name)}" class="${imgDim} rounded-lg object-cover border border-slate-200 bg-white shrink-0" onerror="this.style.display='none'" />`;
-    }
-    if (acc && acc.badge && acc.badge.code) {
-      return `<span class="inline-flex items-center justify-center ${dim} rounded-md font-extrabold tracking-tight shrink-0 shadow-2xs" style="background:${esc(acc.badge.bg)};color:${esc(acc.badge.fg)};">${esc(acc.badge.code)}</span>`;
-    }
+    const boxDim = size === 'sm' ? 'w-6 h-6' : 'w-8 h-8';
+    const badgeDim = size === 'sm' ? 'w-6 h-5 text-[8px]' : 'w-8 h-6 text-[9px]';
+    const emojiSize = size === 'sm' ? 'text-base' : 'text-xl';
     const emoji = (acc && acc.emoji) ? acc.emoji : '💳';
-    return `<span class="${size === 'sm' ? 'text-base' : 'text-xl'} leading-none shrink-0">${esc(emoji)}</span>`;
+
+    const preset = acc && acc.name
+      ? DEFAULT_ACCOUNTS.find(d => d.name.toLowerCase() === String(acc.name).trim().toLowerCase())
+      : null;
+    const domain = acc && !acc.customEmojiOnly ? (acc.domain || (preset && preset.domain)) : '';
+    const resolvedLogoUrl = acc && !acc.customEmojiOnly
+      ? (acc.logoUrl || (domain ? getFaviconUrl(domain) : ''))
+      : '';
+
+    const fallbackHtml = (acc && acc.badge && acc.badge.code)
+      ? `<span class="hidden items-center justify-center ${badgeDim} rounded font-extrabold tracking-tight shrink-0" style="background:${esc(acc.badge.bg)};color:${esc(acc.badge.fg)};">${esc(acc.badge.code)}</span>`
+      : `<span class="hidden items-center justify-center ${emojiSize} leading-none shrink-0">${esc(emoji)}</span>`;
+
+    if (resolvedLogoUrl) {
+      return `
+        <span class="inline-flex items-center justify-center ${boxDim} bg-white border border-slate-200 rounded-lg p-1 shrink-0 overflow-hidden">
+          <img src="${esc(resolvedLogoUrl)}" alt="${esc(acc.name || 'Account')}" class="w-full h-full object-contain"
+            onerror="this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='inline-flex';}" />
+          ${fallbackHtml}
+        </span>
+      `;
+    }
+
+    return `<span class="inline-flex items-center justify-center ${boxDim} bg-white border border-slate-200 rounded-lg ${emojiSize} leading-none shrink-0">${esc(emoji)}</span>`;
   }
 
   let modalEl = null;
@@ -316,38 +344,18 @@
     close();
   }
 
-  function readImageAsDataUrl(file, callback) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function (ev) {
-      const img = new Image();
-      img.onload = function () {
-        const canvas = document.createElement('canvas');
-        const maxSide = 96;
-        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        callback(canvas.toDataURL('image/png'));
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
-
   function renderAccountForm(prefix, existing) {
     const emojiVal = existing ? (existing.emoji || '💳') : '💳';
     const nameVal = existing ? existing.name : '';
     const typeVal = existing ? (existing.type || 'Bank') : 'Bank';
     const balVal = existing && existing.balance ? existing.balance : '';
-    const urlVal = draftLogoUrl || (existing ? (existing.logoUrl || '') : '');
 
     const previewAcc = {
       name: nameVal || 'Account',
       emoji: emojiVal,
-      logoUrl: urlVal,
-      badge: urlVal ? null : (draftBadge || (existing ? existing.badge : null))
+      domain: existing ? existing.domain : undefined,
+      badge: draftBadge || (existing ? existing.badge : null),
+      customEmojiOnly: existing ? existing.customEmojiOnly : false
     };
 
     return `
@@ -384,24 +392,10 @@
           <input id="${prefix}AccBalance" type="number" step="0.01" value="${esc(balVal)}" placeholder="Initial Bal (RM)"
             class="col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium outline-none focus:border-primary" />
         </div>
-        <div class="flex flex-wrap gap-1">
-          ${PRESET_EMOJIS.map(em => `<button type="button" data-pick-emoji="${em}" class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:border-primary text-sm flex items-center justify-center">${em}</button>`).join('')}
-        </div>
         <div class="space-y-1">
-          <div class="text-[10px] font-semibold text-slate-500">Quick Malaysian Bank / Wallet Badges:</div>
-          <div class="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
-            ${PRESET_BRAND_LOGOS.map((b, bi) => `<button type="button" data-pick-brand="${bi}" class="px-2 py-1 rounded-md text-[10px] font-bold shadow-2xs" style="background:${b.bg};color:${b.fg};">${b.code}</button>`).join('')}
-          </div>
-        </div>
-        <div class="space-y-1.5 pt-1 border-t border-indigo-100">
-          <div class="text-[10px] font-semibold text-slate-500">Or Custom Logo (Upload Image or Paste URL):</div>
-          <div class="flex items-center gap-2">
-            <input id="${prefix}AccLogoUrl" type="url" value="${esc(urlVal)}" placeholder="https://example.com/logo.png"
-              class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-primary" />
-            <label class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer shrink-0">
-              Upload
-              <input id="${prefix}AccLogoFile" type="file" accept="image/*" class="hidden" />
-            </label>
+          <div class="text-[10px] font-semibold text-slate-500">Pick an Icon:</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${PRESET_EMOJIS.map(em => `<button type="button" data-pick-emoji="${em}" class="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:border-primary hover:bg-indigo-50/50 text-base flex items-center justify-center transition-colors">${em}</button>`).join('')}
           </div>
         </div>
         <div class="flex justify-end gap-2 pt-1">
@@ -412,36 +406,30 @@
     `;
   }
 
-  function wireFormEvents(prefix, onSave, onCancel) {
+  function wireFormEvents(prefix, onSave, onCancel, existing) {
     const body = document.getElementById('fwAccModalBody');
+    let selectedPresetDomain = existing ? (existing.domain || '') : '';
+    let customEmojiOnly = existing ? Boolean(existing.customEmojiOnly) : false;
+
     const refreshPreview = () => {
       const previewEl = document.getElementById(`${prefix}AccLogoPreview`);
       if (!previewEl) return;
-      const logoUrl = (document.getElementById(`${prefix}AccLogoUrl`)?.value || '').trim();
       const emoji = (document.getElementById(`${prefix}AccEmoji`)?.value || '💳').trim() || '💳';
       const name = (document.getElementById(`${prefix}AccName`)?.value || 'Account').trim();
-      previewEl.innerHTML = renderLogoHtml({ name, emoji, logoUrl, badge: logoUrl ? null : draftBadge }, 'sm');
+      previewEl.innerHTML = renderLogoHtml({
+        name,
+        emoji,
+        domain: customEmojiOnly ? '' : selectedPresetDomain,
+        badge: customEmojiOnly ? null : draftBadge,
+        customEmojiOnly
+      }, 'sm');
     };
     body.querySelectorAll('[data-pick-emoji]').forEach(btn => {
       btn.addEventListener('click', () => {
         document.getElementById(`${prefix}AccEmoji`).value = btn.getAttribute('data-pick-emoji');
         draftBadge = null;
-        draftLogoUrl = '';
-        document.getElementById(`${prefix}AccLogoUrl`).value = '';
-        refreshPreview();
-      });
-    });
-    body.querySelectorAll('[data-pick-brand]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const b = PRESET_BRAND_LOGOS[parseInt(btn.getAttribute('data-pick-brand'), 10)];
-        if (!b) return;
-        const nameInput = document.getElementById(`${prefix}AccName`);
-        const typeSelect = document.getElementById(`${prefix}AccType`);
-        if (nameInput && !nameInput.value.trim()) nameInput.value = b.name;
-        if (typeSelect) typeSelect.value = b.type;
-        draftBadge = { code: b.code, bg: b.bg, fg: b.fg };
-        draftLogoUrl = '';
-        document.getElementById(`${prefix}AccLogoUrl`).value = '';
+        selectedPresetDomain = '';
+        customEmojiOnly = true;
         refreshPreview();
       });
     });
@@ -455,6 +443,8 @@
         if (val === '__custom__') {
           if (nameEl) { nameEl.value = ''; nameEl.focus(); }
           draftBadge = null;
+          selectedPresetDomain = '';
+          customEmojiOnly = true;
           refreshPreview();
         } else if (val !== '') {
           const preset = DEFAULT_ACCOUNTS[parseInt(val, 10)];
@@ -463,25 +453,19 @@
             if (typeEl) typeEl.value = preset.type;
             if (emojiEl) emojiEl.value = preset.emoji || '💳';
             draftBadge = preset.badge ? { ...preset.badge } : null;
-            draftLogoUrl = '';
+            selectedPresetDomain = preset.domain || '';
+            customEmojiOnly = false;
             refreshPreview();
           }
         }
       });
     }
-    const urlInput = document.getElementById(`${prefix}AccLogoUrl`);
-    if (urlInput) urlInput.addEventListener('input', refreshPreview);
     const emojiInput = document.getElementById(`${prefix}AccEmoji`);
-    if (emojiInput) emojiInput.addEventListener('input', () => { draftBadge = null; refreshPreview(); });
-    const fileInput = document.getElementById(`${prefix}AccLogoFile`);
-    if (fileInput) {
-      fileInput.addEventListener('change', (e) => {
-        const f = e.target.files && e.target.files[0];
-        readImageAsDataUrl(f, (dataUrl) => {
-          draftLogoUrl = dataUrl;
-          document.getElementById(`${prefix}AccLogoUrl`).value = dataUrl;
-          refreshPreview();
-        });
+    if (emojiInput) {
+      emojiInput.addEventListener('input', () => {
+        draftBadge = null;
+        customEmojiOnly = true;
+        refreshPreview();
       });
     }
     document.getElementById(`${prefix}CancelBtn`).addEventListener('click', onCancel);
@@ -491,8 +475,16 @@
       const type = document.getElementById(`${prefix}AccType`).value || 'Other';
       const emoji = (document.getElementById(`${prefix}AccEmoji`).value || '💳').trim() || '💳';
       const balance = parseFloat(document.getElementById(`${prefix}AccBalance`).value) || 0;
-      const logoUrl = (document.getElementById(`${prefix}AccLogoUrl`).value || '').trim();
-      onSave({ name, type, emoji, balance, logoUrl, badge: logoUrl ? null : draftBadge });
+      onSave({
+        name,
+        type,
+        emoji,
+        balance,
+        domain: customEmojiOnly ? '' : selectedPresetDomain,
+        logoUrl: '',
+        badge: customEmojiOnly ? null : draftBadge,
+        customEmojiOnly
+      });
     });
   }
 
@@ -729,8 +721,10 @@
             name: data.name,
             type: data.type,
             emoji: data.emoji,
+            domain: data.domain,
             logoUrl: data.logoUrl,
             badge: data.badge,
+            customEmojiOnly: data.customEmojiOnly,
             balance: data.balance
           };
           accounts.push(newAcc);
@@ -764,8 +758,10 @@
             name: data.name,
             type: data.type,
             emoji: data.emoji,
+            domain: data.domain,
             logoUrl: data.logoUrl,
             badge: data.badge,
+            customEmojiOnly: data.customEmojiOnly,
             balance: data.balance
           };
           saveAccounts(accounts);
@@ -778,7 +774,7 @@
         }, () => {
           editingIndex = null;
           renderModal();
-        });
+        }, existing);
       }
 
       body.querySelectorAll('[data-acc-edit]').forEach(btn => {
@@ -890,6 +886,7 @@
     getAccountLogoStyle,
     resetDefaultAccounts,
     isDefaultPresetAccount,
+    renderLogoHtml,
     renderDisplay,
     open,
     close
