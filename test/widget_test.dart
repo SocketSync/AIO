@@ -853,9 +853,13 @@ void main() {
 
     await tester.enterText(find.byType(TextField).last, 'Maybank');
     await tester.pumpAndSettle();
-    expect(find.text('Maybank'), findsOneWidget);
+    final maybankOption = find.descendant(
+      of: find.byType(ListTile),
+      matching: find.text('Maybank'),
+    );
+    expect(maybankOption, findsOneWidget);
 
-    await tester.tap(find.text('Maybank'));
+    await tester.tap(maybankOption);
     await tester.pumpAndSettle();
     expect(find.text('Maybank'), findsOneWidget);
     expect(tester.takeException(), isNull);
