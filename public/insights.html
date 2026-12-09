@@ -113,6 +113,32 @@
     .pb-safe {
       padding-bottom: env(safe-area-inset-bottom, 16px);
     }
+
+    html.dark body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+    }
+
+    html.dark .fw-shell {
+      background-color: #0f172a;
+      border-color: #1e293b;
+    }
+
+    html.dark #forecast {
+      background-color: #111c33;
+      border-color: #24324d;
+    }
+
+    html.dark #forecastSvgWrap,
+    html.dark #forecastSelectedReadout {
+      background-color: rgba(30, 41, 59, 0.72);
+      border-color: #334155;
+      color: #e2e8f0;
+    }
+
+    html.dark .forecast-grid-line {
+      stroke: #334155;
+    }
   </style>
 </head>
 
@@ -223,9 +249,14 @@
           </span>
         </div>
 
-        <!-- Responsive SVG Trajectory Line Chart (bounded cleanly inside viewBox so nothing clips) -->
+          <span id="forecastSampleBadge"
+            class="hidden px-2.5 py-0.5 rounded-full bg-growth-mint-subtle text-secondary text-[10px] font-bold">
+            Sample Projection
+          </span>
+
+          <!-- Responsive SVG Trajectory Line Chart (bounded cleanly inside viewBox so nothing clips) -->
         <div class="w-full min-w-0 pt-1">
-          <div class="w-full overflow-hidden rounded-xl bg-surface-container-low/60 border border-slate-100 p-2">
+          <div id="forecastSvgWrap" class="w-full overflow-hidden rounded-xl bg-surface-container-low/60 border border-slate-100 p-2">
             <svg id="forecastSvgChart" viewBox="0 0 560 190" class="w-full h-auto block" role="img"
               aria-label="3-Month Cash Flow Trajectory Chart">
               <defs>
@@ -236,10 +267,10 @@
               </defs>
 
               <!-- Horizontal dashed gridlines -->
-              <line x1="20" y1="36" x2="540" y2="36" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4 4"></line>
-              <line x1="20" y1="78" x2="540" y2="78" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4 4"></line>
-              <line x1="20" y1="120" x2="540" y2="120" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4 4"></line>
-              <line x1="20" y1="160" x2="540" y2="160" stroke="#E2E8F0" stroke-width="1"></line>
+              <line class="forecast-grid-line" x1="20" y1="36" x2="540" y2="36" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4 4"></line>
+              <line class="forecast-grid-line" x1="20" y1="78" x2="540" y2="78" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4 4"></line>
+              <line class="forecast-grid-line" x1="20" y1="120" x2="540" y2="120" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4 4"></line>
+              <line class="forecast-grid-line" x1="20" y1="160" x2="540" y2="160" stroke="#E2E8F0" stroke-width="1"></line>
 
               <!-- 95% Range Confidence Band -->
               <polygon id="chartConfidenceBand"
@@ -267,24 +298,31 @@
                 <text id="chartEndPillText" x="479" y="40" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="Inter, sans-serif">+RM 640</text>
               </g>
 
-              <!-- Nodes -->
-              <circle id="nodeM2" cx="42" cy="132" r="4" fill="#00236f"></circle>
-              <circle id="nodeM1" cx="145" cy="128" r="4" fill="#00236f"></circle>
-              <circle id="nodeM0" cx="248" cy="108" r="5" fill="#00236f" stroke="#ffffff" stroke-width="2"></circle>
-              <circle id="nodeP1" cx="338" cy="94" r="4" fill="#006c49"></circle>
-              <circle id="nodeP2" cx="428" cy="80" r="4" fill="#006c49"></circle>
-              <circle id="nodeP3" cx="518" cy="68" r="5" fill="#006c49" stroke="#ffffff" stroke-width="2"></circle>
+              <!-- Interactive Nodes -->
+              <circle id="nodeM2" class="cursor-pointer" cx="42" cy="132" r="5" fill="#00236f" onclick="selectForecastMonth(0)"></circle>
+              <circle id="nodeM1" class="cursor-pointer" cx="145" cy="128" r="5" fill="#00236f" onclick="selectForecastMonth(1)"></circle>
+              <circle id="nodeM0" class="cursor-pointer" cx="248" cy="108" r="6" fill="#00236f" stroke="#ffffff" stroke-width="2" onclick="selectForecastMonth(2)"></circle>
+              <circle id="nodeP1" class="cursor-pointer" cx="338" cy="94" r="5" fill="#006c49" onclick="selectForecastMonth(3)"></circle>
+              <circle id="nodeP2" class="cursor-pointer" cx="428" cy="80" r="5" fill="#006c49" onclick="selectForecastMonth(4)"></circle>
+              <circle id="nodeP3" class="cursor-pointer" cx="518" cy="68" r="6" fill="#006c49" stroke="#ffffff" stroke-width="2" onclick="selectForecastMonth(5)"></circle>
             </svg>
           </div>
 
-          <!-- Month Labels -->
+          <!-- Interactive Month Labels -->
           <div id="forecastMonthLabels" class="grid grid-cols-6 gap-1 text-center mt-2 px-1">
-            <span class="text-[10px] text-text-muted truncate">Sep</span>
-            <span class="text-[10px] text-text-muted truncate">Oct</span>
-            <span class="text-[10px] font-bold text-primary truncate">Nov</span>
-            <span class="text-[10px] font-bold text-secondary truncate">Dec</span>
-            <span class="text-[10px] font-bold text-secondary truncate">Jan</span>
-            <span class="text-[10px] font-bold text-secondary truncate">Feb</span>
+            <button type="button" onclick="selectForecastMonth(0)" class="text-[10px] text-text-muted truncate rounded py-1 hover:bg-primary/5">Sep</button>
+            <button type="button" onclick="selectForecastMonth(1)" class="text-[10px] text-text-muted truncate rounded py-1 hover:bg-primary/5">Oct</button>
+            <button type="button" onclick="selectForecastMonth(2)" class="text-[10px] font-bold text-primary truncate rounded py-1 hover:bg-primary/5">Nov</button>
+            <button type="button" onclick="selectForecastMonth(3)" class="text-[10px] font-bold text-secondary truncate rounded py-1 hover:bg-secondary/5">Dec</button>
+            <button type="button" onclick="selectForecastMonth(4)" class="text-[10px] font-bold text-secondary truncate rounded py-1 hover:bg-secondary/5">Jan</button>
+            <button type="button" onclick="selectForecastMonth(5)" class="text-[10px] font-bold text-secondary truncate rounded py-1 hover:bg-secondary/5">Feb</button>
+          </div>
+
+          <!-- Selected Month Readout -->
+          <div id="forecastSelectedReadout"
+            class="mt-2 rounded-lg bg-surface-container-low/70 border border-slate-100 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span class="font-semibold text-text-muted">Click a month to inspect trajectory</span>
+            <span class="font-bold text-secondary">+RM 640.00</span>
           </div>
         </div>
 
@@ -726,29 +764,77 @@
         confidence = predictedSurplus >= 0 ? "High Confidence" : "Monitor Spend";
       }
 
+      const anchor = hasData ? netBalances[2] : 440.0;
+      const baseSeries = hasData ? netBalances : [180.0, 310.0, 440.0];
+      const targetEnd = hasData ? predictedSurplus : 640.0;
+      const spreadBase = Math.max(90.0, Math.abs(targetEnd) * 0.14);
+      const series = [];
+      for (let i = 0; i < 3; i++) {
+        const val = baseSeries[i];
+        series.push({
+          label: formatShortMonth(months[i], true),
+          shortLabel: formatShortMonth(months[i], false),
+          net: val,
+          lower: val,
+          upper: val,
+          isActual: true
+        });
+      }
+      for (let step = 1; step <= 3; step++) {
+        const val = anchor + (targetEnd - anchor) * (step / 3);
+        const spread = spreadBase * (0.45 + 0.25 * step);
+        series.push({
+          label: formatShortMonth(months[2 + step], true),
+          shortLabel: formatShortMonth(months[2 + step], false),
+          net: val,
+          lower: val - spread,
+          upper: val + spread,
+          isActual: false
+        });
+      }
+
       return {
         curr,
         rangeLabel,
         monthNames: months.map(m => formatShortMonth(m, false)),
-        predictedSurplus,
+        predictedSurplus: targetEnd,
         confidence,
         hasData,
-        monthlyExpenses
+        monthlyExpenses,
+        series
       };
     }
 
+    let lastForecastModel = null;
+    let selectedForecastIndex = 5;
+
+    function selectForecastMonth(index) {
+      if (!lastForecastModel || !Array.isArray(lastForecastModel.series)) return;
+      selectedForecastIndex = Math.max(0, Math.min(lastForecastModel.series.length - 1, index));
+      renderForecastCard(lastForecastModel);
+    }
+
     function renderForecastCard(model) {
+      lastForecastModel = model;
       const rangeEl = document.getElementById("forecastDateRange");
       const surplusEl = document.getElementById("forecastSurplusValue");
       const confEl = document.getElementById("forecastConfidencePill");
+      const sampleBadgeEl = document.getElementById("forecastSampleBadge");
       const labelsEl = document.getElementById("forecastMonthLabels");
       const pillTextEl = document.getElementById("chartEndPillText");
       const pillRectEl = document.getElementById("chartEndPillRect");
+      const actualPathEl = document.getElementById("chartActualPath");
+      const forecastPathEl = document.getElementById("chartForecastPath");
+      const bandEl = document.getElementById("chartConfidenceBand");
+      const readoutEl = document.getElementById("forecastSelectedReadout");
 
       if (rangeEl) rangeEl.textContent = model.rangeLabel;
       const sign = model.predictedSurplus >= 0 ? "+" : "-";
       const formattedSurplus = `${sign}${model.curr} ${money(Math.abs(model.predictedSurplus))}`;
       if (surplusEl) surplusEl.textContent = formattedSurplus;
+      if (sampleBadgeEl) {
+        sampleBadgeEl.classList.toggle("hidden", !!model.hasData);
+      }
       if (confEl) {
         confEl.textContent = model.confidence;
         confEl.className = model.predictedSurplus >= 0
@@ -756,15 +842,65 @@
           : "px-2.5 py-1 rounded-full bg-white text-alert-coral text-[10px] font-bold shadow-2xs shrink-0 whitespace-nowrap border border-alert-coral/20";
       }
 
+      const pts = Array.isArray(model.series) ? model.series : [];
+      const xs = [42, 145, 248, 338, 428, 518];
+      if (pts.length === 6) {
+        let minV = Infinity, maxV = -Infinity;
+        for (const p of pts) {
+          minV = Math.min(minV, p.lower);
+          maxV = Math.max(maxV, p.upper);
+        }
+        if (Math.abs(maxV - minV) < 10) {
+          minV -= 50;
+          maxV += 50;
+        } else {
+          const pad = (maxV - minV) * 0.14;
+          minV -= pad;
+          maxV += pad;
+        }
+        const mapY = (v) => 152 - ((v - minV) / (maxV - minV)) * 116;
+
+        const actualY = pts.slice(0, 3).map(p => mapY(p.net));
+        if (actualPathEl) {
+          actualPathEl.setAttribute("d", `M ${xs[0]} ${actualY[0].toFixed(1)} L ${xs[1]} ${actualY[1].toFixed(1)} L ${xs[2]} ${actualY[2].toFixed(1)}`);
+        }
+        const forecastY = pts.slice(2).map(p => mapY(p.net));
+        if (forecastPathEl) {
+          forecastPathEl.setAttribute("d", `M ${xs[2]} ${forecastY[0].toFixed(1)} L ${xs[3]} ${forecastY[1].toFixed(1)} L ${xs[4]} ${forecastY[2].toFixed(1)} L ${xs[5]} ${forecastY[3].toFixed(1)}`);
+        }
+        if (bandEl) {
+          const upperPts = [2, 3, 4, 5].map(i => `${xs[i]},${mapY(pts[i].upper).toFixed(1)}`);
+          const lowerPts = [5, 4, 3, 2].map(i => `${xs[i]},${mapY(pts[i].lower).toFixed(1)}`);
+          bandEl.setAttribute("points", [...upperPts, ...lowerPts].join(" "));
+        }
+        const nodeIds = ["nodeM2", "nodeM1", "nodeM0", "nodeP1", "nodeP2", "nodeP3"];
+        nodeIds.forEach((id, idx) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.setAttribute("cx", String(xs[idx]));
+          el.setAttribute("cy", mapY(pts[idx].net).toFixed(1));
+          el.setAttribute("r", idx === selectedForecastIndex ? "7" : (idx === 2 || idx === 5 ? "6" : "5"));
+        });
+      }
+
       if (labelsEl) {
         labelsEl.innerHTML = model.monthNames.map((name, idx) => {
-          const cls = idx === 2
-            ? "text-[10px] font-bold text-primary truncate"
+          const isSel = idx === selectedForecastIndex;
+          const baseCls = idx === 2
+            ? "text-[10px] font-bold text-primary truncate rounded py-1"
             : idx > 2
-              ? "text-[10px] font-bold text-secondary truncate"
-              : "text-[10px] text-text-muted truncate";
-          return `<span class="${cls}">${escapeHtml(name)}</span>`;
+              ? "text-[10px] font-bold text-secondary truncate rounded py-1"
+              : "text-[10px] text-text-muted truncate rounded py-1";
+          const selCls = isSel ? " bg-primary/10 ring-1 ring-primary/30" : "";
+          return `<button type="button" onclick="selectForecastMonth(${idx})" class="${baseCls}${selCls}">${escapeHtml(name)}</button>`;
         }).join("");
+      }
+
+      if (readoutEl && pts[selectedForecastIndex]) {
+        const pt = pts[selectedForecastIndex];
+        const ptSign = pt.net >= 0 ? "+" : "-";
+        const modeLabel = pt.isActual ? "Actual" : "Projected";
+        readoutEl.innerHTML = `<span class="font-semibold">${escapeHtml(pt.label)} (${modeLabel})</span><span class="font-bold ${pt.isActual ? "text-primary" : "text-secondary"}">${ptSign}${escapeHtml(model.curr)} ${money(Math.abs(pt.net))}</span>`;
       }
 
       const shortPill = `${sign}${model.curr} ${Math.round(Math.abs(model.predictedSurplus)).toLocaleString("en-MY")}`;
@@ -1002,6 +1138,9 @@
     }
 
     (async function init() {
+      if (localStorage.getItem("finwise_theme") === "dark") {
+        document.documentElement.classList.add("dark");
+      }
       const activeEmail = localStorage.getItem("finwise_user_email");
       const activeSession = localStorage.getItem("finwise_session");
       if (!activeEmail && !activeSession) {
