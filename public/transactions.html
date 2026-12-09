@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html class="h-full bg-surface-container-low" lang="en">
+<html class="bg-surface-container-low" lang="en">
 <head>
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
@@ -12,6 +12,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="category-picker.js"></script>
+  <script src="account-picker.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -21,6 +23,7 @@
             "primary": "#00236f",
             "primary-container": "#1e3a8a",
             "on-primary": "#ffffff",
+            "primary-fixed-dim": "#B6C4FF",
             "secondary": "#006c49",
             "secondary-container": "#6cf8bb",
             "secondary-fixed": "#6ffbbe",
@@ -31,6 +34,8 @@
             "surface-container": "#eeedf4",
             "surface-container-high": "#e9e7ef",
             "surface-container-highest": "#e3e1e9",
+            "on-surface": "#1A1B21",
+            "on-surface-variant": "#444651",
             "text-primary": "#0F172A",
             "text-muted": "#64748B",
             "outline": "#757682",
@@ -44,43 +49,64 @@
     };
   </script>
   <style>
-    body { font-family: 'Inter', sans-serif; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
-    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 24px); }
+    :root {
+      --fw-primary: #00236f;
+      --fw-primary-container: #1e3a8a;
+      --fw-secondary: #006c49;
+      --fw-surface: #faf8ff;
+      --fw-surface-low: #f4f3fa;
+      --fw-card-bg: #ffffff;
+      --fw-border: #E2E8F0;
+      --fw-text-primary: #0F172A;
+      --fw-text-muted: #64748B;
+      --fw-alert-coral: #EF4444;
+      --fw-shell-max-width: 640px;
+      --fw-card-radius: 16px;
+      --fw-input-radius: 12px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { height: auto; min-height: 100vh; overflow-y: auto; overflow-x: hidden; scroll-behavior: smooth; }
+    body { height: auto; min-height: 100vh; overflow-x: clip; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    .fw-shell { width: 100%; max-width: var(--fw-shell-max-width); margin: 0 auto; }
+    .fw-bottom-nav { left: 50%; transform: translateX(-50%); width: 100%; max-width: var(--fw-shell-max-width); touch-action: pan-y; }
+    .fw-month-input { width: auto; min-width: 120px; padding-right: 4px; white-space: nowrap; }
+    .fw-month-input::-webkit-calendar-picker-indicator { cursor: pointer; margin-left: 6px; padding: 2px; opacity: 0.75; flex-shrink: 0; }
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
     .pt-safe { padding-top: env(safe-area-inset-top, 16px); }
   </style>
 </head>
 <body class="bg-slate-100 flex flex-col items-center min-h-screen text-text-primary antialiased">
 
-  <!-- Desktop Mobile Frame Wrapper -->
-  <div class="w-full max-w-md bg-surface min-h-screen flex flex-col shadow-2xl relative border-x border-border-neutral pb-24">
+  <!-- Unified Responsive Shell Wrapper -->
+  <div class="fw-shell w-full max-w-[640px] mx-auto bg-surface min-h-screen flex flex-col shadow-2xl relative border-x border-border-neutral pb-28">
 
     <!-- Top Status Banner -->
-    <div class="bg-primary text-white text-xs px-4 py-2 flex items-center justify-between font-medium z-50">
-      <span class="flex items-center gap-1.5">
-        <span class="w-2 h-2 rounded-full bg-secondary-fixed animate-pulse"></span>
-        FinWise Transactions
+    <div class="bg-primary text-white text-xs px-4 py-2 flex items-center justify-between gap-2 font-medium z-50">
+      <span class="flex items-center gap-1.5 min-w-0 truncate">
+        <span class="w-2 h-2 rounded-full bg-secondary-fixed animate-pulse shrink-0"></span>
+        <span class="truncate">FinWise Transactions</span>
       </span>
-      <div class="flex items-center gap-1.5" id="cloudStatusBadge">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <div class="flex items-center gap-1.5 shrink-0 whitespace-nowrap" id="cloudStatusBadge">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
         <span class="text-[11px] text-white/90">Live Real-Time Sync</span>
       </div>
     </div>
 
     <!-- Header Navigation -->
     <header class="sticky top-0 w-full z-40 bg-surface/90 backdrop-blur-xl border-b border-surface-container">
-      <div class="h-16 px-4 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <button aria-label="Back to Dashboard" onclick="window.location.href='dashboard.html'" class="w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-surface-container transition-colors">
+      <div class="h-16 px-4 sm:px-5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button aria-label="Back to Dashboard" onclick="window.location.href='dashboard.html'" class="w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-surface-container transition-colors shrink-0">
             <span class="material-symbols-outlined text-[24px]">arrow_back</span>
           </button>
-          <img src="FinwiseBigLogo.jpeg" alt="FinWise Logo" class="w-8 h-8 rounded-lg object-contain shadow-xs border border-slate-200 bg-white p-0.5">
-          <div>
-            <h1 class="font-bold text-base text-text-primary tracking-tight">Transactions</h1>
-            <p id="tx-user-subtitle" class="text-[11px] text-text-muted">Personal Records</p>
+          <img src="FinwiseBigLogo.jpeg" alt="FinWise Logo" class="w-8 h-8 rounded-lg object-contain shadow-xs border border-slate-200 bg-white p-0.5 shrink-0">
+          <div class="min-w-0">
+            <h1 class="font-bold text-base text-text-primary tracking-tight truncate">Transactions</h1>
+            <p id="tx-user-subtitle" class="text-[11px] text-text-muted truncate">Personal Records</p>
           </div>
         </div>
-        <div class="flex items-center gap-1.5">
-          <button onclick="openTransactionModal()" class="px-3 py-1.5 rounded-full bg-primary text-white text-xs font-semibold hover:bg-primary-container shadow-sm flex items-center gap-1 transition-all active:scale-95">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="openTransactionModal()" class="px-3 py-1.5 rounded-full bg-primary text-white text-xs font-semibold hover:bg-primary-container shadow-sm flex items-center gap-1 transition-all active:scale-95 whitespace-nowrap">
             <span class="material-symbols-outlined text-[16px]">add</span>
             <span>Record</span>
           </button>
@@ -89,10 +115,10 @@
     </header>
 
     <!-- Main Content Area -->
-    <main class="flex-1 flex flex-col w-full px-4 pt-3 space-y-3">
+    <main class="flex-1 flex flex-col w-full px-4 sm:px-5 pt-4 space-y-4">
 
       <!-- SEARCH & FILTER TOOLBAR -->
-      <div class="bg-white rounded-2xl p-3 shadow-sm border border-border-neutral space-y-2.5">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-border-neutral space-y-2.5">
         <!-- Search Input -->
         <div class="relative flex items-center">
           <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">search</span>
@@ -103,21 +129,21 @@
         </div>
 
         <!-- Filter Chips: All, Expenses, Income -->
-        <div class="flex items-center justify-between gap-1 pt-0.5">
-          <div class="flex items-center gap-1">
-            <button id="filter-chip-all" onclick="setTypeFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-white shadow-xs transition-all">
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+            <button id="filter-chip-all" onclick="setTypeFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-white shadow-xs transition-all whitespace-nowrap">
               All
             </button>
-            <button id="filter-chip-expense" onclick="setTypeFilter('expense')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-container text-text-muted hover:text-text-primary transition-all">
+            <button id="filter-chip-expense" onclick="setTypeFilter('expense')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-container text-text-muted hover:text-text-primary transition-all whitespace-nowrap">
               Expenses
             </button>
-            <button id="filter-chip-income" onclick="setTypeFilter('income')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-container text-text-muted hover:text-text-primary transition-all">
+            <button id="filter-chip-income" onclick="setTypeFilter('income')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-container text-text-muted hover:text-text-primary transition-all whitespace-nowrap">
               Income
             </button>
           </div>
 
           <!-- Sort Selector -->
-          <div class="relative flex items-center">
+          <div class="relative flex items-center shrink-0">
             <select id="tx-sort-select" onchange="filterAndRenderTransactions()" class="text-xs font-semibold text-text-muted bg-transparent outline-none pr-5 py-1 appearance-none cursor-pointer">
               <option value="newest">Newest</option>
               <option value="oldest">Oldest</option>
@@ -129,10 +155,10 @@
         </div>
 
         <!-- Secondary Filters Row: Category & Month -->
-        <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
-          <div class="relative flex items-center">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+          <div class="relative flex items-center min-w-0">
             <span class="material-symbols-outlined absolute left-2 text-text-muted text-[16px]">category</span>
-            <select id="tx-category-filter" onchange="filterAndRenderTransactions()" class="w-full pl-7 pr-6 py-1.5 rounded-lg bg-surface-container-low text-[11px] font-semibold text-text-primary outline-none border border-slate-200 appearance-none">
+            <select id="tx-category-filter" onchange="filterAndRenderTransactions()" class="w-full min-w-0 pl-7 pr-6 py-1.5 rounded-lg bg-surface-container-low text-[11px] font-semibold text-text-primary outline-none border border-slate-200 appearance-none truncate">
               <option value="all">All Categories</option>
               <option value="Food & Dining">Food & Dining</option>
               <option value="Transportation">Transportation</option>
@@ -150,28 +176,28 @@
             <span class="material-symbols-outlined text-[14px] text-text-muted absolute right-2 pointer-events-none">expand_more</span>
           </div>
 
-          <div class="relative flex items-center">
-            <span class="material-symbols-outlined absolute left-2 text-text-muted text-[16px]">calendar_month</span>
-            <input id="tx-month-filter" type="month" onchange="filterAndRenderTransactions()" class="w-full pl-7 pr-2 py-1.5 rounded-lg bg-surface-container-low text-[11px] font-semibold text-text-primary outline-none border border-slate-200">
+          <div class="relative flex items-center min-w-0">
+            <span class="material-symbols-outlined absolute left-2.5 text-text-muted text-[16px] pointer-events-none">calendar_month</span>
+            <input id="tx-month-filter" type="month" onchange="filterAndRenderTransactions()" class="fw-month-input w-full min-w-0 pl-8 pr-2.5 py-1.5 rounded-lg bg-surface-container-low text-[11px] font-semibold text-text-primary outline-none border border-slate-200">
           </div>
         </div>
       </div>
 
       <!-- FILTERED SUMMARY STATS BAR -->
-      <div class="flex items-center justify-between px-1 text-xs">
-        <span id="filtered-count" class="font-bold text-text-muted">Loading records...</span>
-        <div class="flex items-center gap-2">
-          <span id="filtered-income" class="font-bold text-secondary text-[11px]">+RM 0.00</span>
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+        <span id="filtered-count" class="font-bold text-text-muted whitespace-nowrap">Loading records...</span>
+        <div class="flex items-center gap-2 shrink-0 whitespace-nowrap">
+          <span id="filtered-income" class="font-bold text-secondary text-[11px] whitespace-nowrap">+RM 0.00</span>
           <span class="text-slate-300">|</span>
-          <span id="filtered-expense" class="font-bold text-alert-coral text-[11px]">-RM 0.00</span>
+          <span id="filtered-expense" class="font-bold text-alert-coral text-[11px] whitespace-nowrap">-RM 0.00</span>
         </div>
       </div>
 
       <!-- AI PURCHASE INSIGHT BANNER -->
-      <div id="txAiInsightBanner" class="hidden rounded-xl bg-gradient-to-r from-amber-50/90 via-indigo-50/60 to-purple-50/60 p-3 border border-amber-200/80 shadow-xs">
-        <div class="flex items-start gap-2">
+      <div id="txAiInsightBanner" class="hidden rounded-2xl bg-gradient-to-r from-amber-50/90 via-indigo-50/60 to-purple-50/60 p-3.5 border border-amber-200/80 shadow-xs">
+        <div class="flex items-start gap-2 min-w-0">
           <span class="material-symbols-outlined text-primary text-[18px] mt-0.5 shrink-0">auto_awesome</span>
-          <p id="txAiInsightText" class="text-[11px] text-slate-700 font-medium leading-relaxed"></p>
+          <p id="txAiInsightText" class="text-[11px] text-slate-700 font-medium leading-relaxed min-w-0 flex-1 break-words"></p>
         </div>
       </div>
 
@@ -195,28 +221,28 @@
     </main>
 
     <!-- Bottom Navigation Bar -->
-    <nav class="fixed bottom-0 w-full max-w-md bg-white/95 backdrop-blur-xl border-t border-border-neutral z-50">
+    <nav class="fw-bottom-nav fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[640px] bg-white/95 backdrop-blur-xl border-t border-border-neutral z-50">
       <div class="h-16 px-3 flex items-center justify-between relative">
-        <button class="flex-1 h-11 flex flex-col items-center justify-center gap-0.5 text-text-muted hover:text-text-primary transition-colors" onclick="window.location.href='dashboard.html'">
+        <button class="flex-1 min-w-0 h-11 flex flex-col items-center justify-center gap-0.5 text-text-muted hover:text-text-primary transition-colors" onclick="window.location.href='dashboard.html'">
           <span class="material-symbols-outlined text-[22px]">home</span>
-          <span class="text-[10px]">Home</span>
+          <span class="text-[10px] truncate whitespace-nowrap">Home</span>
         </button>
-        <button class="flex-1 h-11 flex flex-col items-center justify-center gap-0.5 text-text-muted hover:text-text-primary transition-colors" onclick="window.location.href='summary.html#goals'">
+        <button class="flex-1 min-w-0 h-11 flex flex-col items-center justify-center gap-0.5 text-text-muted hover:text-text-primary transition-colors" onclick="window.location.href='summary.html#goals'">
           <span class="material-symbols-outlined text-[22px]">savings</span>
-          <span class="text-[10px]">Goals</span>
+          <span class="text-[10px] truncate whitespace-nowrap">Goals</span>
         </button>
-        <div class="flex-1 flex items-center justify-center">
-          <button onclick="openTransactionModal()" class="w-12 h-12 -mt-5 rounded-full bg-primary text-white flex items-center justify-center shadow-lg hover:bg-primary-container transition-all active:scale-95 border-2 border-white">
+        <div class="flex-1 min-w-0 flex items-center justify-center">
+          <button onclick="openTransactionModal()" aria-label="Add Transaction" class="w-12 h-12 -mt-5 rounded-full bg-primary text-white flex items-center justify-center shadow-lg hover:bg-primary-container transition-all active:scale-95 border-2 border-white">
             <span class="material-symbols-outlined text-[26px]">add</span>
           </button>
         </div>
-        <button class="flex-1 h-11 flex flex-col items-center justify-center gap-0.5 text-text-muted hover:text-text-primary transition-colors" onclick="window.location.href='summary.html'">
-        <span class="material-symbols-outlined text-[22px]">auto_awesome</span>
-        <span class="text-[10px]">Insights</span>
+        <button class="flex-1 min-w-0 h-11 flex flex-col items-center justify-center gap-0.5 text-text-muted hover:text-text-primary transition-colors" onclick="window.location.href='insights.html'">
+          <span class="material-symbols-outlined text-[22px]">auto_awesome</span>
+          <span class="text-[10px] truncate whitespace-nowrap">Insights</span>
         </button>
-        <button class="flex-1 h-11 flex flex-col items-center justify-center gap-0.5 text-text-muted hover:text-text-primary transition-colors" onclick="window.location.href='profile.html'">
+        <button class="flex-1 min-w-0 h-11 flex flex-col items-center justify-center gap-0.5 text-text-muted hover:text-text-primary transition-colors" onclick="window.location.href='profile.html'">
           <span class="material-symbols-outlined text-[22px]">person</span>
-          <span class="text-[10px]">Profile</span>
+          <span class="text-[10px] truncate whitespace-nowrap">Profile</span>
         </button>
       </div>
     </nav>
@@ -388,6 +414,15 @@
           <input type="hidden" id="modal-type" value="expense">
         </div>
 
+        <!-- Date (MM/DD/YYYY) -->
+        <div>
+          <label class="block text-xs font-semibold text-text-muted mb-1" for="modal-date">Date <span class="font-normal text-slate-400">(MM/DD/YYYY)</span></label>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">calendar_today</span>
+            <input id="modal-date" type="date" required class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-text-primary outline-none focus:border-primary">
+          </div>
+        </div>
+
         <!-- Amount -->
         <div>
           <label class="block text-xs font-semibold text-text-muted mb-1" for="modal-amount">Amount (<span id="modal-curr-label">RM</span>)</label>
@@ -399,38 +434,42 @@
 
         <!-- Category -->
         <div>
-          <label class="block text-xs font-semibold text-text-muted mb-1" for="modal-category">Category</label>
+          <label class="block text-xs font-semibold text-text-muted mb-1" for="modalCategoryBtn">Category</label>
+          <input type="hidden" id="modal-category" value="Food & Dining">
+          <button type="button" id="modalCategoryBtn" onclick="openModalCategoryPicker()"
+            class="w-full pl-3 pr-3 py-2.5 rounded-xl border border-slate-300 hover:border-primary/60 text-xs font-semibold text-text-primary outline-none focus:border-primary bg-white flex items-center justify-between gap-2 transition-colors">
+            <span id="modalCategoryDisplay" class="flex items-center gap-2 min-w-0 truncate"></span>
+            <span class="material-symbols-outlined text-text-muted text-[18px] shrink-0">expand_more</span>
+          </button>
+        </div>
+
+        <!-- Account (Interactive Custom Account Picker) -->
+        <div>
+          <label class="block text-xs font-semibold text-text-muted mb-1" for="modalAccountBtn">Account</label>
+          <input type="hidden" id="modal-account-type" value="">
+          <input type="hidden" id="modal-bank-name" value="">
+          <button type="button" id="modalAccountBtn" onclick="openModalAccountPicker()"
+            class="w-full pl-3 pr-3 py-2.5 rounded-xl border border-slate-300 hover:border-primary/60 text-xs font-semibold text-left bg-white flex items-center justify-between gap-2 outline-none focus:border-primary transition-colors">
+            <span id="modalAccountDisplay" class="flex items-center gap-2 min-w-0 truncate text-slate-500 font-normal">
+              <span>Select Account</span>
+            </span>
+            <span class="material-symbols-outlined text-text-muted text-[18px] shrink-0">expand_more</span>
+          </button>
+        </div>
+
+        <!-- Note (Single-line merchant / title) -->
+        <div>
+          <label class="block text-xs font-semibold text-text-muted mb-1" for="modal-desc">Note</label>
           <div class="relative flex items-center">
-            <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">category</span>
-            <select id="modal-category" required class="w-full pl-10 pr-8 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-text-primary outline-none focus:border-primary appearance-none bg-white">
-              <!-- Options populated dynamically -->
-            </select>
-            <span class="material-symbols-outlined absolute right-3 text-text-muted text-[18px] pointer-events-none">expand_more</span>
+            <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">edit_note</span>
+            <input id="modal-desc" type="text" placeholder="e.g. Aeon, Village Grocer, Starbucks" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-text-primary outline-none focus:border-primary">
           </div>
         </div>
 
-        <!-- Description -->
+        <!-- Description (Multi-line details / receipt items) -->
         <div>
-          <label class="block text-xs font-semibold text-text-muted mb-1" for="modal-desc">Description</label>
-          <div class="relative flex items-center">
-            <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">description</span>
-            <input id="modal-desc" type="text" required placeholder="e.g. Aeon, Village Grocer, Starbucks" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-text-primary outline-none focus:border-primary">
-          </div>
-        </div>
-
-        <!-- Details (Line Items) -->
-        <div>
-          <label class="block text-xs font-semibold text-text-muted mb-1" for="modal-details">Details (Line Items)</label>
-          <textarea id="modal-details" rows="3" oninput="syncDetailsTextareaToPendingItems()" placeholder="1x Rice 1kg&#10;1x Soya milk x6" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium text-text-primary outline-none focus:border-primary resize-y"></textarea>
-        </div>
-
-        <!-- Date -->
-        <div>
-          <label class="block text-xs font-semibold text-text-muted mb-1" for="modal-date">Date</label>
-          <div class="relative flex items-center">
-            <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">calendar_today</span>
-            <input id="modal-date" type="date" required class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-text-primary outline-none focus:border-primary">
-          </div>
+          <label class="block text-xs font-semibold text-text-muted mb-1" for="modal-details">Description</label>
+          <textarea id="modal-details" rows="3" oninput="syncDetailsTextareaToPendingItems()" placeholder="Enter transaction details or receipt items..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium text-text-primary outline-none focus:border-primary resize-y"></textarea>
         </div>
 
         <!-- Extracted Itemized Receipt Items Preview -->
@@ -943,12 +982,12 @@
           .subscribe();
       } catch (_) {}
 
-      // 2. Cloud synchronization poll every 4 seconds
+      // 2. Cloud fallback poll every 15 seconds (Realtime channel handles instant pushes)
       setInterval(() => {
         if (!document.hidden && !editingTxId) {
           loadTransactions();
         }
-      }, 4000);
+      }, 15000);
 
       // 3. Refresh immediately when user focuses or unlocks device
       window.addEventListener('focus', () => loadTransactions());
@@ -1108,35 +1147,35 @@
         const isOpen = expandedReceiptRows[rowKey] !== false;
 
         return `
-          <div class="bg-white rounded-xl shadow-sm border border-border-neutral overflow-hidden hover:shadow-md transition-all">
-            <div ${hasItems ? `onclick="toggleTxReceiptAccordion('${escapeHtml(rowKey)}')"` : ''} class="p-3 flex items-start justify-between gap-3 ${hasItems ? 'cursor-pointer' : ''}">
+          <div class="bg-white rounded-2xl shadow-sm border border-border-neutral overflow-hidden hover:shadow-md transition-all">
+            <div ${hasItems ? `onclick="toggleTxReceiptAccordion('${escapeHtml(rowKey)}')"` : ''} class="p-3.5 flex items-start justify-between gap-3 ${hasItems ? 'cursor-pointer' : ''}">
               <div class="flex items-start gap-3 min-w-0 flex-1">
                 <div class="w-10 h-10 rounded-xl ${catConfig.bg} ${catConfig.color} flex items-center justify-center shrink-0 shadow-xs mt-0.5">
                   <span class="material-symbols-outlined text-[20px]">${catConfig.icon}</span>
                 </div>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-1.5 min-w-0">
-                    <p class="font-bold text-xs text-text-primary truncate">Description: ${escapeHtml(item.description)}</p>
+                    <p class="font-bold text-xs text-text-primary truncate min-w-0">Description: ${escapeHtml(item.description)}</p>
                     ${hasItems ? `<span class="text-[11px] shrink-0" title="Receipt contains ${rItems.length} items">🧾</span>` : ''}
                   </div>
                   ${hasItems ? `
                     <div id="acc-${escapeHtml(rowKey)}" class="${isOpen ? '' : 'hidden'} mt-1 text-[11px] text-slate-600 leading-snug">
                       <p class="font-semibold text-text-muted">Details:</p>
                       <div class="space-y-0.5">
-                        ${rItems.map(it => `<p>${parseInt(it.quantity, 10) || 1}x ${escapeHtml(it.item_name)}</p>`).join('')}
+                        ${rItems.map(it => `<p class="break-words">${parseInt(it.quantity, 10) || 1}x ${escapeHtml(it.item_name)}</p>`).join('')}
                       </div>
                     </div>
                   ` : ''}
                   <div class="flex items-center gap-1.5 text-[10px] text-text-muted mt-1 flex-wrap">
-                    <span class="font-medium bg-surface-container px-1.5 py-0.5 rounded">${escapeHtml(item.category)}</span>
+                    <span class="font-medium bg-surface-container px-1.5 py-0.5 rounded max-w-full truncate">${escapeHtml(item.category)}</span>
                     <span>·</span>
-                    <span>${escapeHtml(item.date)}</span>
+                    <span class="whitespace-nowrap">${escapeHtml(item.date)}</span>
                   </div>
                 </div>
               </div>
 
               <div class="flex flex-col items-end gap-1 shrink-0">
-                <span class="font-extrabold text-xs ${isIncome ? 'text-secondary' : 'text-alert-coral'}">
+                <span class="font-extrabold text-xs whitespace-nowrap ${isIncome ? 'text-secondary' : 'text-alert-coral'}">
                   ${isIncome ? '+' : '−'}${curr} ${money(item.amount)}
                 </span>
                 <div class="flex items-center gap-1" onclick="event.stopPropagation()">
@@ -1235,12 +1274,112 @@
 
       if (record) {
         document.getElementById('modal-category').value = record.category;
+        if (window.FinWiseCategoryPicker) {
+          FinWiseCategoryPicker.renderDisplay({
+            inputId: 'modal-category',
+            displayId: 'modalCategoryDisplay',
+            getType: () => document.getElementById('modal-type')?.value || 'expense'
+          }, record.category);
+        }
+      }
+
+      if (window.FinWiseAccountPicker) {
+        FinWiseAccountPicker.renderDisplay({
+          typeInputId: 'modal-account-type',
+          nameInputId: 'modal-bank-name',
+          displayId: 'modalAccountDisplay'
+        }, record ? (record.account_name || '') : '', record ? (record.account_type || '') : '');
       }
 
       const modal = document.getElementById('txModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       document.getElementById('modal-amount').focus();
+    }
+
+    function openModalAccountPicker() {
+      if (!window.FinWiseAccountPicker) return;
+      FinWiseAccountPicker.open({
+        typeInputId: 'modal-account-type',
+        nameInputId: 'modal-bank-name',
+        displayId: 'modalAccountDisplay'
+      });
+    }
+
+    const MALAYSIAN_BANKS = [
+      { name: "Maybank", code: "MBB", bg: "#FFC400", fg: "#111827" },
+      { name: "CIMB Bank", code: "CIMB", bg: "#DC2626", fg: "#FFFFFF" },
+      { name: "Public Bank", code: "PBB", bg: "#B91C1C", fg: "#FFFFFF" },
+      { name: "RHB Bank", code: "RHB", bg: "#0284C7", fg: "#FFFFFF" },
+      { name: "Hong Leong Bank", code: "HLB", bg: "#1D4ED8", fg: "#FFFFFF" },
+      { name: "AmBank", code: "AM", bg: "#E11D48", fg: "#FFFFFF" },
+      { name: "UOB Malaysia", code: "UOB", bg: "#1E3A8A", fg: "#FFFFFF" },
+      { name: "OCBC Bank Malaysia", code: "OCBC", bg: "#DC2626", fg: "#FFFFFF" },
+      { name: "HSBC Bank Malaysia", code: "HSBC", bg: "#DB0011", fg: "#FFFFFF" },
+      { name: "Standard Chartered Malaysia", code: "SCB", bg: "#059669", fg: "#FFFFFF" },
+      { name: "Bank Islam", code: "BIMB", bg: "#991B1B", fg: "#FFFFFF" },
+      { name: "Bank Rakyat", code: "BR", bg: "#0369A1", fg: "#FFFFFF" },
+      { name: "Bank Muamalat", code: "BMMB", bg: "#EA580C", fg: "#FFFFFF" },
+      { name: "Affin Bank", code: "AB", bg: "#1E40AF", fg: "#FFFFFF" },
+      { name: "Alliance Bank", code: "ALB", bg: "#0F766E", fg: "#FFFFFF" },
+      { name: "BSN (Bank Simpanan Nasional)", code: "BSN", bg: "#0284C7", fg: "#FFFFFF" },
+      { name: "Agrobank", code: "AGRO", bg: "#15803D", fg: "#FFFFFF" },
+      { name: "GXBank", code: "GX", bg: "#4F46E5", fg: "#FFFFFF" },
+      { name: "Aeon Bank", code: "AEON", bg: "#9333EA", fg: "#FFFFFF" },
+      { name: "Boost Bank", code: "BST", bg: "#EA580C", fg: "#FFFFFF" }
+    ];
+
+    function renderModalBankLogoBadge(bank) {
+      return `<span class="inline-flex items-center justify-center w-7 h-5 rounded text-[9px] font-extrabold tracking-tight shrink-0 shadow-2xs" style="background:${bank.bg};color:${bank.fg};">${bank.code}</span>`;
+    }
+
+    function populateModalBankOptions() {
+      const menu = document.getElementById('modalBankMenu');
+      if (!menu) return;
+      menu.innerHTML = MALAYSIAN_BANKS.map(b => `
+        <button type="button" onclick="selectModalBank('${b.name.replace(/'/g, "\\'")}'); toggleModalBankMenu(false);"
+          class="w-full px-3 py-2 text-left text-xs font-medium text-slate-800 hover:bg-indigo-50/70 flex items-center gap-2.5 transition-colors">
+          ${renderModalBankLogoBadge(b)}
+          <span class="truncate">${b.name}</span>
+        </button>
+      `).join('');
+    }
+
+    function selectModalBank(bankName) {
+      const hidden = document.getElementById('modal-bank-name');
+      const display = document.getElementById('modalBankSelectedDisplay');
+      if (hidden) hidden.value = bankName || '';
+      if (!display) return;
+      const bank = MALAYSIAN_BANKS.find(b => b.name === bankName);
+      if (bank) {
+        display.className = 'flex items-center gap-2.5 min-w-0 truncate text-text-primary font-semibold';
+        display.innerHTML = `${renderModalBankLogoBadge(bank)}<span class="truncate">${bank.name}</span>`;
+      } else {
+        display.className = 'flex items-center gap-2.5 min-w-0 truncate text-slate-500 font-medium';
+        display.innerHTML = `<span class="material-symbols-outlined text-text-muted text-[18px]">account_balance</span><span>Select Malaysian Bank</span>`;
+      }
+    }
+
+    function toggleModalBankMenu(forceState) {
+      const menu = document.getElementById('modalBankMenu');
+      if (!menu) return;
+      const show = typeof forceState === 'boolean' ? forceState : menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !show);
+    }
+
+    function handleModalAccountTypeChange() {
+      const type = document.getElementById('modal-account-type')?.value || '';
+      const wrap = document.getElementById('modalBankPickerWrap');
+      const menu = document.getElementById('modalBankMenu');
+      if (menu) menu.classList.add('hidden');
+      if (!wrap) return;
+      if (type === 'Bank') {
+        wrap.classList.remove('hidden');
+        populateModalBankOptions();
+      } else {
+        wrap.classList.add('hidden');
+        selectModalBank('');
+      }
     }
 
     // --- SMART RECEIPT AI SCANNER ---
@@ -1353,8 +1492,8 @@
       let width = video.videoWidth || 1280;
       let height = video.videoHeight || 720;
 
-      // Resize to max 1600px on longest side to reduce payload & speed up API
-      const maxDim = 1600;
+      // Resize to max 1024px on longest side to cut payload & AI vision tokens
+      const maxDim = 1024;
       if (width > maxDim || height > maxDim) {
         const scale = maxDim / Math.max(width, height);
         width = Math.round(width * scale);
@@ -1367,7 +1506,7 @@
       const ctx = canvas.getContext('2d');
       ctx.drawImage(video, 0, 0, width, height);
 
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.68);
 
       closeLiveCameraModal();
 
@@ -1420,6 +1559,73 @@
       updateGeminiBadgeStatus();
     }
 
+    async function compressReceiptFileToDataUrl(file, maxDim = 1024, quality = 0.68) {
+      const rawDataUrl = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(file);
+      });
+      if (!rawDataUrl || (file.type && file.type.includes('pdf'))) {
+        return { dataUrl: rawDataUrl, mimeType: file.type || 'application/octet-stream' };
+      }
+      return await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (!w || !h) {
+              resolve({ dataUrl: rawDataUrl, mimeType: file.type || 'image/jpeg' });
+              return;
+            }
+            if (w > maxDim || h > maxDim) {
+              const scale = maxDim / Math.max(w, h);
+              w = Math.round(w * scale);
+              h = Math.round(h * scale);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve({ dataUrl: canvas.toDataURL('image/jpeg', quality), mimeType: 'image/jpeg' });
+          } catch (_) {
+            resolve({ dataUrl: rawDataUrl, mimeType: file.type || 'image/jpeg' });
+          }
+        };
+        img.onerror = () => resolve({ dataUrl: rawDataUrl, mimeType: file.type || 'image/jpeg' });
+        img.src = rawDataUrl;
+      });
+    }
+
+    function computeScanClientKey(payload) {
+      const b64 = String(payload.imageBase64 || '');
+      if (!b64) return '';
+      return `${payload.mimeType || 'image/jpeg'}:${b64.length}:${b64.slice(0, 64)}:${b64.slice(-64)}`;
+    }
+
+    function readSessionScanCache(key) {
+      if (!key) return null;
+      try {
+        const store = JSON.parse(sessionStorage.getItem('finwise_scan_cache_v1') || '{}');
+        return store[key] || null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function writeSessionScanCache(key, value) {
+      if (!key || !value || !value.success || value.rateLimited || value.invalidApiKey || value.allModelsFailed) return;
+      try {
+        const store = JSON.parse(sessionStorage.getItem('finwise_scan_cache_v1') || '{}');
+        const keys = Object.keys(store);
+        if (keys.length >= 20) delete store[keys[0]];
+        store[key] = value;
+        sessionStorage.setItem('finwise_scan_cache_v1', JSON.stringify(store));
+      } catch (_) {}
+    }
+
     async function executeReceiptScan(file) {
       const banner = document.getElementById('smartReceiptBanner');
       const badgePill = document.getElementById('receiptBadgePill');
@@ -1450,9 +1656,19 @@
         uploadBtn.classList.add('opacity-50', 'pointer-events-none');
       }
 
-      // 2. Prepare payload
-      let payload = { 
-        filename: file ? (file.name || "receipt_scan.jpg") : "demo_receipt.jpg"
+      // 2. Prepare compressed payload (include user's custom categories for active type)
+      const activeModalType = document.getElementById('modal-type')?.value || 'expense';
+      const dynamicModalCats = window.FinWiseCategoryPicker
+        ? FinWiseCategoryPicker.getCategoryNames(activeModalType)
+        : (categoriesByType[activeModalType] || []);
+      const dynamicModalAccounts = window.FinWiseAccountPicker
+        ? FinWiseAccountPicker.getAccountNames()
+        : ["Cash", "Maybank", "TNG eWallet"];
+      let payload = {
+        filename: file ? (file.name || "receipt_scan.jpg") : "demo_receipt.jpg",
+        transactionType: activeModalType,
+        categories: dynamicModalCats,
+        accounts: dynamicModalAccounts
       };
 
       if (file) {
@@ -1462,30 +1678,35 @@
           payload.filename = file.name || "camera_capture.jpg";
         } else {
           try {
-            payload.imageBase64 = await new Promise((resolve) => {
-              const reader = new FileReader();
-              reader.onload = () => resolve(reader.result);
-              reader.onerror = () => resolve(null);
-              reader.readAsDataURL(file);
-            });
-            payload.mimeType = file.type || "image/jpeg";
+            const compressed = await compressReceiptFileToDataUrl(file, 1024, 0.68);
+            payload.imageBase64 = compressed.dataUrl;
+            payload.mimeType = compressed.mimeType;
           } catch (_) {}
         }
       }
 
-      // 3. Request AI parsing from serverless endpoint
+      // 3. Request AI parsing (reusing identical session scans first)
       let parsed = null;
       const startTime = Date.now();
-      try {
-        const res = await fetch('/api/scan-receipt', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (res.ok) {
-          parsed = await res.json();
-        }
-      } catch (_) {}
+      const scanKey = computeScanClientKey(payload);
+      const cachedScan = readSessionScanCache(scanKey);
+      if (cachedScan) {
+        parsed = cachedScan;
+      } else {
+        try {
+          const res = await fetch('/api/scan-receipt', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            parsed = await res.json();
+            if (parsed && parsed.merchant) {
+              writeSessionScanCache(scanKey, parsed);
+            }
+          }
+        } catch (_) {}
+      }
 
       // Ensure minimum 1.2s scan feedback so user feels the AI at work
       const elapsed = Date.now() - startTime;
@@ -1540,13 +1761,31 @@
       const extractedDate = (parsed.date && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)) ? parsed.date : todayStr;
       const extractedAmount = Number(parsed.amount || 25.00).toFixed(2);
       
-      const incomeList = (typeof categoriesByType !== 'undefined' && categoriesByType.income) ? categoriesByType.income : [];
-      const expenseList = (typeof categoriesByType !== 'undefined' && categoriesByType.expense) ? categoriesByType.expense : [];
-      let isIncome = incomeList.includes(parsed.category);
-      let finalCategory = parsed.category || "Food & Dining";
-
-      if (!isIncome && !expenseList.includes(finalCategory)) {
-        finalCategory = "Other Expenses";
+      const incomeList = window.FinWiseCategoryPicker
+        ? FinWiseCategoryPicker.getCategoryNames('income')
+        : ((typeof categoriesByType !== 'undefined' && categoriesByType.income) ? categoriesByType.income : []);
+      const expenseList = window.FinWiseCategoryPicker
+        ? FinWiseCategoryPicker.getCategoryNames('expense')
+        : ((typeof categoriesByType !== 'undefined' && categoriesByType.expense) ? categoriesByType.expense : []);
+      let isIncome = activeModalType === 'income';
+      const activeList = isIncome ? incomeList : expenseList;
+      let finalCategory = activeList[0] || "Food & Dining";
+      const rawAiCat = (parsed.category || "").trim();
+      const matchedActive = activeList.find(c => c.toLowerCase() === rawAiCat.toLowerCase());
+      if (matchedActive) {
+        finalCategory = matchedActive;
+      } else {
+        const matchedExp = expenseList.find(c => c.toLowerCase() === rawAiCat.toLowerCase());
+        const matchedInc = incomeList.find(c => c.toLowerCase() === rawAiCat.toLowerCase());
+        if (matchedExp) {
+          isIncome = false;
+          finalCategory = matchedExp;
+        } else if (matchedInc) {
+          isIncome = true;
+          finalCategory = matchedInc;
+        } else {
+          finalCategory = activeList[0] || (isIncome ? "Other Income" : "Other Expenses");
+        }
       }
 
       const itemList = normalizeReceiptItemsClient(parsed.receipt_items || parsed.items || [], finalCategory);
@@ -1587,18 +1826,33 @@
       const dateInput = document.getElementById('modal-date');
       if (dateInput) dateInput.value = extractedDate;
 
-      const catSelect = document.getElementById('modal-category');
-      if (catSelect) {
-        const availableOptions = Array.from(catSelect.options).map(o => o.value);
-        if (availableOptions.includes(finalCategory)) {
-          catSelect.value = finalCategory;
-        } else {
-          catSelect.value = isIncome ? "Other Income" : "Other Expenses";
+      if (parsed.account && window.FinWiseAccountPicker) {
+        const existingAcc = document.getElementById('modal-bank-name')?.value;
+        if (!existingAcc) {
+          const matchedAcc = FinWiseAccountPicker.findAccountByName(parsed.account);
+          if (matchedAcc) {
+            FinWiseAccountPicker.renderDisplay({
+              typeInputId: 'modal-account-type',
+              nameInputId: 'modal-bank-name',
+              displayId: 'modalAccountDisplay'
+            }, matchedAcc.name, matchedAcc.type);
+          }
         }
       }
 
+      const catSelect = document.getElementById('modal-category');
+      const catBtn = document.getElementById('modalCategoryBtn');
+      if (catSelect) catSelect.value = finalCategory;
+      if (window.FinWiseCategoryPicker) {
+        FinWiseCategoryPicker.renderDisplay({
+          inputId: 'modal-category',
+          displayId: 'modalCategoryDisplay',
+          getType: () => document.getElementById('modal-type')?.value || 'expense'
+        }, finalCategory);
+      }
+
       // 5. Visual Flash Effect on inputs to highlight auto-fill
-      [amtInput, descInput, detailsInput, dateInput, catSelect].forEach(el => {
+      [amtInput, descInput, detailsInput, dateInput, catBtn].forEach(el => {
         if (!el) return;
         el.classList.add("ring-2", "ring-emerald-500", "border-emerald-500", "bg-emerald-50/40");
         setTimeout(() => {
@@ -1661,32 +1915,47 @@
         expBtn.className = 'py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-500 hover:border-alert-coral flex items-center justify-center gap-1.5 transition-all';
       }
 
-      // Populate Category dropdown
-      const catSelect = document.getElementById('modal-category');
-      const currentSelected = catSelect.value;
-      const cats = categoriesByType[type] || categoriesByType.expense;
-      catSelect.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-
-      if (cats.includes(currentSelected)) {
-        catSelect.value = currentSelected;
+      // Populate Category selector display
+      if (window.FinWiseCategoryPicker) {
+        FinWiseCategoryPicker.renderDisplay({
+          inputId: 'modal-category',
+          displayId: 'modalCategoryDisplay',
+          getType: () => document.getElementById('modal-type')?.value || 'expense'
+        });
       }
+    }
+
+    function openModalCategoryPicker() {
+      if (!window.FinWiseCategoryPicker) return;
+      FinWiseCategoryPicker.open({
+        inputId: 'modal-category',
+        displayId: 'modalCategoryDisplay',
+        getType: () => document.getElementById('modal-type')?.value || 'expense'
+      });
     }
 
     async function handleSaveTransaction(event) {
       if (event && event.preventDefault) event.preventDefault();
       const amount = parseFloat(document.getElementById('modal-amount').value);
-      const desc = (document.getElementById('modal-desc').value || '').replace(/[<>]/g, '').trim().slice(0, 150);
+      const rawNote = (document.getElementById('modal-desc').value || '').replace(/[<>]/g, '').trim().slice(0, 150);
       const date = document.getElementById('modal-date').value || new Date().toISOString().slice(0, 10);
       const category = (document.getElementById('modal-category').value || 'Other Expenses').replace(/[<>]/g, '').trim();
+      const desc = rawNote || category;
       const rawType = (document.getElementById('modal-type').value || '').toLowerCase().trim();
       const type = (rawType === 'income' || rawType === 'expense') ? rawType : 'expense';
+      const accountType = (document.getElementById('modal-account-type')?.value || '').trim();
+      const accountName = (document.getElementById('modal-bank-name')?.value || '').trim();
+      if (!accountType && !accountName) {
+        alert("Please select an Account.");
+        return;
+      }
 
       if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000) {
         alert("Please enter a valid positive numeric amount (greater than 0).");
         return;
       }
-      if (!desc || !date) {
-        alert("Please enter a valid description and date.");
+      if (!date) {
+        alert("Please select a valid date.");
         return;
       }
 
@@ -1718,6 +1987,8 @@
             type: type,
             category_id: categoryId,
             category: category,
+            account_type: accountType,
+            account_name: accountName,
             transaction_date: isoDate,
             date: isoDate,
             notes: detailsText || null,
