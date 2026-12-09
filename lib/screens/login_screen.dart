@@ -36,10 +36,11 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isSigningIn = false;
 
   /// Triggers the Google Sign-In flow via [AuthService] and falls back to the
-  /// account picker when device sign-in is unavailable (AIO-72).
+  /// account picker when device sign-in is unavailable (AIO-72 / AIO-88).
   void _handleGoogleSignInTapped() async {
     setState(() => _isSigningIn = true);
-    final user = await AuthService().signInWithGoogle();
+    final auth = AuthService();
+    final user = await auth.signInWithGoogle();
     if (!mounted) return;
     setState(() => _isSigningIn = false);
 
@@ -68,6 +69,21 @@ class _LoginScreenState extends State<LoginScreen> {
       Navigator.of(context)
           .pushNamedAndRemoveUntil('/dashboard', (route) => false);
       return;
+    }
+
+    // External OAuth redirect launched cleanly; wait for auth state callback.
+    if (auth.lastOAuthLaunched) {
+      return;
+    }
+
+    if (auth.errorMessage != null && auth.errorMessage!.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(auth.errorMessage!),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
 
     _showGoogleAccountPicker();
@@ -162,8 +178,6 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   /// AIO-89: Validates non-empty email and password inputs before attempting sign-in.
-  bool _validateLogin(String email, String password) =>
-      email.isNotEmpty && password.isNotEmpty;
   bool _validateLogin(String email, String password) {
     final emailValid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
     if (!emailValid) {

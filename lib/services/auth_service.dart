@@ -80,11 +80,13 @@ class AuthService extends ChangeNotifier {
   bool _isSupabaseSession = false;
   bool _isSigningOut = false;
   bool _usedDeviceGoogleSignIn = false;
+  bool _lastOAuthLaunched = false;
 
   AppUser? get currentUser => _currentUser;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get isSessionInitialized => _isSessionInitialized;
+  bool get lastOAuthLaunched => _lastOAuthLaunched;
   Stream<AuthSessionEvent> get sessionEvents => _sessionEventController.stream;
 
   bool get isAuthenticated {
@@ -509,6 +511,7 @@ class AuthService extends ChangeNotifier {
   }) async {
     _isLoading = true;
     _errorMessage = null;
+    _lastOAuthLaunched = false;
     notifyListeners();
 
     // 1. Explicit Google account specified by user
@@ -551,16 +554,22 @@ class AuthService extends ChangeNotifier {
       final client = SupabaseService().client;
       if (client != null) {
         try {
-          await client.auth.signInWithOAuth(
+          final launched = await client.auth.signInWithOAuth(
             OAuthProvider.google,
-            redirectTo: kIsWeb ? null : 'io.supabase.finwise://login-callback',
+            redirectTo: kIsWeb
+                ? Uri.base.origin
+                : 'io.supabase.finwise://login-callback',
           );
+          _lastOAuthLaunched = launched;
+          if (!launched) {
+            _errorMessage = 'Unable to launch Google OAuth browser flow.';
+          }
           _isLoading = false;
           notifyListeners();
           return _currentUser;
         } catch (e) {
           debugPrint('[AuthService] Supabase OAuth notice: $e');
-          _errorMessage = e.toString();
+          _errorMessage = 'Google sign-in failed: $e';
         }
       }
     }
@@ -586,9 +595,12 @@ class AuthService extends ChangeNotifier {
           _isLoading = false;
           notifyListeners();
           return _currentUser;
+        } else {
+          _errorMessage = 'Google sign-in was cancelled.';
         }
       } catch (error) {
         debugPrint('[AuthService] Device Google Sign-In notice: $error');
+        _errorMessage = 'Google Sign-In unavailable on this device: $error';
       }
     }
 
@@ -888,10 +900,12 @@ class AuthService extends ChangeNotifier {
     } finally {
       _isSigningOut = false;
       _usedDeviceGoogleSignIn = false;
+      _lastOAuthLaunched = false;
       _currentUser = null;
       _isSupabaseSession = false;
       _errorMessage = null;
       _isLoading = false;
+      DatabaseService().clearAllLocalCaches();
       _invokeSessionResetCallbacks();
       notifyListeners();
       _emitSessionEvent(AuthSessionEvent.signedOut);

@@ -396,8 +396,6 @@ class DatabaseService {
   }
 
   /// AIO-128: Update user monthly budget preference in Supabase and local profile cache.
-  Future<UserProfile> updateMonthlyBudget(String userId, double newBudget) async {
-  /// Update user monthly budget
   Future<UserProfile> updateMonthlyBudget(
       String userId, double newBudget) async {
     final client = _supabaseService.client;
@@ -646,5 +644,11 @@ class DatabaseService {
   Future<void> deleteUserRecords(String userId) async {
     _userTransactions.remove(userId);
     _userProfiles.remove(userId);
+  }
+
+  /// Clear all in-memory user caches upon sign-out (AIO-88).
+  void clearAllLocalCaches() {
+    _userTransactions.clear();
+    _userProfiles.clear();
   }
 }
