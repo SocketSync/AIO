@@ -554,10 +554,18 @@
     return seeded;
   }
 
+  function getAccountLogoStyle(name) {
+    const found = findAccountByName(name);
+    if (found && found.badge) return found.badge;
+    const preset = DEFAULT_ACCOUNTS.find(d => d.name.toLowerCase() === String(name || '').toLowerCase());
+    return preset && preset.badge ? preset.badge : null;
+  }
+
   global.FinWiseAccountPicker = {
     getAccounts,
     getAccountNames,
     findAccountByName,
+    getAccountLogoStyle,
     resetDefaultAccounts,
     renderDisplay,
     open,
