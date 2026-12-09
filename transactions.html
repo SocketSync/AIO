@@ -176,9 +176,23 @@
             <span class="material-symbols-outlined text-[14px] text-text-muted absolute right-2 pointer-events-none">expand_more</span>
           </div>
 
-          <div class="relative flex items-center min-w-0">
-            <span class="material-symbols-outlined absolute left-2.5 text-text-muted text-[16px] pointer-events-none">calendar_month</span>
-            <input id="tx-month-filter" type="month" onchange="filterAndRenderTransactions()" class="fw-month-input w-full min-w-0 pl-8 pr-2.5 py-1.5 rounded-lg bg-surface-container-low text-[11px] font-semibold text-text-primary outline-none border border-slate-200">
+          <div class="flex items-center gap-1 min-w-0">
+            <button type="button" onclick="shiftMonthFilter(-1)" aria-label="Previous Month"
+              class="w-7 h-7 rounded-lg bg-surface-container-low border border-slate-200 flex items-center justify-center text-text-muted hover:text-primary shrink-0">
+              <span class="material-symbols-outlined text-[16px]">chevron_left</span>
+            </button>
+            <div class="relative flex items-center min-w-0 flex-1">
+              <span class="material-symbols-outlined absolute left-2 text-text-muted text-[15px] pointer-events-none">calendar_month</span>
+              <input id="tx-month-filter" type="month" onchange="filterAndRenderTransactions()" class="fw-month-input w-full min-w-0 pl-7 pr-1.5 py-1.5 rounded-lg bg-surface-container-low text-[11px] font-semibold text-text-primary outline-none border border-slate-200">
+            </div>
+            <button type="button" onclick="shiftMonthFilter(1)" aria-label="Next Month"
+              class="w-7 h-7 rounded-lg bg-surface-container-low border border-slate-200 flex items-center justify-center text-text-muted hover:text-primary shrink-0">
+              <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+            </button>
+            <button id="clearMonthBtn" type="button" onclick="clearMonthFilter()"
+              class="hidden px-2 py-1.5 rounded-lg bg-primary/10 text-primary text-[10px] font-bold hover:bg-primary/20 transition-colors shrink-0 whitespace-nowrap">
+              All
+            </button>
           </div>
         </div>
       </div>
@@ -190,6 +204,8 @@
           <span id="filtered-income" class="font-bold text-secondary text-[11px] whitespace-nowrap">+RM 0.00</span>
           <span class="text-slate-300">|</span>
           <span id="filtered-expense" class="font-bold text-alert-coral text-[11px] whitespace-nowrap">-RM 0.00</span>
+          <span class="text-slate-300">|</span>
+          <span id="filtered-net" class="font-bold text-primary text-[11px] whitespace-nowrap">Net: RM 0.00</span>
         </div>
       </div>
 
@@ -213,9 +229,14 @@
         </div>
         <h3 class="text-sm font-bold text-text-primary mb-1">No Transactions Found</h3>
         <p class="text-xs text-text-muted max-w-[220px] mb-4">No records match your selected filters or search keyword.</p>
-        <button onclick="openTransactionModal()" class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-sm hover:bg-primary-container transition-all">
-          + Add New Transaction
-        </button>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button id="resetFiltersEmptyBtn" type="button" onclick="resetAllFilters()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-surface-container-low text-text-primary text-xs font-bold hover:bg-surface-container transition-all">
+            Show All Months
+          </button>
+          <button onclick="openTransactionModal()" class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-sm hover:bg-primary-container transition-all">
+            + Add New Transaction
+          </button>
+        </div>
       </div>
 
     </main>
@@ -861,11 +882,12 @@
       return { duplicateDetected: false, insight: "" };
     }
 
-    function refreshTxPageAiInsight(currentReceipt = null) {
+    function refreshTxPageAiInsight(currentReceipt = null, scopedTransactions = null) {
       const banner = document.getElementById('txAiInsightBanner');
       const textEl = document.getElementById('txAiInsightText');
       if (!banner || !textEl) return;
-      const res = analyzeReceiptInsightsTx(allTransactions, currentReceipt, getCurrency());
+      const sourceList = Array.isArray(scopedTransactions) ? scopedTransactions : allTransactions;
+      const res = analyzeReceiptInsightsTx(sourceList, currentReceipt, getCurrency());
       if (res.duplicateDetected && res.insight) {
         textEl.textContent = res.insight;
         banner.classList.remove('hidden');
@@ -1072,6 +1094,41 @@
       filterAndRenderTransactions();
     }
 
+    function shiftMonthFilter(delta) {
+      const input = document.getElementById('tx-month-filter');
+      if (!input) return;
+      let year, month;
+      if (input.value && /^\d{4}-\d{2}$/.test(input.value)) {
+        const parts = input.value.split('-');
+        year = parseInt(parts[0], 10);
+        month = parseInt(parts[1], 10) - 1;
+      } else {
+        const now = new Date();
+        year = now.getFullYear();
+        month = now.getMonth();
+      }
+      const next = new Date(year, month + delta, 1);
+      input.value = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+      filterAndRenderTransactions();
+    }
+
+    function clearMonthFilter() {
+      const input = document.getElementById('tx-month-filter');
+      if (input) input.value = '';
+      filterAndRenderTransactions();
+    }
+
+    function resetAllFilters() {
+      const s = document.getElementById('tx-search-input');
+      const c = document.getElementById('tx-category-filter');
+      const m = document.getElementById('tx-month-filter');
+      if (s) s.value = '';
+      if (c) c.value = 'all';
+      if (m) m.value = '';
+      currentTypeFilter = 'all';
+      filterAndRenderTransactions();
+    }
+
     // Filter, Sort, and Render
     function filterAndRenderTransactions() {
       const query = document.getElementById('tx-search-input').value.trim().toLowerCase();
@@ -1081,6 +1138,8 @@
       const curr = getCurrency();
 
       document.getElementById('clearSearchBtn').classList.toggle('hidden', query.length === 0);
+      const clearMonthBtn = document.getElementById('clearMonthBtn');
+      if (clearMonthBtn) clearMonthBtn.classList.toggle('hidden', !monthFilter);
 
       let filtered = allTransactions.filter(item => {
         // Type filter
@@ -1120,10 +1179,17 @@
       // Compute filtered metrics
       const fIncome = filtered.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
       const fExpense = filtered.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+      const fNet = fIncome - fExpense;
 
       document.getElementById('filtered-count').textContent = `${filtered.length} record${filtered.length === 1 ? '' : 's'}`;
       document.getElementById('filtered-income').textContent = `+${curr} ${money(fIncome)}`;
       document.getElementById('filtered-expense').textContent = `-${curr} ${money(fExpense)}`;
+      const netEl = document.getElementById('filtered-net');
+      if (netEl) {
+        netEl.textContent = `Net: ${fNet < 0 ? '-' : '+'}${curr} ${money(Math.abs(fNet))}`;
+      }
+
+      refreshTxPageAiInsight(null, filtered);
 
       const listContainer = document.getElementById('tx-list-container');
       const emptyState = document.getElementById('empty-state');
