@@ -630,6 +630,10 @@
     return seeded;
   }
 
+  function isDefaultPresetAccount(name) {
+    if (!name) return false;
+    const lower = String(name).trim().toLowerCase();
+    return DEFAULT_ACCOUNTS.some(a => a.name.toLowerCase() === lower);
   function getAccountLogoStyle(name) {
     const found = findAccountByName(name);
     if (found && found.badge) return found.badge;
@@ -643,6 +647,7 @@
     findAccountByName,
     getAccountLogoStyle,
     resetDefaultAccounts,
+    isDefaultPresetAccount,
     renderDisplay,
     open,
     close
