@@ -19,6 +19,7 @@ class BudgetsScreen extends StatefulWidget {
 
 class _BudgetsScreenState extends State<BudgetsScreen> {
   late int _selectedTab;
+  GoalStatus? _selectedGoalFilter;
   String? _loadedGoalsForUser;
 
   @override
@@ -686,20 +687,72 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                           ),
                         ]
 
-                        // Goal list
+                        // Goal list + status filter chips
                         else ...[
-                          ...provider.goals.map((goal) => Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: GoalCard(
-                                  goal: goal,
-                                  onDeposit: () => _showDepositDialog(
-                                      context, goal, provider),
-                                  onEdit: () => _showEditGoalDialog(
-                                      context, goal, provider),
-                                  onDelete: () => _showDeleteConfirmDialog(
-                                      context, goal, provider),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              _buildGoalFilterChip('All (${provider.goals.length})', null),
+                              _buildGoalFilterChip(
+                                'In Progress (${provider.goals.where((g) => g.status == GoalStatus.inProgress).length})',
+                                GoalStatus.inProgress,
+                              ),
+                              _buildGoalFilterChip(
+                                'Completed (${provider.goals.where((g) => g.status == GoalStatus.completed).length})',
+                                GoalStatus.completed,
+                              ),
+                              _buildGoalFilterChip(
+                                'Overdue (${provider.goals.where((g) => g.status == GoalStatus.overdue).length})',
+                                GoalStatus.overdue,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Builder(builder: (context) {
+                            final filteredGoals = _selectedGoalFilter == null
+                                ? provider.goals
+                                : provider.goals
+                                    .where((g) => g.status == _selectedGoalFilter)
+                                    .toList();
+                            if (filteredGoals.isEmpty) {
+                              return Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(20),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceContainerLowest,
+                                  borderRadius: BorderRadius.circular(
+                                      AppTheme.cardBorderRadius),
+                                  border: Border.all(
+                                      color: AppColors.borderNeutral),
                                 ),
-                              )),
+                                child: const Text(
+                                  'No goals match the selected filter.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                      fontSize: 13, color: AppColors.textMuted),
+                                ),
+                              );
+                            }
+                            return Column(
+                              children: filteredGoals
+                                  .map((goal) => Padding(
+                                        padding:
+                                            const EdgeInsets.only(bottom: 10),
+                                        child: GoalCard(
+                                          goal: goal,
+                                          onDeposit: () => _showDepositDialog(
+                                              context, goal, provider),
+                                          onEdit: () => _showEditGoalDialog(
+                                              context, goal, provider),
+                                          onDelete: () =>
+                                              _showDeleteConfirmDialog(
+                                                  context, goal, provider),
+                                        ),
+                                      ))
+                                  .toList(),
+                            );
+                          }),
                         ],
 
                         const SizedBox(height: 14),
@@ -1027,12 +1080,22 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                   const SizedBox(height: 6),
                   InkWell(
                     onTap: () async {
+                      final now = DateTime.now();
+                      final todayOnly = DateTime(now.year, now.month, now.day);
+                      final firstDate =
+                          initialDate != null ? DateTime(2020) : todayOnly;
+                      final lastDate =
+                          todayOnly.add(const Duration(days: 365 * 10));
+                      final clampedInitial = selectedDate.isBefore(firstDate)
+                          ? firstDate
+                          : (selectedDate.isAfter(lastDate)
+                              ? lastDate
+                              : selectedDate);
                       final picked = await showDatePicker(
                         context: ctx,
-                        initialDate: selectedDate,
-                        firstDate: DateTime.now(),
-                        lastDate:
-                            DateTime.now().add(const Duration(days: 365 * 10)),
+                        initialDate: clampedInitial,
+                        firstDate: firstDate,
+                        lastDate: lastDate,
                       );
                       if (picked != null) {
                         setDialogState(() => selectedDate = picked);
@@ -1174,6 +1237,27 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
           );
         },
       ),
+    );
+  }
+
+  Widget _buildGoalFilterChip(String label, GoalStatus? status) {
+    final isSelected = _selectedGoalFilter == status;
+    return ChoiceChip(
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: isSelected ? Colors.white : AppColors.onSurface,
+        ),
+      ),
+      selected: isSelected,
+      selectedColor: AppColors.primary,
+      backgroundColor: AppColors.surfaceContainerLowest,
+      side: BorderSide(
+        color: isSelected ? AppColors.primary : AppColors.borderNeutral,
+      ),
+      onSelected: (_) => setState(() => _selectedGoalFilter = status),
     );
   }
 

@@ -12,33 +12,51 @@ import 'supabase_service.dart';
 class SavingsGoalService {
   static final SavingsGoalService _instance = SavingsGoalService._internal();
   factory SavingsGoalService() => _instance;
-  SavingsGoalService._internal();
+  SavingsGoalService._internal({this.useInMemoryFallback = false});
+
+  /// Creates an isolated in-memory service instance for unit/widget tests
+  /// when Supabase is not configured.
+  factory SavingsGoalService.inMemory() =>
+      SavingsGoalService._internal(useInMemoryFallback: true);
 
   final SupabaseService _supabaseService = SupabaseService();
+  final bool useInMemoryFallback;
+  final List<SavingsGoal> _memoryStore = [];
+  int _nextMemoryId = 1;
 
   static const String _table = 'savings_goals';
+
+  /// Strips unsafe HTML angle brackets and trims whitespace from goal names.
+  static String sanitizeGoalName(String raw) {
+    return raw.replaceAll(RegExp(r'[<>]'), '').trim();
+  }
 
   // ---- Validation ----------------------------------------------------------
 
   /// Throws [ArgumentError] on invalid inputs before any DB call.
-  void _validate({
+  String _validate({
     required String goalName,
     required double targetAmount,
     required DateTime targetDate,
     double? currentSavedAmount,
     bool isCreate = true,
   }) {
-    if (goalName.trim().isEmpty) {
+    final cleanedName = sanitizeGoalName(goalName);
+    if (cleanedName.isEmpty) {
       throw ArgumentError('Goal name cannot be empty.');
     }
-    if (goalName.trim().length > 150) {
+    if (cleanedName.length > 150) {
       throw ArgumentError('Goal name must be 150 characters or fewer.');
     }
-    if (targetAmount <= 0 || targetAmount.isNaN || targetAmount.isInfinite) {
+    if (targetAmount <= 0 ||
+        targetAmount > 1000000000 ||
+        targetAmount.isNaN ||
+        targetAmount.isInfinite) {
       throw ArgumentError('Target amount must be a positive number.');
     }
     if (currentSavedAmount != null &&
         (currentSavedAmount < 0 ||
+            currentSavedAmount > 1000000000 ||
             currentSavedAmount.isNaN ||
             currentSavedAmount.isInfinite)) {
       throw ArgumentError('Saved amount cannot be negative.');
@@ -51,12 +69,19 @@ class SavingsGoalService {
         throw ArgumentError('Target date must be a future date.');
       }
     }
+    return cleanedName;
   }
 
   // ---- READ ----------------------------------------------------------------
 
   /// Fetch all savings goals for [userId], ordered by target_date ascending.
   Future<List<SavingsGoal>> getSavingsGoals(String userId) async {
+    if (useInMemoryFallback) {
+      final list = _memoryStore.where((g) => g.userId == userId).toList()
+        ..sort((a, b) => a.targetDate.compareTo(b.targetDate));
+      return list;
+    }
+
     final client = _supabaseService.client;
     if (client == null) {
       debugPrint('[SavingsGoalService] Supabase not initialised – returning empty list.');
@@ -90,7 +115,7 @@ class SavingsGoalService {
     required DateTime targetDate,
     double currentSavedAmount = 0.0,
   }) async {
-    _validate(
+    final cleanedName = _validate(
       goalName: goalName,
       targetAmount: targetAmount,
       targetDate: targetDate,
@@ -98,13 +123,29 @@ class SavingsGoalService {
       isCreate: true,
     );
 
+    if (useInMemoryFallback) {
+      final now = DateTime.now();
+      final created = SavingsGoal(
+        id: 'mem_goal_${_nextMemoryId++}',
+        userId: userId,
+        goalName: cleanedName,
+        targetAmount: targetAmount,
+        currentSavedAmount: currentSavedAmount,
+        targetDate: targetDate,
+        createdAt: now,
+        updatedAt: now,
+      );
+      _memoryStore.add(created);
+      return created;
+    }
+
     final client = _supabaseService.client;
     if (client == null) throw StateError('Supabase client not initialised.');
 
     try {
       final payload = <String, dynamic>{
         'user_id': userId,
-        'goal_name': goalName.trim(),
+        'goal_name': cleanedName,
         'target_amount': targetAmount,
         'current_saved_amount': currentSavedAmount,
         'target_date': targetDate.toIso8601String().split('T').first,
@@ -135,12 +176,27 @@ class SavingsGoalService {
     required double targetAmount,
     required DateTime targetDate,
   }) async {
-    _validate(
+    final cleanedName = _validate(
       goalName: goalName,
       targetAmount: targetAmount,
       targetDate: targetDate,
       isCreate: false, // Allow past dates when editing an existing goal
     );
+
+    if (useInMemoryFallback) {
+      final idx = _memoryStore.indexWhere(
+        (g) => g.id == goalId && g.userId == userId,
+      );
+      if (idx == -1) throw StateError('Goal not found.');
+      final updated = _memoryStore[idx].copyWith(
+        goalName: cleanedName,
+        targetAmount: targetAmount,
+        targetDate: targetDate,
+        updatedAt: DateTime.now(),
+      );
+      _memoryStore[idx] = updated;
+      return updated;
+    }
 
     final client = _supabaseService.client;
     if (client == null) throw StateError('Supabase client not initialised.');
@@ -149,7 +205,7 @@ class SavingsGoalService {
       final Map<String, dynamic> updated = await client
           .from(_table)
           .update({
-            'goal_name': goalName.trim(),
+            'goal_name': cleanedName,
             'target_amount': targetAmount,
             'target_date': targetDate.toIso8601String().split('T').first,
           })
@@ -183,6 +239,19 @@ class SavingsGoalService {
 
     final newSavedAmount = currentSavedAmount + depositAmount;
 
+    if (useInMemoryFallback) {
+      final idx = _memoryStore.indexWhere(
+        (g) => g.id == goalId && g.userId == userId,
+      );
+      if (idx == -1) throw StateError('Goal not found.');
+      final updated = _memoryStore[idx].copyWith(
+        currentSavedAmount: newSavedAmount,
+        updatedAt: DateTime.now(),
+      );
+      _memoryStore[idx] = updated;
+      return updated;
+    }
+
     final client = _supabaseService.client;
     if (client == null) throw StateError('Supabase client not initialised.');
 
@@ -211,6 +280,11 @@ class SavingsGoalService {
     required String goalId,
     required String userId,
   }) async {
+    if (useInMemoryFallback) {
+      _memoryStore.removeWhere((g) => g.id == goalId && g.userId == userId);
+      return;
+    }
+
     final client = _supabaseService.client;
     if (client == null) throw StateError('Supabase client not initialised.');
 
