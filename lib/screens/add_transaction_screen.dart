@@ -16,7 +16,9 @@ import 'receipt_scanner_screen.dart';
 /// optional line-item details (plus a Smart Receipt AI scanner shortcut), then
 /// submits the validated entry through [TransactionProvider.addTransaction].
 class AddTransactionScreen extends StatefulWidget {
-  const AddTransactionScreen({super.key});
+  final TransactionRecord? existingTransaction;
+
+  const AddTransactionScreen({super.key, this.existingTransaction});
 
   @override
   State<AddTransactionScreen> createState() => _AddTransactionScreenState();
@@ -36,6 +38,24 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   String? _accountError;
   DateTime _selectedDate = DateTime.now();
   bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final tx = widget.existingTransaction;
+    if (tx != null) {
+      _selectedType = tx.type;
+      _selectedCategoryId = tx.categoryId;
+      _selectedAccountType = tx.accountType;
+      _selectedAccountName = tx.accountName;
+      _selectedDate = tx.date;
+      _amountController.text = tx.amount.toStringAsFixed(2);
+      _noteController.text = tx.title;
+      _descriptionController.text = tx.receiptItems.isNotEmpty
+          ? TransactionRecord.formatReceiptItemsToDetails(tx.receiptItems)
+          : (tx.notes ?? '');
+    }
+  }
 
   @override
   void dispose() {
@@ -111,18 +131,41 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     final effectiveTitle = rawNote.isNotEmpty ? rawNote : categoryName;
     final parsedItems = rawDetails.isEmpty
         ? const <Map<String, dynamic>>[]
-        : TransactionRecord.parseDetailsText(rawDetails, category: categoryName);
-    final success = await provider.addTransaction(
-      title: effectiveTitle,
-      amount: amount,
-      type: _selectedType,
-      categoryId: _selectedCategoryId,
-      accountType: _selectedAccountType,
-      accountName: _selectedAccountName,
-      date: _selectedDate,
-      notes: rawDetails.isEmpty ? null : rawDetails,
-      receiptItems: parsedItems,
-    );
+        : TransactionRecord.parseDetailsText(
+            rawDetails,
+            category: categoryName,
+            existingItems: widget.existingTransaction?.receiptItems,
+          );
+    final existing = widget.existingTransaction;
+    final bool success;
+    if (existing != null) {
+      success = await provider.updateTransaction(
+        existing.copyWith(
+          title: effectiveTitle,
+          amount: amount,
+          type: _selectedType,
+          categoryId: _selectedCategoryId,
+          accountType: _selectedAccountType,
+          accountName: _selectedAccountName,
+          date: _selectedDate,
+          notes: rawDetails.isEmpty ? null : rawDetails,
+          clearNotes: rawDetails.isEmpty,
+          receiptItems: parsedItems,
+        ),
+      );
+    } else {
+      success = await provider.addTransaction(
+        title: effectiveTitle,
+        amount: amount,
+        type: _selectedType,
+        categoryId: _selectedCategoryId,
+        accountType: _selectedAccountType,
+        accountName: _selectedAccountName,
+        date: _selectedDate,
+        notes: rawDetails.isEmpty ? null : rawDetails,
+        receiptItems: parsedItems,
+      );
+    }
 
     setState(() => _isSubmitting = false);
 

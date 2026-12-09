@@ -56,6 +56,8 @@ class TransactionRecord {
     List<Map<String, dynamic>>? receiptItems,
     DateTime? createdAt,
     DateTime? updatedAt,
+    bool clearNotes = false,
+    bool clearAccount = false,
   }) {
     return TransactionRecord(
       id: id ?? this.id,
@@ -64,10 +66,10 @@ class TransactionRecord {
       amount: amount ?? this.amount,
       type: type ?? this.type,
       categoryId: categoryId ?? this.categoryId,
-      accountType: accountType ?? this.accountType,
-      accountName: accountName ?? this.accountName,
+      accountType: clearAccount ? null : (accountType ?? this.accountType),
+      accountName: clearAccount ? null : (accountName ?? this.accountName),
       date: date ?? this.date,
-      notes: notes ?? this.notes,
+      notes: clearNotes ? null : (notes ?? this.notes),
       receiptItems: receiptItems ?? this.receiptItems,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? DateTime.now(),
@@ -127,9 +129,18 @@ class TransactionRecord {
   static List<Map<String, dynamic>> parseDetailsText(
     String? text, {
     String category = 'General',
+    List<Map<String, dynamic>>? existingItems,
   }) {
     final raw = (text ?? '').trim();
     if (raw.isEmpty) return const [];
+    final existingByName = <String, Map<String, dynamic>>{};
+    if (existingItems != null) {
+      for (final item in existingItems) {
+        final key =
+            (item['item_name'] ?? item['name'] ?? '').toString().trim().toLowerCase();
+        if (key.isNotEmpty) existingByName[key] = item;
+      }
+    }
     var lines = raw
         .split(RegExp(r'\r?\n'))
         .map((l) => l.trim())
@@ -157,11 +168,22 @@ class TransactionRecord {
         name = (match.group(2) ?? '').trim();
       }
       if (name.isEmpty) continue;
+      final prev = existingByName[name.toLowerCase()];
+      final prevPrice = prev != null
+          ? ((prev['price'] as num?)?.toDouble() ??
+              double.tryParse((prev['price'] ?? '0').toString()) ??
+              0.0)
+          : 0.0;
+      final prevCat = prev != null
+          ? (prev['category'] ?? '').toString().trim()
+          : '';
       parsed.add({
         'item_name': name.length > 120 ? name.substring(0, 120) : name,
-        'price': 0.0,
+        'price': prevPrice >= 0 ? prevPrice : 0.0,
         'quantity': qty < 1 ? 1 : (qty > 999 ? 999 : qty),
-        'category': category.isEmpty ? 'General' : category,
+        'category': prevCat.isNotEmpty
+            ? prevCat
+            : (category.isEmpty ? 'General' : category),
       });
     }
     return parsed.take(40).toList();

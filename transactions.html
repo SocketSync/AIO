@@ -627,6 +627,15 @@
       try { localStorage.setItem(getReceiptCacheStorageKey(), JSON.stringify(cache)); } catch (_) {}
     }
 
+    function clearCachedReceiptItemsForTx(id, desc, dateStr) {
+      const cache = getReceiptItemsCache();
+      if (id) delete cache["id_" + id];
+      if (desc && dateStr) {
+        delete cache["sig_" + String(desc).trim().toLowerCase() + "_" + String(dateStr).slice(0, 10)];
+      }
+      try { localStorage.setItem(getReceiptCacheStorageKey(), JSON.stringify(cache)); } catch (_) {}
+    }
+
     function formatReceiptItemsToDetailsText(items) {
       if (!Array.isArray(items) || items.length === 0) return "";
       return items
@@ -1005,7 +1014,7 @@
           let { data, error } = await withTimeout(
             supabaseClient
               .from('transactions')
-              .select('id, user_id, title, amount, type, category_id, category, transaction_date, date, notes, receipt_items')
+              .select('id, user_id, title, amount, type, category_id, category, account_type, account_name, transaction_date, date, notes, receipt_items')
               .eq('user_id', userId)
               .order('transaction_date', { ascending: false }),
             10000
@@ -1031,6 +1040,8 @@
               amount: Number(row.amount),
               category: row.category || idToCategoryMap[row.category_id] || "Other Expenses",
               description: row.title || row.description || "",
+              account_type: row.account_type || "",
+              account_name: row.account_name || "",
               date: row.transaction_date ? row.transaction_date.slice(0, 10) : (row.date ? row.date.slice(0, 10) : new Date().toISOString().slice(0, 10)),
               user_id: row.user_id,
               notes: row.notes || "",
@@ -1898,6 +1909,7 @@
 
     function closeTransactionModal() {
       closeLiveCameraModal();
+      editingTxId = null;
       document.getElementById('txModal').classList.add('hidden');
       document.getElementById('txModal').classList.remove('flex');
     }
@@ -1973,17 +1985,35 @@
 
       if (itemsToSave.length > 0) {
         cacheReceiptItemsForTx(oldId, desc, date, itemsToSave);
+      } else if (oldId) {
+        clearCachedReceiptItemsForTx(oldId, desc, date);
       }
+
+      const roundedAmount = Math.round(amount * 100) / 100;
+      const localRecord = {
+        id: oldId || ('local_' + Date.now()),
+        type: type,
+        amount: roundedAmount,
+        category: category,
+        description: desc,
+        account_type: accountType,
+        account_name: accountName,
+        date: date,
+        user_id: userId,
+        notes: detailsText || "",
+        receipt_items: itemsToSave
+      };
 
       closeTransactionModal();
 
+      let syncedRemotely = false;
       // Cloud sync directly to Supabase (Primary Database for all accounts including Demo Accounts)
       if (supabaseClient) {
         try {
           const payload = {
             user_id: userId,
             title: desc,
-            amount: Math.round(amount * 100) / 100,
+            amount: roundedAmount,
             type: type,
             category_id: categoryId,
             category: category,
@@ -2028,29 +2058,45 @@
             const fallbackPayload = {
               user_id: userId,
               title: desc,
-              amount: Math.round(amount * 100) / 100,
+              amount: roundedAmount,
               type: type,
               category_id: categoryId,
               transaction_date: isoDate,
               notes: detailsText || null
             };
             if (isUpdate) {
-              await supabaseClient
+              const fb = await supabaseClient
                 .from('transactions')
                 .update(fallbackPayload)
                 .eq('id', oldId)
                 .eq('user_id', userId);
+              if (!fb.error) syncedRemotely = true;
             } else {
-              await supabaseClient
+              const fb = await supabaseClient
                 .from('transactions')
                 .insert(fallbackPayload);
+              if (!fb.error) syncedRemotely = true;
             }
-          } else if (Array.isArray(data) && data[0] && itemsToSave.length > 0) {
-            cacheReceiptItemsForTx(data[0].id, desc, date, itemsToSave);
+          } else if (!error) {
+            syncedRemotely = true;
+            if (Array.isArray(data) && data[0] && itemsToSave.length > 0) {
+              cacheReceiptItemsForTx(data[0].id, desc, date, itemsToSave);
+            }
           }
         } catch (e) {
           console.warn("Supabase transaction save error:", e);
         }
+      }
+
+      if (!syncedRemotely) {
+        if (oldId) {
+          const idx = allTransactions.findIndex(t => t.id === oldId);
+          if (idx !== -1) allTransactions[idx] = localRecord;
+          else allTransactions.unshift(localRecord);
+        } else {
+          allTransactions.unshift(localRecord);
+        }
+        saveLocalTransactions(allTransactions);
       }
 
       pendingReceiptItems = [];
