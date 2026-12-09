@@ -853,12 +853,52 @@ void main() {
 
     await tester.enterText(find.byType(TextField).last, 'Maybank');
     await tester.pumpAndSettle();
-    expect(find.text('Maybank'), findsOneWidget);
+    final maybankTile = find.descendant(
+      of: find.byType(ListTile),
+      matching: find.text('Maybank'),
+    );
+    expect(maybankTile, findsOneWidget);
 
-    await tester.tap(find.text('Maybank'));
+    await tester.tap(maybankTile);
     await tester.pumpAndSettle();
     expect(find.text('Maybank'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('18. AIO-88: Google OAuth signInWithGoogle and signOut cache scrubbing',
+      () async {
+    final auth = AuthService();
+    final db = DatabaseService();
+
+    final googleUser = await auth.signInWithGoogle(
+      selectedEmail: 'oauth.tester@gmail.com',
+      selectedName: 'OAuth Tester',
+    );
+    expect(googleUser, isNotNull);
+    expect(googleUser!.provider, 'google');
+    expect(googleUser.email, 'oauth.tester@gmail.com');
+    expect(auth.isAuthenticated, isTrue);
+
+    await db.createTransaction(
+      TransactionRecord(
+        id: 'oauth_tx_1',
+        userId: googleUser.id,
+        title: 'OAuth Coffee',
+        amount: 12.50,
+        type: TransactionType.expense,
+        categoryId: 'food_dining',
+        date: DateTime(2026, 12, 1),
+      ),
+    );
+    final txsBeforeSignOut = await db.getTransactions(googleUser.id);
+    expect(txsBeforeSignOut, isNotEmpty);
+
+    await auth.signOut();
+    expect(auth.currentUser, isNull);
+    expect(auth.isAuthenticated, isFalse);
+    expect(auth.lastOAuthLaunched, isFalse);
+    final txsAfterSignOut = await db.getTransactions(googleUser.id);
+    expect(txsAfterSignOut, isEmpty);
   });
 }
 

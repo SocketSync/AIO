@@ -367,6 +367,30 @@
     function openGoogleAccountModal(mode, noticeMsg) {
       const modal = document.getElementById('google-modal');
       const content = document.getElementById('google-modal-content');
+      const noticeBox = document.getElementById('google-setup-notice');
+      if (noticeBox) {
+        if (noticeMsg) {
+          noticeBox.innerHTML = `
+            <div class="flex items-start gap-1.5">
+              <span class="material-symbols-outlined text-amber-700 text-[16px] shrink-0 mt-0.5">info</span>
+              <div>
+                <p class="font-semibold">Google OAuth notice:</p>
+                <p class="text-[10px] text-amber-800 leading-snug break-words">${String(noticeMsg).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m])}</p>
+              </div>
+            </div>
+          `;
+        } else {
+          noticeBox.innerHTML = `
+            <div class="flex items-start gap-1.5">
+              <span class="material-symbols-outlined text-amber-700 text-[16px] shrink-0 mt-0.5">info</span>
+              <div>
+                <p class="font-semibold">Fetch your Google account:</p>
+                <p class="text-[10px] text-amber-800 leading-snug">Enter your Gmail address below to immediately retrieve your profile and connect to Supabase.</p>
+              </div>
+            </div>
+          `;
+        }
+      }
       modal.classList.remove('hidden');
       setTimeout(() => {
         content.classList.remove('scale-95', 'opacity-0');
@@ -406,7 +430,7 @@
 
       if (supabaseClient) {
         try {
-          const redirectTarget = window.location.href.includes('/public/')
+          const redirectTarget = window.location.pathname.includes('/public/')
             ? window.location.origin + '/public/dashboard.html'
             : window.location.origin + '/dashboard.html';
 
@@ -818,7 +842,12 @@
             saveOAuthUserAndRedirect(data.user);
             return;
           }
-        } catch (_) {}
+          if (error) {
+            showAuthAlert('error', 'Google Sign-in failed: ' + error.message);
+          }
+        } catch (err) {
+          showAuthAlert('error', 'Google Sign-in callback error: ' + (err && err.message ? err.message : err));
+        }
       }
 
       // 2. Fresh OAuth PKCE Code callback (?code=...)
@@ -829,11 +858,18 @@
             saveOAuthUserAndRedirect(data.session.user);
             return;
           }
-        } catch (_) {}
+          if (error) {
+            showAuthAlert('error', 'Google Sign-in exchange failed: ' + error.message);
+          }
+        } catch (err) {
+          showAuthAlert('error', 'Google Sign-in exchange error: ' + (err && err.message ? err.message : err));
+        }
       }
 
-      // 3. Normal visit: preserve an existing valid session.
-      // OAuth callbacks, logout, and account deletion control explicit session replacement.
+      // 3. Explicit logout or deleted account: scrub stale auth tokens immediately
+      if (!isOAuthCallback && (isLogout || isDeleted)) {
+        await autoClearLoginTokens();
+      }
 
       // 4. Check for alerts or messages
       const urlEmail = urlParams.get('email');
