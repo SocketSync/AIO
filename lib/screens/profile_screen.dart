@@ -58,6 +58,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  /// AIO-128: Validates and persists updated profile and financial preference settings (currency & monthly budget).
+  Future<void> _saveChanges() async {
+    final auth = Provider.of<AuthService>(context, listen: false);
+
+    // Security Check: Demo account is strictly prohibited from altering profile information
+    if (auth.currentUser?.email.toLowerCase().trim() == 'demo@finwise-app.xyz' ||
+        auth.currentUser?.id == '00000000-0000-4000-8000-000000000001') {
+      _showDemoRestrictedDialog();
+      return;
+    }
+
   Future<void> _save(ProfileProvider profile) async {
     if (!_formKey.currentState!.validate()) return;
     final success = await profile.save(context.read<AuthService>());
@@ -442,6 +453,43 @@ class _ProfileHeader extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 16),
+
+            // SECTION 4: Financial Preferences
+            // AIO-128: Currency selector and monthly budget preference editing controls.
+            _buildSectionCard(
+              title: 'Financial Preferences',
+              subtitle: 'Currency and budget limits',
+              icon: Icons.payments,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedCurrency,
+                  decoration: const InputDecoration(
+                    labelText: 'Primary Currency',
+                    prefixIcon: Icon(Icons.currency_exchange, size: 20),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'RM', child: Text('RM - Malaysian Ringgit')),
+                    DropdownMenuItem(value: 'USD', child: Text('\$ - US Dollar')),
+                    DropdownMenuItem(value: 'SGD', child: Text('S\$ - Singapore Dollar')),
+                    DropdownMenuItem(value: 'EUR', child: Text('€ - Euro')),
+                    DropdownMenuItem(value: 'GBP', child: Text('£ - British Pound')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setState(() => _selectedCurrency = v);
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _budgetController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: 'Monthly Budget Limit',
+                    prefixText: '$_selectedCurrency ',
+                    prefixIcon: const Icon(Icons.account_balance_wallet, size: 20),
+                  ),
+                ),
+              ],
             const SizedBox(height: 8),
             Text(
               displayName,

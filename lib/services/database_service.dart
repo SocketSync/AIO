@@ -395,6 +395,8 @@ class DatabaseService {
     return updated;
   }
 
+  /// AIO-128: Update user monthly budget preference in Supabase and local profile cache.
+  Future<UserProfile> updateMonthlyBudget(String userId, double newBudget) async {
   /// Update user monthly budget
   Future<UserProfile> updateMonthlyBudget(
       String userId, double newBudget) async {
