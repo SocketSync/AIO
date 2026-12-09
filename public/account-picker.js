@@ -4,7 +4,7 @@
  */
 (function (global) {
   const STORAGE_KEY = 'finwise_custom_accounts_v1';
-  const MIGRATION_KEY = 'finwise_accounts_v2_migrated';
+  const MIGRATION_KEY = 'finwise_accounts_v3_migrated';
   const PRESET_EMOJIS = ['💵', '🏦', '📱', '💳', '🪙', '🏛️', '💎', '🛍️', '🧾', '🌏'];
 
   const COMMERCIAL_BANKS = [
@@ -29,6 +29,7 @@
 
   const ISLAMIC_BANKS = [
     { name: 'Bank Islam', code: 'BIMB', bg: '#991B1B', fg: '#FFFFFF' },
+    { name: 'Bank Rakyat', code: 'BR', bg: '#0369A1', fg: '#FFFFFF' },
     { name: 'Bank Muamalat', code: 'BMMB', bg: '#EA580C', fg: '#FFFFFF' },
     { name: 'MBSB Bank', code: 'MBSB', bg: '#1D4ED8', fg: '#FFFFFF' },
     { name: 'Al Rajhi Bank Malaysia', code: 'ARBM', bg: '#0F766E', fg: '#FFFFFF' },
@@ -45,6 +46,7 @@
 
   const EWALLETS = [
     { name: 'TNG eWallet', code: 'TNG', bg: '#0284C7', fg: '#FFFFFF' },
+    { name: 'MAE by Maybank2u', code: 'MAE', bg: '#FFC400', fg: '#111827' },
     { name: 'GrabPay', code: 'GRAB', bg: '#059669', fg: '#FFFFFF' },
     { name: 'ShopeePay', code: 'SPAY', bg: '#EA580C', fg: '#FFFFFF' },
     { name: 'Boost', code: 'BOOST', bg: '#DC2626', fg: '#FFFFFF' },
@@ -117,6 +119,30 @@
       .replace(/"/g, '&quot;');
   }
 
+  function normalizeAccount(item, idx) {
+    if (typeof item === 'string') {
+      const clean = item.trim();
+      if (!clean) return null;
+      const preset = DEFAULT_ACCOUNTS.find(d => d.name.toLowerCase() === clean.toLowerCase());
+      if (preset) return { ...preset, badge: preset.badge ? { ...preset.badge } : undefined };
+      return { id: 'acc_legacy_' + idx, name: clean, type: 'Other', emoji: '💳', logoUrl: '', balance: 0 };
+    }
+    if (!item || typeof item !== 'object') return null;
+    const name = String(item.name || '').trim();
+    if (!name) return null;
+    const preset = DEFAULT_ACCOUNTS.find(d => d.name.toLowerCase() === name.toLowerCase());
+    return {
+      id: item.id || (preset ? preset.id : 'acc_' + idx),
+      name,
+      type: item.type || (preset ? preset.type : 'Other'),
+      subType: item.subType || (preset ? preset.subType : undefined),
+      emoji: item.emoji || (preset ? preset.emoji : '💳'),
+      badge: item.badge || (preset && preset.badge ? { ...preset.badge } : undefined),
+      logoUrl: item.logoUrl || '',
+      balance: Number(item.balance) || 0
+    };
+  }
+
   function mergeWithDefaults(saved) {
     const seen = new Set(saved.map(a => String(a.name || '').trim().toLowerCase()));
     const merged = [...saved];
@@ -137,13 +163,16 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          if (!migrated) {
-            const merged = mergeWithDefaults(parsed);
-            saveAccounts(merged);
-            try { localStorage.setItem(MIGRATION_KEY, '1'); } catch (_) {}
-            return merged;
+          const normalized = parsed.map(normalizeAccount).filter(Boolean);
+          if (normalized.length > 0) {
+            if (!migrated || normalized.length !== parsed.length) {
+              const merged = mergeWithDefaults(normalized);
+              saveAccounts(merged);
+              try { localStorage.setItem(MIGRATION_KEY, '1'); } catch (_) {}
+              return merged;
+            }
+            return normalized;
           }
-          return parsed;
         }
       }
     } catch (_) {}
@@ -813,15 +842,25 @@
     searchQuery = '';
     activeCategoryTab = 'All';
     const modal = ensureModal();
-    renderModal();
+    try {
+      renderModal();
+    } catch (_) {
+      resetDefaultAccounts();
+      renderModal();
+    }
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    modal.style.display = 'flex';
+    modal.style.position = 'fixed';
+    modal.style.inset = '0';
+    modal.style.zIndex = '9999';
   }
 
   function close() {
     if (!modalEl) return;
     modalEl.classList.add('hidden');
     modalEl.classList.remove('flex');
+    modalEl.style.display = 'none';
   }
 
   function resetDefaultAccounts() {
