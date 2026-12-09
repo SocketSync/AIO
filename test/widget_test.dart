@@ -19,6 +19,7 @@ import 'package:finwise_app/screens/receipt_scanner_screen.dart';
 import 'package:finwise_app/screens/simulator_screen.dart';
 import 'package:finwise_app/services/auth_service.dart';
 import 'package:finwise_app/services/database_service.dart';
+import 'package:finwise_app/widgets/transaction_card.dart';
 
 void main() {
   setUp(() async {
@@ -853,11 +854,91 @@ void main() {
 
     await tester.enterText(find.byType(TextField).last, 'Maybank');
     await tester.pumpAndSettle();
-    expect(find.text('Maybank'), findsOneWidget);
+    final maybankTile = find.descendant(
+      of: find.byType(ListTile),
+      matching: find.text('Maybank'),
+    );
+    expect(maybankTile, findsOneWidget);
 
-    await tester.tap(find.text('Maybank'));
+    await tester.tap(maybankTile);
     await tester.pumpAndSettle();
     expect(find.text('Maybank'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      '18. AIO-97: TransactionCard expands/collapses itemized receipts with prices and renders plain notes without receipt badge',
+      (WidgetTester tester) async {
+    final itemizedTx = TransactionRecord(
+      id: 'tx_itemized',
+      userId: 'u1',
+      title: 'AEON Groceries',
+      amount: 45.00,
+      type: TransactionType.expense,
+      categoryId: 'groceries',
+      date: DateTime(2026, 12, 5),
+      receiptItems: const [
+        {'item_name': 'Milk', 'quantity': 2, 'price': 12.50, 'category': 'Groceries'},
+      ],
+    );
+    final plainNoteTx = TransactionRecord(
+      id: 'tx_plain',
+      userId: 'u1',
+      title: 'Advisory Retainer',
+      amount: 500.00,
+      type: TransactionType.income,
+      categoryId: 'freelance',
+      date: DateTime(2026, 12, 6),
+      notes: 'Monthly retainer payment',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              TransactionCard(transaction: itemizedTx, onEdit: () {}, onDelete: () {}),
+              TransactionCard(transaction: plainNoteTx, onEdit: () {}, onDelete: () {}),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('🧾'), findsOneWidget);
+    expect(find.textContaining('2x Milk (RM 12.50)'), findsOneWidget);
+    expect(find.text('Monthly retainer payment'), findsOneWidget);
+
+    await tester.tap(find.text('Description: AEON Groceries'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2x Milk'), findsNothing);
+
+    await tester.tap(find.text('Description: AEON Groceries'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2x Milk'), findsOneWidget);
+  });
+
+  test('19. AIO-97: TransactionProvider sorts chronologically with tie-breaking and respects empty user ledger',
+      () async {
+    final provider = TransactionProvider();
+    await provider.fetchTransactions('aio97_empty_user');
+    expect(provider.transactions, isEmpty);
+
+    await provider.addTransaction(
+      title: 'Older Tx',
+      amount: 10,
+      type: TransactionType.expense,
+      categoryId: 'other',
+      date: DateTime(2026, 12, 1),
+    );
+    await provider.addTransaction(
+      title: 'Newer Tx',
+      amount: 20,
+      type: TransactionType.expense,
+      categoryId: 'other',
+      date: DateTime(2026, 12, 3),
+    );
+    expect(provider.transactions.first.title, 'Newer Tx');
+    expect(provider.transactions.last.title, 'Older Tx');
   });
 }

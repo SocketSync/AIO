@@ -396,8 +396,6 @@ class DatabaseService {
   }
 
   /// AIO-128: Update user monthly budget preference in Supabase and local profile cache.
-  Future<UserProfile> updateMonthlyBudget(String userId, double newBudget) async {
-  /// Update user monthly budget
   Future<UserProfile> updateMonthlyBudget(
       String userId, double newBudget) async {
     final client = _supabaseService.client;
@@ -435,14 +433,13 @@ class DatabaseService {
             .order('transaction_date', ascending: false)
             .timeout(const Duration(seconds: 10));
 
-        if (response.isNotEmpty) {
-          final items = response
-              .map((item) =>
-                  TransactionRecord.fromJson(item as Map<String, dynamic>))
-              .toList();
-          _userTransactions[userId] = items;
-          return items;
-        }
+        final items = response
+            .map((item) =>
+                TransactionRecord.fromJson(item as Map<String, dynamic>))
+            .toList()
+          ..sort((a, b) => b.date.compareTo(a.date));
+        _userTransactions[userId] = items;
+        return List.from(items);
       } catch (e) {
         debugPrint('[DatabaseService] Supabase query notice: $e');
       }
