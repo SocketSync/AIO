@@ -13,7 +13,7 @@
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="category-picker.js"></script>
-  <script src="account-picker.js"></script>
+  <script src="account-picker.js?v=20261209c"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -132,7 +132,7 @@
         <!-- Search Input -->
         <div class="relative flex items-center">
           <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">search</span>
-          <input id="tx-search-input" type="text" placeholder="Search by merchant, description..." oninput="filterAndRenderTransactions()" class="w-full pl-9 pr-8 py-2 rounded-xl bg-surface-container-low border border-slate-200 text-xs font-semibold text-text-primary outline-none focus:border-primary focus:bg-white transition-all">
+          <input id="tx-search-input" type="text" placeholder="Search merchant, category, account, notes, or items..." oninput="filterAndRenderTransactions()" class="w-full pl-9 pr-8 py-2 rounded-xl bg-surface-container-low border border-slate-200 text-xs font-semibold text-text-primary outline-none focus:border-primary focus:bg-white transition-all">
           <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 text-slate-400 hover:text-slate-600">
             <span class="material-symbols-outlined text-[16px]">cancel</span>
           </button>
@@ -224,9 +224,14 @@
         </div>
         <h3 class="text-sm font-bold text-text-primary mb-1">No Transactions Found</h3>
         <p class="text-xs text-text-muted max-w-[220px] mb-4">No records match your selected filters or search keyword.</p>
-        <button onclick="openTransactionModal()" class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-sm hover:bg-primary-container transition-all">
-          + Add New Transaction
-        </button>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button type="button" onclick="clearSearch(); resetSearchFilters();" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-surface-container-low text-text-primary text-xs font-bold hover:bg-surface-container transition-all">
+            Clear Search
+          </button>
+          <button onclick="openTransactionModal()" class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-sm hover:bg-primary-container transition-all">
+            + Add New Transaction
+          </button>
+        </div>
       </div>
 
     </main>
@@ -459,7 +464,7 @@
           <label class="block text-xs font-semibold text-text-muted mb-1" for="modalAccountBtn">Account</label>
           <input type="hidden" id="modal-account-type" value="">
           <input type="hidden" id="modal-bank-name" value="">
-          <button type="button" id="modalAccountBtn" onclick="openModalAccountPicker()"
+          <button type="button" id="modalAccountBtn" onclick="openModalAccountPicker(event)"
             class="w-full pl-3 pr-3 py-2.5 rounded-xl border border-slate-300 hover:border-primary/60 text-xs font-semibold text-left bg-white flex items-center justify-between gap-2 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all">
             <span id="modalAccountDisplay" class="flex items-center gap-2 min-w-0 truncate text-slate-500 font-normal">
               <span>Select Account</span>
@@ -1146,6 +1151,13 @@
       filterAndRenderTransactions();
     }
 
+    function resetSearchFilters() {
+      document.getElementById('tx-search-input').value = '';
+      document.getElementById('tx-category-filter').value = 'all';
+      document.getElementById('tx-month-filter').value = '';
+      setTypeFilter('all');
+    }
+
     // Filter, Sort, and Render
     function filterAndRenderTransactions() {
       const query = document.getElementById('tx-search-input').value.trim().toLowerCase();
@@ -1166,15 +1178,18 @@
         // Month filter
         if (monthFilter && (!item.date || !item.date.startsWith(monthFilter))) return false;
 
-        // Search query (also matches individual receipt line items!)
+        // Search query (matches merchant/title, category, account, notes, and individual receipt line items)
         if (query) {
           const descMatch = (item.description || '').toLowerCase().includes(query);
           const catMatch = (item.category || '').toLowerCase().includes(query);
+          const accountMatch = (item.account_name || '').toLowerCase().includes(query) ||
+            (item.account_type || '').toLowerCase().includes(query);
+          const notesMatch = (item.notes || '').toLowerCase().includes(query);
           const itemMatch = Array.isArray(item.receipt_items) && item.receipt_items.some(ri =>
-            String(ri.item_name || '').toLowerCase().includes(query) ||
+            String(ri.item_name || ri.name || '').toLowerCase().includes(query) ||
             String(ri.category || '').toLowerCase().includes(query)
           );
-          if (!descMatch && !catMatch && !itemMatch) return false;
+          if (!descMatch && !catMatch && !accountMatch && !notesMatch && !itemMatch) return false;
         }
 
         return true;
@@ -1204,6 +1219,8 @@
       lastFilteredTransactions = filtered;
 
       if (filtered.length === 0) {
+        const banner = document.getElementById('txAiInsightBanner');
+        if (banner) banner.classList.add('hidden');
         listContainer.innerHTML = '';
         emptyState.classList.remove('hidden');
         emptyState.classList.add('flex');
@@ -1373,7 +1390,8 @@
       document.getElementById('modal-amount').focus();
     }
 
-    function openModalAccountPicker() {
+    function openModalAccountPicker(e) {
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
       if (!window.FinWiseAccountPicker) return;
       FinWiseAccountPicker.open({
         typeInputId: 'modal-account-type',

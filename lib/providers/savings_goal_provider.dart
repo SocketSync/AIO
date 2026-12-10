@@ -9,7 +9,10 @@ import '../models/savings_goal.dart';
 import '../services/savings_goal_service.dart';
 
 class SavingsGoalProvider extends ChangeNotifier {
-  final SavingsGoalService _service = SavingsGoalService();
+  final SavingsGoalService _service;
+
+  SavingsGoalProvider({SavingsGoalService? service})
+      : _service = service ?? SavingsGoalService();
 
   List<SavingsGoal> _goals = [];
   bool _isLoading = false;

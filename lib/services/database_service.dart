@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import '../models/transaction_record.dart';
 import '../models/user_profile.dart';
+import 'auth_service.dart';
 import 'supabase_service.dart';
 
 /// Data access layer coordinating Supabase PostgreSQL queries and a per-user
@@ -332,6 +333,9 @@ class DatabaseService {
     bool? aiInsightsEnabled,
     bool? overspendingAlertsEnabled,
   }) async {
+    if (AuthService.isDemoIdentity(userId: userId, email: email)) {
+      throw StateError('Demo account profile cannot be altered.');
+    }
     final client = _supabaseService.client;
     if (client != null) {
       try {
@@ -396,10 +400,11 @@ class DatabaseService {
   }
 
   /// AIO-128: Update user monthly budget preference in Supabase and local profile cache.
-  Future<UserProfile> updateMonthlyBudget(String userId, double newBudget) async {
-  /// Update user monthly budget
   Future<UserProfile> updateMonthlyBudget(
       String userId, double newBudget) async {
+    if (AuthService.isDemoIdentity(userId: userId)) {
+      throw StateError('Demo account profile cannot be altered.');
+    }
     final client = _supabaseService.client;
     if (client != null) {
       try {
@@ -435,14 +440,13 @@ class DatabaseService {
             .order('transaction_date', ascending: false)
             .timeout(const Duration(seconds: 10));
 
-        if (response.isNotEmpty) {
-          final items = response
-              .map((item) =>
-                  TransactionRecord.fromJson(item as Map<String, dynamic>))
-              .toList();
-          _userTransactions[userId] = items;
-          return items;
-        }
+        final items = response
+            .map((item) =>
+                TransactionRecord.fromJson(item as Map<String, dynamic>))
+            .toList()
+          ..sort((a, b) => b.date.compareTo(a.date));
+        _userTransactions[userId] = items;
+        return List.from(items);
       } catch (e) {
         debugPrint('[DatabaseService] Supabase query notice: $e');
       }
@@ -457,7 +461,7 @@ class DatabaseService {
   }
 
   /// AIO-139: Validate and sanitize user-provided transaction text fields (strip angle brackets, trim, and cap length).
-  TransactionRecord _validateAndSanitizeTransaction(TransactionRecord tx) {
+  TransactionRecord validateAndSanitizeTransaction(TransactionRecord tx) {
     if (tx.amount.isNaN ||
         tx.amount.isInfinite ||
         tx.amount <= 0 ||
@@ -483,7 +487,7 @@ class DatabaseService {
   /// CREATE: Insert transaction into Supabase (or local store)
   Future<TransactionRecord> createTransaction(
       TransactionRecord rawTransaction) async {
-    final transaction = _validateAndSanitizeTransaction(rawTransaction);
+    final transaction = validateAndSanitizeTransaction(rawTransaction);
     final client = _supabaseService.client;
     final userId = transaction.userId;
 
@@ -550,7 +554,7 @@ class DatabaseService {
   /// UPDATE: Modify existing transaction
   Future<TransactionRecord> updateTransaction(
       TransactionRecord rawUpdatedRecord) async {
-    final updatedRecord = _validateAndSanitizeTransaction(rawUpdatedRecord);
+    final updatedRecord = validateAndSanitizeTransaction(rawUpdatedRecord);
     final client = _supabaseService.client;
     final userId = updatedRecord.userId;
 
@@ -646,5 +650,11 @@ class DatabaseService {
   Future<void> deleteUserRecords(String userId) async {
     _userTransactions.remove(userId);
     _userProfiles.remove(userId);
+  }
+
+  /// Clear all in-memory user caches upon sign-out (AIO-88).
+  void clearAllLocalCaches() {
+    _userTransactions.clear();
+    _userProfiles.clear();
   }
 }

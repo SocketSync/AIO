@@ -58,20 +58,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  /// AIO-128: Validates and persists updated profile and financial preference settings (currency & monthly budget).
-  Future<void> _saveChanges() async {
-    final auth = Provider.of<AuthService>(context, listen: false);
-
-    // Security Check: Demo account is strictly prohibited from altering profile information
+  Future<void> _save(ProfileProvider profile) async {
+    final auth = context.read<AuthService>();
     if (auth.currentUser?.email.toLowerCase().trim() == 'demo@finwise-app.xyz' ||
         auth.currentUser?.id == '00000000-0000-4000-8000-000000000001') {
-      _showDemoRestrictedDialog();
+      showDemoRestrictedDialog();
       return;
     }
 
-  Future<void> _save(ProfileProvider profile) async {
+  Future<void> save(ProfileProvider profile) async {
     if (!_formKey.currentState!.validate()) return;
-    final success = await profile.save(context.read<AuthService>());
+    final success = await profile.save(auth);
     if (!mounted) return;
     if (success) {
       final theme = context.read<ThemeProvider>();
@@ -84,7 +81,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   /// AIO-131: Displays a restriction dialog blocking destructive actions on the demo account.
-  void _showDemoRestrictedDialog() {
+  void showDemoRestrictedDialog() {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -116,21 +113,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _reset(ProfileProvider profile) async {
   /// AIO-131: Prompts the user for explicit confirmation before executing protected account deletion.
-  Future<void> _confirmDeleteProfile() async {
+  Future<void> confirmDeleteProfile() async {
     final auth = Provider.of<AuthService>(context, listen: false);
     final user = auth.currentUser;
     if (user?.email.toLowerCase().trim() == 'demo@finwise-app.xyz' ||
         user?.id == '00000000-0000-4000-8000-000000000001') {
-      _showDemoRestrictedDialog();
+      showDemoRestrictedDialog();
       return;
-  Future<void> _reset(ProfileProvider profile) async {
+  Future<void> reset(ProfileProvider profile) async {
     await profile.reset();
     if (!mounted) return;
     _syncControllers(profile);
   }
 
-  Future<void> _export(ProfileProvider profile) async {
+  Future<void> export(ProfileProvider profile) async {
     setState(() => _isExporting = true);
     try {
       final auth = context.read<AuthService>();
@@ -167,20 +165,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _deleteAccount() async {
+  Future<void> deleteAccount() async {
     final auth = context.read<AuthService>();
+    if (auth.isDemoUser) {
+      _showDemoRestrictedDialog();
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => DangerZoneModal(authService: auth),
     );
-    if (confirmed != true || !mounted) return;
+    if (!mounted) return;
+    if (confirmed != true) {
+      if (auth.errorMessage != null && auth.errorMessage!.isNotEmpty) {
+        _showMessage(auth.errorMessage!, isError: true);
+      }
+      return;
+    }
     context.read<TransactionProvider>().clear();
     context.read<SavingsGoalProvider>().clear();
     Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
   }
 
-  ThemeMode _themeMode(String value) {
+  ThemeMode themeMode(String value) {
     if (value == 'light') return ThemeMode.light;
     if (value == 'dark') return ThemeMode.dark;
     return ThemeMode.system;
@@ -218,13 +226,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               actions: [
                 TextButton(
                   onPressed: profile.isDirty && !profile.isSaving
-                      ? () => _reset(profile)
+                      ? () => reset(profile)
                       : null,
                   child: const Text('Reset'),
                 ),
                 TextButton(
                   onPressed: profile.isDirty && !profile.isSaving
-                      ? () => _save(profile)
+                      ? () => save(profile)
                       : null,
                   child: profile.isSaving
                       ? const SizedBox(
@@ -252,7 +260,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               displayName: profile.displayName,
                               email: profile.email,
                               onPickAvatar: () async {
-                                final error = await profile.pickAvatar();
+                                final auth = context.read<AuthService>();
+                                if (auth.isDemoUser) {
+                                  _showDemoRestrictedDialog();
+                                  return;
+                                }
+                                final error =
+                                    await profile.pickAvatar(auth: auth);
                                 if (error != null && mounted) {
                                   _showMessage(error, isError: true);
                                 }
@@ -414,10 +428,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             const SizedBox(height: AppTheme.sectionSpacing),
                             DataPrivacySection(
                               isExporting: _isExporting,
-                              onExport: () => _export(profile),
+                              onExport: () => export(profile),
                             ),
                             const SizedBox(height: AppTheme.sectionSpacing),
-                            _DangerZone(onDelete: _deleteAccount),
+                            _DangerZone(onDelete: deleteAccount),
                             const SizedBox(height: 80),
                           ],
                         ),
@@ -451,29 +465,24 @@ class _ProfileHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget avatar;
-    if (avatarBytes != null) {
-      avatar = CircleAvatar(
-        radius: 44,
-        backgroundImage: MemoryImage(avatarBytes!),
-      );
-    } else if (avatarUrl != null && avatarUrl!.isNotEmpty) {
-      avatar = CircleAvatar(
-        radius: 44,
-        backgroundImage:
-            avatarUrl!.startsWith('http') ? NetworkImage(avatarUrl!) : null,
-        child: avatarUrl!.startsWith('http')
-            ? null
-            : Text(initial,
-                style:
-                    const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-      );
-    } else {
-      avatar = CircleAvatar(
-        radius: 44,
-        child: Text(initial,
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-      );
-    }
+    if (avatarUrl != null && avatarUrl.isNotEmpty) {
+    avatar = CircleAvatar(
+      radius: 44,
+      backgroundImage:
+          avatarUrl.startsWith('http') ? NetworkImage(avatarUrl) : null,
+      child: avatarUrl.startsWith('http')
+          ? null
+          : Text(initial,
+              style:
+                  const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+    );
+  } else {
+    avatar = CircleAvatar(
+      radius: 44,
+      child: Text(initial,
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+    );
+  }
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -496,41 +505,6 @@ class _ProfileHeader extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
-            // SECTION 4: Financial Preferences
-            // AIO-128: Currency selector and monthly budget preference editing controls.
-            _buildSectionCard(
-              title: 'Financial Preferences',
-              subtitle: 'Currency and budget limits',
-              icon: Icons.payments,
-              children: [
-                DropdownButtonFormField<String>(
-                  initialValue: _selectedCurrency,
-                  decoration: const InputDecoration(
-                    labelText: 'Primary Currency',
-                    prefixIcon: Icon(Icons.currency_exchange, size: 20),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 'RM', child: Text('RM - Malaysian Ringgit')),
-                    DropdownMenuItem(value: 'USD', child: Text('\$ - US Dollar')),
-                    DropdownMenuItem(value: 'SGD', child: Text('S\$ - Singapore Dollar')),
-                    DropdownMenuItem(value: 'EUR', child: Text('€ - Euro')),
-                    DropdownMenuItem(value: 'GBP', child: Text('£ - British Pound')),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) setState(() => _selectedCurrency = v);
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _budgetController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(
-                    labelText: 'Monthly Budget Limit',
-                    prefixText: '$_selectedCurrency ',
-                    prefixIcon: const Icon(Icons.account_balance_wallet, size: 20),
-                  ),
-                ),
-              ],
             const SizedBox(height: 8),
             Text(
               displayName,
