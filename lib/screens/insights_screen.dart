@@ -1280,3 +1280,6 @@ class _ForecastChartPainter extends CustomPainter {
   bool shouldRepaint(covariant _ForecastChartPainter oldDelegate) =>
       oldDelegate.surplusLabel != surplusLabel;
 }
+
+
+// AIO-122: AI insights prompt dock.

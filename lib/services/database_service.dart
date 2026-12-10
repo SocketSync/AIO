@@ -462,7 +462,7 @@ class DatabaseService {
   }
 
   /// AIO-139: Validate and sanitize user-provided transaction text fields (strip angle brackets, trim, and cap length).
-  TransactionRecord _validateAndSanitizeTransaction(TransactionRecord tx) {
+  TransactionRecord validateAndSanitizeTransaction(TransactionRecord tx) {
     if (tx.amount.isNaN ||
         tx.amount.isInfinite ||
         tx.amount <= 0 ||
@@ -488,7 +488,7 @@ class DatabaseService {
   /// CREATE: Insert transaction into Supabase (or local store)
   Future<TransactionRecord> createTransaction(
       TransactionRecord rawTransaction) async {
-    final transaction = _validateAndSanitizeTransaction(rawTransaction);
+    final transaction = validateAndSanitizeTransaction(rawTransaction);
     final client = _supabaseService.client;
     final userId = transaction.userId;
 
@@ -555,7 +555,7 @@ class DatabaseService {
   /// UPDATE: Modify existing transaction
   Future<TransactionRecord> updateTransaction(
       TransactionRecord rawUpdatedRecord) async {
-    final updatedRecord = _validateAndSanitizeTransaction(rawUpdatedRecord);
+    final updatedRecord = validateAndSanitizeTransaction(rawUpdatedRecord);
     final client = _supabaseService.client;
     final userId = updatedRecord.userId;
 
