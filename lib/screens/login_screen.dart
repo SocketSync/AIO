@@ -161,6 +161,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  /// AIO-89: Validates non-empty email and password inputs before attempting sign-in.
   /// AIO-89: Validates email format and non-empty password inputs before attempting sign-in.
   bool _validateLogin(String email, String password) {
     final emailValid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
