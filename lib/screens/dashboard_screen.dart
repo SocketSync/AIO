@@ -6,6 +6,7 @@ import '../models/transaction_record.dart';
 import '../providers/savings_goal_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
+import '../services/supabase_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/add_edit_transaction_dialog.dart';
 import '../widgets/responsive_page_container.dart';
@@ -290,16 +291,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
             margin: const EdgeInsets.symmetric(vertical: 12),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: AppColors.growthMintSubtle,
+              color: SupabaseService.isConfigured
+                  ? AppColors.growthMintSubtle
+                  : AppColors.surfaceContainerHigh,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.cloud_done, size: 14, color: AppColors.secondary),
-                SizedBox(width: 4),
+                Icon(
+                  SupabaseService.isConfigured
+                      ? Icons.cloud_done
+                      : Icons.cloud_off_outlined,
+                  size: 14,
+                  color: SupabaseService.isConfigured
+                      ? AppColors.secondary
+                      : AppColors.textMuted,
+                ),
+                const SizedBox(width: 4),
                 Text(
-                  'Live Sync',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.secondary),
+                  SupabaseService.isConfigured ? 'Live Sync' : 'Offline Mode',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: SupabaseService.isConfigured
+                        ? AppColors.secondary
+                        : AppColors.textMuted,
+                  ),
                 ),
               ],
             ),
@@ -717,6 +734,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   const SizedBox(height: 8),
 
                   // 5. Transaction Dynamic List or Empty State
+                  if (provider.errorMessage != null && provider.errorMessage!.isNotEmpty)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: AppColors.alertCoralSubtle,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.alertCoral.withValues(alpha: 0.3)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.error_outline, color: AppColors.alertCoral, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              provider.errorMessage!,
+                              style: const TextStyle(fontSize: 12, color: AppColors.alertCoral, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          if (user != null)
+                            TextButton(
+                              onPressed: () => provider.fetchTransactions(user.id),
+                              child: const Text('Retry', style: TextStyle(fontSize: 12)),
+                            ),
+                        ],
+                      ),
+                    ),
                   if (provider.isLoading)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 40),
@@ -736,6 +781,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       child: Column(
                         children: [
+                          const Icon(Icons.filter_list_off, size: 32, color: AppColors.textMuted),
                           const Icon(Icons.search_off, size: 32, color: AppColors.textMuted),
                           const SizedBox(height: 10),
                           const Text(
@@ -744,16 +790,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                           const SizedBox(height: 4),
                           const Text(
+                            'Try clearing or adjusting your active filters.',
                             'No records matched your search or filter criteria.',
                             textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 12, color: AppColors.textMuted),
                           ),
                           const SizedBox(height: 14),
+                          OutlinedButton.icon(
                           ElevatedButton.icon(
                             onPressed: () {
                               _searchController.clear();
                               provider.clearFilters();
                             },
+                            icon: const Icon(Icons.clear_all, size: 16),
+                            label: const Text('Reset Filters'),
                             icon: const Icon(Icons.clear, size: 16),
                             label: const Text('Clear Search'),
                             style: ElevatedButton.styleFrom(
