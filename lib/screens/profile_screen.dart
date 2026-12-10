@@ -68,7 +68,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> save(ProfileProvider profile) async {
     if (!_formKey.currentState!.validate()) return;
-    final success = await profile.save(context.read<AuthService>());
+    final success = await profile.save(auth);
     if (!mounted) return;
     if (success) {
       final theme = context.read<ThemeProvider>();
@@ -167,12 +167,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> deleteAccount() async {
     final auth = context.read<AuthService>();
+    if (auth.isDemoUser) {
+      _showDemoRestrictedDialog();
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => DangerZoneModal(authService: auth),
     );
-    if (confirmed != true || !mounted) return;
+    if (!mounted) return;
+    if (confirmed != true) {
+      if (auth.errorMessage != null && auth.errorMessage!.isNotEmpty) {
+        _showMessage(auth.errorMessage!, isError: true);
+      }
+      return;
+    }
     context.read<TransactionProvider>().clear();
     context.read<SavingsGoalProvider>().clear();
     Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
@@ -250,7 +260,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               displayName: profile.displayName,
                               email: profile.email,
                               onPickAvatar: () async {
-                                final error = await profile.pickAvatar();
+                                final auth = context.read<AuthService>();
+                                if (auth.isDemoUser) {
+                                  _showDemoRestrictedDialog();
+                                  return;
+                                }
+                                final error =
+                                    await profile.pickAvatar(auth: auth);
                                 if (error != null && mounted) {
                                   _showMessage(error, isError: true);
                                 }

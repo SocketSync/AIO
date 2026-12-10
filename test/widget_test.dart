@@ -853,6 +853,13 @@ void main() {
 
     await tester.enterText(find.byType(TextField).last, 'Maybank');
     await tester.pumpAndSettle();
+    final maybankTile = find.descendant(
+      of: find.byType(ListTile),
+      matching: find.text('Maybank'),
+    );
+    expect(maybankTile, findsOneWidget);
+
+    await tester.tap(maybankTile);
     final maybankOption = find.descendant(
       of: find.byType(ListTile),
       matching: find.text('Maybank'),

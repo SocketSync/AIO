@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import '../models/transaction_record.dart';
 import '../models/user_profile.dart';
+import 'auth_service.dart';
 import 'supabase_service.dart';
 
 /// Data access layer coordinating Supabase PostgreSQL queries and a per-user
@@ -332,6 +333,9 @@ class DatabaseService {
     bool? aiInsightsEnabled,
     bool? overspendingAlertsEnabled,
   }) async {
+    if (AuthService.isDemoIdentity(userId: userId, email: email)) {
+      throw StateError('Demo account profile cannot be altered.');
+    }
     final client = _supabaseService.client;
     if (client != null) {
       try {
@@ -398,6 +402,9 @@ class DatabaseService {
   /// AIO-128: Update user monthly budget preference in Supabase and local profile cache.
   Future<UserProfile> updateMonthlyBudget(
       String userId, double newBudget) async {
+    if (AuthService.isDemoIdentity(userId: userId)) {
+      throw StateError('Demo account profile cannot be altered.');
+    }
     final client = _supabaseService.client;
     if (client != null) {
       try {
@@ -644,5 +651,11 @@ class DatabaseService {
   Future<void> deleteUserRecords(String userId) async {
     _userTransactions.remove(userId);
     _userProfiles.remove(userId);
+  }
+
+  /// Clear all in-memory user caches upon sign-out (AIO-88).
+  void clearAllLocalCaches() {
+    _userTransactions.clear();
+    _userProfiles.clear();
   }
 }
