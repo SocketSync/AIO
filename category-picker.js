@@ -31,7 +31,8 @@
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   function loadStore() {
@@ -295,6 +296,9 @@
           }
           showAddForm = false;
           renderDisplay(activeConfig, name);
+          if (activeConfig && typeof activeConfig.onChange === 'function') {
+            activeConfig.onChange(name);
+          }
           renderModal();
         });
         document.getElementById('fwNewCatName').addEventListener('keydown', (e) => {
@@ -334,6 +338,8 @@
           if (!name) return;
           const store = loadStore();
           const key = type === 'income' ? 'income' : 'expense';
+          const duplicate = store[key].some((c, cIdx) => cIdx !== idx && c.name.toLowerCase() === name.toLowerCase());
+          if (duplicate) return;
           const oldName = store[key][idx].name;
           store[key][idx] = { name, emoji };
           saveStore(store);

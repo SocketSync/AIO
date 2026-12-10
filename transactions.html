@@ -2,7 +2,7 @@
 <html class="bg-surface-container-low" lang="en">
 <head>
   <meta charset="utf-8">
-  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
+  <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport">
   <title>FinWise - Transactions Manager</title>
   <link rel="icon" type="image/jpeg" href="FinwiseBigLogo.jpeg">
   <link href="https://fonts.googleapis.com" rel="preconnect">
@@ -106,6 +106,16 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="exportTransactionsCsv()" title="Export filtered transactions as CSV"
+            class="px-2.5 py-1.5 rounded-full border border-slate-200 bg-white text-text-primary text-[11px] font-semibold hover:bg-surface-container flex items-center gap-1 transition-all whitespace-nowrap">
+            <span class="material-symbols-outlined text-[15px]">download</span>
+            <span class="hidden sm:inline">CSV</span>
+          </button>
+          <button type="button" onclick="exportTransactionsJson()" title="Export filtered transactions as JSON"
+            class="px-2.5 py-1.5 rounded-full border border-slate-200 bg-white text-text-primary text-[11px] font-semibold hover:bg-surface-container flex items-center gap-1 transition-all whitespace-nowrap">
+            <span class="material-symbols-outlined text-[15px]">data_object</span>
+            <span class="hidden sm:inline">JSON</span>
+          </button>
           <button onclick="openTransactionModal()" class="px-3 py-1.5 rounded-full bg-primary text-white text-xs font-semibold hover:bg-primary-container shadow-sm flex items-center gap-1 transition-all active:scale-95 whitespace-nowrap">
             <span class="material-symbols-outlined text-[16px]">add</span>
             <span>Record</span>
@@ -167,11 +177,12 @@
               <option value="Entertainment">Entertainment</option>
               <option value="Bills & Utilities">Bills & Utilities</option>
               <option value="Health & Wellness">Health & Wellness</option>
-              <option value="Education & Self-Care">Education</option>
+              <option value="Education & Self-Care">Education &amp; Self-Care</option>
+              <option value="Other Expenses">Other Expenses</option>
               <option value="Salary">Salary</option>
               <option value="Freelance">Freelance</option>
               <option value="Investments">Investments</option>
-              <option value="Other">Other</option>
+              <option value="Other Income">Other Income</option>
             </select>
             <span class="material-symbols-outlined text-[14px] text-text-muted absolute right-2 pointer-events-none">expand_more</span>
           </div>
@@ -575,10 +586,71 @@
     };
 
     let allTransactions = [];
+    let lastFilteredTransactions = [];
     let currentTypeFilter = "all";
     let editingTxId = null;
     let pendingReceiptItems = [];
     let expandedReceiptRows = {};
+
+    function populateCategoryFilterOptions() {
+      const sel = document.getElementById('tx-category-filter');
+      if (!sel || !window.FinWiseCategoryPicker) return;
+      const currentVal = sel.value || 'all';
+      const expNames = FinWiseCategoryPicker.getCategoryNames('expense') || [];
+      const incNames = FinWiseCategoryPicker.getCategoryNames('income') || [];
+      const unique = Array.from(new Set([...expNames, ...incNames]));
+      sel.innerHTML = '<option value="all">All Categories</option>' +
+        unique.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+      if (unique.includes(currentVal)) sel.value = currentVal;
+    }
+
+    function escapeCsvCell(val) {
+      const s = String(val == null ? '' : val);
+      if (/[",\r\n]/.test(s)) {
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+      return s;
+    }
+
+    function triggerDownloadBlob(filename, mimeType, content) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportTransactionsCsv() {
+      const rows = lastFilteredTransactions.length ? lastFilteredTransactions : allTransactions;
+      const header = ['ID', 'Date', 'Type', 'Description', 'Category', 'Account', 'Amount', 'Notes'];
+      const lines = [header.join(',')];
+      for (const tx of rows) {
+        lines.push([
+          escapeCsvCell(tx.id),
+          escapeCsvCell(tx.date),
+          escapeCsvCell(tx.type),
+          escapeCsvCell(tx.description),
+          escapeCsvCell(tx.category),
+          escapeCsvCell(tx.account_name || tx.account_type || ''),
+          escapeCsvCell(Number(tx.amount || 0).toFixed(2)),
+          escapeCsvCell(tx.notes || '')
+        ].join(','));
+      }
+      triggerDownloadBlob(`finwise_transactions_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8;', lines.join('\r\n'));
+    }
+
+    function exportTransactionsJson() {
+      const rows = lastFilteredTransactions.length ? lastFilteredTransactions : allTransactions;
+      triggerDownloadBlob(
+        `finwise_transactions_${new Date().toISOString().slice(0, 10)}.json`,
+        'application/json;charset=utf-8;',
+        JSON.stringify({ exportedAt: new Date().toISOString(), count: rows.length, transactions: rows }, null, 2)
+      );
+    }
 
     function normalizeReceiptItemsClient(rawItems, fallbackCategory = "General") {
       if (!Array.isArray(rawItems)) return [];
@@ -1144,6 +1216,7 @@
 
       const listContainer = document.getElementById('tx-list-container');
       const emptyState = document.getElementById('empty-state');
+      lastFilteredTransactions = filtered;
 
       if (filtered.length === 0) {
         const banner = document.getElementById('txAiInsightBanner');
@@ -1167,7 +1240,7 @@
 
         return `
           <div class="bg-white rounded-2xl shadow-sm border border-border-neutral overflow-hidden hover:shadow-md transition-all">
-            <div ${hasItems ? `onclick="toggleTxReceiptAccordion('${escapeHtml(rowKey)}')"` : ''} class="p-3.5 flex items-start justify-between gap-3 ${hasItems ? 'cursor-pointer' : ''}">
+            <div ${hasItems ? `data-toggle-row="${escapeHtml(rowKey)}"` : ''} class="p-3.5 flex items-start justify-between gap-3 ${hasItems ? 'cursor-pointer' : ''}">
               <div class="flex items-start gap-3 min-w-0 flex-1">
                 <div class="w-10 h-10 rounded-xl ${catConfig.bg} ${catConfig.color} flex items-center justify-center shrink-0 shadow-xs mt-0.5">
                   <span class="material-symbols-outlined text-[20px]">${catConfig.icon}</span>
@@ -1187,6 +1260,7 @@
                   ` : ''}
                   <div class="flex items-center gap-1.5 text-[10px] text-text-muted mt-1 flex-wrap">
                     <span class="font-medium bg-surface-container px-1.5 py-0.5 rounded max-w-full truncate">${escapeHtml(item.category)}</span>
+                    ${item.account_name ? `<span>·</span><span class="font-semibold text-primary truncate">${escapeHtml(item.account_name)}</span>` : ''}
                     <span>·</span>
                     <span class="whitespace-nowrap">${escapeHtml(item.date)}</span>
                   </div>
@@ -1197,11 +1271,11 @@
                 <span class="font-extrabold text-xs whitespace-nowrap ${isIncome ? 'text-secondary' : 'text-alert-coral'}">
                   ${isIncome ? '+' : '−'}${curr} ${money(item.amount)}
                 </span>
-                <div class="flex items-center gap-1" onclick="event.stopPropagation()">
-                  <button aria-label="Edit" onclick="openTransactionModal('${escapeHtml(item.id)}')" class="p-1 rounded text-text-muted hover:text-primary hover:bg-slate-100 transition-colors">
+                <div class="flex items-center gap-1">
+                  <button type="button" aria-label="Edit" data-edit-id="${escapeHtml(item.id)}" class="p-1 rounded text-text-muted hover:text-primary hover:bg-slate-100 transition-colors">
                     <span class="material-symbols-outlined text-[16px]">edit</span>
                   </button>
-                  <button aria-label="Delete" onclick="deleteTransaction('${escapeHtml(item.id)}')" class="p-1 rounded text-text-muted hover:text-alert-coral hover:bg-red-50 transition-colors">
+                  <button type="button" aria-label="Delete" data-delete-id="${escapeHtml(item.id)}" class="p-1 rounded text-text-muted hover:text-alert-coral hover:bg-red-50 transition-colors">
                     <span class="material-symbols-outlined text-[16px]">delete</span>
                   </button>
                 </div>
@@ -1324,82 +1398,6 @@
         nameInputId: 'modal-bank-name',
         displayId: 'modalAccountDisplay'
       });
-    }
-
-    const MALAYSIAN_BANKS = [
-      { name: "Maybank", code: "MBB", bg: "#FFC400", fg: "#111827" },
-      { name: "CIMB Bank", code: "CIMB", bg: "#DC2626", fg: "#FFFFFF" },
-      { name: "Public Bank", code: "PBB", bg: "#B91C1C", fg: "#FFFFFF" },
-      { name: "RHB Bank", code: "RHB", bg: "#0284C7", fg: "#FFFFFF" },
-      { name: "Hong Leong Bank", code: "HLB", bg: "#1D4ED8", fg: "#FFFFFF" },
-      { name: "AmBank", code: "AM", bg: "#E11D48", fg: "#FFFFFF" },
-      { name: "UOB Malaysia", code: "UOB", bg: "#1E3A8A", fg: "#FFFFFF" },
-      { name: "OCBC Bank Malaysia", code: "OCBC", bg: "#DC2626", fg: "#FFFFFF" },
-      { name: "HSBC Bank Malaysia", code: "HSBC", bg: "#DB0011", fg: "#FFFFFF" },
-      { name: "Standard Chartered Malaysia", code: "SCB", bg: "#059669", fg: "#FFFFFF" },
-      { name: "Bank Islam", code: "BIMB", bg: "#991B1B", fg: "#FFFFFF" },
-      { name: "Bank Rakyat", code: "BR", bg: "#0369A1", fg: "#FFFFFF" },
-      { name: "Bank Muamalat", code: "BMMB", bg: "#EA580C", fg: "#FFFFFF" },
-      { name: "Affin Bank", code: "AB", bg: "#1E40AF", fg: "#FFFFFF" },
-      { name: "Alliance Bank", code: "ALB", bg: "#0F766E", fg: "#FFFFFF" },
-      { name: "BSN (Bank Simpanan Nasional)", code: "BSN", bg: "#0284C7", fg: "#FFFFFF" },
-      { name: "Agrobank", code: "AGRO", bg: "#15803D", fg: "#FFFFFF" },
-      { name: "GXBank", code: "GX", bg: "#4F46E5", fg: "#FFFFFF" },
-      { name: "Aeon Bank", code: "AEON", bg: "#9333EA", fg: "#FFFFFF" },
-      { name: "Boost Bank", code: "BST", bg: "#EA580C", fg: "#FFFFFF" }
-    ];
-
-    function renderModalBankLogoBadge(bank) {
-      return `<span class="inline-flex items-center justify-center w-7 h-5 rounded text-[9px] font-extrabold tracking-tight shrink-0 shadow-2xs" style="background:${bank.bg};color:${bank.fg};">${bank.code}</span>`;
-    }
-
-    function populateModalBankOptions() {
-      const menu = document.getElementById('modalBankMenu');
-      if (!menu) return;
-      menu.innerHTML = MALAYSIAN_BANKS.map(b => `
-        <button type="button" onclick="selectModalBank('${b.name.replace(/'/g, "\\'")}'); toggleModalBankMenu(false);"
-          class="w-full px-3 py-2 text-left text-xs font-medium text-slate-800 hover:bg-indigo-50/70 flex items-center gap-2.5 transition-colors">
-          ${renderModalBankLogoBadge(b)}
-          <span class="truncate">${b.name}</span>
-        </button>
-      `).join('');
-    }
-
-    function selectModalBank(bankName) {
-      const hidden = document.getElementById('modal-bank-name');
-      const display = document.getElementById('modalBankSelectedDisplay');
-      if (hidden) hidden.value = bankName || '';
-      if (!display) return;
-      const bank = MALAYSIAN_BANKS.find(b => b.name === bankName);
-      if (bank) {
-        display.className = 'flex items-center gap-2.5 min-w-0 truncate text-text-primary font-semibold';
-        display.innerHTML = `${renderModalBankLogoBadge(bank)}<span class="truncate">${bank.name}</span>`;
-      } else {
-        display.className = 'flex items-center gap-2.5 min-w-0 truncate text-slate-500 font-medium';
-        display.innerHTML = `<span class="material-symbols-outlined text-text-muted text-[18px]">account_balance</span><span>Select Malaysian Bank</span>`;
-      }
-    }
-
-    function toggleModalBankMenu(forceState) {
-      const menu = document.getElementById('modalBankMenu');
-      if (!menu) return;
-      const show = typeof forceState === 'boolean' ? forceState : menu.classList.contains('hidden');
-      menu.classList.toggle('hidden', !show);
-    }
-
-    function handleModalAccountTypeChange() {
-      const type = document.getElementById('modal-account-type')?.value || '';
-      const wrap = document.getElementById('modalBankPickerWrap');
-      const menu = document.getElementById('modalBankMenu');
-      if (menu) menu.classList.add('hidden');
-      if (!wrap) return;
-      if (type === 'Bank') {
-        wrap.classList.remove('hidden');
-        populateModalBankOptions();
-      } else {
-        wrap.classList.add('hidden');
-        selectModalBank('');
-      }
     }
 
     // --- SMART RECEIPT AI SCANNER ---
@@ -1918,6 +1916,7 @@
 
     function closeTransactionModal() {
       closeLiveCameraModal();
+      editingTxId = null;
       document.getElementById('txModal').classList.add('hidden');
       document.getElementById('txModal').classList.remove('flex');
     }
@@ -2082,13 +2081,20 @@
       if (!confirm("Are you sure you want to delete this transaction record?")) return;
 
       const userId = await getAuthenticatedUserId();
+      let deletedRemotely = false;
 
       if (supabaseClient && isValidUUID(id)) {
         try {
-          await supabaseClient.from('transactions').delete().eq('id', id).eq('user_id', userId);
+          const { error } = await supabaseClient.from('transactions').delete().eq('id', id).eq('user_id', userId);
+          if (!error) deletedRemotely = true;
         } catch (e) {
           console.warn("Supabase delete notice:", e);
         }
+      }
+
+      if (!deletedRemotely) {
+        allTransactions = allTransactions.filter(t => String(t.id) !== String(id));
+        saveLocalTransactions(allTransactions);
       }
 
       // Force Cloud Refresh immediately to re-render confirmed database state
@@ -2104,7 +2110,43 @@
         return;
       }
 
-      document.getElementById('tx-user-subtitle').textContent = activeEmail + ' · Live Real-Time Synced';
+      document.getElementById('tx-user-subtitle').textContent = (activeEmail || 'Signed-in User') + ' · Live Real-Time Synced';
+
+      populateCategoryFilterOptions();
+
+      const listContainer = document.getElementById('tx-list-container');
+      if (listContainer) {
+        listContainer.addEventListener('click', (e) => {
+          const editBtn = e.target.closest('[data-edit-id]');
+          if (editBtn) {
+            e.stopPropagation();
+            openTransactionModal(editBtn.getAttribute('data-edit-id'));
+            return;
+          }
+          const delBtn = e.target.closest('[data-delete-id]');
+          if (delBtn) {
+            e.stopPropagation();
+            deleteTransaction(delBtn.getAttribute('data-delete-id'));
+            return;
+          }
+          const rowEl = e.target.closest('[data-toggle-row]');
+          if (rowEl) {
+            toggleTxReceiptAccordion(rowEl.getAttribute('data-toggle-row'));
+          }
+        });
+      }
+
+      const txModalEl = document.getElementById('txModal');
+      if (txModalEl) {
+        txModalEl.addEventListener('click', (e) => {
+          if (e.target === txModalEl) closeTransactionModal();
+        });
+      }
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && txModalEl && !txModalEl.classList.contains('hidden')) {
+          closeTransactionModal();
+        }
+      });
 
       // Load local partition first
       allTransactions = loadLocalTransactions();

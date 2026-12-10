@@ -120,7 +120,14 @@
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function isSafeLogoUrl(url) {
+    const trimmed = String(url || '').trim();
+    if (!trimmed) return false;
+    return /^https?:\/\//i.test(trimmed) || /^data:image\//i.test(trimmed);
   }
 
   function normalizeAccount(item, idx) {
@@ -216,6 +223,14 @@
   }
 
   function renderLogoHtml(acc, size = 'md') {
+    const dim = size === 'sm' ? 'w-7 h-5 text-[9px]' : 'w-9 h-7 text-[10px]';
+    const imgDim = size === 'sm' ? 'w-6 h-6' : 'w-8 h-8';
+    if (acc && isSafeLogoUrl(acc.logoUrl)) {
+      return `<img src="${esc(acc.logoUrl)}" alt="${esc(acc.name)}" class="${imgDim} rounded-lg object-cover border border-slate-200 bg-white shrink-0" onerror="this.style.display='none'" />`;
+    }
+    if (acc && acc.badge && acc.badge.code) {
+      return `<span class="inline-flex items-center justify-center ${dim} rounded-md font-extrabold tracking-tight shrink-0 shadow-2xs" style="background:${esc(acc.badge.bg)};color:${esc(acc.badge.fg)};">${esc(acc.badge.code)}</span>`;
+    }
     const boxDim = size === 'sm' ? 'w-6 h-6' : 'w-8 h-8';
     const badgeDim = size === 'sm' ? 'w-6 h-5 text-[8px]' : 'w-8 h-6 text-[9px]';
     const emojiSize = size === 'sm' ? 'text-base' : 'text-xl';
@@ -348,6 +363,10 @@
     const emojiVal = existing ? (existing.emoji || '💳') : '💳';
     const nameVal = existing ? existing.name : '';
     const typeVal = existing ? (existing.type || 'Bank') : 'Bank';
+    const balVal = existing && existing.balance !== undefined && existing.balance !== null && existing.balance !== ''
+      ? existing.balance
+      : '';
+    const urlVal = draftLogoUrl || (existing ? (existing.logoUrl || '') : '');
     const balVal = existing && existing.balance ? existing.balance : '';
 
     const previewAcc = {
@@ -678,6 +697,8 @@
 
       const rows = list.map((acc, idx) => {
         if (editingIndex === idx) {
+          draftBadge = acc.badge || null;
+          draftLogoUrl = acc.logoUrl || '';
           return renderAccountForm('fwEdit', acc);
         }
         return `
@@ -731,6 +752,9 @@
           saveAccounts(accounts);
           showAddForm = false;
           renderDisplay(activeConfig, newAcc.name, newAcc.type);
+          if (activeConfig && typeof activeConfig.onChange === 'function') {
+            activeConfig.onChange(newAcc.name, newAcc.type);
+          }
           renderModal();
         }, () => {
           showAddForm = false;
