@@ -125,6 +125,23 @@ class TransactionRecord {
         .join('\n');
   }
 
+  static bool looksLikeStructuredDetails(String? text) {
+    final raw = (text ?? '').trim();
+    if (raw.isEmpty) return false;
+    final lines = raw
+        .split(RegExp(r'\r?\n'))
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+    if (lines.isEmpty) return false;
+    final qtyPrefix = RegExp(r'^\d+\s*[x×]\s+\S', caseSensitive: false);
+    final bulletPrefix = RegExp(r'^[-*•]\s+\S');
+    if (lines.any((l) => qtyPrefix.hasMatch(l) || bulletPrefix.hasMatch(l))) {
+      return true;
+    }
+    return lines.length > 1;
+  }
+
   /// AIO-104: Parses multi-line receipt details text into structured line-item maps.
   static List<Map<String, dynamic>> parseDetailsText(
     String? text, {
@@ -197,7 +214,7 @@ class TransactionRecord {
   factory TransactionRecord.fromJson(Map<String, dynamic> json) {
     final notesStr = json['notes'] as String?;
     var items = _parseReceiptItems(json['receipt_items']);
-    if (items.isEmpty && notesStr != null && notesStr.trim().isNotEmpty) {
+    if (items.isEmpty && looksLikeStructuredDetails(notesStr)) {
       items = parseDetailsText(
         notesStr,
         category: (json['category'] ?? 'General').toString(),

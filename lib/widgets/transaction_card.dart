@@ -23,6 +23,10 @@ class TransactionCard extends StatefulWidget {
 }
 
 class _TransactionCardState extends State<TransactionCard> {
+  static final NumberFormat _currencyFormat =
+      NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
+  static final DateFormat _dateFormat = DateFormat('MMM d, yyyy');
+
   bool _isExpanded = true;
 
   @override
@@ -30,11 +34,12 @@ class _TransactionCardState extends State<TransactionCard> {
     final transaction = widget.transaction;
     final category = CategoryItem.getById(transaction.categoryId);
     final isIncome = transaction.isIncome;
-    final currencyFormat = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
-    final dateFormat = DateFormat('MMM d, yyyy');
     final effectiveItems = transaction.receiptItems.isNotEmpty
         ? transaction.receiptItems
-        : TransactionRecord.parseDetailsText(transaction.notes, category: category.name);
+        : (TransactionRecord.looksLikeStructuredDetails(transaction.notes)
+            ? TransactionRecord.parseDetailsText(transaction.notes,
+                category: category.name)
+            : const <Map<String, dynamic>>[]);
     final hasReceiptItems = effectiveItems.isNotEmpty;
 
     return Container(
@@ -102,6 +107,22 @@ class _TransactionCardState extends State<TransactionCard> {
                             '🧾',
                             style: TextStyle(fontSize: 12),
                           ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${effectiveItems.length}',
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          Icon(
+                            _isExpanded
+                                ? Icons.expand_less
+                                : Icons.expand_more,
+                            size: 16,
+                            color: AppColors.textMuted,
+                          ),
                         ],
                       ],
                     ),
@@ -119,10 +140,14 @@ class _TransactionCardState extends State<TransactionCard> {
                       ...effectiveItems.map((item) {
                         final itemName = (item['item_name'] ?? 'Item').toString();
                         final qty = (item['quantity'] as num?)?.toInt() ?? 1;
+                        final price = (item['price'] as num?)?.toDouble() ?? 0.0;
+                        final lineText = price > 0
+                            ? '${qty}x $itemName (${_currencyFormat.format(price)})'
+                            : '${qty}x $itemName';
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 1),
                           child: Text(
-                            '${qty}x $itemName',
+                            lineText,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -148,7 +173,7 @@ class _TransactionCardState extends State<TransactionCard> {
                         ),
                         const Text(' • ', style: TextStyle(fontSize: 11, color: AppColors.outlineVariant)),
                         Text(
-                          dateFormat.format(transaction.date),
+                          _dateFormat.format(transaction.date),
                           style: const TextStyle(
                             fontSize: 11,
                             color: AppColors.textMuted,
@@ -197,7 +222,7 @@ class _TransactionCardState extends State<TransactionCard> {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,
                       child: Text(
-                        '${isIncome ? '+' : '-'}${currencyFormat.format(transaction.amount)}',
+                        '${isIncome ? '+' : '-'}${_currencyFormat.format(transaction.amount)}',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,

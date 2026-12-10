@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
+import '../models/category_item.dart';
 import '../models/transaction_record.dart';
 import '../services/database_service.dart';
 
@@ -11,6 +12,7 @@ class TransactionProvider extends ChangeNotifier {
 
   List<TransactionRecord> _transactions = [];
   bool _isLoading = false;
+  bool _isMutating = false;
   String? _errorMessage;
   String _currentUserId = '';
   int _sessionEpoch = 0;
@@ -24,6 +26,7 @@ class TransactionProvider extends ChangeNotifier {
   // Getters
   List<TransactionRecord> get transactions => _transactions;
   bool get isLoading => _isLoading;
+  bool get isMutating => _isMutating;
   String? get errorMessage => _errorMessage;
   String get currentUserId => _currentUserId;
   String? get selectedCategory => _selectedCategory;
@@ -31,16 +34,21 @@ class TransactionProvider extends ChangeNotifier {
   String get searchQuery => _searchQuery;
 
   List<TransactionRecord> get filteredTransactions {
-    final q = _searchQuery.toLowerCase();
+    final q = _searchQuery.trim().toLowerCase();
     return _transactions.where((t) {
       final matchesCategory = _selectedCategory == null || t.categoryId == _selectedCategory;
       final matchesType = _selectedType == null || t.type == _selectedType;
+      final catName = CategoryItem.getById(t.categoryId).name.toLowerCase();
       final matchesReceiptItem = q.isNotEmpty &&
           t.receiptItems.any((item) =>
-              (item['item_name'] ?? '').toString().toLowerCase().contains(q) ||
+              (item['item_name'] ?? item['name'] ?? '').toString().toLowerCase().contains(q) ||
               (item['category'] ?? '').toString().toLowerCase().contains(q));
       final matchesQuery = q.isEmpty ||
           t.title.toLowerCase().contains(q) ||
+          catName.contains(q) ||
+          t.categoryId.toLowerCase().contains(q) ||
+          (t.accountName != null && t.accountName!.toLowerCase().contains(q)) ||
+          (t.accountType != null && t.accountType!.toLowerCase().contains(q)) ||
           (t.notes != null && t.notes!.toLowerCase().contains(q)) ||
           matchesReceiptItem;
       return matchesCategory && matchesType && matchesQuery;
@@ -148,6 +156,16 @@ class TransactionProvider extends ChangeNotifier {
     return map;
   }
 
+  void _sortTransactions() {
+    _transactions.sort((a, b) {
+      final byDate = b.date.compareTo(a.date);
+      if (byDate != 0) return byDate;
+      final byCreated = b.createdAt.compareTo(a.createdAt);
+      if (byCreated != 0) return byCreated;
+      return b.id.compareTo(a.id);
+    });
+  }
+
   // Load transactions for user
   Future<void> fetchTransactions(String userId) async {
     final int epoch = ++_sessionEpoch;
@@ -161,7 +179,8 @@ class TransactionProvider extends ChangeNotifier {
     try {
       final fetched = await _databaseService.getTransactions(userId);
       if (epoch != _sessionEpoch || _disposed) return;
-      _transactions = fetched;
+      _transactions = List<TransactionRecord>.from(fetched);
+      _sortTransactions();
     } catch (e) {
       if (epoch != _sessionEpoch || _disposed) return;
       _errorMessage = 'Failed to load transactions: $e';
@@ -185,7 +204,8 @@ class TransactionProvider extends ChangeNotifier {
     String? notes,
     List<Map<String, dynamic>> receiptItems = const [],
   }) async {
-    _isLoading = true;
+    _isMutating = true;
+    _errorMessage = null;
     notifyListeners();
 
     try {
@@ -205,13 +225,13 @@ class TransactionProvider extends ChangeNotifier {
 
       final created = await _databaseService.createTransaction(newRecord);
       _transactions.insert(0, created);
-      _transactions.sort((a, b) => b.date.compareTo(a.date));
-      _isLoading = false;
+      _sortTransactions();
+      _isMutating = false;
       notifyListeners();
       return true;
     } catch (e) {
       _errorMessage = 'Failed to add transaction: $e';
-      _isLoading = false;
+      _isMutating = false;
       notifyListeners();
       return false;
     }
@@ -219,7 +239,8 @@ class TransactionProvider extends ChangeNotifier {
 
   // UPDATE: Update transaction
   Future<bool> updateTransaction(TransactionRecord updatedRecord) async {
-    _isLoading = true;
+    _isMutating = true;
+    _errorMessage = null;
     notifyListeners();
 
     try {
@@ -227,14 +248,14 @@ class TransactionProvider extends ChangeNotifier {
       final index = _transactions.indexWhere((t) => t.id == updated.id);
       if (index != -1) {
         _transactions[index] = updated;
-        _transactions.sort((a, b) => b.date.compareTo(a.date));
+        _sortTransactions();
       }
-      _isLoading = false;
+      _isMutating = false;
       notifyListeners();
       return true;
     } catch (e) {
       _errorMessage = 'Failed to update transaction: $e';
-      _isLoading = false;
+      _isMutating = false;
       notifyListeners();
       return false;
     }
@@ -242,7 +263,8 @@ class TransactionProvider extends ChangeNotifier {
 
   // DELETE: Delete transaction
   Future<bool> deleteTransaction(String transactionId) async {
-    _isLoading = true;
+    _isMutating = true;
+    _errorMessage = null;
     notifyListeners();
 
     try {
@@ -253,12 +275,12 @@ class TransactionProvider extends ChangeNotifier {
       if (success) {
         _transactions.removeWhere((t) => t.id == transactionId);
       }
-      _isLoading = false;
+      _isMutating = false;
       notifyListeners();
       return success;
     } catch (e) {
       _errorMessage = 'Failed to delete transaction: $e';
-      _isLoading = false;
+      _isMutating = false;
       notifyListeners();
       return false;
     }

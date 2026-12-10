@@ -167,7 +167,10 @@ class ProfileProvider extends ChangeNotifier {
     return null;
   }
 
-  Future<String?> pickAvatar() async {
+  Future<String?> pickAvatar({AuthService? auth}) async {
+    if (auth != null && auth.isDemoUser) {
+      return 'Demo account profile cannot be altered.';
+    }
     try {
       final file = await ImagePicker().pickImage(
         source: ImageSource.gallery,
@@ -199,6 +202,12 @@ class ProfileProvider extends ChangeNotifier {
   }
 
   Future<bool> save(AuthService auth) async {
+    if (auth.isDemoUser) {
+      _errorMessage =
+          'On demo account, you cannot alter or delete profile info.';
+      notifyListeners();
+      return false;
+    }
     final validationError = validate();
     if (validationError != null) {
       _errorMessage = validationError;
