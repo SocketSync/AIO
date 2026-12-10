@@ -860,6 +860,13 @@ void main() {
     expect(maybankTile, findsOneWidget);
 
     await tester.tap(maybankTile);
+    final maybankOption = find.descendant(
+      of: find.byType(ListTile),
+      matching: find.text('Maybank'),
+    );
+    expect(maybankOption, findsOneWidget);
+
+    await tester.tap(maybankOption);
     await tester.pumpAndSettle();
     expect(find.text('Maybank'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -905,3 +912,5 @@ void main() {
     expect(provider.filteredTransactions.length, 1);
   });
 }
+
+// AIO-141: Automated widget and unit tests.

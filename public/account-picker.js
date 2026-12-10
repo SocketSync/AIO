@@ -4,22 +4,115 @@
  */
 (function (global) {
   const STORAGE_KEY = 'finwise_custom_accounts_v1';
-  const PRESET_EMOJIS = ['💵', '🏦', '📱', '💳', '🪙', '🏛️', '💎', '🛍️', '🧾', '🌏'];
+  const MIGRATION_KEY = 'finwise_accounts_v4_migrated';
+  const PRESET_EMOJIS = ['💵', '🏦', '💳', '📱', '💰', '🪙', '🏛️', '💎', '🛍️', '🌐'];
+
+  const COMMERCIAL_BANKS = [
+    { name: 'Maybank', code: 'MBB', bg: '#FFC400', fg: '#111827', domain: 'maybank2u.com.my' },
+    { name: 'CIMB Bank', code: 'CIMB', bg: '#DC2626', fg: '#FFFFFF', domain: 'cimb.com.my' },
+    { name: 'Public Bank', code: 'PBB', bg: '#B91C1C', fg: '#FFFFFF', domain: 'pbebank.com' },
+    { name: 'RHB Bank', code: 'RHB', bg: '#0284C7', fg: '#FFFFFF', domain: 'rhbgroup.com' },
+    { name: 'Hong Leong Bank', code: 'HLB', bg: '#1D4ED8', fg: '#FFFFFF', domain: 'hlb.com.my' },
+    { name: 'AmBank', code: 'AM', bg: '#E11D48', fg: '#FFFFFF', domain: 'ambank.com.my' },
+    { name: 'Alliance Bank', code: 'ALB', bg: '#0F766E', fg: '#FFFFFF', domain: 'alliancebank.com.my' },
+    { name: 'Affin Bank', code: 'AB', bg: '#1E40AF', fg: '#FFFFFF', domain: 'affingroup.com' },
+    { name: 'BSN (Bank Simpanan Nasional)', code: 'BSN', bg: '#0284C7', fg: '#FFFFFF', domain: 'bsn.com.my' },
+    { name: 'Agrobank', code: 'AGRO', bg: '#15803D', fg: '#FFFFFF', domain: 'agrobank.com.my' },
+    { name: 'UOB Malaysia', code: 'UOB', bg: '#1E3A8A', fg: '#FFFFFF', domain: 'uob.com.my' },
+    { name: 'OCBC Bank', code: 'OCBC', bg: '#DC2626', fg: '#FFFFFF', domain: 'ocbc.com.my' },
+    { name: 'HSBC Bank Malaysia', code: 'HSBC', bg: '#DB0011', fg: '#FFFFFF', domain: 'hsbc.com.my' },
+    { name: 'Standard Chartered Malaysia', code: 'SCB', bg: '#059669', fg: '#FFFFFF', domain: 'sc.com' },
+    { name: 'Citibank Malaysia', code: 'CITI', bg: '#0369A1', fg: '#FFFFFF', domain: 'citibank.com.my' },
+    { name: 'Bank of China (Malaysia)', code: 'BOC', bg: '#B91C1C', fg: '#FFFFFF', domain: 'bankofchina.com.my' },
+    { name: 'ICBC Malaysia', code: 'ICBC', bg: '#991B1B', fg: '#FFFFFF', domain: 'icbcmy.com' }
+  ];
+
+  const ISLAMIC_BANKS = [
+    { name: 'Bank Islam', code: 'BIMB', bg: '#991B1B', fg: '#FFFFFF', domain: 'bankislam.com' },
+    { name: 'Bank Rakyat', code: 'BR', bg: '#0369A1', fg: '#FFFFFF', domain: 'bankrakyat.com.my' },
+    { name: 'Bank Muamalat', code: 'BMMB', bg: '#EA580C', fg: '#FFFFFF', domain: 'muamalat.com.my' },
+    { name: 'MBSB Bank', code: 'MBSB', bg: '#1D4ED8', fg: '#FFFFFF', domain: 'mbsbbank.com' },
+    { name: 'Al Rajhi Bank Malaysia', code: 'ARBM', bg: '#0F766E', fg: '#FFFFFF', domain: 'alrajhibank.com.my' },
+    { name: 'Kuwait Finance House (KFH)', code: 'KFH', bg: '#047857', fg: '#FFFFFF', domain: 'kfh.com.my' }
+  ];
+
+  const DIGITAL_BANKS = [
+    { name: 'GXBank', code: 'GX', bg: '#4F46E5', fg: '#FFFFFF', domain: 'gxbank.my' },
+    { name: 'Boost Bank', code: 'BSTB', bg: '#EA580C', fg: '#FFFFFF', domain: 'myboostbank.co' },
+    { name: 'AEON Bank', code: 'AEON', bg: '#9333EA', fg: '#FFFFFF', domain: 'aeonbank.com.my' },
+    { name: 'Ryt Bank', code: 'RYT', bg: '#0F172A', fg: '#FFFFFF', domain: 'rytbank.my' },
+    { name: 'KAF Digital Bank', code: 'KAF', bg: '#0D9488', fg: '#FFFFFF', domain: 'kaf.com.my' }
+  ];
+
+  const EWALLETS = [
+    { name: 'TNG eWallet', code: 'TNG', bg: '#0284C7', fg: '#FFFFFF', domain: 'touchngo.com.my' },
+    { name: 'MAE by Maybank2u', code: 'MAE', bg: '#FFC400', fg: '#111827', domain: 'maybank2u.com.my' },
+    { name: 'GrabPay', code: 'GRAB', bg: '#059669', fg: '#FFFFFF', domain: 'grab.com' },
+    { name: 'ShopeePay', code: 'SPAY', bg: '#EA580C', fg: '#FFFFFF', domain: 'shopee.com.my' },
+    { name: 'Boost', code: 'BOOST', bg: '#DC2626', fg: '#FFFFFF', domain: 'myboost.co' },
+    { name: 'BigPay', code: 'BIG', bg: '#2563EB', fg: '#FFFFFF', domain: 'bigpayme.com' },
+    { name: 'Setel', code: 'SETEL', bg: '#0EA5E9', fg: '#FFFFFF', domain: 'setel.com' },
+    { name: 'Wise', code: 'WISE', bg: '#16A34A', fg: '#FFFFFF', domain: 'wise.com' }
+  ];
+
   const PRESET_BRAND_LOGOS = [
-    { name: 'Maybank', type: 'Bank', code: 'MBB', bg: '#FFC400', fg: '#111827' },
-    { name: 'CIMB Bank', type: 'Bank', code: 'CIMB', bg: '#DC2626', fg: '#FFFFFF' },
-    { name: 'Public Bank', type: 'Bank', code: 'PBB', bg: '#B91C1C', fg: '#FFFFFF' },
-    { name: 'RHB Bank', type: 'Bank', code: 'RHB', bg: '#0284C7', fg: '#FFFFFF' },
-    { name: 'Hong Leong Bank', type: 'Bank', code: 'HLB', bg: '#1D4ED8', fg: '#FFFFFF' },
-    { name: 'TNG eWallet', type: 'E-Wallet', code: 'TNG', bg: '#0284C7', fg: '#FFFFFF' },
-    { name: 'GrabPay', type: 'E-Wallet', code: 'GRAB', bg: '#059669', fg: '#FFFFFF' },
-    { name: 'GXBank', type: 'Bank', code: 'GX', bg: '#4F46E5', fg: '#FFFFFF' }
+    ...COMMERCIAL_BANKS.map(b => ({ name: b.name, type: 'Bank', code: b.code, bg: b.bg, fg: b.fg })),
+    ...ISLAMIC_BANKS.map(b => ({ name: b.name, type: 'Bank', code: b.code, bg: b.bg, fg: b.fg })),
+    ...DIGITAL_BANKS.map(b => ({ name: b.name, type: 'Digital Bank', code: b.code, bg: b.bg, fg: b.fg })),
+    ...EWALLETS.map(b => ({ name: b.name, type: 'E-Wallet', code: b.code, bg: b.bg, fg: b.fg }))
   ];
 
   const DEFAULT_ACCOUNTS = [
     { id: 'acc_cash', name: 'Cash', type: 'Cash', emoji: '💵', logoUrl: '', balance: 0 },
-    { id: 'acc_bank', name: 'Maybank', type: 'Bank', emoji: '🏦', badge: { code: 'MBB', bg: '#FFC400', fg: '#111827' }, logoUrl: '', balance: 0 },
-    { id: 'acc_tng', name: "TNG eWallet", type: 'E-Wallet', emoji: '📱', badge: { code: 'TNG', bg: '#0284C7', fg: '#FFFFFF' }, logoUrl: '', balance: 0 }
+    ...COMMERCIAL_BANKS.map(b => ({
+      id: 'acc_bank_' + b.code.toLowerCase(),
+      name: b.name,
+      type: 'Bank',
+      emoji: '🏦',
+      domain: b.domain,
+      badge: { code: b.code, bg: b.bg, fg: b.fg },
+      logoUrl: '',
+      balance: 0
+    })),
+    ...ISLAMIC_BANKS.map(b => ({
+      id: 'acc_islamic_' + b.code.toLowerCase(),
+      name: b.name,
+      type: 'Bank',
+      subType: 'Islamic Bank',
+      emoji: '🕌',
+      domain: b.domain,
+      badge: { code: b.code, bg: b.bg, fg: b.fg },
+      logoUrl: '',
+      balance: 0
+    })),
+    ...DIGITAL_BANKS.map(b => ({
+      id: 'acc_digibank_' + b.code.toLowerCase(),
+      name: b.name,
+      type: 'Digital Bank',
+      emoji: '📲',
+      domain: b.domain,
+      badge: { code: b.code, bg: b.bg, fg: b.fg },
+      logoUrl: '',
+      balance: 0
+    })),
+    ...EWALLETS.map(b => ({
+      id: 'acc_ewallet_' + b.code.toLowerCase(),
+      name: b.name,
+      type: 'E-Wallet',
+      emoji: '📱',
+      domain: b.domain,
+      badge: { code: b.code, bg: b.bg, fg: b.fg },
+      logoUrl: '',
+      balance: 0
+    }))
+  ];
+
+  const CATEGORY_TABS = [
+    { id: 'All', label: 'All' },
+    { id: 'Cash', label: 'Cash' },
+    { id: 'Banks', label: 'Banks' },
+    { id: 'Digital Banks', label: 'Digital Banks' },
+    { id: 'E-Wallets', label: 'E-Wallets' }
   ];
 
   function esc(str) {
@@ -30,18 +123,67 @@
       .replace(/"/g, '&quot;');
   }
 
+  function normalizeAccount(item, idx) {
+    if (typeof item === 'string') {
+      const clean = item.trim();
+      if (!clean) return null;
+      const preset = DEFAULT_ACCOUNTS.find(d => d.name.toLowerCase() === clean.toLowerCase());
+      if (preset) return { ...preset, badge: preset.badge ? { ...preset.badge } : undefined };
+      return { id: 'acc_legacy_' + idx, name: clean, type: 'Other', emoji: '💳', logoUrl: '', balance: 0 };
+    }
+    if (!item || typeof item !== 'object') return null;
+    const name = String(item.name || '').trim();
+    if (!name) return null;
+    const preset = DEFAULT_ACCOUNTS.find(d => d.name.toLowerCase() === name.toLowerCase());
+    return {
+      id: item.id || (preset ? preset.id : 'acc_' + idx),
+      name,
+      type: item.type || (preset ? preset.type : 'Other'),
+      subType: item.subType || (preset ? preset.subType : undefined),
+      emoji: item.emoji || (preset ? preset.emoji : '💳'),
+      domain: item.domain || (preset ? preset.domain : undefined),
+      badge: item.badge || (preset && preset.badge ? { ...preset.badge } : undefined),
+      logoUrl: item.logoUrl || '',
+      balance: Number(item.balance) || 0
+    };
+  }
+
+  function mergeWithDefaults(saved) {
+    const seen = new Set(saved.map(a => String(a.name || '').trim().toLowerCase()));
+    const merged = [...saved];
+    DEFAULT_ACCOUNTS.forEach(def => {
+      const key = def.name.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        merged.push({ ...def, badge: def.badge ? { ...def.badge } : undefined });
+      }
+    });
+    return merged;
+  }
+
   function loadAccounts() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
+      const migrated = localStorage.getItem(MIGRATION_KEY) === '1';
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
+          const normalized = parsed.map(normalizeAccount).filter(Boolean);
+          if (normalized.length > 0) {
+            if (!migrated || normalized.length !== parsed.length) {
+              const merged = mergeWithDefaults(normalized);
+              saveAccounts(merged);
+              try { localStorage.setItem(MIGRATION_KEY, '1'); } catch (_) {}
+              return merged;
+            }
+            return normalized;
+          }
         }
       }
     } catch (_) {}
     const seeded = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
     saveAccounts(seeded);
+    try { localStorage.setItem(MIGRATION_KEY, '1'); } catch (_) {}
     return seeded;
   }
 
@@ -63,21 +205,45 @@
     if (!name) return null;
     const list = loadAccounts();
     return list.find(a => a.name === name) ||
-      list.find(a => a.name.toLowerCase() === String(name).toLowerCase()) ||
+      list.find(a => a.name.toLowerCase() === String(name).trim().toLowerCase()) ||
+      DEFAULT_ACCOUNTS.find(a => a.name.toLowerCase() === String(name).trim().toLowerCase()) ||
       null;
   }
 
+  function getFaviconUrl(domain) {
+    if (!domain) return '';
+    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+  }
+
   function renderLogoHtml(acc, size = 'md') {
-    const dim = size === 'sm' ? 'w-7 h-5 text-[9px]' : 'w-9 h-7 text-[10px]';
-    const imgDim = size === 'sm' ? 'w-6 h-6' : 'w-8 h-8';
-    if (acc && acc.logoUrl) {
-      return `<img src="${esc(acc.logoUrl)}" alt="${esc(acc.name)}" class="${imgDim} rounded-lg object-cover border border-slate-200 bg-white shrink-0" onerror="this.style.display='none'" />`;
-    }
-    if (acc && acc.badge && acc.badge.code) {
-      return `<span class="inline-flex items-center justify-center ${dim} rounded-md font-extrabold tracking-tight shrink-0 shadow-2xs" style="background:${esc(acc.badge.bg)};color:${esc(acc.badge.fg)};">${esc(acc.badge.code)}</span>`;
-    }
+    const boxDim = size === 'sm' ? 'w-6 h-6' : 'w-8 h-8';
+    const badgeDim = size === 'sm' ? 'w-6 h-5 text-[8px]' : 'w-8 h-6 text-[9px]';
+    const emojiSize = size === 'sm' ? 'text-base' : 'text-xl';
     const emoji = (acc && acc.emoji) ? acc.emoji : '💳';
-    return `<span class="${size === 'sm' ? 'text-base' : 'text-xl'} leading-none shrink-0">${esc(emoji)}</span>`;
+
+    const preset = acc && acc.name
+      ? DEFAULT_ACCOUNTS.find(d => d.name.toLowerCase() === String(acc.name).trim().toLowerCase())
+      : null;
+    const domain = acc && !acc.customEmojiOnly ? (acc.domain || (preset && preset.domain)) : '';
+    const resolvedLogoUrl = acc && !acc.customEmojiOnly
+      ? (acc.logoUrl || (domain ? getFaviconUrl(domain) : ''))
+      : '';
+
+    const fallbackHtml = (acc && acc.badge && acc.badge.code)
+      ? `<span class="hidden items-center justify-center ${badgeDim} rounded font-extrabold tracking-tight shrink-0" style="background:${esc(acc.badge.bg)};color:${esc(acc.badge.fg)};">${esc(acc.badge.code)}</span>`
+      : `<span class="hidden items-center justify-center ${emojiSize} leading-none shrink-0">${esc(emoji)}</span>`;
+
+    if (resolvedLogoUrl) {
+      return `
+        <span class="inline-flex items-center justify-center ${boxDim} bg-white border border-slate-200 rounded-lg p-1 shrink-0 overflow-hidden">
+          <img src="${esc(resolvedLogoUrl)}" alt="${esc(acc.name || 'Account')}" class="w-full h-full object-contain"
+            onerror="this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='inline-flex';}" />
+          ${fallbackHtml}
+        </span>
+      `;
+    }
+
+    return `<span class="inline-flex items-center justify-center ${boxDim} bg-white border border-slate-200 rounded-lg ${emojiSize} leading-none shrink-0">${esc(emoji)}</span>`;
   }
 
   let modalEl = null;
@@ -87,18 +253,24 @@
   let showAddForm = false;
   let draftLogoUrl = '';
   let draftBadge = null;
+  let searchQuery = '';
+  let activeCategoryTab = 'All';
 
   function ensureModal() {
-    if (modalEl) return modalEl;
+    if (modalEl && document.body.contains(modalEl)) return modalEl;
     modalEl = document.createElement('div');
     modalEl.id = 'finwiseAccountPickerModal';
-    modalEl.className = 'hidden fixed inset-0 z-[92] items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-xs p-3';
+    modalEl.className = 'hidden fixed inset-0 z-[9999] items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3';
+    modalEl.style.zIndex = '9999';
     modalEl.addEventListener('click', function (e) {
-      if (e.target === modalEl) close();
+      if (e.target === modalEl) {
+        e.stopPropagation();
+        close();
+      }
     });
     modalEl.innerHTML = `
-      <div class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[84vh]">
-        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/70">
+      <div class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/70 shrink-0">
           <div class="flex items-center gap-2">
             <span id="fwAccModalTitle" class="text-sm font-bold text-slate-900">Select Account</span>
           </div>
@@ -106,7 +278,7 @@
             <button type="button" id="fwAccEditToggleBtn" title="Manage Accounts"
               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-primary hover:bg-indigo-50 transition-colors">
               <span class="material-symbols-outlined text-[16px]" id="fwAccEditIcon">edit</span>
-              <span id="fwAccEditLabel">Edit</span>
+              <span id="fwAccEditLabel">Manage</span>
             </button>
             <button type="button" id="fwAccCloseBtn"
               class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
@@ -114,17 +286,21 @@
             </button>
           </div>
         </div>
-        <div id="fwAccModalBody" class="p-4 overflow-y-auto space-y-3"></div>
+        <div id="fwAccModalBody" class="p-4 overflow-y-auto space-y-3 flex-1"></div>
       </div>
     `;
     document.body.appendChild(modalEl);
-    document.getElementById('fwAccCloseBtn').addEventListener('click', close);
+    document.getElementById('fwAccCloseBtn').addEventListener('click', function (e) {
+      e.stopPropagation();
+      close();
+    });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && modalEl && !modalEl.classList.contains('hidden')) {
         close();
       }
     });
-    document.getElementById('fwAccEditToggleBtn').addEventListener('click', function () {
+    document.getElementById('fwAccEditToggleBtn').addEventListener('click', function (e) {
+      e.stopPropagation();
       isManageMode = !isManageMode;
       editingIndex = null;
       showAddForm = false;
@@ -168,38 +344,18 @@
     close();
   }
 
-  function readImageAsDataUrl(file, callback) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function (ev) {
-      const img = new Image();
-      img.onload = function () {
-        const canvas = document.createElement('canvas');
-        const maxSide = 96;
-        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        callback(canvas.toDataURL('image/png'));
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
-
   function renderAccountForm(prefix, existing) {
     const emojiVal = existing ? (existing.emoji || '💳') : '💳';
     const nameVal = existing ? existing.name : '';
     const typeVal = existing ? (existing.type || 'Bank') : 'Bank';
     const balVal = existing && existing.balance ? existing.balance : '';
-    const urlVal = draftLogoUrl || (existing ? (existing.logoUrl || '') : '');
 
     const previewAcc = {
       name: nameVal || 'Account',
       emoji: emojiVal,
-      logoUrl: urlVal,
-      badge: urlVal ? null : (draftBadge || (existing ? existing.badge : null))
+      domain: existing ? existing.domain : undefined,
+      badge: draftBadge || (existing ? existing.badge : null),
+      customEmojiOnly: existing ? existing.customEmojiOnly : false
     };
 
     return `
@@ -208,6 +364,15 @@
           <span class="text-xs font-bold text-primary">${existing ? 'Edit Account' : 'Add Custom Account'}</span>
           <span id="${prefix}AccLogoPreview" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-slate-200">${renderLogoHtml(previewAcc, 'sm')}</span>
         </div>
+        ${!existing ? `
+        <div>
+          <select id="${prefix}AccPresetSelect"
+            class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 outline-none focus:border-primary">
+            <option value="">Choose Malaysian Bank / E-Wallet Preset...</option>
+            ${DEFAULT_ACCOUNTS.map((d, di) => `<option value="${di}">${esc(d.emoji)} ${esc(d.name)} (${esc(d.type)})</option>`).join('')}
+            <option value="__custom__">+ Other / Custom...</option>
+          </select>
+        </div>` : ''}
         <div class="grid grid-cols-3 gap-2">
           <input id="${prefix}AccName" type="text" maxlength="40" value="${esc(nameVal)}" placeholder="Name (e.g. Maybank, Wise)"
             class="col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium outline-none focus:border-primary" />
@@ -215,6 +380,7 @@
             class="rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs font-medium outline-none focus:border-primary">
             <option value="Cash" ${typeVal === 'Cash' ? 'selected' : ''}>Cash</option>
             <option value="Bank" ${typeVal === 'Bank' ? 'selected' : ''}>Bank</option>
+            <option value="Digital Bank" ${typeVal === 'Digital Bank' ? 'selected' : ''}>Digital Bank</option>
             <option value="E-Wallet" ${typeVal === 'E-Wallet' ? 'selected' : ''}>E-Wallet</option>
             <option value="Card" ${typeVal === 'Card' ? 'selected' : ''}>Card</option>
             <option value="Other" ${typeVal === 'Other' ? 'selected' : ''}>Other</option>
@@ -226,24 +392,10 @@
           <input id="${prefix}AccBalance" type="number" step="0.01" value="${esc(balVal)}" placeholder="Initial Bal (RM)"
             class="col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium outline-none focus:border-primary" />
         </div>
-        <div class="flex flex-wrap gap-1">
-          ${PRESET_EMOJIS.map(em => `<button type="button" data-pick-emoji="${em}" class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:border-primary text-sm flex items-center justify-center">${em}</button>`).join('')}
-        </div>
         <div class="space-y-1">
-          <div class="text-[10px] font-semibold text-slate-500">Quick Malaysian Bank / Wallet Badges:</div>
-          <div class="flex flex-wrap gap-1">
-            ${PRESET_BRAND_LOGOS.map((b, bi) => `<button type="button" data-pick-brand="${bi}" class="px-2 py-1 rounded-md text-[10px] font-bold shadow-2xs" style="background:${b.bg};color:${b.fg};">${b.code}</button>`).join('')}
-          </div>
-        </div>
-        <div class="space-y-1.5 pt-1 border-t border-indigo-100">
-          <div class="text-[10px] font-semibold text-slate-500">Or Custom Logo (Upload Image or Paste URL):</div>
-          <div class="flex items-center gap-2">
-            <input id="${prefix}AccLogoUrl" type="url" value="${esc(urlVal)}" placeholder="https://example.com/logo.png"
-              class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-primary" />
-            <label class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer shrink-0">
-              Upload
-              <input id="${prefix}AccLogoFile" type="file" accept="image/*" class="hidden" />
-            </label>
+          <div class="text-[10px] font-semibold text-slate-500">Pick an Icon:</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${PRESET_EMOJIS.map(em => `<button type="button" data-pick-emoji="${em}" class="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:border-primary hover:bg-indigo-50/50 text-base flex items-center justify-center transition-colors">${em}</button>`).join('')}
           </div>
         </div>
         <div class="flex justify-end gap-2 pt-1">
@@ -254,52 +406,66 @@
     `;
   }
 
-  function wireFormEvents(prefix, onSave, onCancel) {
+  function wireFormEvents(prefix, onSave, onCancel, existing) {
     const body = document.getElementById('fwAccModalBody');
+    let selectedPresetDomain = existing ? (existing.domain || '') : '';
+    let customEmojiOnly = existing ? Boolean(existing.customEmojiOnly) : false;
+
     const refreshPreview = () => {
       const previewEl = document.getElementById(`${prefix}AccLogoPreview`);
       if (!previewEl) return;
-      const logoUrl = (document.getElementById(`${prefix}AccLogoUrl`)?.value || '').trim();
       const emoji = (document.getElementById(`${prefix}AccEmoji`)?.value || '💳').trim() || '💳';
       const name = (document.getElementById(`${prefix}AccName`)?.value || 'Account').trim();
-      previewEl.innerHTML = renderLogoHtml({ name, emoji, logoUrl, badge: logoUrl ? null : draftBadge }, 'sm');
+      previewEl.innerHTML = renderLogoHtml({
+        name,
+        emoji,
+        domain: customEmojiOnly ? '' : selectedPresetDomain,
+        badge: customEmojiOnly ? null : draftBadge,
+        customEmojiOnly
+      }, 'sm');
     };
     body.querySelectorAll('[data-pick-emoji]').forEach(btn => {
       btn.addEventListener('click', () => {
         document.getElementById(`${prefix}AccEmoji`).value = btn.getAttribute('data-pick-emoji');
         draftBadge = null;
-        draftLogoUrl = '';
-        document.getElementById(`${prefix}AccLogoUrl`).value = '';
+        selectedPresetDomain = '';
+        customEmojiOnly = true;
         refreshPreview();
       });
     });
-    body.querySelectorAll('[data-pick-brand]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const b = PRESET_BRAND_LOGOS[parseInt(btn.getAttribute('data-pick-brand'), 10)];
-        if (!b) return;
-        const nameInput = document.getElementById(`${prefix}AccName`);
-        const typeSelect = document.getElementById(`${prefix}AccType`);
-        if (nameInput && !nameInput.value.trim()) nameInput.value = b.name;
-        if (typeSelect) typeSelect.value = b.type;
-        draftBadge = { code: b.code, bg: b.bg, fg: b.fg };
-        draftLogoUrl = '';
-        document.getElementById(`${prefix}AccLogoUrl`).value = '';
-        refreshPreview();
-      });
-    });
-    const urlInput = document.getElementById(`${prefix}AccLogoUrl`);
-    if (urlInput) urlInput.addEventListener('input', refreshPreview);
-    const emojiInput = document.getElementById(`${prefix}AccEmoji`);
-    if (emojiInput) emojiInput.addEventListener('input', () => { draftBadge = null; refreshPreview(); });
-    const fileInput = document.getElementById(`${prefix}AccLogoFile`);
-    if (fileInput) {
-      fileInput.addEventListener('change', (e) => {
-        const f = e.target.files && e.target.files[0];
-        readImageAsDataUrl(f, (dataUrl) => {
-          draftLogoUrl = dataUrl;
-          document.getElementById(`${prefix}AccLogoUrl`).value = dataUrl;
+    const presetSelect = document.getElementById(`${prefix}AccPresetSelect`);
+    if (presetSelect) {
+      presetSelect.addEventListener('change', (e) => {
+        const val = e.target.value;
+        const nameEl = document.getElementById(`${prefix}AccName`);
+        const typeEl = document.getElementById(`${prefix}AccType`);
+        const emojiEl = document.getElementById(`${prefix}AccEmoji`);
+        if (val === '__custom__') {
+          if (nameEl) { nameEl.value = ''; nameEl.focus(); }
+          draftBadge = null;
+          selectedPresetDomain = '';
+          customEmojiOnly = true;
           refreshPreview();
-        });
+        } else if (val !== '') {
+          const preset = DEFAULT_ACCOUNTS[parseInt(val, 10)];
+          if (preset) {
+            if (nameEl) nameEl.value = preset.name;
+            if (typeEl) typeEl.value = preset.type;
+            if (emojiEl) emojiEl.value = preset.emoji || '💳';
+            draftBadge = preset.badge ? { ...preset.badge } : null;
+            selectedPresetDomain = preset.domain || '';
+            customEmojiOnly = false;
+            refreshPreview();
+          }
+        }
+      });
+    }
+    const emojiInput = document.getElementById(`${prefix}AccEmoji`);
+    if (emojiInput) {
+      emojiInput.addEventListener('input', () => {
+        draftBadge = null;
+        customEmojiOnly = true;
+        refreshPreview();
       });
     }
     document.getElementById(`${prefix}CancelBtn`).addEventListener('click', onCancel);
@@ -309,9 +475,26 @@
       const type = document.getElementById(`${prefix}AccType`).value || 'Other';
       const emoji = (document.getElementById(`${prefix}AccEmoji`).value || '💳').trim() || '💳';
       const balance = parseFloat(document.getElementById(`${prefix}AccBalance`).value) || 0;
-      const logoUrl = (document.getElementById(`${prefix}AccLogoUrl`).value || '').trim();
-      onSave({ name, type, emoji, balance, logoUrl, badge: logoUrl ? null : draftBadge });
+      onSave({
+        name,
+        type,
+        emoji,
+        balance,
+        domain: customEmojiOnly ? '' : selectedPresetDomain,
+        logoUrl: '',
+        badge: customEmojiOnly ? null : draftBadge,
+        customEmojiOnly
+      });
     });
+  }
+
+  function matchesTab(acc, tabId) {
+    if (tabId === 'All') return true;
+    if (tabId === 'Cash') return acc.type === 'Cash';
+    if (tabId === 'Banks') return acc.type === 'Bank';
+    if (tabId === 'Digital Banks') return acc.type === 'Digital Bank';
+    if (tabId === 'E-Wallets') return acc.type === 'E-Wallet';
+    return true;
   }
 
   function renderModal() {
@@ -322,17 +505,32 @@
 
     document.getElementById('fwAccModalTitle').textContent = isManageMode ? 'Manage Accounts' : 'Select Account';
     document.getElementById('fwAccEditIcon').textContent = isManageMode ? 'check' : 'edit';
-    document.getElementById('fwAccEditLabel').textContent = isManageMode ? 'Done' : 'Edit';
+    document.getElementById('fwAccEditLabel').textContent = isManageMode ? 'Done' : 'Manage';
 
     const body = document.getElementById('fwAccModalBody');
 
     if (!isManageMode) {
-      const tiles = list.map((acc, idx) => {
+      const q = searchQuery.toLowerCase().trim();
+      const filtered = list
+        .map((acc, idx) => ({ acc, idx }))
+        .filter(({ acc }) => {
+          if (!matchesTab(acc, activeCategoryTab)) return false;
+          if (!q) return true;
+          const nameMatch = (acc.name || '').toLowerCase().includes(q);
+          const typeMatch = (acc.type || '').toLowerCase().includes(q);
+          const subTypeMatch = (acc.subType || '').toLowerCase().includes(q);
+          const codeMatch = (acc.badge && acc.badge.code ? acc.badge.code : '').toLowerCase().includes(q);
+          return nameMatch || typeMatch || subTypeMatch || codeMatch;
+        });
+
+      const renderTile = ({ acc, idx }) => {
         const isSel = acc.name === currentSelected;
-        const balText = acc.balance ? `RM ${Number(acc.balance).toFixed(2)}` : acc.type;
+        const subLabel = acc.balance
+          ? `RM ${Number(acc.balance).toFixed(2)}`
+          : (acc.subType || acc.type);
         return `
           <button type="button" data-acc-idx="${idx}"
-            class="fw-acc-tile rounded-xl border p-3 flex items-center gap-3 text-left transition-all ${
+            class="fw-acc-tile rounded-xl border p-2.5 flex items-center gap-2.5 text-left transition-all ${
               isSel
                 ? 'border-primary bg-indigo-50/80 ring-1 ring-primary shadow-xs'
                 : 'border-slate-200 bg-white hover:border-primary/60 hover:bg-slate-50'
@@ -340,23 +538,119 @@
             ${renderLogoHtml(acc, 'md')}
             <div class="min-w-0 flex-1">
               <div class="text-xs font-bold text-slate-900 truncate">${esc(acc.name)}</div>
-              <div class="text-[10px] font-medium text-slate-500 truncate">${esc(balText)}</div>
+              <div class="text-[10px] font-medium text-slate-500 truncate">${esc(subLabel)}</div>
             </div>
             ${isSel ? '<span class="material-symbols-outlined text-primary text-[18px] shrink-0">check_circle</span>' : ''}
+          </button>
+        `;
+      };
+
+      let sectionsHtml = '';
+      if (activeCategoryTab === 'All') {
+        const cashItems = filtered.filter(({ acc }) => acc.type === 'Cash');
+        const bankItems = filtered.filter(({ acc }) => acc.type === 'Bank');
+        const digitalBankItems = filtered.filter(({ acc }) => acc.type === 'Digital Bank');
+        const ewalletItems = filtered.filter(({ acc }) => acc.type === 'E-Wallet');
+        const otherItems = filtered.filter(({ acc }) => !['Cash', 'Bank', 'Digital Bank', 'E-Wallet'].includes(acc.type));
+
+        sectionsHtml = [
+          cashItems.length > 0
+            ? `<div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Cash</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${cashItems.map(renderTile).join('')}</div>
+              </div>`
+            : '',
+          bankItems.length > 0
+            ? `<div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Commercial &amp; Islamic Banks</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${bankItems.map(renderTile).join('')}</div>
+              </div>`
+            : '',
+          digitalBankItems.length > 0
+            ? `<div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Digital Banks (BNM-Licensed)</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${digitalBankItems.map(renderTile).join('')}</div>
+              </div>`
+            : '',
+          ewalletItems.length > 0
+            ? `<div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">E-Wallets &amp; Multi-Currency</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${ewalletItems.map(renderTile).join('')}</div>
+              </div>`
+            : '',
+          otherItems.length > 0
+            ? `<div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Other Accounts &amp; Cards</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${otherItems.map(renderTile).join('')}</div>
+              </div>`
+            : ''
+        ].filter(Boolean).join('');
+      } else {
+        sectionsHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${filtered.map(renderTile).join('')}</div>`;
+      }
+
+      const tabsHtml = CATEGORY_TABS.map(tab => {
+        const isActive = activeCategoryTab === tab.id;
+        return `
+          <button type="button" data-acc-tab="${tab.id}"
+            class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${
+              isActive
+                ? 'bg-primary text-white shadow-2xs'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+            }">
+            ${esc(tab.label)}
           </button>
         `;
       }).join('');
 
       body.innerHTML = `
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          ${tiles}
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[18px]">search</span>
+          <input id="fwAccSearchInput" type="text" value="${esc(searchQuery)}"
+            placeholder="Search banks, digital banks, e-wallets, cash..."
+            class="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-8 py-2 text-xs font-medium text-slate-900 outline-none focus:border-primary" />
+          ${searchQuery ? `<button type="button" id="fwAccSearchClear" aria-label="Clear search" class="absolute right-2.5 text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined text-[16px]">close</span></button>` : ''}
         </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1">${tabsHtml}</div>
+        ${filtered.length === 0
+          ? '<div class="py-6 text-center text-xs text-slate-500">No matching accounts found</div>'
+          : `<div class="space-y-3">${sectionsHtml}</div>`
+        }
         <button type="button" id="fwAccQuickAddBtn"
           class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 hover:border-primary hover:bg-indigo-50/50 text-xs font-bold text-primary flex items-center justify-center gap-1.5 transition-colors">
           <span class="material-symbols-outlined text-[16px]">add_circle</span>
-          <span>Add Account</span>
+          <span>+ Add / Manage Accounts</span>
         </button>
       `;
+
+      const searchEl = document.getElementById('fwAccSearchInput');
+      if (searchEl) {
+        searchEl.addEventListener('input', (e) => {
+          const pos = e.target.selectionStart;
+          searchQuery = e.target.value;
+          renderModal();
+          const reFocused = document.getElementById('fwAccSearchInput');
+          if (reFocused) {
+            reFocused.focus();
+            if (typeof pos === 'number') reFocused.setSelectionRange(pos, pos);
+          }
+        });
+      }
+      const clearBtn = document.getElementById('fwAccSearchClear');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          searchQuery = '';
+          renderModal();
+          document.getElementById('fwAccSearchInput')?.focus();
+        });
+      }
+
+      body.querySelectorAll('[data-acc-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeCategoryTab = btn.getAttribute('data-acc-tab') || 'All';
+          renderModal();
+        });
+      });
 
       body.querySelectorAll('.fw-acc-tile').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -364,6 +658,7 @@
           selectAndClose(acc);
         });
       });
+
       document.getElementById('fwAccQuickAddBtn').addEventListener('click', () => {
         isManageMode = true;
         showAddForm = true;
@@ -391,7 +686,7 @@
               ${renderLogoHtml(acc, 'sm')}
               <div class="min-w-0">
                 <div class="text-xs font-semibold text-slate-900 truncate">${esc(acc.name)}</div>
-                <div class="text-[10px] text-slate-500">${esc(acc.type)}${acc.balance ? ` · RM ${Number(acc.balance).toFixed(2)}` : ''}</div>
+                <div class="text-[10px] text-slate-500">${esc(acc.subType || acc.type)}${acc.balance ? ` · RM ${Number(acc.balance).toFixed(2)}` : ''}</div>
               </div>
             </div>
             <div class="flex items-center gap-0.5 shrink-0">
@@ -426,8 +721,10 @@
             name: data.name,
             type: data.type,
             emoji: data.emoji,
+            domain: data.domain,
             logoUrl: data.logoUrl,
             badge: data.badge,
+            customEmojiOnly: data.customEmojiOnly,
             balance: data.balance
           };
           accounts.push(newAcc);
@@ -461,8 +758,10 @@
             name: data.name,
             type: data.type,
             emoji: data.emoji,
+            domain: data.domain,
             logoUrl: data.logoUrl,
             badge: data.badge,
+            customEmojiOnly: data.customEmojiOnly,
             balance: data.balance
           };
           saveAccounts(accounts);
@@ -475,7 +774,7 @@
         }, () => {
           editingIndex = null;
           renderModal();
-        });
+        }, existing);
       }
 
       body.querySelectorAll('[data-acc-edit]').forEach(btn => {
@@ -536,29 +835,58 @@
     showAddForm = false;
     draftBadge = null;
     draftLogoUrl = '';
+    searchQuery = '';
+    activeCategoryTab = 'All';
     const modal = ensureModal();
-    renderModal();
+    try {
+      renderModal();
+    } catch (_) {
+      resetDefaultAccounts();
+      renderModal();
+    }
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    modal.style.display = 'flex';
+    modal.style.position = 'fixed';
+    modal.style.inset = '0';
+    modal.style.zIndex = '9999';
   }
 
   function close() {
     if (!modalEl) return;
     modalEl.classList.add('hidden');
     modalEl.classList.remove('flex');
+    modalEl.style.display = 'none';
   }
 
   function resetDefaultAccounts() {
     const seeded = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
     saveAccounts(seeded);
+    try { localStorage.setItem(MIGRATION_KEY, '1'); } catch (_) {}
     return seeded;
+  }
+
+  function isDefaultPresetAccount(name) {
+    if (!name) return false;
+    const lower = String(name).trim().toLowerCase();
+    return DEFAULT_ACCOUNTS.some(a => a.name.toLowerCase() === lower);
+  }
+
+  function getAccountLogoStyle(name) {
+    const found = findAccountByName(name);
+    if (found && found.badge) return found.badge;
+    const preset = DEFAULT_ACCOUNTS.find(d => d.name.toLowerCase() === String(name || '').toLowerCase());
+    return preset && preset.badge ? preset.badge : null;
   }
 
   global.FinWiseAccountPicker = {
     getAccounts,
     getAccountNames,
     findAccountByName,
+    getAccountLogoStyle,
     resetDefaultAccounts,
+    isDefaultPresetAccount,
+    renderLogoHtml,
     renderDisplay,
     open,
     close
