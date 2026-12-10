@@ -1,5 +1,6 @@
 import 'package:finwise_app/providers/profile_provider.dart';
 import 'package:finwise_app/services/auth_service.dart';
+import 'package:finwise_app/services/database_service.dart';
 import 'package:finwise_app/widgets/profile/danger_zone_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,5 +75,73 @@ void main() {
       find.widgetWithText(FilledButton, 'Permanently Delete'),
     );
     expect(enabledButton.onPressed, isNotNull);
+  });
+
+  test('AIO-132: Demo account signs in with seeded data and blocks profile writes/deletion', () async {
+    final auth = AuthService();
+    final db = DatabaseService();
+
+    final demoUser = await auth.signInWithPassword(
+      email: AuthService.demoEmail,
+      password: 'FinWise2026!',
+    );
+    expect(demoUser, isNotNull);
+    expect(demoUser!.id, AuthService.demoUserId);
+    expect(auth.isDemoUser, isTrue);
+
+    final seededTxs = await db.getTransactions(demoUser.id);
+    expect(seededTxs, isNotEmpty);
+
+    final provider = ProfileProvider();
+    await provider.load(auth);
+    provider.setDisplayName('Tampered Name');
+    final saved = await provider.save(auth);
+    expect(saved, isFalse);
+    expect(provider.errorMessage, isNotNull);
+
+    final avatarPickErr = await provider.pickAvatar(auth: auth);
+    expect(avatarPickErr, isNotNull);
+
+    await expectLater(
+      () => db.updateFullUserProfile(
+        userId: AuthService.demoUserId,
+        displayName: 'Tampered',
+        email: AuthService.demoEmail,
+      ),
+      throwsStateError,
+    );
+
+    final deleted = await auth.deleteAccount();
+    expect(deleted, isFalse);
+    expect(auth.errorMessage, contains('demo'));
+
+    await auth.signOut();
+  });
+
+  testWidgets('AIO-132: DangerZoneModal disables deletion for demo account',
+      (tester) async {
+    final auth = AuthService();
+    await auth.signInWithPassword(
+      email: AuthService.demoEmail,
+      password: 'FinWise2026!',
+    );
+    addTearDown(() => auth.signOut());
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DangerZoneModal(authService: auth),
+        ),
+      ),
+    );
+
+    expect(
+      find.text('Demo account restriction: demo profiles cannot be deleted.'),
+      findsOneWidget,
+    );
+    final deleteButton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Permanently Delete'),
+    );
+    expect(deleteButton.onPressed, isNull);
   });
 }
