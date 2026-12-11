@@ -269,7 +269,7 @@
       }
     });
     modalEl.innerHTML = `
-      <div class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="w-full max-w-md h-[75vh] max-h-[560px] sm:h-[540px] rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden flex flex-col">
         <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/70 shrink-0">
           <div class="flex items-center gap-2">
             <span id="fwAccModalTitle" class="text-sm font-bold text-slate-900">Select Account</span>
@@ -286,7 +286,7 @@
             </button>
           </div>
         </div>
-        <div id="fwAccModalBody" class="p-4 overflow-y-auto space-y-3 flex-1"></div>
+        <div id="fwAccModalBody" class="flex-1 min-h-0 flex flex-col overflow-hidden"></div>
       </div>
     `;
     document.body.appendChild(modalEl);
@@ -557,36 +557,36 @@
           cashItems.length > 0
             ? `<div>
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Cash</div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${cashItems.map(renderTile).join('')}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 content-start">${cashItems.map(renderTile).join('')}</div>
               </div>`
             : '',
           bankItems.length > 0
             ? `<div>
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Commercial &amp; Islamic Banks</div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${bankItems.map(renderTile).join('')}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 content-start">${bankItems.map(renderTile).join('')}</div>
               </div>`
             : '',
           digitalBankItems.length > 0
             ? `<div>
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Digital Banks (BNM-Licensed)</div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${digitalBankItems.map(renderTile).join('')}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 content-start">${digitalBankItems.map(renderTile).join('')}</div>
               </div>`
             : '',
           ewalletItems.length > 0
             ? `<div>
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">E-Wallets &amp; Multi-Currency</div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${ewalletItems.map(renderTile).join('')}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 content-start">${ewalletItems.map(renderTile).join('')}</div>
               </div>`
             : '',
           otherItems.length > 0
             ? `<div>
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Other Accounts &amp; Cards</div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${otherItems.map(renderTile).join('')}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 content-start">${otherItems.map(renderTile).join('')}</div>
               </div>`
             : ''
         ].filter(Boolean).join('');
       } else {
-        sectionsHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${filtered.map(renderTile).join('')}</div>`;
+        sectionsHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 content-start">${filtered.map(renderTile).join('')}</div>`;
       }
 
       const tabsHtml = CATEGORY_TABS.map(tab => {
@@ -604,23 +604,29 @@
       }).join('');
 
       body.innerHTML = `
-        <div class="relative flex items-center">
-          <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[18px]">search</span>
-          <input id="fwAccSearchInput" type="text" value="${esc(searchQuery)}"
-            placeholder="Search banks, digital banks, e-wallets, cash..."
-            class="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-8 py-2 text-xs font-medium text-slate-900 outline-none focus:border-primary" />
-          ${searchQuery ? `<button type="button" id="fwAccSearchClear" aria-label="Clear search" class="absolute right-2.5 text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined text-[16px]">close</span></button>` : ''}
+        <div class="shrink-0 px-4 pt-3.5 pb-2.5 border-b border-slate-100 bg-white space-y-2.5">
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[18px]">search</span>
+            <input id="fwAccSearchInput" type="text" value="${esc(searchQuery)}"
+              placeholder="Search banks, digital banks, e-wallets, cash..."
+              class="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-8 py-2 text-xs font-medium text-slate-900 outline-none focus:border-primary" />
+            ${searchQuery ? `<button type="button" id="fwAccSearchClear" aria-label="Clear search" class="absolute right-2.5 text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined text-[16px]">close</span></button>` : ''}
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">${tabsHtml}</div>
         </div>
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-1">${tabsHtml}</div>
-        ${filtered.length === 0
-          ? '<div class="py-6 text-center text-xs text-slate-500">No matching accounts found</div>'
-          : `<div class="space-y-3">${sectionsHtml}</div>`
-        }
-        <button type="button" id="fwAccQuickAddBtn"
-          class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 hover:border-primary hover:bg-indigo-50/50 text-xs font-bold text-primary flex items-center justify-center gap-1.5 transition-colors">
-          <span class="material-symbols-outlined text-[16px]">add_circle</span>
-          <span>+ Add / Manage Accounts</span>
-        </button>
+        <div class="flex-1 min-h-0 overflow-y-auto p-4 content-start">
+          ${filtered.length === 0
+            ? '<div class="py-10 text-center text-xs text-slate-500">No matching accounts found</div>'
+            : `<div class="space-y-3 content-start">${sectionsHtml}</div>`
+          }
+        </div>
+        <div class="shrink-0 px-4 py-3 border-t border-slate-100 bg-slate-50/70">
+          <button type="button" id="fwAccQuickAddBtn"
+            class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 bg-white hover:border-primary hover:bg-indigo-50/50 text-xs font-bold text-primary flex items-center justify-center gap-1.5 transition-colors">
+            <span class="material-symbols-outlined text-[16px]">add_circle</span>
+            <span>+ Add / Manage Accounts</span>
+          </button>
+        </div>
       `;
 
       const searchEl = document.getElementById('fwAccSearchInput');
@@ -711,7 +717,7 @@
         `;
       }).join('');
 
-      body.innerHTML = `${addSection}<div class="space-y-2">${rows}</div>`;
+      body.innerHTML = `<div class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">${addSection}<div class="space-y-2">${rows}</div></div>`;
 
       if (showAddForm) {
         wireFormEvents('fwNew', (data) => {
