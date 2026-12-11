@@ -103,8 +103,35 @@ function resolveDynamicAccount(rawAccount, allowedAccounts) {
   return partial || null;
 }
 
+function parseAmountValue(rawAmount) {
+  if (typeof rawAmount === 'number' && Number.isFinite(rawAmount)) {
+    return Math.abs(rawAmount);
+  }
+  const cleaned = String(rawAmount ?? '').replace(/,/g, '');
+  const match = cleaned.match(/-?\d+(?:\.\d+)?/);
+  if (!match) return 0.00;
+  const num = Number.parseFloat(match[0]);
+  return Number.isFinite(num) ? Math.abs(num) : 0.00;
+}
+
+function resolveValidIsoDate(rawDate, fallbackStr) {
+  if (typeof rawDate !== 'string') return fallbackStr;
+  const trimmed = rawDate.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return fallbackStr;
+  const [y, m, d] = trimmed.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (
+    dt.getUTCFullYear() !== y ||
+    dt.getUTCMonth() !== m - 1 ||
+    dt.getUTCDate() !== d
+  ) {
+    return fallbackStr;
+  }
+  return trimmed;
+}
+
 function buildScanResultPayload(parsed, engine, scanDuration, allowedCategories = null, allowedAccounts = null) {
-  const parsedAmount = Math.abs(parseFloat(parsed.amount)) || 0.00;
+  const parsedAmount = parseAmountValue(parsed.amount);
   const todayStr = new Date().toISOString().slice(0, 10);
   const resolvedCategory = resolveDynamicCategory(parsed.category, allowedCategories);
   const resolvedAccount = resolveDynamicAccount(parsed.account, allowedAccounts);
@@ -126,7 +153,7 @@ function buildScanResultPayload(parsed, engine, scanDuration, allowedCategories 
     amount: parsedAmount,
     currency: sanitizeText(parsed.currency || "MYR", 10),
     category: sanitizeText(resolvedCategory, 60),
-    date: (parsed.date && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)) ? parsed.date : todayStr,
+    date: resolveValidIsoDate(parsed.date, todayStr),
     receipt_items: normalizedReceiptItems,
     items: summaryItems,
     account: resolvedAccount
@@ -174,18 +201,49 @@ module.exports = async (req, res) => {
     const openaiKey = (process.env.OPENAI_API_KEY || '').trim();
     const hasValidOpenAiKey = openaiKey && !openaiKey.includes('your-openai') && openaiKey.length > 20;
 
-    // Validate payload size — reject images larger than 10MB base64 (~7.5MB raw)
-    if (imageBase64 && imageBase64.length > 10 * 1024 * 1024) {
-      return res.status(413).json({
-        success: false,
-        message: 'Image is too large (max 10MB). Please use a smaller image or reduce photo quality.'
-      });
+    // Validate payload type, MIME type, and size — reject images larger than 10MB base64 (~7.5MB raw)
+    if (imageBase64 !== undefined && imageBase64 !== null) {
+      if (typeof imageBase64 !== 'string') {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid imageBase64 payload: expected base64 string.'
+        });
+      }
+      if (imageBase64.length > 10 * 1024 * 1024) {
+        return res.status(413).json({
+          success: false,
+          message: 'Image is too large (max 10MB). Please use a smaller image or reduce photo quality.'
+        });
+      }
+    }
+
+    const ALLOWED_MIME_TYPES = new Set([
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
+      'image/webp',
+      'image/heic',
+      'image/heif',
+      'application/pdf'
+    ]);
+    let normalizedMimeType = typeof mimeType === 'string' ? mimeType.trim().toLowerCase() : '';
+    if (normalizedMimeType) {
+      if (!ALLOWED_MIME_TYPES.has(normalizedMimeType)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Unsupported receipt MIME type. Allowed types: JPG, PNG, WebP, HEIC, or PDF.'
+        });
+      }
+      if (normalizedMimeType === 'image/jpg') {
+        normalizedMimeType = 'image/jpeg';
+      }
     }
 
     if ((hasValidKey || hasValidOpenAiKey) && imageBase64) {
       try {
         const cleanBase64 = imageBase64.replace(/^data:[^;]+;base64,/, '');
-        const effectiveMimeType = (mimeType && mimeType.includes('pdf')) ? 'application/pdf' : (mimeType || 'image/jpeg');
+        const effectiveMimeType = normalizedMimeType || 'image/jpeg';
+        const deadlineMs = scanStart + 24000;
         const categorySignature = allowedCategories ? allowedCategories.join('|') : 'default';
         const accountSignature = allowedAccounts ? allowedAccounts.join('|') : 'default';
         const cacheKey = crypto.createHash('sha256').update(`${effectiveMimeType}:${categorySignature}:${accountSignature}:${cleanBase64}`).digest('hex');
@@ -218,15 +276,22 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
 
         if (hasValidKey) {
           for (const modelName of modelsToTry) {
+            const remainingMs = deadlineMs - Date.now();
+            if (remainingMs < 1000) {
+              lastError = lastError || 'Vision budget timeout exceeded';
+              break;
+            }
+            const controller = new AbortController();
+            const fetchTimeout = setTimeout(() => controller.abort(), Math.min(9000, remainingMs));
             try {
-              const controller = new AbortController();
-              const fetchTimeout = setTimeout(() => controller.abort(), 9000);
-
-              const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`;
+              const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
 
               const geminiRes = await fetch(endpoint, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-goog-api-key': geminiKey
+                },
                 signal: controller.signal,
                 body: JSON.stringify({
                   contents: [{
@@ -242,13 +307,33 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
                   }],
                   generationConfig: {
                     temperature: 0.1,
-                    maxOutputTokens: 700,
-                    response_mime_type: "application/json"
+                    maxOutputTokens: 1500,
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                      type: 'OBJECT',
+                      properties: {
+                        merchant: { type: 'STRING' },
+                        amount: { type: 'NUMBER' },
+                        category: { type: 'STRING' },
+                        date: { type: 'STRING' },
+                        receipt_items: {
+                          type: 'ARRAY',
+                          items: {
+                            type: 'OBJECT',
+                            properties: {
+                              item_name: { type: 'STRING' },
+                              price: { type: 'NUMBER' },
+                              quantity: { type: 'INTEGER' },
+                              category: { type: 'STRING' }
+                            }
+                          }
+                        }
+                      },
+                      required: ['merchant', 'amount', 'category']
+                    }
                   }
                 })
               });
-
-              clearTimeout(fetchTimeout);
 
               if (geminiRes.ok) {
                 const geminiData = await geminiRes.json();
@@ -262,6 +347,7 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
                   setCachedScan(cacheKey, payload);
                   return res.status(200).json(payload);
                 }
+                lastError = `Malformed AI JSON response from ${modelName}`;
               } else {
                 const errBody = await geminiRes.text();
                 console.warn(`Gemini model ${modelName} error (${geminiRes.status}):`, errBody);
@@ -272,23 +358,30 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
                   geminiInvalidKey = true;
                   break;
                 }
-                if (geminiRes.status === 403 || geminiRes.status === 429) {
+                if (geminiRes.status === 403) {
                   geminiRateLimitStatus = geminiRes.status;
                   break;
+                }
+                if (geminiRes.status === 429) {
+                  geminiRateLimitStatus = 429;
+                  continue;
                 }
               }
             } catch (modelErr) {
               console.warn(`Gemini fetch error on ${modelName}:`, modelErr.message);
               lastError = modelErr.message;
+            } finally {
+              clearTimeout(fetchTimeout);
             }
           }
         }
 
         // Failover to OpenAI Vision for image payloads when Gemini is unconfigured, rate-limited, or failed
-        if (hasValidOpenAiKey && effectiveMimeType.startsWith('image/')) {
+        const remainingForOpenAi = deadlineMs - Date.now();
+        if (hasValidOpenAiKey && effectiveMimeType.startsWith('image/') && remainingForOpenAi >= 1000) {
+          const controller = new AbortController();
+          const openAiTimeout = setTimeout(() => controller.abort(), Math.min(9000, remainingForOpenAi));
           try {
-            const controller = new AbortController();
-            const openAiTimeout = setTimeout(() => controller.abort(), 9000);
             const openAiRes = await fetch('https://api.openai.com/v1/chat/completions', {
               method: 'POST',
               headers: {
@@ -299,7 +392,7 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
               body: JSON.stringify({
                 model: 'gpt-4o-mini',
                 temperature: 0.1,
-                max_tokens: 700,
+                max_tokens: 1500,
                 response_format: { type: 'json_object' },
                 messages: [{
                   role: 'user',
@@ -316,7 +409,6 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
                 }]
               })
             });
-            clearTimeout(openAiTimeout);
 
             if (openAiRes.ok) {
               const openAiData = await openAiRes.json();
@@ -330,6 +422,7 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
                 setCachedScan(cacheKey, payload);
                 return res.status(200).json(payload);
               }
+              lastError = 'Malformed AI JSON response from OpenAI';
             } else {
               const errBody = await openAiRes.text();
               lastErrorStatus = openAiRes.status;
@@ -338,6 +431,8 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
           } catch (openAiErr) {
             console.warn('OpenAI Vision failover error:', openAiErr.message);
             lastError = openAiErr.message;
+          } finally {
+            clearTimeout(openAiTimeout);
           }
         }
 
@@ -371,6 +466,13 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
         }
       } catch (visionErr) {
         console.error("Vision processing error:", visionErr);
+        const scanDuration = ((Date.now() - scanStart) / 1000).toFixed(1);
+        return res.status(200).json({
+          success: false,
+          allModelsFailed: true,
+          scanDuration: scanDuration,
+          message: 'Receipt vision processing failed. Please retry.'
+        });
       }
     }
 
@@ -500,9 +602,12 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
       items: itemNames
     });
   } catch (error) {
+    console.error('Receipt scan handler error:', error && error.message ? error.message : error);
     return res.status(500).json({
       success: false,
-      message: error.message || 'Error processing receipt'
+      message: 'Internal error processing receipt.'
     });
   }
 };
+
+module.exports._clearCache = () => scanCache.clear();
