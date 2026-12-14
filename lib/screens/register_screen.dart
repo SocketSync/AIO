@@ -328,6 +328,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  /// AIO-89: Validates registration inputs and creates an email/password account via [AuthService].
   void _handleFormSubmit() async {
     if (!_termsAccepted) {
       ScaffoldMessenger.of(context).showSnackBar(

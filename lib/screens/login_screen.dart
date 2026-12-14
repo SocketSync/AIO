@@ -73,6 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
     _showGoogleAccountPicker();
   }
 
+  /// AIO-89: Opens the email/password login dialog and validates non-empty credentials.
   void _showPasswordLoginDialog() {
     final emailCtrl = TextEditingController();
     final passCtrl = TextEditingController();
@@ -160,6 +161,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  /// AIO-89: Validates email format and non-empty password inputs before attempting sign-in.
   bool _validateLogin(String email, String password) {
     final emailValid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
     if (!emailValid) {

@@ -395,7 +395,7 @@ class DatabaseService {
     return updated;
   }
 
-  /// Update user monthly budget
+  /// AIO-128: Update user monthly budget preference in Supabase and local profile cache.
   Future<UserProfile> updateMonthlyBudget(
       String userId, double newBudget) async {
     final client = _supabaseService.client;
@@ -421,7 +421,7 @@ class DatabaseService {
     throw Exception('User profile not found');
   }
 
-  /// READ: Fetch transactions from Supabase (or local store)
+  /// AIO-134: READ — Fetch transactions from Supabase with automatic local in-memory cache fallback for offline access.
   Future<List<TransactionRecord>> getTransactions(String userId) async {
     final client = _supabaseService.client;
     if (client != null) {
@@ -454,8 +454,8 @@ class DatabaseService {
     return List.from(list);
   }
 
-  /// Validate and sanitize transaction inputs (Integrity: numeric amount, valid title)
-  TransactionRecord _validateAndSanitizeTransaction(TransactionRecord tx) {
+  /// AIO-139: Validate and sanitize user-provided transaction text fields (strip angle brackets, trim, and cap length).
+  TransactionRecord validateAndSanitizeTransaction(TransactionRecord tx) {
     if (tx.amount.isNaN ||
         tx.amount.isInfinite ||
         tx.amount <= 0 ||
@@ -481,7 +481,7 @@ class DatabaseService {
   /// CREATE: Insert transaction into Supabase (or local store)
   Future<TransactionRecord> createTransaction(
       TransactionRecord rawTransaction) async {
-    final transaction = _validateAndSanitizeTransaction(rawTransaction);
+    final transaction = validateAndSanitizeTransaction(rawTransaction);
     final client = _supabaseService.client;
     final userId = transaction.userId;
 
@@ -499,9 +499,14 @@ class DatabaseService {
               .single()
               .timeout(const Duration(seconds: 10));
         } catch (colErr) {
-          if (colErr.toString().contains('receipt_items') ||
-              colErr.toString().contains('PGRST204')) {
+          final errStr = colErr.toString();
+          if (errStr.contains('receipt_items') ||
+              errStr.contains('account_type') ||
+              errStr.contains('account_name') ||
+              errStr.contains('PGRST204')) {
             payload.remove('receipt_items');
+            payload.remove('account_type');
+            payload.remove('account_name');
             inserted = await client
                 .from('transactions')
                 .insert(payload)
@@ -543,7 +548,7 @@ class DatabaseService {
   /// UPDATE: Modify existing transaction
   Future<TransactionRecord> updateTransaction(
       TransactionRecord rawUpdatedRecord) async {
-    final updatedRecord = _validateAndSanitizeTransaction(rawUpdatedRecord);
+    final updatedRecord = validateAndSanitizeTransaction(rawUpdatedRecord);
     final client = _supabaseService.client;
     final userId = updatedRecord.userId;
 
@@ -559,9 +564,14 @@ class DatabaseService {
               .eq('user_id', userId)
               .timeout(const Duration(seconds: 10));
         } catch (colErr) {
-          if (colErr.toString().contains('receipt_items') ||
-              colErr.toString().contains('PGRST204')) {
+          final errStr = colErr.toString();
+          if (errStr.contains('receipt_items') ||
+              errStr.contains('account_type') ||
+              errStr.contains('account_name') ||
+              errStr.contains('PGRST204')) {
             payload.remove('receipt_items');
+            payload.remove('account_type');
+            payload.remove('account_name');
             await client
                 .from('transactions')
                 .update(payload)

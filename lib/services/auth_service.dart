@@ -142,7 +142,7 @@ class AuthService extends ChangeNotifier {
     ),
   };
 
-  /// Check and restore any persisted Supabase session on app startup.
+  /// AIO-93: Check and restore any persisted Supabase session on app startup.
   Future<bool> initializeSession() async {
     _initSupabaseAuthListener();
 
@@ -231,7 +231,7 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  /// Process auth state transitions from Supabase or tests.
+  /// AIO-93: Process auth state transitions from Supabase or tests.
   void handleAuthStateChange(AuthChangeEvent event, Session? session) {
     if (_isSigningOut && event == AuthChangeEvent.signedOut) {
       return;
@@ -351,7 +351,7 @@ class AuthService extends ChangeNotifier {
         Namespace.url.value, 'mailto:${email.trim().toLowerCase()}');
   }
 
-  /// Sign in with Email and Password (verifies against database and registry)
+  /// AIO-89: Sign in with Email and Password (verifies against local registry and Supabase backend).
   Future<AppUser?> signInWithPassword({
     required String email,
     required String password,
@@ -434,7 +434,7 @@ class AuthService extends ChangeNotifier {
     throw Exception(_errorMessage);
   }
 
-  /// Register new user with Email and Password
+  /// AIO-89: Register a new user with Email and Password and initialize their authenticated profile.
   Future<AppUser?> signUpWithEmail({
     required String email,
     required String password,
@@ -806,7 +806,7 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  /// Delete Account & Profile permanently from Supabase & local state
+  /// AIO-131: Delete Account & Profile permanently from Supabase and local session state.
   Future<bool> deleteAccount() async {
     final user = _currentUser;
     if (user == null) return false;
@@ -917,4 +917,5 @@ class AuthService extends ChangeNotifier {
 
 // AIO-84: Local/demo mode session handling.
 
+// AIO-137: Database integrity constraints.
 // AIO-91: Password reset email flow.
