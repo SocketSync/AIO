@@ -48,6 +48,16 @@ class TransactionProvider extends ChangeNotifier {
     }).toList();
   }
 
+  double get filteredIncome => filteredTransactions
+      .where((transaction) => transaction.type == TransactionType.income)
+      .fold<double>(0, (sum, transaction) => sum + transaction.amount);
+
+  double get filteredExpense => filteredTransactions
+      .where((transaction) => transaction.type == TransactionType.expense)
+      .fold<double>(0, (sum, transaction) => sum + transaction.amount);
+
+  double get filteredBalance => filteredIncome - filteredExpense;
+
   String _ordinalDay(int day) {
     if (day > 3 && day < 21) return '${day}th';
     switch (day % 10) {

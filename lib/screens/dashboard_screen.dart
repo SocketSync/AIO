@@ -343,15 +343,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
         foregroundColor: Colors.white,
         elevation: 4,
         icon: const Icon(Icons.add),
-        label: const Text('Add Transaction', style: TextStyle(fontWeight: FontWeight.bold)),
+        label: const Text('Add Transaction',
+            style: TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: Consumer<TransactionProvider>(
         builder: (context, provider, child) {
           final activeCurrency = CurrencyProvider.activeCurrency(context);
           final transactions = provider.filteredTransactions;
-          final totalBalance = provider.totalBalance;
-          final totalIncome = provider.totalIncome;
-          final totalExpense = provider.totalExpense;
+          final totalIncome = provider.filteredIncome;
+          final totalExpense = provider.filteredExpense;
+          final totalBalance = provider.filteredBalance;
 
           return RefreshIndicator(
             onRefresh: () async {
