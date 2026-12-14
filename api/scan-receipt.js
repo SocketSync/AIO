@@ -224,31 +224,34 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
 
               const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`;
 
-              const geminiRes = await fetch(endpoint, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                signal: controller.signal,
-                body: JSON.stringify({
-                  contents: [{
-                    parts: [
-                      { text: prompt },
-                      {
-                        inlineData: {
-                          mimeType: effectiveMimeType,
-                          data: cleanBase64
+              let geminiRes;
+              try {
+                geminiRes = await fetch(endpoint, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  signal: controller.signal,
+                  body: JSON.stringify({
+                    contents: [{
+                      parts: [
+                        { text: prompt },
+                        {
+                          inlineData: {
+                            mimeType: effectiveMimeType,
+                            data: cleanBase64
+                          }
                         }
-                      }
-                    ]
-                  }],
-                  generationConfig: {
-                    temperature: 0.1,
-                    maxOutputTokens: 700,
-                    response_mime_type: "application/json"
-                  }
-                })
-              });
-
-              clearTimeout(fetchTimeout);
+                      ]
+                    }],
+                    generationConfig: {
+                      temperature: 0.1,
+                      maxOutputTokens: 700,
+                      response_mime_type: "application/json"
+                    }
+                  })
+                });
+              } finally {
+                clearTimeout(fetchTimeout);
+              }
 
               if (geminiRes.ok) {
                 const geminiData = await geminiRes.json();
