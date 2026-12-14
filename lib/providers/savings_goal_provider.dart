@@ -7,6 +7,7 @@
 import 'package:flutter/foundation.dart';
 import '../models/savings_goal.dart';
 import '../services/savings_goal_service.dart';
+import '../services/supabase_timeout.dart';
 
 class SavingsGoalProvider extends ChangeNotifier {
   final SavingsGoalService _service = SavingsGoalService();
@@ -51,6 +52,9 @@ class SavingsGoalProvider extends ChangeNotifier {
       final fetched = await _service.getSavingsGoals(userId);
       if (epoch != _sessionEpoch || _disposed) return;
       _goals = fetched;
+    } on SupabaseTimeoutException catch (e) {
+      if (epoch != _sessionEpoch || _disposed) return;
+      _errorMessage = e.userMessage;
     } catch (e) {
       if (epoch != _sessionEpoch || _disposed) return;
       _errorMessage = 'Failed to load savings goals. Please try again.';
@@ -89,6 +93,8 @@ class SavingsGoalProvider extends ChangeNotifier {
       return null; // success
     } on ArgumentError catch (e) {
       return e.message.toString();
+    } on SupabaseTimeoutException catch (e) {
+      return e.userMessage;
     } on StateError {
       return 'Savings goals require a configured Supabase backend.';
     } catch (e) {
@@ -126,6 +132,8 @@ class SavingsGoalProvider extends ChangeNotifier {
       return null;
     } on ArgumentError catch (e) {
       return e.message.toString();
+    } on SupabaseTimeoutException catch (e) {
+      return e.userMessage;
     } on StateError {
       return 'Savings goals require a configured Supabase backend.';
     } catch (e) {
@@ -164,6 +172,8 @@ class SavingsGoalProvider extends ChangeNotifier {
       return null;
     } on ArgumentError catch (e) {
       return e.message.toString();
+    } on SupabaseTimeoutException catch (e) {
+      return e.userMessage;
     } on StateError {
       return 'Savings goals require a configured Supabase backend.';
     } catch (e) {

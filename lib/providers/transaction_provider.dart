@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import '../models/transaction_record.dart';
 import '../services/database_service.dart';
+import '../services/supabase_timeout.dart';
 
 /// Global [ChangeNotifier] state manager for user transactions, filters,
 /// balance aggregations, and AI receipt insights (AIO-28).
@@ -162,6 +163,9 @@ class TransactionProvider extends ChangeNotifier {
       final fetched = await _databaseService.getTransactions(userId);
       if (epoch != _sessionEpoch || _disposed) return;
       _transactions = fetched;
+    } on SupabaseTimeoutException catch (e) {
+      if (epoch != _sessionEpoch || _disposed) return;
+      _errorMessage = e.userMessage;
     } catch (e) {
       if (epoch != _sessionEpoch || _disposed) return;
       _errorMessage = 'Failed to load transactions: $e';

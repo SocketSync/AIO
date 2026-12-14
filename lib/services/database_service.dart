@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../models/transaction_record.dart';
 import '../models/user_profile.dart';
 import 'supabase_service.dart';
+import 'supabase_timeout.dart';
 
 /// Data access layer coordinating Supabase PostgreSQL queries and a per-user
 /// in-memory cache fallback.
@@ -257,12 +258,10 @@ class DatabaseService {
     final client = _supabaseService.client;
     if (client != null) {
       try {
-        final data = await client
-            .from('profiles')
-            .select()
-            .eq('id', userId)
-            .maybeSingle()
-            .timeout(const Duration(seconds: 10));
+        final data = await SupabaseQueryHelper.runWithTimeout(
+          () => client.from('profiles').select().eq('id', userId).maybeSingle(),
+          operation: 'Load profile',
+        );
 
         if (data != null) {
           final profile = UserProfile.fromJson(data);
@@ -282,14 +281,17 @@ class DatabaseService {
             currency: 'RM',
             monthlyBudget: 2500.00,
           );
-          await client.from('profiles').upsert({
-            'id': userId,
-            'email': email,
-            'display_name': displayName,
-            'avatar_url': photoUrl,
-            'currency': 'RM',
-            'monthly_budget': 2500.00,
-          }).timeout(const Duration(seconds: 10));
+          await SupabaseQueryHelper.runWithTimeout(
+            () => client.from('profiles').upsert({
+              'id': userId,
+              'email': email,
+              'display_name': displayName,
+              'avatar_url': photoUrl,
+              'currency': 'RM',
+              'monthly_budget': 2500.00,
+            }),
+            operation: 'Initialize profile',
+          );
           _userProfiles[userId] = newProfile;
           return newProfile;
         }
@@ -351,8 +353,10 @@ class DatabaseService {
           if (overspendingAlertsEnabled != null)
             'overspending_alerts_enabled': overspendingAlertsEnabled,
         };
-        await client.from('profiles').upsert(
-            {'id': userId, ...updateMap}).timeout(const Duration(seconds: 10));
+        await SupabaseQueryHelper.runWithTimeout(
+          () => client.from('profiles').upsert({'id': userId, ...updateMap}),
+          operation: 'Update profile',
+        );
       } catch (e) {
         debugPrint('[DatabaseService] Supabase full profile update notice: $e');
       }
@@ -426,12 +430,14 @@ class DatabaseService {
     final client = _supabaseService.client;
     if (client != null) {
       try {
-        final List<dynamic> response = await client
-            .from('transactions')
-            .select()
-            .eq('user_id', userId)
-            .order('transaction_date', ascending: false)
-            .timeout(const Duration(seconds: 10));
+        final List<dynamic> response = await SupabaseQueryHelper.runWithTimeout(
+          () => client
+              .from('transactions')
+              .select()
+              .eq('user_id', userId)
+              .order('transaction_date', ascending: false),
+          operation: 'Fetch transactions',
+        );
 
         if (response.isNotEmpty) {
           final items = response
@@ -441,6 +447,8 @@ class DatabaseService {
           _userTransactions[userId] = items;
           return items;
         }
+      } on SupabaseTimeoutException {
+        rethrow;
       } catch (e) {
         debugPrint('[DatabaseService] Supabase query notice: $e');
       }
@@ -492,12 +500,10 @@ class DatabaseService {
         payload.remove('id');
         Map<String, dynamic> inserted;
         try {
-          inserted = await client
-              .from('transactions')
-              .insert(payload)
-              .select()
-              .single()
-              .timeout(const Duration(seconds: 10));
+          inserted = await SupabaseQueryHelper.runWithTimeout(
+            () => client.from('transactions').insert(payload).select().single(),
+            operation: 'Create transaction',
+          );
         } catch (colErr) {
           final errStr = colErr.toString();
           if (errStr.contains('receipt_items') ||
@@ -557,12 +563,14 @@ class DatabaseService {
         final payload = updatedRecord.toSupabaseMap();
         payload.remove('id');
         try {
-          await client
-              .from('transactions')
-              .update(payload)
-              .eq('id', updatedRecord.id)
-              .eq('user_id', userId)
-              .timeout(const Duration(seconds: 10));
+          await SupabaseQueryHelper.runWithTimeout(
+            () => client
+                .from('transactions')
+                .update(payload)
+                .eq('id', updatedRecord.id)
+                .eq('user_id', userId),
+            operation: 'Update transaction',
+          );
         } catch (colErr) {
           final errStr = colErr.toString();
           if (errStr.contains('receipt_items') ||
@@ -611,12 +619,14 @@ class DatabaseService {
     final client = _supabaseService.client;
     if (client != null) {
       try {
-        await client
-            .from('transactions')
-            .delete()
-            .eq('id', transactionId)
-            .eq('user_id', userId)
-            .timeout(const Duration(seconds: 10));
+        await SupabaseQueryHelper.runWithTimeout(
+          () => client
+              .from('transactions')
+              .delete()
+              .eq('id', transactionId)
+              .eq('user_id', userId),
+          operation: 'Delete transaction',
+        );
         debugPrint(
             '[DatabaseService:Supabase] Deleted transaction: $transactionId');
         // Force Cloud Refresh immediately

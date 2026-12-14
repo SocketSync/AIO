@@ -620,7 +620,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                           ),
                         ]
 
-                        // Error state
+                        // Error state (retryable)
                         else if (provider.errorMessage != null) ...[
                           Container(
                             padding: const EdgeInsets.all(14),
@@ -641,6 +641,17 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                         fontSize: 12,
                                         color: AppColors.alertCoral),
                                   ),
+                                ),
+                                TextButton(
+                                  onPressed: () {
+                                    final uid = context.read<AuthService>().currentUser?.id ?? '';
+                                    if (uid.isNotEmpty) provider.fetchGoals(uid);
+                                  },
+                                  child: const Text('Retry',
+                                      style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.alertCoral)),
                                 ),
                               ],
                             ),

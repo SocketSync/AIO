@@ -8,6 +8,7 @@
 import 'package:flutter/foundation.dart';
 import '../models/savings_goal.dart';
 import 'supabase_service.dart';
+import 'supabase_timeout.dart';
 
 class SavingsGoalService {
   static final SavingsGoalService _instance = SavingsGoalService._internal();
@@ -64,12 +65,14 @@ class SavingsGoalService {
     }
 
     try {
-      final List<dynamic> response = await client
-          .from(_table)
-          .select()
-          .eq('user_id', userId)
-          .order('target_date', ascending: true)
-          .timeout(const Duration(seconds: 10));
+      final List<dynamic> response = await SupabaseQueryHelper.runWithTimeout(
+        () => client
+            .from(_table)
+            .select()
+            .eq('user_id', userId)
+            .order('target_date', ascending: true),
+        operation: 'Load savings goals',
+      );
 
       return response
           .map((row) => SavingsGoal.fromJson(row as Map<String, dynamic>))
@@ -110,12 +113,11 @@ class SavingsGoalService {
         'target_date': targetDate.toIso8601String().split('T').first,
       };
 
-      final Map<String, dynamic> inserted = await client
-          .from(_table)
-          .insert(payload)
-          .select()
-          .single()
-          .timeout(const Duration(seconds: 10));
+      final Map<String, dynamic> inserted =
+          await SupabaseQueryHelper.runWithTimeout(
+        () => client.from(_table).insert(payload).select().single(),
+        operation: 'Create savings goal',
+      );
 
       debugPrint('[SavingsGoalService] Created goal: ${inserted['goal_name']}');
       return SavingsGoal.fromJson(inserted);
@@ -146,18 +148,21 @@ class SavingsGoalService {
     if (client == null) throw StateError('Supabase client not initialised.');
 
     try {
-      final Map<String, dynamic> updated = await client
-          .from(_table)
-          .update({
-            'goal_name': goalName.trim(),
-            'target_amount': targetAmount,
-            'target_date': targetDate.toIso8601String().split('T').first,
-          })
-          .eq('id', goalId)
-          .eq('user_id', userId) // RLS double-check
-          .select()
-          .single()
-          .timeout(const Duration(seconds: 10));
+      final Map<String, dynamic> updated =
+          await SupabaseQueryHelper.runWithTimeout(
+        () => client
+            .from(_table)
+            .update({
+              'goal_name': goalName.trim(),
+              'target_amount': targetAmount,
+              'target_date': targetDate.toIso8601String().split('T').first,
+            })
+            .eq('id', goalId)
+            .eq('user_id', userId) // RLS double-check
+            .select()
+            .single(),
+        operation: 'Update savings goal',
+      );
 
       debugPrint('[SavingsGoalService] Updated goal: $goalId');
       return SavingsGoal.fromJson(updated);
@@ -187,14 +192,17 @@ class SavingsGoalService {
     if (client == null) throw StateError('Supabase client not initialised.');
 
     try {
-      final Map<String, dynamic> updated = await client
-          .from(_table)
-          .update({'current_saved_amount': newSavedAmount})
-          .eq('id', goalId)
-          .eq('user_id', userId)
-          .select()
-          .single()
-          .timeout(const Duration(seconds: 10));
+      final Map<String, dynamic> updated =
+          await SupabaseQueryHelper.runWithTimeout(
+        () => client
+            .from(_table)
+            .update({'current_saved_amount': newSavedAmount})
+            .eq('id', goalId)
+            .eq('user_id', userId)
+            .select()
+            .single(),
+        operation: 'Deposit to savings goal',
+      );
 
       debugPrint('[SavingsGoalService] Deposited RM $depositAmount → goal $goalId');
       return SavingsGoal.fromJson(updated);
@@ -215,12 +223,14 @@ class SavingsGoalService {
     if (client == null) throw StateError('Supabase client not initialised.');
 
     try {
-      await client
-          .from(_table)
-          .delete()
-          .eq('id', goalId)
-          .eq('user_id', userId)
-          .timeout(const Duration(seconds: 10));
+      await SupabaseQueryHelper.runWithTimeout(
+        () => client
+            .from(_table)
+            .delete()
+            .eq('id', goalId)
+            .eq('user_id', userId),
+        operation: 'Delete savings goal',
+      );
 
       debugPrint('[SavingsGoalService] Deleted goal: $goalId');
     } catch (e) {

@@ -713,12 +713,44 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   const SizedBox(height: 8),
 
-                  // 5. Transaction Dynamic List or Empty State
+                  // 5. Transaction Dynamic List, Retryable Error State, or Empty State
                   if (provider.isLoading)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 40),
                       child: Center(
                         child: CircularProgressIndicator(color: AppColors.primary),
+                      ),
+                    )
+                  else if (provider.errorMessage != null && transactions.isEmpty)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(18),
+                      margin: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: BoxDecoration(
+                        color: AppColors.alertCoralSubtle,
+                        borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
+                        border: Border.all(color: AppColors.alertCoral.withValues(alpha: 0.4)),
+                      ),
+                      child: Column(
+                        children: [
+                          const Icon(Icons.cloud_off, color: AppColors.alertCoral, size: 28),
+                          const SizedBox(height: 8),
+                          Text(
+                            provider.errorMessage!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 13, color: AppColors.alertCoral, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 12),
+                          ElevatedButton.icon(
+                            onPressed: user == null ? null : () => provider.fetchTransactions(user.id),
+                            icon: const Icon(Icons.refresh, size: 16),
+                            label: const Text('Retry'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.alertCoral,
+                              foregroundColor: Colors.white,
+                            ),
+                          ),
+                        ],
                       ),
                     )
                   else if (transactions.isEmpty)
