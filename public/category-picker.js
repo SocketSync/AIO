@@ -297,6 +297,12 @@
           renderDisplay(activeConfig, name);
           renderModal();
         });
+        document.getElementById('fwNewCatName').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('fwConfirmAddBtn')?.click();
+          }
+        });
       } else {
         document.getElementById('fwOpenAddBtn').addEventListener('click', () => {
           showAddForm = true;

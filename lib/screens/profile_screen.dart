@@ -66,7 +66,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return;
     }
     if (!_formKey.currentState!.validate()) return;
-    final success = await profile.save(auth);
+    final success = await profile.save(context.read<AuthService>());
     if (!mounted) return;
     if (success) {
       final theme = context.read<ThemeProvider>();
@@ -481,6 +481,8 @@ class _ProfileHeader extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 16),
+
             const SizedBox(height: 8),
             Text(
               displayName,

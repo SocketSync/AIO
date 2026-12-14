@@ -472,7 +472,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(LoginScreen), findsOneWidget,
-          reason: 'Unauthenticated route $route should redirect to LoginScreen');
+          reason:
+              'Unauthenticated route $route should redirect to LoginScreen');
       expect(find.byType(MainNavigationShell), findsNothing);
       expect(find.byType(DashboardScreen), findsNothing);
       expect(find.byType(BudgetsScreen), findsNothing);
@@ -747,7 +748,8 @@ void main() {
     await tester.pumpWidget(const FinWiseApp());
     await tester.pumpAndSettle();
 
-    final MaterialApp app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    final MaterialApp app =
+        tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.scrollBehavior, isA<FinWiseScrollBehavior>());
     final Set<PointerDeviceKind> devices = app.scrollBehavior!.dragDevices;
     expect(devices.contains(PointerDeviceKind.touch), isTrue);
@@ -853,19 +855,55 @@ void main() {
 
     await tester.enterText(find.byType(TextField).last, 'Maybank');
     await tester.pumpAndSettle();
-    final maybankTile = find.descendant(
+    final maybankOption = find.descendant(
       of: find.byType(ListTile),
       matching: find.text('Maybank'),
     );
-    expect(maybankTile, findsOneWidget);
+    expect(maybankOption, findsOneWidget);
 
-    await tester.tap(maybankTile);
+    await tester.tap(maybankOption);
     await tester.pumpAndSettle();
     expect(find.text('Maybank'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  test('18. AIO-100: TransactionProvider month filters recalculate totals and handle Dec/Jan year rollover',
+  test('18. AIO-88: Google OAuth signInWithGoogle and signOut cache scrubbing',
+      () async {
+    final auth = AuthService();
+    final db = DatabaseService();
+
+    final googleUser = await auth.signInWithGoogle(
+      selectedEmail: 'oauth.tester@gmail.com',
+      selectedName: 'OAuth Tester',
+    );
+    expect(googleUser, isNotNull);
+    expect(googleUser!.provider, 'google');
+    expect(googleUser.email, 'oauth.tester@gmail.com');
+    expect(auth.isAuthenticated, isTrue);
+
+    await db.createTransaction(
+      TransactionRecord(
+        id: 'oauth_tx_1',
+        userId: googleUser.id,
+        title: 'OAuth Coffee',
+        amount: 12.50,
+        type: TransactionType.expense,
+        categoryId: 'food_dining',
+        date: DateTime(2026, 12, 1),
+      ),
+    );
+    final txsBeforeSignOut = await db.getTransactions(googleUser.id);
+    expect(txsBeforeSignOut, isNotEmpty);
+
+    await auth.signOut();
+    expect(auth.currentUser, isNull);
+    expect(auth.isAuthenticated, isFalse);
+    expect(auth.lastOAuthLaunched, isFalse);
+    final txsAfterSignOut = await db.getTransactions(googleUser.id);
+    expect(txsAfterSignOut, isEmpty);
+  });
+
+  test('19. AIO-100: TransactionProvider month filters recalculate totals and handle Dec/Jan year rollover',
       () async {
     final provider = TransactionProvider();
     await provider.fetchTransactions('aio100_user');
@@ -932,3 +970,5 @@ void main() {
     expect(provider.filteredTransactions.length, 3);
   });
 }
+
+// AIO-141: Automated widget and unit tests.
