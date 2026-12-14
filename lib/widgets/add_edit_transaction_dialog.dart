@@ -46,6 +46,7 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
   String? _selectedAccountName;
   String? _accountError;
   late DateTime _selectedDate;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -76,11 +77,15 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
   }
 
   Future<void> _pickDate() async {
+    final minAllowed = DateTime(2020);
+    final maxAllowed = DateTime.now().add(const Duration(days: 365));
+    final firstDate = _selectedDate.isBefore(minAllowed) ? _selectedDate : minAllowed;
+    final lastDate = _selectedDate.isAfter(maxAllowed) ? _selectedDate : maxAllowed;
     final picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+      firstDate: firstDate,
+      lastDate: lastDate,
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -101,7 +106,8 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
 
   /// Validates form fields (`amount > 0`, non-empty note/title, and selected
   /// category) prior to invoking `widget.onSave` and closing the dialog.
-  void _handleSubmit() {
+  Future<void> _handleSubmit() async {
+    if (_isSubmitting) return;
     final isEditing = widget.transactionToEdit != null;
     final isFormValid = _formKey.currentState?.validate() ?? false;
     final hasAccount =
@@ -119,19 +125,48 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
       final effectiveTitle = rawNote.isNotEmpty ? rawNote : categoryName;
       final parsedItems = rawDetails.isEmpty
           ? const <Map<String, dynamic>>[]
-          : TransactionRecord.parseDetailsText(rawDetails, category: categoryName);
-      widget.onSave(
-        title: effectiveTitle,
-        amount: amount,
-        type: _selectedType,
-        categoryId: _selectedCategoryId,
-        accountType: _selectedAccountType,
-        accountName: _selectedAccountName,
-        date: _selectedDate,
-        notes: rawDetails.isEmpty ? null : rawDetails,
-        receiptItems: parsedItems,
-      );
-      Navigator.of(context).pop();
+          : TransactionRecord.parseDetailsText(
+              rawDetails,
+              category: categoryName,
+              existingItems: widget.transactionToEdit?.receiptItems,
+            );
+      setState(() => _isSubmitting = true);
+      try {
+        final dynamic result = await Future.value(
+          widget.onSave(
+            title: effectiveTitle,
+            amount: amount,
+            type: _selectedType,
+            categoryId: _selectedCategoryId,
+            accountType: _selectedAccountType,
+            accountName: _selectedAccountName,
+            date: _selectedDate,
+            notes: rawDetails.isEmpty ? null : rawDetails,
+            receiptItems: parsedItems,
+          ),
+        );
+        if (!mounted) return;
+        if (result == false) {
+          setState(() => _isSubmitting = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Failed to save transaction. Please try again.'),
+              backgroundColor: AppColors.error,
+            ),
+          );
+          return;
+        }
+        Navigator.of(context).pop();
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => _isSubmitting = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Save error: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
     }
   }
 
@@ -364,11 +399,12 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                       border: InputBorder.none,
                       contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     ),
-                    // Inline validation: require a positive numeric amount (> 0).
+                    // Inline validation: require a positive numeric amount (> 0, <= 1,000,000,000).
                     validator: (val) {
                       if (val == null || val.trim().isEmpty) return 'Please enter an amount';
                       final n = double.tryParse(val.trim());
                       if (n == null || n <= 0) return 'Enter a valid amount greater than 0';
+                      if (n > 1000000000) return 'Amount cannot exceed RM 1,000,000,000';
                       return null;
                     },
                   ),
@@ -497,24 +533,33 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                   width: double.infinity,
                   height: 48,
                   child: ElevatedButton(
-                    onPressed: _handleSubmit,
+                    onPressed: _isSubmitting ? null : _handleSubmit,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: AppColors.onPrimary,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       elevation: 2,
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(isEditing ? Icons.check : Icons.add_circle_outline, size: 18),
-                        const SizedBox(width: 8),
-                        Text(
-                          isEditing ? 'Update Transaction' : 'Save Transaction',
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(isEditing ? Icons.check : Icons.add_circle_outline, size: 18),
+                              const SizedBox(width: 8),
+                              Text(
+                                isEditing ? 'Update Transaction' : 'Save Transaction',
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
                   ),
                 ),
               ],

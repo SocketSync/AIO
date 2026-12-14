@@ -406,13 +406,23 @@ class FinWiseHandler(SimpleHTTPRequestHandler):
                         SSE_CLIENTS.remove(self)
             return
 
+        if path == "/api/scan-receipt":
+            self._send_json(405, {"success": False, "message": "Method not allowed. Use POST /api/scan-receipt."})
+            return
+
         super().do_GET()
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
 
-        content_length = int(self.headers.get("Content-Length", 0))
+        try:
+            content_length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            content_length = 0
+        if content_length > 10 * 1024 * 1024:
+            self._send_json(413, {"success": False, "message": "Payload too large (max 10 MB)."})
+            return
         body = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
         try:
             payload = json.loads(body)
@@ -612,7 +622,7 @@ class FinWiseHandler(SimpleHTTPRequestHandler):
                 },
                 {
                     "merchant": "MR.DIY Home & Hardware",
-                    "amount": 54.70,
+                    "amount": 44.80,
                     "category": "Shopping",
                     "receipt_items": [
                         {"item_name": "LED Desk Lamp", "price": 32.90, "quantity": 1, "category": "Home & Living"},
@@ -643,6 +653,8 @@ class FinWiseHandler(SimpleHTTPRequestHandler):
                 "scanDuration": "0.8",
                 "merchant": pick["merchant"],
                 "amount": pick["amount"],
+                "currency": "RM",
+                "account": "Cash",
                 "category": pick["category"],
                 "date": get_current_date_str(),
                 "receipt_items": pick["receipt_items"],

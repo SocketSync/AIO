@@ -19,6 +19,7 @@ import 'package:finwise_app/screens/receipt_scanner_screen.dart';
 import 'package:finwise_app/screens/simulator_screen.dart';
 import 'package:finwise_app/services/auth_service.dart';
 import 'package:finwise_app/services/database_service.dart';
+import 'package:finwise_app/widgets/add_edit_transaction_dialog.dart';
 
 void main() {
   setUp(() async {
@@ -472,7 +473,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(LoginScreen), findsOneWidget,
-          reason: 'Unauthenticated route $route should redirect to LoginScreen');
+          reason:
+              'Unauthenticated route $route should redirect to LoginScreen');
       expect(find.byType(MainNavigationShell), findsNothing);
       expect(find.byType(DashboardScreen), findsNothing);
       expect(find.byType(BudgetsScreen), findsNothing);
@@ -747,7 +749,8 @@ void main() {
     await tester.pumpWidget(const FinWiseApp());
     await tester.pumpAndSettle();
 
-    final MaterialApp app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    final MaterialApp app =
+        tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.scrollBehavior, isA<FinWiseScrollBehavior>());
     final Set<PointerDeviceKind> devices = app.scrollBehavior!.dragDevices;
     expect(devices.contains(PointerDeviceKind.touch), isTrue);
@@ -863,6 +866,186 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Maybank'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('18. AIO-88: Google OAuth signInWithGoogle and signOut cache scrubbing',
+      () async {
+    final auth = AuthService();
+    final db = DatabaseService();
+
+    final googleUser = await auth.signInWithGoogle(
+      selectedEmail: 'oauth.tester@gmail.com',
+      selectedName: 'OAuth Tester',
+    );
+    expect(googleUser, isNotNull);
+    expect(googleUser!.provider, 'google');
+    expect(googleUser.email, 'oauth.tester@gmail.com');
+    expect(auth.isAuthenticated, isTrue);
+
+    await db.createTransaction(
+      TransactionRecord(
+        id: 'oauth_tx_1',
+        userId: googleUser.id,
+        title: 'OAuth Coffee',
+        amount: 12.50,
+        type: TransactionType.expense,
+        categoryId: 'food_dining',
+        date: DateTime(2026, 12, 1),
+      ),
+    );
+    final txsBeforeSignOut = await db.getTransactions(googleUser.id);
+    expect(txsBeforeSignOut, isNotEmpty);
+
+    await auth.signOut();
+    expect(auth.currentUser, isNull);
+    expect(auth.isAuthenticated, isFalse);
+    expect(auth.lastOAuthLaunched, isFalse);
+    final txsAfterSignOut = await db.getTransactions(googleUser.id);
+    expect(txsAfterSignOut, isEmpty);
+  });
+
+  test('19. AIO-100: TransactionProvider month filters recalculate totals and handle Dec/Jan year rollover',
+      () async {
+    final provider = TransactionProvider();
+    await provider.fetchTransactions('aio100_user');
+    await provider.addTransaction(
+      title: 'Dec Salary',
+      amount: 3000,
+      type: TransactionType.income,
+      categoryId: 'salary',
+      date: DateTime(2025, 12, 15),
+    );
+    await provider.addTransaction(
+      title: 'Dec Rent',
+      amount: 800,
+      type: TransactionType.expense,
+      categoryId: 'bills_utilities',
+      date: DateTime(2025, 12, 20),
+    );
+    await provider.addTransaction(
+      title: 'Jan Groceries',
+      amount: 250,
+      type: TransactionType.expense,
+      categoryId: 'groceries',
+      date: DateTime(2026, 1, 5),
+    );
+
+    // All Months default
+    expect(provider.selectedMonth, isNull);
+    expect(provider.filteredTransactions.length, 3);
+    expect(provider.totalIncome, 3000.0);
+    expect(provider.totalExpense, 1050.0);
+    expect(provider.totalBalance, 1950.0);
+
+    // December 2025
+    provider.setMonthFilter(DateTime(2025, 12, 1));
+    expect(provider.filteredTransactions.length, 2);
+    expect(provider.totalIncome, 3000.0);
+    expect(provider.totalExpense, 800.0);
+    expect(provider.totalBalance, 2200.0);
+
+    // Rollover to January 2026
+    provider.nextMonth();
+    expect(provider.selectedMonth, DateTime(2026, 1, 1));
+    expect(provider.filteredTransactions.length, 1);
+    expect(provider.totalIncome, 0.0);
+    expect(provider.totalExpense, 250.0);
+    expect(provider.totalBalance, -250.0);
+
+    // Empty month (Feb 2026)
+    provider.nextMonth();
+    expect(provider.selectedMonth, DateTime(2026, 2, 1));
+    expect(provider.filteredTransactions, isEmpty);
+    expect(provider.totalIncome, 0.0);
+    expect(provider.totalExpense, 0.0);
+    expect(provider.totalBalance, 0.0);
+
+    // Roll backward Jan -> Dec
+    provider.previousMonth();
+    provider.previousMonth();
+    expect(provider.selectedMonth, DateTime(2025, 12, 1));
+
+    // Clear resets to All Months
+    provider.clearFilters();
+    expect(provider.selectedMonth, isNull);
+    expect(provider.filteredTransactions.length, 3);
+  });
+
+  testWidgets(
+      '20. AIO-102: AddEditTransactionDialog pre-populates fields, preserves receiptItems prices, and rejects invalid amount',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final original = TransactionRecord(
+      id: 'tx_edit_001',
+      userId: 'aio102_user',
+      title: 'AEON Mall',
+      amount: 120.00,
+      type: TransactionType.expense,
+      categoryId: 'groceries',
+      accountType: 'Bank',
+      accountName: 'Maybank',
+      date: DateTime(2026, 12, 1),
+      receiptItems: const [
+        {'item_name': 'Milk', 'quantity': 2, 'price': 12.50, 'category': 'Groceries'},
+      ],
+    );
+
+    List<Map<String, dynamic>>? savedItems;
+    double? savedAmount;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AddEditTransactionDialog(
+            transactionToEdit: original,
+            onSave: ({
+              required String title,
+              required double amount,
+              required TransactionType type,
+              required String categoryId,
+              String? accountType,
+              String? accountName,
+              required DateTime date,
+              String? notes,
+              List<Map<String, dynamic>> receiptItems = const [],
+            }) {
+              savedAmount = amount;
+              savedItems = receiptItems;
+              return true;
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Edit Transaction'), findsOneWidget);
+    expect(find.text('Maybank'), findsOneWidget);
+
+    // Invalid amount check
+    await tester.enterText(find.widgetWithText(TextFormField, '120.00'), '0');
+    final submitBtn = find.text('Update Transaction');
+    await tester.ensureVisible(submitBtn);
+    await tester.tap(submitBtn);
+    await tester.pump();
+    expect(find.text('Enter a valid amount greater than 0'), findsOneWidget);
+    expect(savedAmount, isNull);
+
+    // Valid edit preserves receiptItems price
+    await tester.enterText(find.widgetWithText(TextFormField, '0'), '135.50');
+    await tester.ensureVisible(submitBtn);
+    await tester.tap(submitBtn);
+    await tester.pumpAndSettle();
+
+    expect(savedAmount, 135.50);
+    expect(savedItems, isNotNull);
+    expect(savedItems!.first['price'], 12.50);
+
+    // copyWith clearNotes works cleanly
+    final cleared = original.copyWith(clearNotes: true);
+    expect(cleared.notes, isNull);
   });
 }
 

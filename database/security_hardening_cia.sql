@@ -23,6 +23,7 @@
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.transactions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS public.savings_goals ENABLE ROW LEVEL SECURITY;
 
 -- 2. Drop overly permissive legacy policies on public.profiles
 DROP POLICY IF EXISTS "Public profiles are readable by owner" ON public.profiles;
@@ -70,11 +71,27 @@ ON public.transactions FOR ALL TO anon
 USING (user_id = '00000000-0000-4000-8000-000000000001'::uuid)
 WITH CHECK (user_id = '00000000-0000-4000-8000-000000000001'::uuid);
 
--- 4. Read-Only Default Categories Policy
+-- 4. Read-Only Default Categories Policy (writes/deletes implicitly denied)
 DROP POLICY IF EXISTS "Categories readable by all" ON public.categories;
 CREATE POLICY "Categories readable by all"
-ON public.categories FOR SELECT
+ON public.categories FOR SELECT TO anon, authenticated
 USING (true);
+
+-- 5. Strict Owner-Only Policies on public.savings_goals (auth.uid() = user_id)
+DO $$
+BEGIN
+    IF to_regclass('public.savings_goals') IS NOT NULL THEN
+        EXECUTE 'DROP POLICY IF EXISTS "savings_goals_select_own" ON public.savings_goals';
+        EXECUTE 'DROP POLICY IF EXISTS "savings_goals_insert_own" ON public.savings_goals';
+        EXECUTE 'DROP POLICY IF EXISTS "savings_goals_update_own" ON public.savings_goals';
+        EXECUTE 'DROP POLICY IF EXISTS "savings_goals_delete_own" ON public.savings_goals';
+
+        EXECUTE 'CREATE POLICY "savings_goals_select_own" ON public.savings_goals FOR SELECT TO authenticated USING (auth.uid() = user_id)';
+        EXECUTE 'CREATE POLICY "savings_goals_insert_own" ON public.savings_goals FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id)';
+        EXECUTE 'CREATE POLICY "savings_goals_update_own" ON public.savings_goals FOR UPDATE TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id)';
+        EXECUTE 'CREATE POLICY "savings_goals_delete_own" ON public.savings_goals FOR DELETE TO authenticated USING (auth.uid() = user_id)';
+    END IF;
+END $$;
 
 -- ==============================================================================
 -- PHASE 3: INTEGRITY (Database-Level Constraints & Validation)
@@ -87,8 +104,20 @@ ALTER TABLE public.transactions ALTER COLUMN type SET NOT NULL;
 
 -- 2. Add strict CHECK constraints on public.transactions
 ALTER TABLE public.transactions DROP CONSTRAINT IF EXISTS chk_transactions_amount_nonnegative;
-ALTER TABLE public.transactions ADD CONSTRAINT chk_transactions_amount_nonnegative
-    CHECK (amount >= 0 AND amount <= 1000000000);
+ALTER TABLE public.transactions DROP CONSTRAINT IF EXISTS chk_transactions_amount_positive;
+ALTER TABLE public.transactions ADD CONSTRAINT chk_transactions_amount_positive
+    CHECK (amount > 0 AND amount <= 1000000000);
+
+-- 2b. Add strict CHECK constraints on public.savings_goals (if present)
+DO $$
+BEGIN
+    IF to_regclass('public.savings_goals') IS NOT NULL THEN
+        EXECUTE 'ALTER TABLE public.savings_goals DROP CONSTRAINT IF EXISTS chk_savings_goals_target_positive';
+        EXECUTE 'ALTER TABLE public.savings_goals ADD CONSTRAINT chk_savings_goals_target_positive CHECK (target_amount > 0 AND target_amount <= 1000000000)';
+        EXECUTE 'ALTER TABLE public.savings_goals DROP CONSTRAINT IF EXISTS chk_savings_goals_saved_nonnegative';
+        EXECUTE 'ALTER TABLE public.savings_goals ADD CONSTRAINT chk_savings_goals_saved_nonnegative CHECK (current_saved_amount >= 0 AND current_saved_amount <= 1000000000)';
+    END IF;
+END $$;
 
 ALTER TABLE public.transactions DROP CONSTRAINT IF EXISTS chk_transactions_title_nonempty;
 ALTER TABLE public.transactions ADD CONSTRAINT chk_transactions_title_nonempty
@@ -158,8 +187,11 @@ BEGIN
         RAISE EXCEPTION 'Demo account profile cannot be deleted. The demo account is strictly reserved for testing input and output transactions.';
     END IF;
 
-    -- 1. Purge all transactions belonging to this user
+    -- 1. Purge all transactions and savings goals belonging to this user
     DELETE FROM public.transactions WHERE user_id = current_user_id;
+    IF to_regclass('public.savings_goals') IS NOT NULL THEN
+        DELETE FROM public.savings_goals WHERE user_id = current_user_id;
+    END IF;
 
     -- 2. Purge user profile
     DELETE FROM public.profiles WHERE id = current_user_id;
