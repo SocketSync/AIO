@@ -396,18 +396,27 @@ class AuthService extends ChangeNotifier {
           if (e.message.toLowerCase().contains('invalid login credentials') ||
               e.message.toLowerCase().contains('invalid credentials')) {
             _errorMessage = 'Incorrect password. Please try again.';
-            _isLoading = false;
-            notifyListeners();
-            throw Exception(_errorMessage);
           } else if (e.message.toLowerCase().contains('confirm')) {
             _errorMessage =
                 'Please confirm your email address or check your inbox.';
-            _isLoading = false;
-            notifyListeners();
-            throw Exception(_errorMessage);
+          } else {
+            _errorMessage = 'Unable to sign in right now. Please try again.';
           }
-        } catch (e) {
+          _isLoading = false;
+          notifyListeners();
+          throw Exception(_errorMessage);
+        } on TimeoutException {
+          _errorMessage =
+              'The sign-in request timed out. Check your connection and try again.';
+          _isLoading = false;
+          notifyListeners();
+          throw Exception(_errorMessage);
+        } on Exception catch (e) {
           debugPrint('[AuthService] Supabase signIn notice: $e');
+          _errorMessage = 'Unable to connect right now. Please try again.';
+          _isLoading = false;
+          notifyListeners();
+          throw Exception(_errorMessage);
         }
       }
     }
@@ -416,6 +425,34 @@ class AuthService extends ChangeNotifier {
     _isLoading = false;
     notifyListeners();
     throw Exception(_errorMessage);
+  }
+
+  /// Starts a local demo session without requiring public demo credentials.
+  Future<AppUser> signInDemo() async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    final account = _registeredAccounts['demo@finwise-app.xyz'];
+    if (account == null) {
+      _errorMessage = 'The demo account is currently unavailable.';
+      _isLoading = false;
+      notifyListeners();
+      throw Exception(_errorMessage);
+    }
+
+    _currentUser = AppUser(
+      id: account.id,
+      email: account.email,
+      displayName: account.name,
+      photoUrl: account.photoUrl,
+      provider: 'demo',
+    );
+    _isSupabaseSession = false;
+    _isSessionInitialized = true;
+    _isLoading = false;
+    notifyListeners();
+    return _currentUser!;
   }
 
   /// AIO-89: Register a new user with Email and Password and initialize their authenticated profile.
@@ -553,14 +590,21 @@ class AuthService extends ChangeNotifier {
         try {
           await client.auth.signInWithOAuth(
             OAuthProvider.google,
-            redirectTo: kIsWeb ? null : 'io.supabase.finwise://login-callback',
+            redirectTo: kIsWeb
+                ? Uri.base.origin
+                : 'io.supabase.finwise://login-callback',
           );
           _isLoading = false;
           notifyListeners();
           return _currentUser;
+        } on AuthException catch (e) {
+          debugPrint('[AuthService] Supabase OAuth notice: ${e.message}');
+          _errorMessage =
+              'Google sign-in is temporarily unavailable. Please try again.';
         } catch (e) {
           debugPrint('[AuthService] Supabase OAuth notice: $e');
-          _errorMessage = e.toString();
+          _errorMessage =
+              'Unable to connect to Google sign-in. Please try again.';
         }
       }
     }
@@ -593,6 +637,8 @@ class AuthService extends ChangeNotifier {
     }
 
     _isLoading = false;
+    _errorMessage ??=
+        'Google sign-in could not be completed. Please try again.';
     notifyListeners();
     return null;
   }
