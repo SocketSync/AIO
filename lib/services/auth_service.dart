@@ -889,7 +889,7 @@ class AuthService extends ChangeNotifier {
         signOut: client == null
             ? null
             : () => client.auth
-                .signOut(scope: SignOutScope.local)
+                .signOut()
                 .timeout(const Duration(seconds: 10)),
       );
     } catch (e) {

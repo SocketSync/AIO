@@ -2318,44 +2318,31 @@
       if (supabaseClient) {
         try {
           await Promise.race([
-            supabaseClient.auth.signOut({ scope: 'local' }),
-            new Promise(resolve => setTimeout(resolve, 600))
+            supabaseClient.auth.signOut(),
+            new Promise(resolve => setTimeout(resolve, 1500))
           ]);
         } catch (_) { }
       }
 
-      // 2. Preserve only accounts registry and user-specific transaction histories
-      const preservedAccounts = localStorage.getItem('finwise_user_accounts');
-      const preservedTx = {};
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith('finwise_transactions_')) {
-          preservedTx[k] = localStorage.getItem(k);
-        }
-      }
+      // 2. Reset in-memory caches/stores
+      try {
+        if (typeof allTransactions !== 'undefined') allTransactions = [];
+        if (typeof currentTransactions !== 'undefined') currentTransactions = [];
+        if (typeof cachedReceiptItemsMap !== 'undefined') cachedReceiptItemsMap = {};
+      } catch (_) { }
 
-      // 3. Clear ALL localStorage tokens
-      localStorage.clear();
-
-      // 4. Restore preserved data
-      if (preservedAccounts) {
-        localStorage.setItem('finwise_user_accounts', preservedAccounts);
-      }
-      for (const k in preservedTx) {
-        localStorage.setItem(k, preservedTx[k]);
-      }
-
-      // 5. Clear sessionStorage
+      // 3. Purge ALL localStorage and sessionStorage items
+      try { localStorage.clear(); } catch (_) { }
       try { sessionStorage.clear(); } catch (_) { }
 
-      // 6. Expire any session cookies
+      // 4. Expire any session cookies
       try {
         document.cookie.split(";").forEach(c => {
           document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
         });
       } catch (_) { }
 
-      // 7. Redirect to login.html with clean flag
+      // 5. Redirect to login.html with clean flag
       window.location.replace('login.html?logout=true');
     }
 

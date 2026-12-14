@@ -1416,26 +1416,21 @@
       }
     }
 
-    // Sign Out
+    // Sign Out (AIO-94: complete session scrubbing)
     async function confirmSignOut() {
       if (!confirm("Are you sure you want to sign out of FinWise?")) return;
 
       if (supabaseClient) {
-        try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
+        try {
+          await Promise.race([
+            supabaseClient.auth.signOut(),
+            new Promise(resolve => setTimeout(resolve, 1500))
+          ]);
+        } catch (_) {}
       }
 
-      const preservedAccounts = localStorage.getItem('finwise_user_accounts');
-      const preservedTx = {};
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith('finwise_transactions_')) {
-          preservedTx[k] = localStorage.getItem(k);
-        }
-      }
-
-      localStorage.clear();
-      if (preservedAccounts) localStorage.setItem('finwise_user_accounts', preservedAccounts);
-      for (const k in preservedTx) localStorage.setItem(k, preservedTx[k]);
+      try { currentAvatarData = ''; originalEmail = ''; } catch (_) {}
+      try { localStorage.clear(); } catch (_) {}
       try { sessionStorage.clear(); } catch (_) {}
 
       window.location.replace('login.html?logout=true');
