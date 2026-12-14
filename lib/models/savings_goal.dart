@@ -30,7 +30,8 @@ class SavingsGoal {
   // ---- Derived / Computed Fields ------------------------------------------------
 
   /// Amount still needed to reach the target. Floored at 0 for overfunded goals.
-  double get remainingAmount => (targetAmount - currentSavedAmount).clamp(0, double.infinity);
+  double get remainingAmount =>
+      (targetAmount - currentSavedAmount).clamp(0, double.infinity);
 
   /// Completion percentage, capped at 100 for overfunded goals.
   double get completionPercentage {
@@ -43,6 +44,7 @@ class SavingsGoal {
 
   /// Derived status – never persisted.
   GoalStatus get status {
+    if (targetAmount <= 0) return GoalStatus.inProgress;
     if (currentSavedAmount >= targetAmount) return GoalStatus.completed;
     final today = DateTime.now();
     final todayDateOnly = DateTime(today.year, today.month, today.day);
@@ -61,7 +63,8 @@ class SavingsGoal {
       userId: (json['user_id'] ?? '').toString(),
       goalName: (json['goal_name'] ?? '').toString(),
       targetAmount: (json['target_amount'] as num?)?.toDouble() ?? 0.0,
-      currentSavedAmount: (json['current_saved_amount'] as num?)?.toDouble() ?? 0.0,
+      currentSavedAmount:
+          (json['current_saved_amount'] as num?)?.toDouble() ?? 0.0,
       targetDate: json['target_date'] != null
           ? DateTime.parse(json['target_date'] as String)
           : DateTime.now().add(const Duration(days: 30)),

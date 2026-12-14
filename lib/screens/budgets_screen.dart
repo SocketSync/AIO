@@ -983,7 +983,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
         initialDate ?? DateTime.now().add(const Duration(days: 30));
     String? errorMsg;
 
-    final currency = CurrencyProvider.activeCurrency(context);
+    final currency = CurrencyProvider.activeCurrency(context, listen: false);
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -1153,7 +1153,8 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                 ],
                 _DialogField(
                   controller: amountCtrl,
-                  label: 'Deposit Amount (${CurrencyProvider.activeCurrency(context)})',
+                  label:
+                      'Deposit Amount (${CurrencyProvider.activeCurrency(context, listen: false)})',
                   hint: '100.00',
                   keyboardType: TextInputType.numberWithOptions(decimal: true),
                 ),

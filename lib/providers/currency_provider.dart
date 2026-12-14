@@ -24,9 +24,9 @@ class CurrencyProvider extends ChangeNotifier {
 
   /// Safely watches the active currency from [CurrencyProvider] in [context],
   /// falling back to [CurrencyFormatter.defaultCurrency] when isolated in tests.
-  static String activeCurrency(BuildContext context) {
+  static String activeCurrency(BuildContext context, {bool listen = true}) {
     try {
-      return Provider.of<CurrencyProvider>(context).currency;
+      return Provider.of<CurrencyProvider>(context, listen: listen).currency;
     } on ProviderNotFoundException {
       return CurrencyFormatter.defaultCurrency;
     }
