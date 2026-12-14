@@ -660,7 +660,8 @@ class DatabaseService {
         // Force Cloud Refresh immediately
         await getTransactions(userId);
       } catch (e) {
-        debugPrint('[DatabaseService] Supabase delete notice: $e');
+        debugPrint('[DatabaseService] Supabase delete error: $e');
+        rethrow;
       }
     }
 

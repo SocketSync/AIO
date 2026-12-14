@@ -107,29 +107,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void _confirmDeleteTransaction(TransactionRecord transaction) {
     final amountLabel = CurrencyFormatter.format(
       transaction.amount,
-      currency: CurrencyProvider.activeCurrency(context),
+      currency: CurrencyProvider.activeCurrency(context, listen: false),
     );
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Delete Transaction?'),
-        content: Text('Are you sure you want to remove "${transaction.title}" of $amountLabel?'),
+        content: Text(
+            'Are you sure you want to remove "${transaction.title}" of $amountLabel?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
+            child: const Text('Cancel',
+                style: TextStyle(color: AppColors.textMuted)),
           ),
           ElevatedButton(
             onPressed: () async {
               Navigator.of(ctx).pop();
-              final provider = Provider.of<TransactionProvider>(context, listen: false);
+              final provider =
+                  Provider.of<TransactionProvider>(context, listen: false);
               final success = await provider.deleteTransaction(transaction.id);
-              if (mounted && success) {
+              if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Transaction deleted from database.'),
-                    backgroundColor: AppColors.error,
+                  SnackBar(
+                    content: Text(
+                      success
+                          ? 'Transaction deleted.'
+                          : provider.errorMessage ??
+                              'Could not delete the transaction. Please retry.',
+                    ),
+                    backgroundColor:
+                        success ? AppColors.secondary : AppColors.error,
                     duration: Duration(seconds: 2),
                   ),
                 );

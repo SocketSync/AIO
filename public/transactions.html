@@ -2065,18 +2065,36 @@
     async function deleteTransaction(id) {
       if (!confirm("Are you sure you want to delete this transaction record?")) return;
 
-      const userId = await getAuthenticatedUserId();
+      const previousTransactions = allTransactions;
+      allTransactions = allTransactions.filter(item => String(item.id) !== String(id));
+      saveLocalTransactions(allTransactions);
+      filterAndRenderTransactions();
 
-      if (supabaseClient && isValidUUID(id)) {
-        try {
-          await supabaseClient.from('transactions').delete().eq('id', id).eq('user_id', userId);
-        } catch (e) {
-          console.warn("Supabase delete notice:", e);
+      try {
+        const userId = await getAuthenticatedUserId();
+        if (supabaseClient && isValidUUID(id)) {
+          const { data, error } = await withTimeout(
+            supabaseClient
+              .from('transactions')
+              .delete()
+              .eq('id', id)
+              .eq('user_id', userId)
+              .select('id'),
+            10000
+          );
+          if (error) throw error;
+          if (!Array.isArray(data) || data.length === 0) {
+            throw new Error('The transaction was not deleted. Refresh and retry.');
+          }
         }
+        showTransactionToast('Transaction deleted.');
+      } catch (error) {
+        allTransactions = previousTransactions;
+        saveLocalTransactions(allTransactions);
+        filterAndRenderTransactions();
+        console.error('Transaction delete failed:', error);
+        showTransactionToast(error.message || 'Could not delete the transaction. Please retry.', true);
       }
-
-      // Force Cloud Refresh immediately to re-render confirmed database state
-      await loadTransactions();
     }
 
     // Initialize on Load

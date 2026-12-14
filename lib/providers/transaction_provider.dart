@@ -34,7 +34,8 @@ class TransactionProvider extends ChangeNotifier {
   List<TransactionRecord> get filteredTransactions {
     final q = _searchQuery.toLowerCase();
     return _transactions.where((t) {
-      final matchesCategory = _selectedCategory == null || t.categoryId == _selectedCategory;
+      final matchesCategory =
+          _selectedCategory == null || t.categoryId == _selectedCategory;
       final matchesType = _selectedType == null || t.type == _selectedType;
       final matchesReceiptItem = q.isNotEmpty &&
           t.receiptItems.any((item) =>
@@ -91,7 +92,9 @@ class TransactionProvider extends ChangeNotifier {
           final cat = (item['category'] ?? '').toString().toLowerCase();
           final linePrice = ((item['price'] as num?)?.toDouble() ?? 0.0) *
               ((item['quantity'] as num?)?.toInt() ?? 1);
-          if (name.contains('shoe') || name.contains('sneaker') || name.contains('footwear')) {
+          if (name.contains('shoe') ||
+              name.contains('sneaker') ||
+              name.contains('footwear')) {
             shoeDates.add(tx.date);
             shoeSpend += linePrice;
           } else if (name.contains('coffee') ||
@@ -153,7 +156,8 @@ class TransactionProvider extends ChangeNotifier {
 
   Map<String, double> get categoryExpenses {
     final map = <String, double>{};
-    for (var t in _transactions.where((t) => t.type == TransactionType.expense)) {
+    for (var t
+        in _transactions.where((t) => t.type == TransactionType.expense)) {
       map[t.categoryId] = (map[t.categoryId] ?? 0.0) + t.amount;
     }
     return map;
@@ -256,7 +260,9 @@ class TransactionProvider extends ChangeNotifier {
 
   // DELETE: Delete transaction
   Future<bool> deleteTransaction(String transactionId) async {
-    _isLoading = true;
+    final index = _transactions.indexWhere((t) => t.id == transactionId);
+    final removed = index == -1 ? null : _transactions.removeAt(index);
+    _errorMessage = null;
     notifyListeners();
 
     try {
@@ -264,15 +270,27 @@ class TransactionProvider extends ChangeNotifier {
         transactionId,
         _currentUserId.isEmpty ? 'guest_user' : _currentUserId,
       );
-      if (success) {
-        _transactions.removeWhere((t) => t.id == transactionId);
+      if (!success) {
+        if (removed != null) {
+          _transactions.insert(
+            index.clamp(0, _transactions.length).toInt(),
+            removed,
+          );
+        }
+        _errorMessage = 'Transaction could not be deleted. Please retry.';
+      } else {
+        _errorMessage = null;
       }
-      _isLoading = false;
       notifyListeners();
       return success;
     } catch (e) {
       _errorMessage = 'Failed to delete transaction: $e';
-      _isLoading = false;
+      if (removed != null) {
+        _transactions.insert(
+          index.clamp(0, _transactions.length).toInt(),
+          removed,
+        );
+      }
       notifyListeners();
       return false;
     }
@@ -322,7 +340,6 @@ class TransactionProvider extends ChangeNotifier {
     super.dispose();
   }
 }
-
 
 // AIO-98: Transaction type filters.
 // AIO-133: Demo seed transactions.
