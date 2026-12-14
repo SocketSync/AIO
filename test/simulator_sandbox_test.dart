@@ -4,7 +4,49 @@ import 'package:finwise_app/models/subscription_sandbox.dart';
 import 'package:finwise_app/screens/simulator_screen.dart';
 
 void main() {
-  test('AIO-125: SubscriptionSandboxCalculator accurately updates 6-month projection and validates inputs', () {
+  test(
+      'AIO-124: goal projection estimates completion and handles zero targets or contributions',
+      () {
+    final projection = GoalSavingsProjection.calculate(
+      currentSavedAmount: 100,
+      targetAmount: 1000,
+      monthlyContribution: 450,
+      startDate: DateTime(2026, 7, 14),
+    );
+    expect(projection.monthsToCompletion, 2);
+    expect(projection.estimatedCompletionDate, DateTime(2026, 9, 1));
+    expect(projection.projectedAmountAtSixMonths, 1000);
+    expect(projection.progressFractionAtSixMonths, 1);
+
+    final noContribution = GoalSavingsProjection.calculate(
+      currentSavedAmount: 0,
+      targetAmount: 1000,
+      monthlyContribution: 0,
+    );
+    expect(noContribution.monthsToCompletion, isNull);
+    expect(noContribution.estimatedCompletionDate, isNull);
+
+    final completed = GoalSavingsProjection.calculate(
+      currentSavedAmount: 1200,
+      targetAmount: 1000,
+      monthlyContribution: 50,
+    );
+    expect(completed.monthsToCompletion, 0);
+
+    final invalidTarget = GoalSavingsProjection.calculate(
+      currentSavedAmount: 0,
+      targetAmount: 0,
+      monthlyContribution: 50,
+    );
+    expect(invalidTarget.progressFractionAtSixMonths, 0);
+    expect(invalidTarget.projectedAmountAtSixMonths, 0);
+    expect(invalidTarget.monthsToCompletion, isNull);
+    expect(invalidTarget.estimatedCompletionDate, isNull);
+  });
+
+  test(
+      'AIO-125: SubscriptionSandboxCalculator accurately updates 6-month projection and validates inputs',
+      () {
     final defaults = SubscriptionSandboxCalculator.defaultSubscriptions();
     final baseline = SubscriptionSandboxCalculator.calculate(
       savingsPct: 25,
@@ -48,13 +90,23 @@ void main() {
     expect(afterSpotify.simulated6MoTotal, closeTo(5256.0, 0.01));
 
     // Validation & sanitization
-    expect(SubscriptionSandboxCalculator.validateCustomSubscription('<>', '20'), isNotNull);
-    expect(SubscriptionSandboxCalculator.validateCustomSubscription('Spotify', '0'), isNotNull);
-    expect(SubscriptionSandboxCalculator.validateCustomSubscription('Spotify', '19.90'), isNull);
-    expect(SubscriptionSandboxCalculator.sanitizeName('<b>Music</b>'), 'bMusic/b');
+    expect(SubscriptionSandboxCalculator.validateCustomSubscription('<>', '20'),
+        isNotNull);
+    expect(
+        SubscriptionSandboxCalculator.validateCustomSubscription(
+            'Spotify', '0'),
+        isNotNull);
+    expect(
+        SubscriptionSandboxCalculator.validateCustomSubscription(
+            'Spotify', '19.90'),
+        isNull);
+    expect(
+        SubscriptionSandboxCalculator.sanitizeName('<b>Music</b>'), 'bMusic/b');
   });
 
-  testWidgets('AIO-125: SimulatorScreen toggles, adds, disables, and removes custom subscriptions dynamically', (tester) async {
+  testWidgets(
+      'AIO-125: SimulatorScreen toggles, adds, disables, and removes custom subscriptions dynamically',
+      (tester) async {
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
@@ -64,6 +116,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const Key('goalSavingsProjection')), findsOneWidget);
+    expect(find.byKey(const Key('noSavingsGoalProjection')), findsOneWidget);
     expect(find.text('-RM 89/mo'), findsOneWidget);
 
     // Toggle Gym Sub off
@@ -78,7 +132,8 @@ void main() {
     expect(find.text('Enter a subscription name.'), findsOneWidget);
 
     // Add custom subscription Spotify @ RM 20/mo
-    await tester.enterText(find.byKey(const Key('customSubNameField')), 'Spotify');
+    await tester.enterText(
+        find.byKey(const Key('customSubNameField')), 'Spotify');
     await tester.enterText(find.byKey(const Key('customSubCostField')), '20');
     await tester.tap(find.byKey(const Key('addCustomSubButton')));
     await tester.pumpAndSettle();

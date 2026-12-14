@@ -54,6 +54,60 @@ class SubscriptionSandboxResult {
   bool get isPositive => total6MoDelta >= 0;
 }
 
+/// Savings-goal projection for a hypothetical monthly contribution.
+class GoalSavingsProjection {
+  final double projectedAmountAtSixMonths;
+  final double progressFractionAtSixMonths;
+  final int? monthsToCompletion;
+  final DateTime? estimatedCompletionDate;
+
+  const GoalSavingsProjection({
+    required this.projectedAmountAtSixMonths,
+    required this.progressFractionAtSixMonths,
+    required this.monthsToCompletion,
+    required this.estimatedCompletionDate,
+  });
+
+  static GoalSavingsProjection calculate({
+    required double currentSavedAmount,
+    required double targetAmount,
+    required double monthlyContribution,
+    DateTime? startDate,
+  }) {
+    if (targetAmount <= 0) {
+      return const GoalSavingsProjection(
+        projectedAmountAtSixMonths: 0,
+        progressFractionAtSixMonths: 0,
+        monthsToCompletion: null,
+        estimatedCompletionDate: null,
+      );
+    }
+
+    final target = targetAmount;
+    final current = currentSavedAmount > 0 ? currentSavedAmount : 0.0;
+    final contribution = monthlyContribution > 0 ? monthlyContribution : 0.0;
+    final remaining = (target - current).clamp(0.0, double.infinity);
+    final months = remaining == 0
+        ? 0
+        : contribution > 0
+            ? (remaining / contribution).ceil()
+            : null;
+    final start = startDate ?? DateTime.now();
+    final completionDate =
+        months == null ? null : DateTime(start.year, start.month + months, 1);
+    final projectedAmount =
+        (current + contribution * 6).clamp(0.0, target).toDouble();
+
+    return GoalSavingsProjection(
+      projectedAmountAtSixMonths: projectedAmount,
+      progressFractionAtSixMonths:
+          target > 0 ? (projectedAmount / target).clamp(0.0, 1.0) : 0.0,
+      monthsToCompletion: months,
+      estimatedCompletionDate: completionDate,
+    );
+  }
+}
+
 /// Pure calculation & validation engine for the 6-month Subscription Sandbox.
 class SubscriptionSandboxCalculator {
   static const double baseline6MoTotal = 3900.0;
