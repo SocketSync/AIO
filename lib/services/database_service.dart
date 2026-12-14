@@ -645,4 +645,10 @@ class DatabaseService {
     _userTransactions.remove(userId);
     _userProfiles.remove(userId);
   }
+
+  /// Clear all in-memory user caches upon sign-out (AIO-88).
+  void clearAllLocalCaches() {
+    _userTransactions.clear();
+    _userProfiles.clear();
+  }
 }
