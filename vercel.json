@@ -2,12 +2,17 @@
   "version": 2,
   "cleanUrls": true,
   "trailingSlash": false,
+  "functions": {
+    "api/scan-receipt.js": { "maxDuration": 30 },
+    "api/ai-purchase-insights.js": { "maxDuration": 30 }
+  },
   "rewrites": [
     { "source": "/api/transactions/version", "destination": "/api/version" },
     { "source": "/dashboard", "destination": "/dashboard.html" },
     { "source": "/login", "destination": "/login.html" },
     { "source": "/register", "destination": "/register.html" },
     { "source": "/forgot-password", "destination": "/forgot_password.html" },
+    { "source": "/reset-password", "destination": "/reset_password.html" },
     { "source": "/budgets", "destination": "/summary.html" },
     { "source": "/goals", "destination": "/summary.html" },
     { "source": "/insights", "destination": "/insights.html" },
@@ -19,6 +24,14 @@
     { "source": "/profile", "destination": "/profile.html" }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    },
     {
       "source": "/api/(.*)",
       "headers": [
