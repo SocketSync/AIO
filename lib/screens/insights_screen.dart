@@ -9,6 +9,7 @@ import '../providers/savings_goal_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ai_purchase_insight_card.dart';
 import '../widgets/responsive_page_container.dart';
 
 class InsightsScreen extends StatefulWidget {
@@ -660,6 +661,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   ),
                 ),
               ),
+              const SizedBox(height: 22),
+
+              const AiPurchaseInsightCard(),
               const SizedBox(height: 22),
 
               // 4. Ask FinWise Assistant (Bottom Interactive Bar)

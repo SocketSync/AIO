@@ -113,7 +113,7 @@ function buildDeterministicInsight(recentTransactions = [], currentReceipt = nul
         }
       }
     } else {
-      const topic = detectTopicForItem(tx.description || tx.title, tx.category);
+      const topic = detectTopicForItem(tx.merchant || tx.description || tx.title, tx.category);
       if (topic) {
         if (!topicOccurrences[topic.key]) {
           topicOccurrences[topic.key] = { group: topic, entries: [] };
@@ -207,10 +207,10 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { recentTransactions = [], currentReceipt = null, currency = 'RM', apiKey = '' } = req.body || {};
+    const { recentTransactions = [], currentReceipt = null, currency = 'RM' } = req.body || {};
     const deterministic = buildDeterministicInsight(recentTransactions, currentReceipt, currency);
 
-    const geminiKey = (apiKey || process.env.GEMINI_API_KEY || '').trim();
+    const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
     const hasValidKey = geminiKey && !geminiKey.includes('your-gemini') && geminiKey.length > 20;
     const openaiKey = (process.env.OPENAI_API_KEY || '').trim();
     const hasValidOpenAiKey = openaiKey && !openaiKey.includes('your-openai') && openaiKey.length > 20;
@@ -227,7 +227,7 @@ module.exports = async (req, res) => {
       .slice(0, 15)
       .map(tx => ({
         date: String(tx.date || '').slice(0, 10),
-        merchant: String(tx.description || tx.title || '').slice(0, 60),
+        merchant: String(tx.merchant || tx.description || tx.title || '').slice(0, 60),
         category: String(tx.category || '').slice(0, 32),
         amount: Number(tx.amount) || 0,
         items: (Array.isArray(tx.receipt_items) ? tx.receipt_items : [])
@@ -242,7 +242,8 @@ module.exports = async (req, res) => {
     const hasAnyItemizedData = last14Summary.some(t => t.items.length > 0) ||
       (currentReceipt && Array.isArray(currentReceipt.receipt_items) && currentReceipt.receipt_items.length > 0);
 
-    if ((hasValidKey || hasValidOpenAiKey) && hasAnyItemizedData) {
+    if ((hasValidKey || hasValidOpenAiKey) &&
+        (hasAnyItemizedData || last14Summary.length >= 3)) {
       const compactReceipt = currentReceipt
         ? {
             merchant: String(currentReceipt.merchant || '').slice(0, 60),
@@ -268,12 +269,12 @@ module.exports = async (req, res) => {
       }
 
       const prompt = `You are FinWise, a warm, friendly personal finance assistant.
-Look at the user's itemized receipt purchases from the last 14 days and today's receipt.
-Look for duplicate purchases or unusual frequencies and give one short, friendly financial insight.
+Analyze the user's purchases from the last 14 days, including transaction amounts, categories, merchants, and dates.
+Look for repeated merchants, spending patterns, or a practical opportunity to save. Give one specific, actionable insight.
 Start with "✨ FinWise noticed:" and keep it to 1-2 sentences (currency: ${currency}).
 
-Last 14 days receipts: ${JSON.stringify(last14Summary)}
-Today's receipt: ${JSON.stringify(compactReceipt)}
+Last 14 days purchases: ${JSON.stringify(last14Summary)}
+Today's receipt, if provided: ${JSON.stringify(compactReceipt)}
 
 Respond with plain text only.`;
 
@@ -285,16 +286,20 @@ Respond with plain text only.`;
             const timeout = setTimeout(() => controller.abort(), 7000);
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`;
 
-            const geminiRes = await fetch(endpoint, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              signal: controller.signal,
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: { temperature: 0.35, maxOutputTokens: 140 }
-              })
-            });
-            clearTimeout(timeout);
+            let geminiRes;
+            try {
+              geminiRes = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: controller.signal,
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: prompt }] }],
+                  generationConfig: { temperature: 0.35, maxOutputTokens: 140 }
+                })
+              });
+            } finally {
+              clearTimeout(timeout);
+            }
 
             if (geminiRes.ok) {
               const data = await geminiRes.json();
@@ -323,21 +328,25 @@ Respond with plain text only.`;
         try {
           const controller = new AbortController();
           const timeout = setTimeout(() => controller.abort(), 7000);
-          const openAiRes = await fetch('https://api.openai.com/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${openaiKey}`
-            },
-            signal: controller.signal,
-            body: JSON.stringify({
-              model: 'gpt-4o-mini',
-              messages: [{ role: 'user', content: prompt }],
-              temperature: 0.3,
-              max_tokens: 140
-            })
-          });
-          clearTimeout(timeout);
+          let openAiRes;
+          try {
+            openAiRes = await fetch('https://api.openai.com/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${openaiKey}`
+              },
+              signal: controller.signal,
+              body: JSON.stringify({
+                model: 'gpt-4o-mini',
+                messages: [{ role: 'user', content: prompt }],
+                temperature: 0.3,
+                max_tokens: 140
+              })
+            });
+          } finally {
+            clearTimeout(timeout);
+          }
 
           if (openAiRes.ok) {
             const openAiData = await openAiRes.json();
