@@ -399,6 +399,34 @@ class DatabaseService {
     return updated;
   }
 
+  /// AIO-127: Update user display currency preference in Supabase and local profile cache.
+  Future<UserProfile?> updateCurrencyPreference(
+      String userId, String newCurrency) async {
+    final normalized = newCurrency.trim().toUpperCase();
+    final client = _supabaseService.client;
+    if (client != null) {
+      try {
+        await SupabaseQueryHelper.runWithTimeout(
+          () => client
+              .from('profiles')
+              .update({'currency': normalized})
+              .eq('id', userId),
+          operation: 'Update currency preference',
+        );
+      } catch (e) {
+        debugPrint('[DatabaseService] Supabase currency update notice: $e');
+      }
+    }
+
+    if (_userProfiles.containsKey(userId)) {
+      _userProfiles[userId] = _userProfiles[userId]!.copyWith(
+        currency: normalized,
+      );
+      return _userProfiles[userId];
+    }
+    return null;
+  }
+
   /// AIO-128: Update user monthly budget preference in Supabase and local profile cache.
   Future<UserProfile> updateMonthlyBudget(
       String userId, double newBudget) async {

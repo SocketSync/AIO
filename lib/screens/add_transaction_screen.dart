@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/category_item.dart';
 import '../models/transaction_record.dart';
+import '../providers/currency_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/account_selector_field.dart';
@@ -485,9 +486,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Text(
-                        'RM',
-                        style: TextStyle(
+                      Text(
+                        CurrencyProvider.activeCurrency(context),
+                        style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
                           color: AppColors.primary,

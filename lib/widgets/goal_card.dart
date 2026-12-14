@@ -8,7 +8,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/savings_goal.dart';
+import '../providers/currency_provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/currency_formatter.dart';
 
 class GoalCard extends StatelessWidget {
   final SavingsGoal goal;
@@ -86,7 +88,7 @@ class GoalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currencyFmt = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
+    final currency = CurrencyProvider.activeCurrency(context);
     final dateFmt = DateFormat('d MMM yyyy');
 
     final isOverfunded = goal.currentSavedAmount > goal.targetAmount;
@@ -268,7 +270,7 @@ class GoalCard extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          currencyFmt.format(goal.currentSavedAmount),
+                          CurrencyFormatter.format(goal.currentSavedAmount, currency: currency),
                           maxLines: 1,
                           style: TextStyle(
                             fontSize: 15,
@@ -303,7 +305,7 @@ class GoalCard extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.center,
                         child: Text(
-                          currencyFmt.format(goal.targetAmount),
+                          CurrencyFormatter.format(goal.targetAmount, currency: currency),
                           maxLines: 1,
                           style: const TextStyle(
                             fontSize: 13,
@@ -339,8 +341,8 @@ class GoalCard extends StatelessWidget {
                         alignment: Alignment.centerRight,
                         child: Text(
                           isOverfunded
-                              ? '+${currencyFmt.format(goal.currentSavedAmount - goal.targetAmount)}'
-                              : currencyFmt.format(goal.remainingAmount),
+                              ? '+${CurrencyFormatter.format(goal.currentSavedAmount - goal.targetAmount, currency: currency)}'
+                              : CurrencyFormatter.format(goal.remainingAmount, currency: currency),
                           maxLines: 1,
                           style: TextStyle(
                             fontSize: 13,

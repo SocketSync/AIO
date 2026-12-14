@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/category_item.dart';
 import '../models/transaction_record.dart';
+import '../providers/currency_provider.dart';
 import '../providers/savings_goal_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
+import '../services/database_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/currency_formatter.dart';
 import '../widgets/add_edit_transaction_dialog.dart';
 import '../widgets/responsive_page_container.dart';
 import '../widgets/transaction_card.dart';
@@ -23,7 +25,6 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   final TextEditingController _searchController = TextEditingController();
-  final currencyFormat = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
 
   @override
   void initState() {
@@ -31,10 +32,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final auth = Provider.of<AuthService>(context, listen: false);
-      final userId = auth.currentUser?.id;
+      final user = auth.currentUser;
+      final userId = user?.id;
       if (userId == null || userId.isEmpty) return;
       Provider.of<TransactionProvider>(context, listen: false)
           .fetchTransactions(userId);
+      try {
+        final currencyProv = Provider.of<CurrencyProvider>(context, listen: false);
+        DatabaseService()
+            .getUserProfile(
+              userId: userId,
+              email: user!.email,
+              displayName: user.displayName,
+              photoUrl: user.photoUrl,
+            )
+            .then((prof) {
+          if (mounted) {
+            currencyProv.syncFromProfile(prof.currency);
+          }
+        }).catchError((_) {});
+      } catch (_) {}
     });
   }
 
@@ -88,12 +105,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _confirmDeleteTransaction(TransactionRecord transaction) {
+    final amountLabel = CurrencyFormatter.format(
+      transaction.amount,
+      currency: CurrencyProvider.activeCurrency(context),
+    );
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Delete Transaction?'),
-        content: Text('Are you sure you want to remove "${transaction.title}" of ${currencyFormat.format(transaction.amount)}?'),
+        content: Text('Are you sure you want to remove "${transaction.title}" of $amountLabel?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
@@ -326,6 +347,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       body: Consumer<TransactionProvider>(
         builder: (context, provider, child) {
+          final activeCurrency = CurrencyProvider.activeCurrency(context);
           final transactions = provider.filteredTransactions;
           final totalBalance = provider.totalBalance;
           final totalIncome = provider.totalIncome;
@@ -403,7 +425,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            currencyFormat.format(totalBalance),
+                            CurrencyFormatter.format(totalBalance, currency: activeCurrency),
                             style: const TextStyle(
                               fontSize: 32,
                               fontWeight: FontWeight.bold,
@@ -446,7 +468,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                             style: TextStyle(fontSize: 11, color: AppColors.primaryFixedDim),
                                           ),
                                           Text(
-                                            currencyFormat.format(totalIncome),
+                                            CurrencyFormatter.format(totalIncome, currency: activeCurrency),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
@@ -488,7 +510,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                             style: TextStyle(fontSize: 11, color: AppColors.primaryFixedDim),
                                           ),
                                           Text(
-                                            currencyFormat.format(totalExpense),
+                                            CurrencyFormatter.format(totalExpense, currency: activeCurrency),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),

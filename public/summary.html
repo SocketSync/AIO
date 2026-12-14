@@ -12,6 +12,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="currency-utils.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -391,7 +392,9 @@
     }
 
     function getCurrency() {
-      return localStorage.getItem('finwise_currency') || 'RM';
+      return window.FinWiseCurrency
+        ? window.FinWiseCurrency.getActiveCurrency()
+        : (localStorage.getItem('finwise_currency') || 'RM');
     }
 
     function getMonthlyBudget() {

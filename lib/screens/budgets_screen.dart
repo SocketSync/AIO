@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../models/savings_goal.dart';
+import '../providers/currency_provider.dart';
 import '../providers/savings_goal_provider.dart';
 import '../services/auth_service.dart';
 import '../widgets/goal_card.dart';
@@ -982,6 +983,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
         initialDate ?? DateTime.now().add(const Duration(days: 30));
     String? errorMsg;
 
+    final currency = CurrencyProvider.activeCurrency(context);
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -1016,7 +1018,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                   const SizedBox(height: 12),
                   _DialogField(
                       controller: targetCtrl,
-                      label: 'Target Amount (RM)',
+                      label: 'Target Amount ($currency)',
                       hint: '5000.00',
                       keyboardType:
                           TextInputType.numberWithOptions(decimal: true)),
@@ -1024,7 +1026,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                   if (showInitialSaved) ...[
                     _DialogField(
                         controller: savedCtrl,
-                        label: 'Already Saved (RM)',
+                        label: 'Already Saved ($currency)',
                         hint: '0.00',
                         keyboardType:
                             TextInputType.numberWithOptions(decimal: true)),
@@ -1151,7 +1153,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                 ],
                 _DialogField(
                   controller: amountCtrl,
-                  label: 'Deposit Amount (RM)',
+                  label: 'Deposit Amount (${CurrencyProvider.activeCurrency(context)})',
                   hint: '100.00',
                   keyboardType: TextInputType.numberWithOptions(decimal: true),
                 ),

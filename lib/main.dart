@@ -8,6 +8,7 @@ import 'services/supabase_service.dart';
 import 'providers/transaction_provider.dart';
 import 'providers/savings_goal_provider.dart';
 import 'providers/theme_provider.dart';
+import 'providers/currency_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/forgot_password_screen.dart';
@@ -128,6 +129,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
   late final TransactionProvider _transactionProvider;
   late final SavingsGoalProvider _savingsGoalProvider;
   late final ThemeProvider _themeProvider;
+  late final CurrencyProvider _currencyProvider;
   late final bool _ownsTransactionProvider;
   late final bool _ownsSavingsGoalProvider;
   StreamSubscription<AuthSessionEvent>? _sessionSubscription;
@@ -142,6 +144,8 @@ class _FinWiseAppState extends State<FinWiseApp> {
     _savingsGoalProvider = widget.savingsGoalProvider ?? SavingsGoalProvider();
     _themeProvider = ThemeProvider();
     _themeProvider.load();
+    _currencyProvider = CurrencyProvider();
+    _currencyProvider.load();
 
     _authService.registerSessionResetCallback(_resetProviderCaches);
     _sessionSubscription =
@@ -159,6 +163,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
       _savingsGoalProvider.dispose();
     }
     _themeProvider.dispose();
+    _currencyProvider.dispose();
     super.dispose();
   }
 
@@ -166,6 +171,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
     _transactionProvider.clear();
     _savingsGoalProvider.clear();
     _themeProvider.reset();
+    _currencyProvider.reset();
   }
 
   /// AIO-93: Handles session lifecycle transitions (sign-in, sign-out, expiry) and resets caches.
@@ -295,6 +301,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
         ChangeNotifierProvider.value(value: _authService),
         ChangeNotifierProvider.value(value: _transactionProvider),
         ChangeNotifierProvider.value(value: _savingsGoalProvider),
+        ChangeNotifierProvider.value(value: _currencyProvider),
       ],
       child: ChangeNotifierProvider.value(
         value: _themeProvider,

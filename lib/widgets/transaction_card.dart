@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/category_item.dart';
 import '../models/transaction_record.dart';
+import '../providers/currency_provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/currency_formatter.dart';
 
 /// Expandable card widget rendering a single [TransactionRecord] with category
 /// styling, itemized receipt details, and edit/delete actions (AIO-34).
@@ -30,7 +32,7 @@ class _TransactionCardState extends State<TransactionCard> {
     final transaction = widget.transaction;
     final category = CategoryItem.getById(transaction.categoryId);
     final isIncome = transaction.isIncome;
-    final currencyFormat = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
+    final currency = CurrencyProvider.activeCurrency(context);
     final dateFormat = DateFormat('MMM d, yyyy');
     final effectiveItems = transaction.receiptItems.isNotEmpty
         ? transaction.receiptItems
@@ -197,7 +199,11 @@ class _TransactionCardState extends State<TransactionCard> {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,
                       child: Text(
-                        '${isIncome ? '+' : '-'}${currencyFormat.format(transaction.amount)}',
+                        CurrencyFormatter.formatSigned(
+                          transaction.amount,
+                          currency: currency,
+                          isPositive: isIncome,
+                        ),
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,

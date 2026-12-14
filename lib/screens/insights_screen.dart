@@ -4,10 +4,12 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/savings_goal.dart';
 import '../models/transaction_record.dart';
+import '../providers/currency_provider.dart';
 import '../providers/savings_goal_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/currency_formatter.dart';
 import '../widgets/responsive_page_container.dart';
 
 class InsightsScreen extends StatefulWidget {
@@ -226,11 +228,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final double goalFraction = (savedAmt / targetAmt).clamp(0.0, 1.0);
     final int goalPercent = (goalFraction * 100).round();
 
+    final currency = CurrencyProvider.activeCurrency(context);
     final fmtMoney = NumberFormat('#,##0.00');
     final fmtCompact = NumberFormat('#,##0');
     final surplusPrefix = predictedSurplus >= 0 ? '+' : '-';
-    final surplusText = '${surplusPrefix}RM ${fmtMoney.format(predictedSurplus.abs())}';
-    final pillSurplusText = '${surplusPrefix}RM ${fmtCompact.format(predictedSurplus.abs().round())}';
+    final surplusText = '$surplusPrefix${CurrencyFormatter.format(predictedSurplus.abs(), currency: currency)}';
+    final pillSurplusText = '$surplusPrefix$currency ${fmtCompact.format(predictedSurplus.abs().round())}';
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -656,7 +659,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'RM ${fmtMoney.format(recurringAmount)}',
+                        '$currency ${fmtMoney.format(recurringAmount)}',
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.secondary),
                       ),
                     ],
@@ -699,7 +702,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(
-                              '$goalPercent% • RM ${fmtCompact.format(savedAmt.round())} / RM ${fmtCompact.format(targetAmt.round())}',
+                              '$goalPercent% • $currency ${fmtCompact.format(savedAmt.round())} / $currency ${fmtCompact.format(targetAmt.round())}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.secondary),
