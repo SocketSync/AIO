@@ -8,6 +8,7 @@ import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/add_edit_transaction_dialog.dart';
+import '../widgets/monthly_category_breakdown_card.dart';
 import '../widgets/responsive_page_container.dart';
 import '../widgets/transaction_card.dart';
 
@@ -504,6 +505,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                       ],
                     ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  MonthlyCategoryBreakdownCard(
+                    transactions: provider.transactions,
+                    isLoading: provider.isLoading,
+                    errorMessage: provider.errorMessage,
+                    onRetry: user == null
+                        ? null
+                        : () => provider.fetchTransactions(user.id),
                   ),
                   const SizedBox(height: 20),
 
