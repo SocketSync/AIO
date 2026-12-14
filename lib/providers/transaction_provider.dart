@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import '../models/transaction_record.dart';
+import '../services/ai_purchase_insights_service.dart';
 import '../services/database_service.dart';
 
 /// Global [ChangeNotifier] state manager for user transactions, filters,
@@ -8,6 +11,14 @@ import '../services/database_service.dart';
 class TransactionProvider extends ChangeNotifier {
   final DatabaseService _databaseService = DatabaseService();
   final _uuid = const Uuid();
+  final AiPurchaseInsightsService _aiPurchaseInsightsService;
+  final bool _ownsAiPurchaseInsightsService;
+
+  TransactionProvider({
+    AiPurchaseInsightsService? aiPurchaseInsightsService,
+  })  : _aiPurchaseInsightsService =
+            aiPurchaseInsightsService ?? AiPurchaseInsightsService(),
+        _ownsAiPurchaseInsightsService = aiPurchaseInsightsService == null;
 
   List<TransactionRecord> _transactions = [];
   bool _isLoading = false;
@@ -20,6 +31,14 @@ class TransactionProvider extends ChangeNotifier {
   String? _selectedCategory;
   TransactionType? _selectedType;
   String _searchQuery = '';
+  String? _recentAiPurchaseInsight;
+  String? _recentAiPurchaseInsightEngine;
+  String? _recentAiPurchaseInsightError;
+  String? _recentAiPurchaseInsightCacheKey;
+  DateTime? _recentAiPurchaseInsightGeneratedAt;
+  bool _isGeneratingRecentAiPurchaseInsight = false;
+  Future<void>? _recentAiPurchaseInsightRequest;
+  int _recentAiPurchaseInsightEpoch = 0;
 
   // Getters
   List<TransactionRecord> get transactions => _transactions;
@@ -29,6 +48,17 @@ class TransactionProvider extends ChangeNotifier {
   String? get selectedCategory => _selectedCategory;
   TransactionType? get selectedType => _selectedType;
   String get searchQuery => _searchQuery;
+  String? get recentAiPurchaseInsight => _recentAiPurchaseInsight;
+  String? get recentAiPurchaseInsightEngine =>
+      _recentAiPurchaseInsightEngine;
+  String? get recentAiPurchaseInsightError =>
+      _recentAiPurchaseInsightError;
+  DateTime? get recentAiPurchaseInsightGeneratedAt =>
+      _recentAiPurchaseInsightGeneratedAt;
+  bool get isGeneratingRecentAiPurchaseInsight =>
+      _isGeneratingRecentAiPurchaseInsight;
+  int get recentExpenseCount =>
+      AiPurchaseInsightsService.buildRecentExpensePayload(_transactions).length;
 
   List<TransactionRecord> get filteredTransactions {
     final q = _searchQuery.toLowerCase();
@@ -117,6 +147,89 @@ class TransactionProvider extends ChangeNotifier {
     return "✨ FinWise noticed: Your itemized receipt purchases over the last 14 days look well-balanced with no repetitive impulse buys!";
   }
 
+  Future<void> generateRecentAiPurchaseInsight({
+    bool forceRefresh = false,
+  }) {
+    final payload =
+        AiPurchaseInsightsService.buildRecentExpensePayload(_transactions);
+    if (payload.length < 3) {
+      _invalidateRecentAiPurchaseInsight();
+      _recentAiPurchaseInsightError = null;
+      if (!_disposed) notifyListeners();
+      return Future<void>.value();
+    }
+
+    final cacheKey = jsonEncode(payload);
+    final generatedAt = _recentAiPurchaseInsightGeneratedAt;
+    if (!forceRefresh &&
+        cacheKey == _recentAiPurchaseInsightCacheKey &&
+        generatedAt != null &&
+        DateTime.now().difference(generatedAt) <
+            AiPurchaseInsightsService.cacheDuration) {
+      return Future<void>.value();
+    }
+
+    final inFlight = _recentAiPurchaseInsightRequest;
+    if (inFlight != null) return inFlight;
+
+    final requestEpoch = _recentAiPurchaseInsightEpoch;
+    _isGeneratingRecentAiPurchaseInsight = true;
+    _recentAiPurchaseInsightError = null;
+    if (!_disposed) notifyListeners();
+
+    late final Future<void> request;
+    request = _fetchRecentAiPurchaseInsight(
+      payload,
+      cacheKey,
+      requestEpoch,
+    ).whenComplete(() {
+      if (identical(_recentAiPurchaseInsightRequest, request)) {
+        _recentAiPurchaseInsightRequest = null;
+      }
+    });
+    _recentAiPurchaseInsightRequest = request;
+    return request;
+  }
+
+  Future<void> _fetchRecentAiPurchaseInsight(
+    List<Map<String, Object>> payload,
+    String cacheKey,
+    int requestEpoch,
+  ) async {
+    try {
+      final result = await _aiPurchaseInsightsService.generateInsight(payload);
+      if (requestEpoch != _recentAiPurchaseInsightEpoch || _disposed) return;
+      _recentAiPurchaseInsight = result.insight;
+      _recentAiPurchaseInsightEngine = result.engine;
+      _recentAiPurchaseInsightCacheKey = cacheKey;
+      _recentAiPurchaseInsightGeneratedAt = DateTime.now();
+    } on AiPurchaseInsightsException catch (error) {
+      if (requestEpoch != _recentAiPurchaseInsightEpoch || _disposed) return;
+      _recentAiPurchaseInsightError = error.userMessage;
+    } catch (error) {
+      if (requestEpoch != _recentAiPurchaseInsightEpoch || _disposed) return;
+      debugPrint('Unexpected purchase insight error: $error');
+      _recentAiPurchaseInsightError =
+          'AI insights are unavailable right now. Please try again.';
+    } finally {
+      if (requestEpoch == _recentAiPurchaseInsightEpoch && !_disposed) {
+        _isGeneratingRecentAiPurchaseInsight = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  void _invalidateRecentAiPurchaseInsight() {
+    _recentAiPurchaseInsightEpoch++;
+    _recentAiPurchaseInsightRequest = null;
+    _recentAiPurchaseInsight = null;
+    _recentAiPurchaseInsightEngine = null;
+    _recentAiPurchaseInsightError = null;
+    _recentAiPurchaseInsightCacheKey = null;
+    _recentAiPurchaseInsightGeneratedAt = null;
+    _isGeneratingRecentAiPurchaseInsight = false;
+  }
+
   List<TransactionRecord> get recentTransactions {
     final sorted = List<TransactionRecord>.from(_transactions)
       ..sort((a, b) => b.date.compareTo(a.date));
@@ -162,6 +275,7 @@ class TransactionProvider extends ChangeNotifier {
       final fetched = await _databaseService.getTransactions(userId);
       if (epoch != _sessionEpoch || _disposed) return;
       _transactions = fetched;
+      _invalidateRecentAiPurchaseInsight();
     } catch (e) {
       if (epoch != _sessionEpoch || _disposed) return;
       _errorMessage = 'Failed to load transactions: $e';
@@ -206,6 +320,7 @@ class TransactionProvider extends ChangeNotifier {
       final created = await _databaseService.createTransaction(newRecord);
       _transactions.insert(0, created);
       _transactions.sort((a, b) => b.date.compareTo(a.date));
+      _invalidateRecentAiPurchaseInsight();
       _isLoading = false;
       notifyListeners();
       return true;
@@ -228,6 +343,7 @@ class TransactionProvider extends ChangeNotifier {
       if (index != -1) {
         _transactions[index] = updated;
         _transactions.sort((a, b) => b.date.compareTo(a.date));
+        _invalidateRecentAiPurchaseInsight();
       }
       _isLoading = false;
       notifyListeners();
@@ -252,6 +368,7 @@ class TransactionProvider extends ChangeNotifier {
       );
       if (success) {
         _transactions.removeWhere((t) => t.id == transactionId);
+        _invalidateRecentAiPurchaseInsight();
       }
       _isLoading = false;
       notifyListeners();
@@ -290,6 +407,7 @@ class TransactionProvider extends ChangeNotifier {
   /// Clear cached transactions, filters, and active user scope on sign-out.
   void clear() {
     _sessionEpoch++;
+    _invalidateRecentAiPurchaseInsight();
     _transactions = [];
     _isLoading = false;
     _errorMessage = null;
@@ -305,6 +423,9 @@ class TransactionProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    if (_ownsAiPurchaseInsightsService) {
+      _aiPurchaseInsightsService.dispose();
+    }
     super.dispose();
   }
 }
