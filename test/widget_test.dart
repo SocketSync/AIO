@@ -853,13 +853,13 @@ void main() {
 
     await tester.enterText(find.byType(TextField).last, 'Maybank');
     await tester.pumpAndSettle();
-    final maybankTile = find.descendant(
+    final maybankOption = find.descendant(
       of: find.byType(ListTile),
       matching: find.text('Maybank'),
     );
-    expect(maybankTile, findsOneWidget);
+    expect(maybankOption, findsOneWidget);
 
-    await tester.tap(maybankTile);
+    await tester.tap(maybankOption);
     await tester.pumpAndSettle();
     expect(find.text('Maybank'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -901,3 +901,5 @@ void main() {
     expect(txsAfterSignOut, isEmpty);
   });
 }
+
+// AIO-141: Automated widget and unit tests.

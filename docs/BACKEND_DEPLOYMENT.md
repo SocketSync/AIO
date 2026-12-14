@@ -38,3 +38,29 @@ SUPABASE_ANON_KEY=your-public-anon-key
   ```powershell
   powershell -ExecutionPolicy Bypass -File .\backend\start-dev-server.ps1
   ```
+
+---
+
+## ☁️ 4. Vercel Serverless Deployment (AIO-143)
+
+Production serverless functions live under `api/` and are routed via `vercel.json`:
+
+| Endpoint | Method | Purpose | Timeout (`maxDuration`) |
+| :--- | :--- | :--- | :--- |
+| `/api/config` | `GET` | Public Supabase URL, Anon Key, and canonical `APP_URL` | Default (10s) |
+| `/api/accounts` | `GET` | Sanitized public demo account metadata | Default (10s) |
+| `/api/login` | `POST` | Demo credential verification (SHA-256) | Default (10s) |
+| `/api/transactions` | `GET` | Default demo seed transactions | Default (10s) |
+| `/api/transactions/version` | `GET` | Rewritten to `/api/version` for ledger version polling | Default (10s) |
+| `/api/scan-receipt` | `POST` | Gemini Vision / OpenAI receipt extraction proxy | `30s` |
+| `/api/ai-purchase-insights` | `POST` | 14-day duplicate purchase insights engine | `30s` |
+
+### Required Vercel Environment Variables
+Configure in **Vercel Project Settings -> Environment Variables**:
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY`
+- `GEMINI_API_KEY` (and optional `OPENAI_API_KEY` failover)
+- `APP_URL=https://finwise-app.xyz`
+- `CRON_SECRET` & `SUPABASE_SERVICE_ROLE_KEY` (if scheduled cleanup cron is enabled)
+
+### Static Parity Rule (`public/` vs Root)
+Vercel serves static assets from `public/`, while Netlify (`netlify.toml`) serves from `.`. Always mirror edits to root `.html`/`.js` files into `public/` and run `npm run check:parity` & `npm run check:api` before pushing.
