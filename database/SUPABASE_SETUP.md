@@ -48,5 +48,14 @@ The web portal automatically connects to Supabase using the public `SUPABASE_URL
 
 ## 5. How Data Synchronization & Security Work
 1. **Authentication (Confidentiality)**: Users register or log in via Supabase Auth (`signUp`, `signInWithPassword`, or `signInWithOAuth`).
-2. **Row Level Security**: PostgreSQL RLS policies strictly enforce `auth.uid() = user_id` on `public.transactions` and `auth.uid() = id` on `public.profiles`.
+2. **Row Level Security (AIO-136)**: PostgreSQL RLS policies strictly enforce `auth.uid() = user_id` (and `auth.uid() = id` on `profiles`):
+
+| Table | `SELECT` | `INSERT` | `UPDATE` | `DELETE` |
+| :--- | :--- | :--- | :--- | :--- |
+| `public.profiles` | Owner (`auth.uid() = id`) + Demo read-only | Owner (`auth.uid() = id`) | Owner (`auth.uid() = id`, demo trigger blocked) | Owner (`auth.uid() = id`, demo trigger blocked) |
+| `public.categories` | Public read-only (`anon`, `authenticated`) | Denied (no policy) | Denied (no policy) | Denied (no policy) |
+| `public.transactions` | Owner (`auth.uid() = user_id`) + Demo UUID | Owner (`auth.uid() = user_id`) + Demo UUID | Owner (`auth.uid() = user_id`) + Demo UUID | Owner (`auth.uid() = user_id`) + Demo UUID |
+| `public.savings_goals` | Owner (`auth.uid() = user_id`) | Owner (`auth.uid() = user_id`) | Owner (`auth.uid() = user_id`) | Owner (`auth.uid() = user_id`) |
+
+   Run `database/verify_rls_policies.sql` in the Supabase SQL Editor after running `schema.sql`, `savings_goals_migration.sql`, `profile_customization_migration.sql`, and `security_hardening_cia.sql` to verify RLS coverage.
 3. **Data Integrity**: Database `CHECK` constraints enforce positive numeric transaction amounts (`amount > 0`), valid transaction types (`income` or `expense`), and non-empty titles.
