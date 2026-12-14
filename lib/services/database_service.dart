@@ -455,7 +455,7 @@ class DatabaseService {
   }
 
   /// AIO-139: Validate and sanitize user-provided transaction text fields (strip angle brackets, trim, and cap length).
-  TransactionRecord _validateAndSanitizeTransaction(TransactionRecord tx) {
+  TransactionRecord validateAndSanitizeTransaction(TransactionRecord tx) {
     if (tx.amount.isNaN ||
         tx.amount.isInfinite ||
         tx.amount <= 0 ||
@@ -481,7 +481,7 @@ class DatabaseService {
   /// CREATE: Insert transaction into Supabase (or local store)
   Future<TransactionRecord> createTransaction(
       TransactionRecord rawTransaction) async {
-    final transaction = _validateAndSanitizeTransaction(rawTransaction);
+    final transaction = validateAndSanitizeTransaction(rawTransaction);
     final client = _supabaseService.client;
     final userId = transaction.userId;
 
@@ -548,7 +548,7 @@ class DatabaseService {
   /// UPDATE: Modify existing transaction
   Future<TransactionRecord> updateTransaction(
       TransactionRecord rawUpdatedRecord) async {
-    final updatedRecord = _validateAndSanitizeTransaction(rawUpdatedRecord);
+    final updatedRecord = validateAndSanitizeTransaction(rawUpdatedRecord);
     final client = _supabaseService.client;
     final userId = updatedRecord.userId;
 
@@ -592,18 +592,18 @@ class DatabaseService {
     }
 
     await Future.delayed(const Duration(milliseconds: 200));
-    final list = _userTransactions[userId];
-
-    if (list != null) {
-      final index = list.indexWhere((t) => t.id == updatedRecord.id);
-      if (index != -1) {
-        list[index] = updatedRecord.copyWith(updatedAt: DateTime.now());
-        debugPrint(
-            '[DatabaseService:Local] Updated transaction: ${updatedRecord.title}');
-        return list[index];
-      }
+    final list = _userTransactions.putIfAbsent(userId, () => []);
+    final savedRecord = updatedRecord.copyWith(updatedAt: DateTime.now());
+    final index = list.indexWhere((t) => t.id == updatedRecord.id);
+    if (index != -1) {
+      list[index] = savedRecord;
+    } else {
+      list.insert(0, savedRecord);
     }
-    throw Exception('Transaction record not found: ${updatedRecord.id}');
+    list.sort((a, b) => b.date.compareTo(a.date));
+    debugPrint(
+        '[DatabaseService:Local] Updated transaction: ${updatedRecord.title}');
+    return savedRecord;
   }
 
   /// DELETE: Remove transaction
@@ -644,5 +644,11 @@ class DatabaseService {
   Future<void> deleteUserRecords(String userId) async {
     _userTransactions.remove(userId);
     _userProfiles.remove(userId);
+  }
+
+  /// Clear all in-memory user caches upon sign-out (AIO-88).
+  void clearAllLocalCaches() {
+    _userTransactions.clear();
+    _userProfiles.clear();
   }
 }
