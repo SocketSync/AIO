@@ -70,18 +70,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
             accountName: accountName,
             date: date,
             notes: notes,
+            clearNotes: notes == null,
+            clearAccount: accountType == null && accountName == null,
             receiptItems: receiptItems,
           );
           final success = await provider.updateTransaction(updated);
-          if (mounted && success) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Transaction "$title" updated!'),
-                backgroundColor: AppColors.primary,
-                duration: const Duration(seconds: 2),
-              ),
-            );
+          if (mounted) {
+            if (success) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Transaction "$title" updated!'),
+                  backgroundColor: AppColors.primary,
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(provider.errorMessage ?? 'Failed to update transaction.'),
+                  backgroundColor: AppColors.error,
+                ),
+              );
+            }
           }
+          return success;
         },
       ),
     );
