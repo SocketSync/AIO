@@ -216,9 +216,20 @@ class ProfileProvider extends ChangeNotifier {
     }
   }
 
+  bool isDemoAccount(AuthService auth) => AuthService.isDemoIdentity(
+        userId: auth.currentUser?.id,
+        email: auth.currentUser?.email,
+      );
+
   Future<bool> save(AuthService auth) async {
     final user = auth.currentUser;
     if (user == null) return false;
+    if (isDemoAccount(auth)) {
+      _errorMessage =
+          'Demo account profile is read-only and cannot be modified.';
+      notifyListeners();
+      return false;
+    }
     final validationError = validate();
     if (validationError != null) {
       _errorMessage = validationError;

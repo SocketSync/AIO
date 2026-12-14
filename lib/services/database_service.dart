@@ -334,6 +334,12 @@ class DatabaseService {
     bool? aiInsightsEnabled,
     bool? overspendingAlertsEnabled,
   }) async {
+    if (userId == '00000000-0000-4000-8000-000000000001' ||
+        email.trim().toLowerCase() == 'demo@finwise-app.xyz') {
+      throw StateError(
+        'Demo account profile cannot be altered. The demo profile is read-only.',
+      );
+    }
     final client = _supabaseService.client;
     if (client != null) {
       try {
@@ -402,6 +408,9 @@ class DatabaseService {
   /// AIO-127: Update user display currency preference in Supabase and local profile cache.
   Future<UserProfile?> updateCurrencyPreference(
       String userId, String newCurrency) async {
+    if (userId == '00000000-0000-4000-8000-000000000001') {
+      throw StateError('Demo account profile currency cannot be modified.');
+    }
     final normalized = newCurrency.trim().toUpperCase();
     final client = _supabaseService.client;
     if (client != null) {
@@ -409,8 +418,7 @@ class DatabaseService {
         await SupabaseQueryHelper.runWithTimeout(
           () => client
               .from('profiles')
-              .update({'currency': normalized})
-              .eq('id', userId),
+              .update({'currency': normalized}).eq('id', userId),
           operation: 'Update currency preference',
         );
       } catch (e) {
@@ -430,6 +438,9 @@ class DatabaseService {
   /// AIO-128: Update user monthly budget preference in Supabase and local profile cache.
   Future<UserProfile> updateMonthlyBudget(
       String userId, double newBudget) async {
+    if (userId == '00000000-0000-4000-8000-000000000001') {
+      throw StateError('Demo account profile budget cannot be modified.');
+    }
     final client = _supabaseService.client;
     if (client != null) {
       try {

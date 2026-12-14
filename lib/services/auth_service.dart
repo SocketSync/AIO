@@ -63,6 +63,21 @@ class AuthService extends ChangeNotifier {
   }
 
   static const _uuid = Uuid();
+  static const String demoEmail = 'demo@finwise-app.xyz';
+  static const String demoUserId = '00000000-0000-4000-8000-000000000001';
+
+  /// Returns true when the given identity corresponds to the shared read-only demo account.
+  static bool isDemoIdentity({String? userId, String? email}) {
+    final cleanEmail = (email ?? '').trim().toLowerCase();
+    final cleanId = (userId ?? '').trim();
+    return cleanEmail == demoEmail || cleanId == demoUserId;
+  }
+
+  /// True when the active signed-in user is the protected demo account (AIO-138).
+  bool get isDemoUser => isDemoIdentity(
+        userId: _currentUser?.id,
+        email: _currentUser?.email,
+      );
 
   /// Configured Google Sign-In client requesting email and profile scopes
   /// for the Google authentication entry point (AIO-72).
@@ -658,6 +673,12 @@ class AuthService extends ChangeNotifier {
 
   /// Update password with recovery token
   Future<bool> updatePassword(String newPassword) async {
+    if (isDemoUser) {
+      _errorMessage =
+          'Demo account password cannot be changed. The demo profile is read-only.';
+      notifyListeners();
+      return false;
+    }
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();

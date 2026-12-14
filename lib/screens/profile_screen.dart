@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/user_profile.dart';
+import '../providers/currency_provider.dart';
 import '../providers/profile_provider.dart';
 import '../providers/savings_goal_provider.dart';
 import '../providers/theme_provider.dart';
@@ -58,21 +59,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Future<void> _save(ProfileProvider profile) async {
+  Future<void> save(ProfileProvider profile) async {
     final auth = context.read<AuthService>();
-    if (auth.currentUser?.email.toLowerCase().trim() == 'demo@finwise-app.xyz' ||
-        auth.currentUser?.id == '00000000-0000-4000-8000-000000000001') {
+    if (auth.isDemoUser) {
       showDemoRestrictedDialog();
       return;
     }
-
-  Future<void> save(ProfileProvider profile) async {
     if (!_formKey.currentState!.validate()) return;
-    final success = await profile.save(context.read<AuthService>());
+    final success = await profile.save(auth);
     if (!mounted) return;
     if (success) {
       final theme = context.read<ThemeProvider>();
-      await theme.setThemeMode(_themeMode(profile.themePreference));
+      await theme.setThemeMode(themeMode(profile.themePreference));
+      if (mounted) {
+        try {
+          await context
+              .read<CurrencyProvider>()
+              .syncFromProfile(profile.currency);
+        } on ProviderNotFoundException {
+          // CurrencyProvider may be absent in isolated widget tests.
+        }
+      }
+      if (!mounted) return;
       _showMessage('Profile updated successfully.');
     } else {
       _showMessage(profile.errorMessage ?? 'Failed to update profile.',
@@ -80,20 +88,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  /// AIO-131: Displays a restriction dialog blocking destructive actions on the demo account.
+  /// AIO-138 / AIO-131: Displays a restriction dialog blocking profile modifications on the demo account.
   void showDemoRestrictedDialog() {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        icon: const Icon(Icons.shield_outlined, color: AppColors.alertCoral, size: 44),
+        icon: const Icon(Icons.shield_outlined,
+            color: AppColors.alertCoral, size: 44),
         title: const Text(
           'Demo Account Restricted',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           textAlign: TextAlign.center,
         ),
         content: const Text(
-          'On the demo account, you cannot delete or alter profile info. The demo account is strictly for demonstrating input and output functions (transactions, expenses, and analytics), while editing or deleting the profile is strictly prohibited.',
+          'On the demo account, profile information is read-only and cannot be edited or deleted. Register a personal account to customize your profile.',
           style: TextStyle(fontSize: 13, height: 1.5),
           textAlign: TextAlign.center,
         ),
@@ -103,7 +112,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onPressed: () => Navigator.pop(ctx),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
             child: const Text('Understood'),
@@ -113,15 +123,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Future<void> _reset(ProfileProvider profile) async {
-  /// AIO-131: Prompts the user for explicit confirmation before executing protected account deletion.
-  Future<void> confirmDeleteProfile() async {
-    final auth = Provider.of<AuthService>(context, listen: false);
-    final user = auth.currentUser;
-    if (user?.email.toLowerCase().trim() == 'demo@finwise-app.xyz' ||
-        user?.id == '00000000-0000-4000-8000-000000000001') {
-      showDemoRestrictedDialog();
-      return;
   Future<void> reset(ProfileProvider profile) async {
     await profile.reset();
     if (!mounted) return;
@@ -167,6 +168,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> deleteAccount() async {
     final auth = context.read<AuthService>();
+    if (auth.isDemoUser) {
+      showDemoRestrictedDialog();
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -186,10 +191,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthService>();
+    final isDemo = auth.isDemoUser;
+
     return ChangeNotifierProvider(
       create: (_) {
         final provider = ProfileProvider();
-        provider.load(context.read<AuthService>());
+        provider.load(auth);
         return provider;
       },
       child: Consumer<ProfileProvider>(
@@ -215,22 +223,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               actions: [
                 TextButton(
-                  onPressed: profile.isDirty && !profile.isSaving
+                  onPressed: !isDemo && profile.isDirty && !profile.isSaving
                       ? () => reset(profile)
                       : null,
                   child: const Text('Reset'),
                 ),
-                TextButton(
-                  onPressed: profile.isDirty && !profile.isSaving
-                      ? () => save(profile)
-                      : null,
-                  child: profile.isSaving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Save'),
+                Tooltip(
+                  message: isDemo
+                      ? 'Demo account profile is read-only'
+                      : 'Save profile changes',
+                  child: TextButton(
+                    onPressed: !isDemo && profile.isDirty && !profile.isSaving
+                        ? () => save(profile)
+                        : null,
+                    child: profile.isSaving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Save'),
+                  ),
                 ),
               ],
             ),
@@ -243,18 +256,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            if (isDemo) ...[
+                              _DemoReadOnlyBanner(),
+                              const SizedBox(height: AppTheme.sectionSpacing),
+                            ],
                             _ProfileHeader(
                               initial: initial,
                               avatarUrl: profile.avatarUrl,
                               avatarBytes: profile.avatarBytes,
                               displayName: profile.displayName,
                               email: profile.email,
-                              onPickAvatar: () async {
-                                final error = await profile.pickAvatar();
-                                if (error != null && mounted) {
-                                  _showMessage(error, isError: true);
-                                }
-                              },
+                              isReadOnly: isDemo,
+                              onPickAvatar: isDemo
+                                  ? null
+                                  : () async {
+                                      final error = await profile.pickAvatar();
+                                      if (error != null && mounted) {
+                                        _showMessage(error, isError: true);
+                                      }
+                                    },
                             ),
                             const SizedBox(height: AppTheme.sectionSpacing),
                             _SectionCard(
@@ -263,6 +283,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               children: [
                                 TextFormField(
                                   controller: _nameController,
+                                  enabled: !isDemo,
                                   decoration: const InputDecoration(
                                       labelText: 'Display Name'),
                                   onChanged: profile.setDisplayName,
@@ -274,6 +295,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 const SizedBox(height: 12),
                                 TextFormField(
                                   controller: _usernameController,
+                                  enabled: !isDemo,
                                   decoration: const InputDecoration(
                                       labelText: 'Username'),
                                   onChanged: profile.setUsername,
@@ -286,6 +308,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 const SizedBox(height: 12),
                                 TextFormField(
                                   controller: _bioController,
+                                  enabled: !isDemo,
                                   maxLength: 160,
                                   maxLines: 3,
                                   decoration: const InputDecoration(
@@ -301,6 +324,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 const SizedBox(height: 12),
                                 TextFormField(
                                   controller: _phoneController,
+                                  enabled: !isDemo,
                                   keyboardType: TextInputType.phone,
                                   decoration: const InputDecoration(
                                       labelText: 'Phone Number'),
@@ -341,11 +365,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     DropdownMenuItem(
                                         value: 'system', child: Text('System')),
                                   ],
-                                  onChanged: (value) {
-                                    if (value != null) {
-                                      profile.setThemePreference(value);
-                                    }
-                                  },
+                                  onChanged: isDemo
+                                      ? null
+                                      : (value) {
+                                          if (value != null) {
+                                            profile.setThemePreference(value);
+                                          }
+                                        },
                                 ),
                                 SwitchListTile(
                                   contentPadding: EdgeInsets.zero,
@@ -355,7 +381,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   value: profile.aiInsightsEnabled,
-                                  onChanged: profile.setAiInsightsEnabled,
+                                  onChanged: isDemo
+                                      ? null
+                                      : profile.setAiInsightsEnabled,
                                 ),
                                 SwitchListTile(
                                   contentPadding: EdgeInsets.zero,
@@ -365,8 +393,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   value: profile.overspendingAlertsEnabled,
-                                  onChanged:
-                                      profile.setOverspendingAlertsEnabled,
+                                  onChanged: isDemo
+                                      ? null
+                                      : profile.setOverspendingAlertsEnabled,
                                 ),
                                 const SizedBox(height: 8),
                                 DropdownButtonFormField<String>(
@@ -386,15 +415,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     DropdownMenuItem(
                                         value: 'GBP', child: Text('GBP')),
                                   ],
-                                  onChanged: (value) {
-                                    if (value != null) {
-                                      profile.setCurrency(value);
-                                    }
-                                  },
+                                  onChanged: isDemo
+                                      ? null
+                                      : (value) {
+                                          if (value != null) {
+                                            profile.setCurrency(value);
+                                          }
+                                        },
                                 ),
                                 const SizedBox(height: 12),
                                 TextFormField(
                                   controller: _budgetController,
+                                  enabled: !isDemo,
                                   keyboardType:
                                       const TextInputType.numberWithOptions(
                                           decimal: true),
@@ -415,7 +447,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               onExport: () => export(profile),
                             ),
                             const SizedBox(height: AppTheme.sectionSpacing),
-                            _DangerZone(onDelete: deleteAccount),
+                            _DangerZone(
+                              isReadOnly: isDemo,
+                              onDelete: deleteAccount,
+                            ),
                             const SizedBox(height: 80),
                           ],
                         ),
@@ -429,13 +464,60 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
+class _DemoReadOnlyBanner extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('demoReadOnlyBanner'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.alertCoralSubtle,
+        borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
+        border: Border.all(color: AppColors.alertCoral.withValues(alpha: 0.4)),
+      ),
+      child: const Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.shield_outlined, color: AppColors.alertCoral, size: 22),
+          SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Demo Profile is Read-Only',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.alertCoral,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'Profile edits, password changes, and account deletion are disabled on the shared demo account.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.onSurfaceVariant,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ProfileHeader extends StatelessWidget {
   final String initial;
   final String? avatarUrl;
   final Uint8List? avatarBytes;
   final String displayName;
   final String email;
-  final VoidCallback onPickAvatar;
+  final bool isReadOnly;
+  final VoidCallback? onPickAvatar;
 
   const _ProfileHeader({
     required this.initial,
@@ -443,30 +525,37 @@ class _ProfileHeader extends StatelessWidget {
     required this.avatarBytes,
     required this.displayName,
     required this.email,
+    this.isReadOnly = false,
     required this.onPickAvatar,
   });
 
   @override
   Widget build(BuildContext context) {
     Widget avatar;
-    if (avatarUrl != null && avatarUrl.isNotEmpty) {
-    avatar = CircleAvatar(
-      radius: 44,
-      backgroundImage:
-          avatarUrl.startsWith('http') ? NetworkImage(avatarUrl) : null,
-      child: avatarUrl.startsWith('http')
-          ? null
-          : Text(initial,
-              style:
-                  const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-    );
-  } else {
-    avatar = CircleAvatar(
-      radius: 44,
-      child: Text(initial,
-          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-    );
-  }
+    final url = avatarUrl;
+    if (avatarBytes != null) {
+      avatar = CircleAvatar(
+        radius: 44,
+        backgroundImage: MemoryImage(avatarBytes!),
+      );
+    } else if (url != null && url.isNotEmpty) {
+      avatar = CircleAvatar(
+        radius: 44,
+        backgroundImage: url.startsWith('http') ? NetworkImage(url) : null,
+        child: url.startsWith('http')
+            ? null
+            : Text(initial,
+                style:
+                    const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+      );
+    } else {
+      avatar = CircleAvatar(
+        radius: 44,
+        child: Text(initial,
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+      );
+    }
+
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -479,17 +568,19 @@ class _ProfileHeader extends StatelessWidget {
                 Positioned(
                   right: 0,
                   bottom: 0,
-                  child: IconButton(
-                    onPressed: onPickAvatar,
-                    tooltip: 'Upload avatar',
-                    icon: const Icon(Icons.photo_camera),
+                  child: Tooltip(
+                    message: isReadOnly
+                        ? 'Avatar upload disabled on demo account'
+                        : 'Upload avatar',
+                    child: IconButton(
+                      onPressed: onPickAvatar,
+                      icon: const Icon(Icons.photo_camera),
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-
-            const SizedBox(height: 8),
             Text(
               displayName,
               maxLines: 1,
@@ -557,9 +648,13 @@ class _SectionCard extends StatelessWidget {
 }
 
 class _DangerZone extends StatelessWidget {
+  final bool isReadOnly;
   final VoidCallback onDelete;
 
-  const _DangerZone({required this.onDelete});
+  const _DangerZone({
+    this.isReadOnly = false,
+    required this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -578,11 +673,11 @@ class _DangerZone extends StatelessWidget {
             children: [
               const Icon(Icons.delete_forever, color: AppColors.alertCoral),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const Text(
                       'Danger Zone',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -592,10 +687,12 @@ class _DangerZone extends StatelessWidget {
                         fontSize: 15,
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
-                      'Permanently delete your account and data',
-                      style: TextStyle(
+                      isReadOnly
+                          ? 'Account deletion is disabled for the demo profile'
+                          : 'Permanently delete your account and data',
+                      style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.onSurfaceVariant,
                       ),
@@ -606,13 +703,19 @@ class _DangerZone extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          FilledButton(
-            onPressed: onDelete,
-            style: FilledButton.styleFrom(backgroundColor: AppColors.alertCoral),
-            child: const Text(
-              'Delete Account',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          Tooltip(
+            message: isReadOnly
+                ? 'Demo account cannot be deleted'
+                : 'Delete your account permanently',
+            child: FilledButton(
+              onPressed: isReadOnly ? null : onDelete,
+              style:
+                  FilledButton.styleFrom(backgroundColor: AppColors.alertCoral),
+              child: const Text(
+                'Delete Account',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ),
         ],

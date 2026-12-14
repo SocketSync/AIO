@@ -98,12 +98,21 @@
           <img src="FinwiseBigLogo.jpeg" alt="FinWise Logo" class="w-8 h-8 rounded-lg object-contain shadow-xs border border-slate-200 bg-white p-0.5">
         </div>
         <h1 class="font-bold text-base text-text-primary tracking-tight text-center truncate px-2 min-w-0 flex-1">User Profile &amp; Account</h1>
-        <button onclick="saveAllProfileChanges()" class="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-container shadow-sm flex items-center gap-1 transition-all active:scale-95 shrink-0 whitespace-nowrap">
+        <button id="header-save-btn" onclick="saveAllProfileChanges()" class="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-container shadow-sm flex items-center gap-1 transition-all active:scale-95 shrink-0 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed">
           <span class="material-symbols-outlined text-[16px]">check</span>
           <span>Save</span>
         </button>
       </div>
     </header>
+
+    <!-- Demo Account Read-Only Banner (AIO-138) -->
+    <div id="demo-readonly-banner" class="hidden mx-4 sm:mx-5 mt-3 p-3.5 rounded-xl border border-red-200 bg-alert-coral-subtle text-xs flex items-start gap-2.5 shadow-sm">
+      <span class="material-symbols-outlined text-[20px] text-alert-coral shrink-0 mt-0.5">shield_lock</span>
+      <div class="flex-1 min-w-0">
+        <p class="font-bold text-alert-coral">Demo Profile is Read-Only</p>
+        <p class="text-[11px] text-on-surface-variant mt-0.5 leading-snug">Editing profile info, changing passwords, and deleting this account are disabled on the shared demo profile.</p>
+      </div>
+    </div>
 
     <!-- Notification / Alert Banner -->
     <div id="status-alert" class="hidden mx-4 sm:mx-5 mt-3 p-3 rounded-xl border text-xs font-medium flex items-center gap-2 transition-all shadow-sm">
@@ -968,6 +977,54 @@
       document.getElementById('hero-currency-badge').textContent = currency + ' (Default)';
 
       renderAvatarElement(document.getElementById('hero-avatar-display'), avatar, name);
+
+      // Enforce Demo Account Read-Only Protection in UI (AIO-138)
+      const demoMode = isDemoUser();
+      const demoBanner = document.getElementById('demo-readonly-banner');
+      if (demoBanner) demoBanner.classList.toggle('hidden', !demoMode);
+      const saveHeaderBtn = document.getElementById('header-save-btn');
+      if (saveHeaderBtn) {
+        saveHeaderBtn.disabled = demoMode;
+        if (demoMode) {
+          saveHeaderBtn.title = 'Demo account profile is read-only';
+          saveHeaderBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        }
+      }
+      const saveProfileBtn = document.getElementById('save-profile-btn');
+      if (saveProfileBtn) {
+        saveProfileBtn.disabled = demoMode;
+        if (demoMode) {
+          saveProfileBtn.title = 'Demo account profile is read-only';
+          saveProfileBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        }
+      }
+      ['prof-name', 'prof-phone', 'prof-occupation', 'prof-email', 'prof-current-pass', 'prof-new-pass', 'prof-confirm-pass', 'prof-currency', 'prof-budget', 'prof-goal', 'pref-ai-insights', 'pref-alerts'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.disabled = demoMode;
+          if (demoMode) el.title = 'Demo account profile is read-only';
+        }
+      });
+      const delBtn = document.querySelector('button[onclick="handleDeleteProfileClick()"]');
+      if (delBtn) {
+        delBtn.disabled = demoMode;
+        if (demoMode) {
+          delBtn.classList.add('opacity-50', 'cursor-not-allowed');
+          delBtn.title = 'Demo account cannot be deleted';
+        }
+      }
+      document.querySelectorAll('[onclick="openAvatarModal()"]').forEach(control => {
+        if (control instanceof HTMLButtonElement) control.disabled = demoMode;
+        control.setAttribute('aria-disabled', String(demoMode));
+        control.classList.toggle('opacity-50', demoMode);
+        control.classList.toggle('cursor-not-allowed', demoMode);
+        control.classList.toggle('pointer-events-none', demoMode);
+        if (demoMode) {
+          control.title = 'Demo account profile is read-only';
+        } else {
+          control.removeAttribute('title');
+        }
+      });
 
       // Update Current Password placeholder if Google user hasn't set a standard password yet
       const hasPasswordSet = localStorage.getItem('finwise_has_password_' + email) === 'true' || Boolean(account && account.passwordHash);
