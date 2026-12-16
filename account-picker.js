@@ -885,6 +885,63 @@
     return preset && preset.badge ? preset.badge : null;
   }
 
+  const TX_ACCOUNT_CACHE_KEY = 'finwise_tx_accounts_cache_v1';
+
+  function loadTxAccountCache() {
+    try {
+      const raw = localStorage.getItem(TX_ACCOUNT_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  function cacheTxAccount(id, title, dateStr, accountName, accountType) {
+    const cleanName = String(accountName || '').trim();
+    const cleanType = String(accountType || '').trim();
+    if (!cleanName && !cleanType) return;
+    const cache = loadTxAccountCache();
+    const entry = { account_name: cleanName, account_type: cleanType };
+    if (id) cache['id:' + String(id)] = entry;
+    if (title && dateStr) {
+      const sig = 'sig:' + String(title).trim().toLowerCase() + '|' + String(dateStr).slice(0, 10);
+      cache[sig] = entry;
+    }
+    try {
+      localStorage.setItem(TX_ACCOUNT_CACHE_KEY, JSON.stringify(cache));
+    } catch (_) {}
+  }
+
+  function resolveTxAccount(row) {
+    const dbName = String((row && row.account_name) || '').trim();
+    const dbType = String((row && row.account_type) || '').trim();
+    if (dbName || dbType) {
+      return { account_name: dbName, account_type: dbType };
+    }
+    const cache = loadTxAccountCache();
+    if (row && row.id && cache['id:' + String(row.id)]) {
+      return cache['id:' + String(row.id)];
+    }
+    const title = String((row && (row.title || row.description)) || '').trim().toLowerCase();
+    const date = String((row && (row.transaction_date || row.date)) || '').slice(0, 10);
+    if (title && date && cache['sig:' + title + '|' + date]) {
+      return cache['sig:' + title + '|' + date];
+    }
+    return { account_name: '', account_type: '' };
+  }
+
+  function renderTxAccountPill(accountName, accountType) {
+    const label = String(accountName || accountType || '').trim();
+    if (!label) return '';
+    const found = findAccountByName(label);
+    const iconHtml = found
+      ? renderLogoHtml(found, 'sm').replace(/w-6 h-6/g, 'w-4 h-4').replace(/p-1/g, 'p-0.5').replace(/text-base/g, 'text-[11px]')
+      : '<span class="text-[11px] leading-none">💳</span>';
+    return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50/80 border border-indigo-100 text-[10px] font-semibold text-primary max-w-[140px] shrink-0" title="Account: ${esc(label)}">${iconHtml}<span class="truncate">${esc(label)}</span></span>`;
+  }
+
   global.FinWiseAccountPicker = {
     getAccounts,
     getAccountNames,
@@ -894,6 +951,9 @@
     isDefaultPresetAccount,
     renderLogoHtml,
     renderDisplay,
+    cacheTxAccount,
+    resolveTxAccount,
+    renderTxAccountPill,
     open,
     close
   };

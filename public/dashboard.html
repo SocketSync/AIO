@@ -17,7 +17,7 @@
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="category-picker.js"></script>
-  <script src="account-picker.js?v=20261211a"></script>
+  <script src="account-picker.js?v=20261216a"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -2208,7 +2208,7 @@
           let { data, error } = await withTimeout(
             supabaseClient
               .from('transactions')
-              .select('id, user_id, title, amount, type, category_id, category, transaction_date, date, notes, receipt_items')
+              .select('id, user_id, title, amount, type, category_id, account_type, account_name, transaction_date, notes, receipt_items')
               .eq('user_id', userId)
               .order('transaction_date', { ascending: false }),
             10000
@@ -2235,18 +2235,25 @@
               if (seeded && seeded.length > 0) data = seeded;
             }
 
-            const nextTransactions = data.map(row => ({
-              id: row.id,
-              type: row.type,
-              amount: Number(row.amount),
-              category: row.category || idToCategoryMap[row.category_id] || "Other Expenses",
-              description: row.title || row.description || "",
-              date: (row.transaction_date || row.date || localDateString()).slice(0, 10),
-              notes: row.notes || "",
-              receipt_items: resolveReceiptItemsForRow(row)
-            }));
+            const nextTransactions = data.map(row => {
+              const resolvedAcc = window.FinWiseAccountPicker
+                ? FinWiseAccountPicker.resolveTxAccount(row)
+                : { account_name: row.account_name || "", account_type: row.account_type || "" };
+              return {
+                id: row.id,
+                type: row.type,
+                amount: Number(row.amount),
+                category: row.category || idToCategoryMap[row.category_id] || "Other Expenses",
+                account_type: resolvedAcc.account_type,
+                account_name: resolvedAcc.account_name,
+                description: row.title || row.description || "",
+                date: (row.transaction_date || row.date || localDateString()).slice(0, 10),
+                notes: row.notes || "",
+                receipt_items: resolveReceiptItemsForRow(row)
+              };
+            });
             const nextSnapshot = JSON.stringify(
-              nextTransactions.map(t => `${t.id}|${t.type}|${t.amount}|${t.date}|${t.description}|${t.category}|${(t.receipt_items || []).length}`)
+              nextTransactions.map(t => `${t.id}|${t.type}|${t.amount}|${t.date}|${t.description}|${t.category}|${t.account_name || ''}|${t.account_type || ''}|${(t.receipt_items || []).length}`)
             );
             transactions = nextTransactions;
             persistLocalTransactions();
@@ -3402,6 +3409,9 @@
       if (itemsToSave.length > 0) {
         cacheReceiptItemsForTx(oldId, description, dateStr, itemsToSave);
       }
+      if (window.FinWiseAccountPicker) {
+        FinWiseAccountPicker.cacheTxAccount(oldId, description, dateStr, accountName, accountType);
+      }
 
       closeTransactionDialog();
 
@@ -3414,11 +3424,9 @@
             amount: Math.round(amount * 100) / 100,
             type: type,
             category_id: categoryId,
-            category: category,
-            account_type: accountType,
-            account_name: accountName,
+            account_type: accountType || null,
+            account_name: accountName || null,
             transaction_date: isoDate,
-            date: isoDate,
             notes: detailsText || null,
             receipt_items: itemsToSave
           };
@@ -3451,8 +3459,9 @@
             error = res.error;
           }
 
-          // If schema cache doesn't have optional columns yet:
+          // If schema cache doesn't have optional columns yet, strip only the missing optional columns:
           if (error && (error.code === 'PGRST204' || (error.message && error.message.includes('column')))) {
+            const errMsg = String(error.message || '');
             const fallbackPayload = {
               user_id: userId,
               title: description,
@@ -3462,19 +3471,47 @@
               transaction_date: isoDate,
               notes: detailsText || null
             };
-            if (isUpdate) {
-              await supabaseClient
-                .from('transactions')
-                .update(fallbackPayload)
-                .eq('id', oldId)
-                .eq('user_id', userId);
+            if (!errMsg.includes('account_type')) fallbackPayload.account_type = accountType || null;
+            if (!errMsg.includes('account_name')) fallbackPayload.account_name = accountName || null;
+            if (!errMsg.includes('receipt_items')) fallbackPayload.receipt_items = itemsToSave;
+            const res2 = isUpdate
+              ? await supabaseClient
+                  .from('transactions')
+                  .update(fallbackPayload)
+                  .eq('id', oldId)
+                  .eq('user_id', userId)
+                  .select()
+              : await supabaseClient
+                  .from('transactions')
+                  .insert(fallbackPayload)
+                  .select();
+            if (res2.error) {
+              delete fallbackPayload.account_type;
+              delete fallbackPayload.account_name;
+              delete fallbackPayload.receipt_items;
+              const res3 = isUpdate
+                ? await supabaseClient
+                    .from('transactions')
+                    .update(fallbackPayload)
+                    .eq('id', oldId)
+                    .eq('user_id', userId)
+                    .select()
+                : await supabaseClient
+                    .from('transactions')
+                    .insert(fallbackPayload)
+                    .select();
+              data = res3.data;
             } else {
-              await supabaseClient
-                .from('transactions')
-                .insert(fallbackPayload);
+              data = res2.data;
             }
-          } else if (Array.isArray(data) && data[0] && itemsToSave.length > 0) {
-            cacheReceiptItemsForTx(data[0].id, description, dateStr, itemsToSave);
+          }
+          if (Array.isArray(data) && data[0]) {
+            if (itemsToSave.length > 0) {
+              cacheReceiptItemsForTx(data[0].id, description, dateStr, itemsToSave);
+            }
+            if (window.FinWiseAccountPicker) {
+              FinWiseAccountPicker.cacheTxAccount(data[0].id, description, dateStr, accountName, accountType);
+            }
           }
         } catch (e) {
           console.warn("Supabase transaction save error:", e);
@@ -3564,6 +3601,9 @@
         const hasItems = rItems.length > 0;
         const rowKey = 'dash_rc_' + String(item.id);
         const isOpen = expandedReceiptRows[rowKey] !== false;
+        const accPill = window.FinWiseAccountPicker
+          ? FinWiseAccountPicker.renderTxAccountPill(item.account_name, item.account_type)
+          : '';
         return `
         <div class="transition-colors">
           <div ${hasItems ? `onclick="toggleReceiptAccordion('${escapeHtml(rowKey)}')" class="flex items-start justify-between gap-3 p-3.5 hover:bg-slate-50 cursor-pointer transition-colors"` : 'class="flex items-center justify-between gap-3 p-3.5 hover:bg-slate-50 transition-colors"'}>
@@ -3580,11 +3620,23 @@
                   </div>
                 </div>
               ` : ''}
-              <p class="text-[11px] text-text-muted mt-1 truncate">${escapeHtml(item.category)} · ${escapeHtml(item.date)}</p>
+              <div class="flex items-center gap-1.5 text-[11px] text-text-muted mt-1 flex-wrap">
+                <span>${escapeHtml(item.category)}</span>
+                ${accPill ? `<span>·</span>${accPill}` : ''}
+                <span>·</span>
+                <span class="whitespace-nowrap">${escapeHtml(item.date)}</span>
+              </div>
             </div>
-            <span class="shrink-0 whitespace-nowrap text-xs font-bold ${item.type === "income" ? "text-secondary" : "text-alert-coral"}">
-              ${item.type === "income" ? "+" : "−"}${curr} ${money(item.amount)}
-            </span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="whitespace-nowrap text-xs font-bold ${item.type === "income" ? "text-secondary" : "text-alert-coral"}">
+                ${item.type === "income" ? "+" : "−"}${curr} ${money(item.amount)}
+              </span>
+              <button type="button" aria-label="Edit transaction" title="Edit transaction"
+                onclick="event.stopPropagation(); openTransactionDialog('${escapeHtml(item.id)}')"
+                class="p-1 rounded-lg text-text-muted hover:text-primary hover:bg-indigo-50 transition-colors">
+                <span class="material-symbols-outlined text-[15px]">edit</span>
+              </button>
+            </div>
           </div>
         </div>
       `}).join("") : (
@@ -3603,6 +3655,9 @@
         txRowsEl.innerHTML = sorted.map(item => {
           const rItems = Array.isArray(item.receipt_items) ? item.receipt_items : [];
           const hasItems = rItems.length > 0;
+          const accPill = window.FinWiseAccountPicker
+            ? FinWiseAccountPicker.renderTxAccountPill(item.account_name, item.account_type)
+            : '';
           return `
           <div class="flex items-start justify-between gap-2 p-3 hover:bg-slate-50 transition-colors">
             <div class="min-w-0 flex-1">
@@ -3618,7 +3673,12 @@
                   </div>
                 </div>
               ` : ''}
-              <p class="text-[11px] text-text-muted mt-1 truncate">${escapeHtml(item.category)} · ${escapeHtml(item.date)}</p>
+              <div class="flex items-center gap-1.5 text-[11px] text-text-muted mt-1 flex-wrap">
+                <span>${escapeHtml(item.category)}</span>
+                ${accPill ? `<span>·</span>${accPill}` : ''}
+                <span>·</span>
+                <span class="whitespace-nowrap">${escapeHtml(item.date)}</span>
+              </div>
             </div>
             <span class="shrink-0 whitespace-nowrap text-xs font-bold ${item.type === "income" ? "text-secondary" : "text-alert-coral"}">
               ${item.type === "income" ? "+" : "−"}${curr} ${money(item.amount)}
@@ -3927,6 +3987,10 @@
         cacheReceiptItemsForTx(null, cleanTitle, dateStr, itemsToSave);
       }
 
+      if (window.FinWiseAccountPicker) {
+        FinWiseAccountPicker.cacheTxAccount(null, cleanTitle, dateStr, accountName, accountType);
+      }
+
       if (supabaseClient) {
         try {
           const payload = {
@@ -3935,20 +3999,18 @@
             amount: Math.round(amount * 100) / 100,
             type: 'expense',
             category_id: categoryId,
-            category: category,
-            account_type: accountType,
-            account_name: accountName,
+            account_type: accountType || null,
+            account_name: accountName || null,
             transaction_date: isoDate,
-            date: isoDate,
             notes: detailsText || null,
             receipt_items: itemsToSave
           };
-          const { data, error } = await withTimeout(
+          let { data, error } = await withTimeout(
             supabaseClient.from('transactions').insert(payload).select(),
             10000
           );
           if (error && (error.code === 'PGRST204' || (error.message && error.message.includes('column')))) {
-            await withTimeout(
+            const res2 = await withTimeout(
               supabaseClient.from('transactions').insert({
                 user_id: userId,
                 title: cleanTitle,
@@ -3960,8 +4022,15 @@
               }).select(),
               10000
             );
-          } else if (Array.isArray(data) && data[0] && itemsToSave.length > 0) {
-            cacheReceiptItemsForTx(data[0].id, cleanTitle, dateStr, itemsToSave);
+            data = res2.data;
+          }
+          if (Array.isArray(data) && data[0]) {
+            if (itemsToSave.length > 0) {
+              cacheReceiptItemsForTx(data[0].id, cleanTitle, dateStr, itemsToSave);
+            }
+            if (window.FinWiseAccountPicker) {
+              FinWiseAccountPicker.cacheTxAccount(data[0].id, cleanTitle, dateStr, accountName, accountType);
+            }
           }
         } catch (e) {
           console.warn('AI Assistant save error:', e);
