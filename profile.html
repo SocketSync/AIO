@@ -162,7 +162,7 @@
         <!-- SECTION 1: Personal Details -->
         <div class="profile-accordion-item" data-section="personal">
           <button type="button" onclick="toggleProfileSection('personal')" aria-expanded="false" aria-controls="section-body-personal"
-            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-slate-50/80 transition-colors">
+            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition-colors">
             <div class="flex items-center gap-3 min-w-0 flex-1">
               <div class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
                 <span class="material-symbols-outlined text-[18px]">person</span>
@@ -209,7 +209,7 @@
         <!-- SECTION 2: Account Credentials -->
         <div class="profile-accordion-item" data-section="credentials">
           <button type="button" onclick="toggleProfileSection('credentials')" aria-expanded="false" aria-controls="section-body-credentials"
-            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-slate-50/80 transition-colors">
+            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition-colors">
             <div class="flex items-center gap-3 min-w-0 flex-1">
               <div class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
                 <span class="material-symbols-outlined text-[18px]">mail</span>
@@ -242,7 +242,7 @@
         <!-- SECTION 3: Security & Password -->
         <div class="profile-accordion-item" data-section="security">
           <button type="button" onclick="toggleProfileSection('security')" aria-expanded="false" aria-controls="section-body-security"
-            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-slate-50/80 transition-colors">
+            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition-colors">
             <div class="flex items-center gap-3 min-w-0 flex-1">
               <div class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
                 <span class="material-symbols-outlined text-[18px]">lock_reset</span>
@@ -305,7 +305,7 @@
         <!-- SECTION 4: Financial Preferences -->
         <div class="profile-accordion-item" data-section="financial">
           <button type="button" onclick="toggleProfileSection('financial')" aria-expanded="false" aria-controls="section-body-financial"
-            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-slate-50/80 transition-colors">
+            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition-colors">
             <div class="flex items-center gap-3 min-w-0 flex-1">
               <div class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
                 <span class="material-symbols-outlined text-[18px]">payments</span>
@@ -361,7 +361,7 @@
         <!-- SECTION 5: AI & Smart Preferences -->
         <div class="profile-accordion-item" data-section="ai">
           <button type="button" onclick="toggleProfileSection('ai')" aria-expanded="false" aria-controls="section-body-ai"
-            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-slate-50/80 transition-colors">
+            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition-colors">
             <div class="flex items-center gap-3 min-w-0 flex-1">
               <div class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
                 <span class="material-symbols-outlined text-[18px]">psychology</span>
@@ -406,7 +406,7 @@
         <!-- SECTION 6: Account Actions -->
         <div class="profile-accordion-item" data-section="actions">
           <button type="button" onclick="toggleProfileSection('actions')" aria-expanded="false" aria-controls="section-body-actions"
-            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-slate-50/80 transition-colors">
+            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition-colors">
             <div class="flex items-center gap-3 min-w-0 flex-1">
               <div class="w-8 h-8 rounded-xl bg-alert-coral-subtle flex items-center justify-center text-alert-coral shrink-0">
                 <span class="material-symbols-outlined text-[18px]">manage_accounts</span>
@@ -444,7 +444,7 @@
         <!-- SECTION 7: Danger Zone -->
         <div class="profile-accordion-item bg-red-50/35" data-section="danger">
           <button type="button" onclick="toggleProfileSection('danger')" aria-expanded="false" aria-controls="section-body-danger"
-            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-red-50/70 transition-colors">
+            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-red-50/70 active:bg-red-100/70 transition-colors">
             <div class="flex items-center gap-3 min-w-0 flex-1">
               <div class="w-8 h-8 rounded-xl bg-red-100 flex items-center justify-center text-alert-coral shrink-0">
                 <span class="material-symbols-outlined text-[18px]">warning</span>
@@ -1543,52 +1543,6 @@
         } catch (_) {}
       }
       updateProfileSectionPreviews();
-    }
-
-    function toggleProfileSection(sectionKey) {
-      const body = document.getElementById('section-body-' + sectionKey);
-      const chevron = document.getElementById('chevron-' + sectionKey);
-      const btn = document.querySelector(`[aria-controls="section-body-${sectionKey}"]`);
-      if (!body) return;
-      const willOpen = body.classList.contains('hidden');
-      body.classList.toggle('hidden', !willOpen);
-      if (chevron) chevron.classList.toggle('rotate-90', willOpen);
-      if (btn) btn.setAttribute('aria-expanded', String(willOpen));
-    }
-
-    function updateProfileSectionPreviews() {
-      const name = (document.getElementById('prof-name')?.value || '').trim();
-      const phone = (document.getElementById('prof-phone')?.value || '').trim();
-      const email = (document.getElementById('prof-email')?.value || '').trim();
-      const currency = (document.getElementById('prof-currency')?.value || 'RM').trim();
-      const budgetRaw = parseFloat(document.getElementById('prof-budget')?.value || '2500');
-      const budgetFormatted = Number.isFinite(budgetRaw)
-        ? budgetRaw.toLocaleString('en-US', { maximumFractionDigits: 0 })
-        : '2,500';
-      const aiOn = document.getElementById('pref-ai-insights')?.checked !== false;
-      const alertsOn = document.getElementById('pref-alerts')?.checked !== false;
-
-      const personalEl = document.getElementById('preview-personal');
-      if (personalEl) {
-        const parts = [name || 'Set your name', phone || null].filter(Boolean);
-        personalEl.textContent = parts.join(' · ');
-      }
-      const credEl = document.getElementById('preview-credentials');
-      if (credEl) {
-        credEl.textContent = email || 'No email set';
-      }
-      const finEl = document.getElementById('preview-financial');
-      if (finEl) {
-        const currLabel = currency === 'RM' ? 'MYR (RM)' : currency;
-        finEl.textContent = `${currLabel} · Budget ${currency} ${budgetFormatted}`;
-      }
-      const aiEl = document.getElementById('preview-ai');
-      if (aiEl) {
-        if (aiOn && alertsOn) aiEl.textContent = 'Insights & Alerts active';
-        else if (aiOn) aiEl.textContent = 'AI Insights active · Alerts off';
-        else if (alertsOn) aiEl.textContent = 'Overspending Alerts active';
-        else aiEl.textContent = 'Smart preferences paused';
-      }
     });
   </script>
 </body>
