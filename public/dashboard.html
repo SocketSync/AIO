@@ -17,7 +17,7 @@
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="category-picker.js"></script>
-  <script src="account-picker.js?v=20261216a"></script>
+  <script src="account-picker.js?v=20261216b"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -2761,11 +2761,12 @@
       document.getElementById("transactionDescription").value = record ? record.description : "";
       populateDashboardBankOptions();
       if (window.FinWiseAccountPicker) {
+        const resolvedEditAcc = record ? FinWiseAccountPicker.resolveTxAccount(record) : { account_name: '', account_type: '' };
         FinWiseAccountPicker.renderDisplay({
           typeInputId: 'transactionAccountType',
           nameInputId: 'transactionBankName',
           displayId: 'dashboardAccountDisplay'
-        }, record ? (record.account_name || '') : '', record ? (record.account_type || '') : '');
+        }, resolvedEditAcc.account_name, resolvedEditAcc.account_type);
       }
 
       const dialog = document.getElementById("transactionDialog");
@@ -3425,8 +3426,12 @@
       const rawType = (document.getElementById("transactionType").value || "").toLowerCase().trim();
       const type = (rawType === "income" || rawType === "expense") ? rawType : "expense";
       const category = (document.getElementById("transactionCategory").value || "Other Expenses").replace(/[<>]/g, "").trim();
-      const accountType = (document.getElementById("transactionAccountType")?.value || "").trim();
-      const accountName = (document.getElementById("transactionBankName")?.value || "").trim();
+      const existingRecord = editingTransactionId ? transactions.find(t => t.id === editingTransactionId) : null;
+      const existingAcc = (existingRecord && window.FinWiseAccountPicker)
+        ? FinWiseAccountPicker.resolveTxAccount(existingRecord)
+        : { account_name: '', account_type: '' };
+      const accountType = (document.getElementById("transactionAccountType")?.value || "").trim() || existingAcc.account_type;
+      const accountName = (document.getElementById("transactionBankName")?.value || "").trim() || existingAcc.account_name;
       if (!accountType && !accountName) {
         alert("Please select an Account.");
         return;

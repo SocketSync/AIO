@@ -210,34 +210,99 @@
       null;
   }
 
+  function getClearbitUrl(domain) {
+    if (!domain) return '';
+    return `https://logo.clearbit.com/${encodeURIComponent(domain)}`;
+  }
+
   function getFaviconUrl(domain) {
     if (!domain) return '';
     return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
   }
 
+  const CUSTOM_SVG_LOGOS = {
+    'tng ewallet': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#005EB8"/><path d="M5 9h30v4H5z" fill="#FACC15"/><text x="20" y="27" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="900" fill="#FFFFFF" letter-spacing="-0.3">TNG</text></svg>`,
+    'bigpay': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#0066FF"/><circle cx="31" cy="10" r="3.2" fill="#38BDF8"/><text x="19" y="25.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="900" fill="#FFFFFF" letter-spacing="-0.5">BP</text></svg>`,
+    'agrobank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#006837"/><path d="M13 15c4-5 11-5 14-2-3 4-9 6-14 2z" fill="#FBBF24"/><text x="20" y="29" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" font-weight="900" fill="#FFFFFF">AGRO</text></svg>`,
+    'citibank malaysia': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#003B70"/><path d="M13 15.5c3.8-4 10.2-4 14 0" fill="none" stroke="#EE1818" stroke-width="2.8" stroke-linecap="round"/><text x="20" y="27.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="800" fill="#FFFFFF">citi</text></svg>`,
+    'citibank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#003B70"/><path d="M13 15.5c3.8-4 10.2-4 14 0" fill="none" stroke="#EE1818" stroke-width="2.8" stroke-linecap="round"/><text x="20" y="27.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="800" fill="#FFFFFF">citi</text></svg>`,
+    'kaf digital bank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#0F766E"/><path d="M27 6h7v7z" fill="#2DD4BF"/><text x="20" y="25" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="900" fill="#FFFFFF">KAF</text></svg>`,
+    'bank rakyat': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#0369A1"/><rect x="6" y="30" width="28" height="3.5" rx="1.5" fill="#F97316"/><text x="20" y="24" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="900" fill="#FFFFFF">BR</text></svg>`,
+    'bank muamalat': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#EA580C"/><path d="M6 10h28v3H6z" fill="#1E3A8A"/><text x="20" y="26.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9.5" font-weight="900" fill="#FFFFFF">BMMB</text></svg>`,
+    'mbsb bank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#1D4ED8"/><circle cx="31" cy="10" r="3" fill="#38BDF8"/><text x="20" y="25.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10" font-weight="900" fill="#FFFFFF">MBSB</text></svg>`,
+    'al rajhi bank malaysia': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#1E3A8A"/><path d="M8 29l12-4 12 4" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/><text x="20" y="22.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9.5" font-weight="900" fill="#FFFFFF">ARBM</text></svg>`,
+    'al rajhi bank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#1E3A8A"/><path d="M8 29l12-4 12 4" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/><text x="20" y="22.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9.5" font-weight="900" fill="#FFFFFF">ARBM</text></svg>`,
+    'kuwait finance house (kfh)': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#047857"/><path d="M8 10h24v3H8z" fill="#A7F3D0"/><text x="20" y="26.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="900" fill="#FFFFFF">KFH</text></svg>`,
+    'aeon bank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#9333EA"/><circle cx="31" cy="10" r="3.2" fill="#EC4899"/><text x="20" y="25.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10" font-weight="900" fill="#FFFFFF">AEON</text></svg>`,
+    'gxbank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#4F46E5"/><path d="M27 6l7 7h-7z" fill="#C084FC"/><text x="19.5" y="25.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="900" fill="#FFFFFF">GX</text></svg>`,
+    'boost bank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#EA580C"/><path d="M18 8l-4 10h6l-2 10 8-12h-6z" fill="#FDE047" opacity="0.35"/><text x="20" y="25.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" font-weight="900" fill="#FFFFFF">BST</text></svg>`,
+    'ryt bank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#0F172A"/><rect x="6" y="30" width="28" height="3.5" rx="1.5" fill="#38BDF8"/><text x="20" y="24" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="900" fill="#FFFFFF">RYT</text></svg>`
+  };
+
+  function handleLogoImgError(img) {
+    if (!img) return;
+    const stage = img.getAttribute('data-stage') || 'clearbit';
+    const faviconUrl = img.getAttribute('data-favicon') || '';
+    if (stage === 'clearbit' && faviconUrl) {
+      img.setAttribute('data-stage', 'favicon');
+      img.src = faviconUrl;
+      return;
+    }
+    img.style.display = 'none';
+    if (img.nextElementSibling) {
+      img.nextElementSibling.style.display = 'inline-flex';
+    }
+  }
+
+  function handleLogoImgLoad(img) {
+    if (!img) return;
+    // Detect Google's generic 16x16 grey globe placeholder and swap to brand badge
+    if (img.getAttribute('data-stage') === 'favicon' && img.naturalWidth <= 16 && img.naturalHeight <= 16) {
+      img.style.display = 'none';
+      if (img.nextElementSibling) {
+        img.nextElementSibling.style.display = 'inline-flex';
+      }
+    }
+  }
+
   function renderLogoHtml(acc, size = 'md') {
     const boxDim = size === 'sm' ? 'w-6 h-6' : 'w-8 h-8';
-    const badgeDim = size === 'sm' ? 'w-6 h-5 text-[8px]' : 'w-8 h-6 text-[9px]';
+    const badgeDim = size === 'sm' ? 'w-full h-full text-[8px]' : 'w-full h-full text-[9px]';
     const emojiSize = size === 'sm' ? 'text-base' : 'text-xl';
     const emoji = (acc && acc.emoji) ? acc.emoji : '💳';
+    const key = acc && acc.name ? String(acc.name).trim().toLowerCase() : '';
+
+    // Tier 1: Direct custom brand SVG badges for Malaysian banks/e-wallets
+    if (acc && !acc.customEmojiOnly && key && CUSTOM_SVG_LOGOS[key]) {
+      return `
+        <span class="inline-flex items-center justify-center ${boxDim} bg-white border border-slate-200 rounded-lg p-0.5 shrink-0 overflow-hidden">
+          ${CUSTOM_SVG_LOGOS[key]}
+        </span>
+      `;
+    }
 
     const preset = acc && acc.name
-      ? DEFAULT_ACCOUNTS.find(d => d.name.toLowerCase() === String(acc.name).trim().toLowerCase())
+      ? DEFAULT_ACCOUNTS.find(d => d.name.toLowerCase() === key)
       : null;
     const domain = acc && !acc.customEmojiOnly ? (acc.domain || (preset && preset.domain)) : '';
-    const resolvedLogoUrl = acc && !acc.customEmojiOnly
-      ? (acc.logoUrl || (domain ? getFaviconUrl(domain) : ''))
+    const primaryUrl = acc && !acc.customEmojiOnly
+      ? (acc.logoUrl || (domain ? getClearbitUrl(domain) : ''))
       : '';
+    const faviconUrl = domain ? getFaviconUrl(domain) : '';
 
-    const fallbackHtml = (acc && acc.badge && acc.badge.code)
-      ? `<span class="hidden items-center justify-center ${badgeDim} rounded font-extrabold tracking-tight shrink-0" style="background:${esc(acc.badge.bg)};color:${esc(acc.badge.fg)};">${esc(acc.badge.code)}</span>`
+    const badge = (acc && acc.badge) || (preset && preset.badge);
+    const fallbackHtml = (badge && badge.code)
+      ? `<span class="hidden items-center justify-center ${badgeDim} rounded font-extrabold tracking-tight shrink-0" style="background:${esc(badge.bg)};color:${esc(badge.fg)};">${esc(badge.code)}</span>`
       : `<span class="hidden items-center justify-center ${emojiSize} leading-none shrink-0">${esc(emoji)}</span>`;
 
-    if (resolvedLogoUrl) {
+    // Tier 2 -> Tier 3: Clearbit -> Google Favicon (globe-checked) -> Brand Badge
+    if (primaryUrl) {
       return `
-        <span class="inline-flex items-center justify-center ${boxDim} bg-white border border-slate-200 rounded-lg p-1 shrink-0 overflow-hidden">
-          <img src="${esc(resolvedLogoUrl)}" alt="${esc(acc.name || 'Account')}" class="w-full h-full object-contain"
-            onerror="this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='inline-flex';}" />
+        <span class="inline-flex items-center justify-center ${boxDim} bg-white border border-slate-200 rounded-lg p-0.5 shrink-0 overflow-hidden">
+          <img src="${esc(primaryUrl)}" alt="${esc(acc.name || 'Account')}" data-stage="clearbit" data-favicon="${esc(faviconUrl)}"
+            class="w-full h-full object-contain"
+            onload="window.FinWiseAccountPicker && window.FinWiseAccountPicker._onLogoLoad(this)"
+            onerror="window.FinWiseAccountPicker && window.FinWiseAccountPicker._onLogoError(this)" />
           ${fallbackHtml}
         </span>
       `;
@@ -915,17 +980,22 @@
   }
 
   function resolveTxAccount(row) {
-    const dbName = String((row && row.account_name) || '').trim();
-    const dbType = String((row && row.account_type) || '').trim();
+    if (!row || typeof row !== 'object') return { account_name: '', account_type: '' };
+    const dbName = String(row.account_name || row.accountName || row.account || row.paymentMethod || '').trim();
+    const dbType = String(row.account_type || row.accountType || '').trim();
     if (dbName || dbType) {
-      return { account_name: dbName, account_type: dbType };
+      const matched = dbName ? findAccountByName(dbName) : null;
+      return {
+        account_name: dbName || (matched ? matched.name : ''),
+        account_type: dbType || (matched ? matched.type : '')
+      };
     }
     const cache = loadTxAccountCache();
-    if (row && row.id && cache['id:' + String(row.id)]) {
+    if (row.id && cache['id:' + String(row.id)]) {
       return cache['id:' + String(row.id)];
     }
-    const title = String((row && (row.title || row.description)) || '').trim().toLowerCase();
-    const date = String((row && (row.transaction_date || row.date)) || '').slice(0, 10);
+    const title = String(row.title || row.description || '').trim().toLowerCase();
+    const date = String(row.transaction_date || row.date || '').slice(0, 10);
     if (title && date && cache['sig:' + title + '|' + date]) {
       return cache['sig:' + title + '|' + date];
     }
@@ -954,6 +1024,8 @@
     cacheTxAccount,
     resolveTxAccount,
     renderTxAccountPill,
+    _onLogoError: handleLogoImgError,
+    _onLogoLoad: handleLogoImgLoad,
     open,
     close
   };

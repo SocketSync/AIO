@@ -13,7 +13,7 @@
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="category-picker.js"></script>
-  <script src="account-picker.js?v=20261216a"></script>
+  <script src="account-picker.js?v=20261216b"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -1374,11 +1374,12 @@
       }
 
       if (window.FinWiseAccountPicker) {
+        const resolvedEditAcc = record ? FinWiseAccountPicker.resolveTxAccount(record) : { account_name: '', account_type: '' };
         FinWiseAccountPicker.renderDisplay({
           typeInputId: 'modal-account-type',
           nameInputId: 'modal-bank-name',
           displayId: 'modalAccountDisplay'
-        }, record ? (record.account_name || '') : '', record ? (record.account_type || '') : '');
+        }, resolvedEditAcc.account_name, resolvedEditAcc.account_type);
       }
 
       const modal = document.getElementById('txModal');
@@ -2065,8 +2066,12 @@
       const desc = rawNote || category;
       const rawType = (document.getElementById('modal-type').value || '').toLowerCase().trim();
       const type = (rawType === 'income' || rawType === 'expense') ? rawType : 'expense';
-      const accountType = (document.getElementById('modal-account-type')?.value || '').trim();
-      const accountName = (document.getElementById('modal-bank-name')?.value || '').trim();
+      const existingRecord = editingTxId ? allTransactions.find(t => t.id === editingTxId) : null;
+      const existingAcc = (existingRecord && window.FinWiseAccountPicker)
+        ? FinWiseAccountPicker.resolveTxAccount(existingRecord)
+        : { account_name: '', account_type: '' };
+      const accountType = (document.getElementById('modal-account-type')?.value || '').trim() || existingAcc.account_type;
+      const accountName = (document.getElementById('modal-bank-name')?.value || '').trim() || existingAcc.account_name;
       if (!accountType && !accountName) {
         alert("Please select an Account.");
         return;
