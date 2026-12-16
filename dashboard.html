@@ -678,15 +678,16 @@
           class="w-full rounded-lg border border-slate-300 p-2.5 text-sm mb-3 outline-none focus:border-primary"
           type="date" required>
 
-        <!-- Amount -->
+        <!-- Amount (AIO-160: Auto-focus + inline validation hint) -->
         <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionAmount">Amount (<span
-            id="formAmountCurrencyLabel">RM</span>)</label>
-        <div class="relative flex items-center mb-3">
+            id="formAmountCurrencyLabel">RM</span>) <span class="text-rose-500">*</span></label>
+        <div class="relative flex items-center mb-1">
           <span id="formAmountCurrencyPrefix" class="absolute left-3 text-sm font-bold text-text-muted">RM</span>
           <input id="transactionAmount"
-            class="w-full rounded-lg border border-slate-300 pl-11 pr-3 py-2.5 text-sm font-semibold outline-none focus:border-primary"
-            type="number" min="0.01" step="0.01" required placeholder="0.00">
+            class="w-full rounded-xl border border-slate-300 pl-11 pr-3 py-2.5 text-base font-bold outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all"
+            type="number" min="0.01" step="0.01" required placeholder="0.00" oninput="validateTransactionAmountHint()">
         </div>
+        <p id="amountValidationHint" class="text-[11px] text-slate-400 mb-3.5 leading-tight">Enter an amount greater than 0.00</p>
 
         <!-- Category -->
         <label class="block text-xs font-semibold text-text-muted mb-1" for="dashboardCategoryBtn">Category</label>
@@ -710,10 +711,13 @@
         </button>
 
         <!-- Note (Single-line merchant / title) -->
-        <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionDescription">Note</label>
+        <div class="flex items-center justify-between mb-1">
+          <label class="block text-xs font-semibold text-text-muted" for="transactionDescription">Note / Merchant</label>
+          <span id="noteCharCounter" class="text-[10px] text-slate-400 font-medium">0 / 140</span>
+        </div>
         <input id="transactionDescription"
-          class="w-full rounded-lg border border-slate-300 p-2.5 text-sm mb-3 outline-none focus:border-primary"
-          maxlength="140" placeholder="e.g. Aeon, Village Grocer, Starbucks">
+          class="w-full rounded-xl border border-slate-300 p-2.5 text-sm mb-3.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all"
+          maxlength="140" placeholder="e.g. Aeon, Village Grocer, Starbucks" oninput="updateNoteCharCounter()">
 
         <!-- Description (Multi-line details / receipt items) -->
         <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionDetails">Description</label>
@@ -2791,7 +2795,47 @@
       const dialog = document.getElementById("transactionDialog");
       dialog.classList.remove("hidden");
       dialog.classList.add("flex");
-      document.getElementById("transactionAmount").focus();
+      validateTransactionAmountHint();
+      updateNoteCharCounter();
+      requestAnimationFrame(() => {
+        const amtInput = document.getElementById("transactionAmount");
+        if (amtInput) {
+          amtInput.focus();
+          if (amtInput.value) amtInput.select();
+        }
+      });
+    }
+
+    function validateTransactionAmountHint() {
+      const input = document.getElementById("transactionAmount");
+      const hint = document.getElementById("amountValidationHint");
+      if (!input || !hint) return;
+      const raw = input.value.trim();
+      const val = Number(raw);
+      if (!raw) {
+        hint.textContent = "Enter an amount greater than 0.00";
+        hint.className = "text-[11px] text-slate-400 mb-3.5 leading-tight";
+        input.classList.remove("border-rose-400");
+      } else if (!Number.isFinite(val) || val <= 0) {
+        hint.textContent = "Amount must be greater than 0.00";
+        hint.className = "text-[11px] text-rose-600 font-semibold mb-3.5 leading-tight";
+        input.classList.add("border-rose-400");
+      } else {
+        hint.textContent = "Looks good";
+        hint.className = "text-[11px] text-emerald-600 font-semibold mb-3.5 leading-tight";
+        input.classList.remove("border-rose-400");
+      }
+    }
+
+    function updateNoteCharCounter() {
+      const input = document.getElementById("transactionDescription");
+      const counter = document.getElementById("noteCharCounter");
+      if (!input || !counter) return;
+      const len = input.value.length;
+      counter.textContent = `${len} / 140`;
+      counter.className = len >= 125
+        ? "text-[10px] text-amber-600 font-semibold"
+        : "text-[10px] text-slate-400 font-medium";
     }
 
     function openDashboardAccountPicker(e) {
