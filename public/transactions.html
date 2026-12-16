@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/finwise-ui-tokens.css">
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="category-picker.js"></script>
@@ -203,6 +204,21 @@
             </button>
           </div>
         </div>
+
+        <!-- Active Filter Count Badge & Clear Reset Pill (AIO-157) -->
+        <div id="active-filter-bar" class="hidden flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 transition-all duration-200">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span id="active-filter-count-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold">
+              <span class="material-symbols-outlined text-[13px]">filter_alt</span>
+              <span id="active-filter-count-text">0 filters active</span>
+            </span>
+          </div>
+          <button id="reset-all-filters-pill" type="button" onclick="resetAllFilters()"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-bold hover:bg-rose-100 active:scale-95 transition-all">
+            <span class="material-symbols-outlined text-[13px]">restart_alt</span>
+            <span>Clear filters</span>
+          </button>
+        </div>
       </div>
 
       <!-- FILTERED SUMMARY STATS BAR -->
@@ -226,7 +242,7 @@
       </div>
 
       <!-- TRANSACTIONS LIST CONTAINER -->
-      <div id="tx-list-container" class="space-y-2 pb-6">
+      <div id="tx-list-container" class="space-y-2 pb-6 transition-opacity duration-200">
         <!-- Rendered dynamically -->
       </div>
 
@@ -1184,8 +1200,29 @@
       if (c) c.value = 'all';
       if (a) a.value = 'all';
       if (m) m.value = '';
-      currentTypeFilter = 'all';
-      filterAndRenderTransactions();
+      setTypeFilter('all');
+    }
+
+    function updateActiveFilterUX(query, catFilter, accFilter, monthFilter) {
+      let count = 0;
+      if (query) count++;
+      if (currentTypeFilter !== 'all') count++;
+      if (catFilter !== 'all') count++;
+      if (accFilter !== 'all') count++;
+      if (monthFilter) count++;
+
+      const bar = document.getElementById('active-filter-bar');
+      const countText = document.getElementById('active-filter-count-text');
+      if (bar && countText) {
+        if (count > 0) {
+          bar.classList.remove('hidden');
+          bar.classList.add('flex');
+          countText.textContent = `${count} filter${count === 1 ? '' : 's'} active`;
+        } else {
+          bar.classList.add('hidden');
+          bar.classList.remove('flex');
+        }
+      }
     }
 
     // Filter, Sort, and Render
@@ -1196,6 +1233,8 @@
       const monthFilter = document.getElementById('tx-month-filter').value;
       const sortType = document.getElementById('tx-sort-select').value;
       const curr = getCurrency();
+
+      updateActiveFilterUX(query, catFilter, accFilter, monthFilter);
 
       document.getElementById('clearSearchBtn').classList.toggle('hidden', query.length === 0);
       const clearMonthBtn = document.getElementById('clearMonthBtn');
