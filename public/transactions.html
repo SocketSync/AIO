@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/finwise-ui-tokens.css">
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="category-picker.js"></script>
@@ -230,19 +231,23 @@
         <!-- Rendered dynamically -->
       </div>
 
-      <!-- EMPTY STATE -->
-      <div id="empty-state" class="hidden flex-col items-center justify-center p-8 text-center bg-white rounded-2xl border border-border-neutral">
-        <div class="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center text-text-muted mb-3">
-          <span class="material-symbols-outlined text-[28px]">receipt_long</span>
+      <!-- EMPTY STATE (AIO-156) -->
+      <div id="empty-state" class="hidden flex-col items-center justify-center p-8 text-center bg-white rounded-2xl border border-dashed border-slate-200 shadow-xs">
+        <div class="w-16 h-16 rounded-2xl bg-indigo-50/80 border border-indigo-100 flex items-center justify-center text-primary mb-3.5 shadow-2xs">
+          <svg class="w-9 h-9 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h4m5-10V6a2 2 0 00-2-2H6a2 2 0 00-2 2v14l3-2 3 2 3-2 3 2 3-2V6z" />
+          </svg>
         </div>
-        <h3 class="text-sm font-bold text-text-primary mb-1">No Transactions Found</h3>
-        <p class="text-xs text-text-muted max-w-[220px] mb-4">No records match your selected filters or search keyword.</p>
+        <h3 id="empty-state-title" class="text-sm font-bold text-text-primary mb-1">No Transactions Found</h3>
+        <p id="empty-state-subtitle" class="text-xs text-text-muted max-w-[260px] mb-4 leading-relaxed">No records match your selected filters or search keyword.</p>
         <div class="flex flex-wrap items-center justify-center gap-2">
-          <button id="resetFiltersEmptyBtn" type="button" onclick="resetAllFilters()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-surface-container-low text-text-primary text-xs font-bold hover:bg-surface-container transition-all">
-            Show All Months
+          <button id="resetFiltersEmptyBtn" type="button" onclick="resetAllFilters()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-surface-container-low text-text-primary text-xs font-bold hover:bg-surface-container transition-all inline-flex items-center gap-1">
+            <span class="material-symbols-outlined text-[15px]">restart_alt</span>
+            <span>Reset Filters</span>
           </button>
-          <button onclick="openTransactionModal()" class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-sm hover:bg-primary-container transition-all">
-            + Add New Transaction
+          <button id="recordFirstTxBtn" type="button" onclick="openTransactionModal()" class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-sm hover:bg-primary-container transition-all inline-flex items-center gap-1">
+            <span class="material-symbols-outlined text-[15px]">add</span>
+            <span id="recordFirstTxLabel">Record First Transaction</span>
           </button>
         </div>
       </div>
@@ -1264,6 +1269,24 @@
 
       if (filtered.length === 0) {
         listContainer.innerHTML = '';
+        const hasAnyRecords = allTransactions.length > 0;
+        const emptyTitle = document.getElementById('empty-state-title');
+        const emptySub = document.getElementById('empty-state-subtitle');
+        const resetBtn = document.getElementById('resetFiltersEmptyBtn');
+        const recordLbl = document.getElementById('recordFirstTxLabel');
+        if (emptyTitle && emptySub && resetBtn && recordLbl) {
+          if (hasAnyRecords) {
+            emptyTitle.textContent = 'No Matching Transactions';
+            emptySub.textContent = 'No records match your active filters or search keyword. Reset filters to view all transactions.';
+            resetBtn.classList.remove('hidden');
+            recordLbl.textContent = 'Add Transaction';
+          } else {
+            emptyTitle.textContent = 'No Transactions Yet';
+            emptySub.textContent = 'Start logging your daily income and expenses to build your financial history.';
+            resetBtn.classList.add('hidden');
+            recordLbl.textContent = 'Record First Transaction';
+          }
+        }
         emptyState.classList.remove('hidden');
         emptyState.classList.add('flex');
         return;
