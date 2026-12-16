@@ -1,0 +1,214 @@
+/* ==========================================================================
+   FinWise Eye-Friendly Soft Light & Midnight-Slate Dark Mode Stylesheet
+   Avoids harsh #000000 and glaring contrast for comfortable mobile reading.
+   ========================================================================== */
+
+/* Smooth theme transitions */
+body,
+.fw-shell,
+.fw-shell header,
+.fw-bottom-nav,
+.fw-shell .bg-white {
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+/* Soft Light Mode canvas polish */
+body {
+  background-color: #f8fafc;
+}
+
+/* Eye-Friendly Midnight-Slate Dark Mode */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #070b14 !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .fw-shell {
+  background-color: #0b1120 !important;
+  border-color: #1e293b !important;
+  color: #f1f5f9 !important;
+}
+
+/* Sticky Top Header & Bottom Navigation Bar */
+html.dark .fw-shell > header,
+html.dark header.sticky {
+  background-color: rgba(15, 23, 42, 0.92) !important;
+  border-color: #1e293b !important;
+}
+
+html.dark .fw-bottom-nav {
+  background-color: rgba(15, 23, 42, 0.96) !important;
+  border-color: #1e293b !important;
+}
+
+/* Elevated Slate Cards & Panels */
+html.dark .bg-white,
+html.dark .bg-surface,
+html.dark .bg-surface-container-lowest {
+  background-color: #131c31 !important;
+}
+
+html.dark .bg-surface-container,
+html.dark .bg-surface-container-low,
+html.dark .bg-surface-container-high,
+html.dark .bg-slate-50,
+html.dark .bg-slate-100 {
+  background-color: #1a2640 !important;
+}
+
+/* Soft Tinted Quick Service & Info Cards in Dark Mode */
+html.dark .bg-indigo-50\/70,
+html.dark .bg-indigo-50\/75,
+html.dark .bg-indigo-50\/80,
+html.dark .bg-indigo-50\/50,
+html.dark .bg-indigo-50\/40,
+html.dark .bg-indigo-50 {
+  background-color: rgba(49, 46, 129, 0.28) !important;
+  border-color: rgba(99, 102, 241, 0.28) !important;
+}
+
+html.dark .bg-emerald-50\/80,
+html.dark .bg-emerald-50,
+html.dark .bg-growth-mint-subtle,
+html.dark .bg-growth-mint-subtle\/75 {
+  background-color: rgba(6, 78, 59, 0.34) !important;
+  border-color: rgba(52, 211, 153, 0.28) !important;
+}
+
+html.dark .bg-sky-50\/80,
+html.dark .bg-sky-50 {
+  background-color: rgba(12, 74, 110, 0.32) !important;
+  border-color: rgba(56, 189, 248, 0.25) !important;
+}
+
+html.dark .bg-violet-50\/80,
+html.dark .bg-violet-50 {
+  background-color: rgba(76, 29, 149, 0.30) !important;
+  border-color: rgba(167, 139, 250, 0.25) !important;
+}
+
+html.dark .bg-orange-50\/80,
+html.dark .bg-orange-50,
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/90 {
+  background-color: rgba(120, 53, 15, 0.30) !important;
+  border-color: rgba(251, 191, 36, 0.28) !important;
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-red-50\/50,
+html.dark .bg-alert-coral-subtle {
+  background-color: rgba(136, 19, 55, 0.30) !important;
+  border-color: rgba(251, 113, 133, 0.30) !important;
+}
+
+/* Soft Borders & Dividers */
+html.dark .border-border-neutral,
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-300,
+html.dark .border-surface-container,
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1e293b !important;
+}
+
+/* Soft Off-White Headings & Muted Slate Subtext */
+html.dark .text-text-primary,
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-gray-900 {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-text-muted,
+html.dark .text-on-surface-variant,
+html.dark .text-slate-600,
+html.dark .text-slate-500,
+html.dark .text-gray-500 {
+  color: #94a3b8 !important;
+}
+
+html.dark .text-slate-700 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-primary {
+  color: #93c5fd !important;
+}
+
+html.dark .text-secondary {
+  color: #34d399 !important;
+}
+
+html.dark .text-alert-coral {
+  color: #fb7185 !important;
+}
+
+/* Keep White Text Crisp on Primary Buttons & Dark Hero Cards */
+html.dark .bg-primary,
+html.dark .bg-primary-container,
+html.dark .from-primary-container {
+  color: #ffffff !important;
+}
+
+html.dark .bg-primary .text-white,
+html.dark .from-primary-container .text-white {
+  color: #ffffff !important;
+}
+
+/* Form Inputs, Selects & Textareas in Dark Mode */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark select,
+html.dark textarea {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Hover States in Dark Mode */
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-surface-container:hover {
+  background-color: #1e293b !important;
+}
+
+/* Tactile Theme Toggle Pill */
+.fw-theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #475569;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.fw-theme-toggle-btn:hover {
+  background-color: #f1f5f9;
+  color: #00236f;
+  transform: scale(1.04);
+}
+
+html.dark .fw-theme-toggle-btn {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #fbbf24 !important;
+}
+
+html.dark .fw-theme-toggle-btn:hover {
+  background-color: #334155 !important;
+  color: #fde68a !important;
+}

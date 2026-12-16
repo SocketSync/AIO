@@ -17,8 +17,11 @@
   <link rel="stylesheet" href="css/finwise-ui-tokens.css">
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="css/finwise-theme.css">
+  <script src="theme-manager.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
+      darkMode: 'class',
       darkMode: "class",
       theme: {
         extend: {
@@ -169,6 +172,10 @@
           <span class="font-bold text-lg text-primary tracking-tight truncate">FinWise</span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" data-theme-toggle onclick="FinWiseTheme.toggleTheme()" aria-label="Toggle light and dark theme"
+            class="fw-theme-toggle-btn shrink-0">
+            <span data-theme-icon class="material-symbols-outlined text-[19px]">dark_mode</span>
+          </button>
           <button type="button" aria-label="Notifications" onclick="showInsightsAlerts()"
             class="w-10 h-10 flex items-center justify-center rounded-full text-text-muted hover:text-text-primary hover:bg-surface-container transition-colors relative">
             <span class="material-symbols-outlined text-[22px]">notifications_none</span>

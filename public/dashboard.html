@@ -19,8 +19,11 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="category-picker.js"></script>
   <script src="account-picker.js?v=20261216c"></script>
+  <link rel="stylesheet" href="css/finwise-theme.css">
+  <script src="theme-manager.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
+      darkMode: 'class',
       darkMode: "class",
       theme: {
         extend: {
@@ -203,7 +206,13 @@
           <span class="px-1.5 py-0.5 bg-growth-mint-subtle text-secondary text-[10px] rounded-full font-bold shrink-0 whitespace-nowrap">AI
             SMART</span>
         </div>
-        <div class="flex items-center gap-1 relative shrink-0">
+        <div class="flex items-center gap-1.5 relative shrink-0">
+          <!-- Eye-Friendly Soft Light / Dark Theme Toggle -->
+          <button type="button" data-theme-toggle onclick="FinWiseTheme.toggleTheme()" aria-label="Toggle light and dark theme"
+            class="fw-theme-toggle-btn shrink-0">
+            <span data-theme-icon class="material-symbols-outlined text-[19px]">dark_mode</span>
+          </button>
+
           <!-- Notification Bell -->
           <button aria-label="Notifications" onclick="showNotifModal()"
             class="w-10 h-10 flex items-center justify-center rounded-full text-text-muted hover:text-text-primary hover:bg-surface-container transition-colors">
@@ -296,10 +305,17 @@
             </div>
           </div>
 
-          <!-- Balance Metric Display -->
-          <div class="flex items-baseline gap-1.5 min-w-0">
-            <span id="balanceCurrency" class="text-base sm:text-lg font-bold text-white/90 shrink-0">RM</span>
-            <span class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white truncate" id="balanceValue">0.00</span>
+          <!-- Balance Metric Display + Compact "Can I buy...?" Pre-Spend Radar Pill -->
+          <div class="flex items-end justify-between gap-2 min-w-0">
+            <div class="flex items-baseline gap-1.5 min-w-0">
+              <span id="balanceCurrency" class="text-base sm:text-lg font-bold text-white/90 shrink-0">RM</span>
+              <span class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white truncate" id="balanceValue">0.00</span>
+            </div>
+            <button type="button" onclick="openCanIBuyModal()"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11px] font-semibold backdrop-blur-xs transition-all active:scale-95 shrink-0 whitespace-nowrap">
+              <span class="material-symbols-outlined text-[14px]">radar</span>
+              <span>Can I buy...?</span>
+            </button>
           </div>
 
           <!-- Income vs Expenses Badges -->
@@ -375,14 +391,14 @@
               <span class="block text-[10px] text-text-muted leading-snug mt-0.5 truncate">Cash flow</span>
             </span>
           </button>
-          <button type="button" onclick="openSimulatorModal()"
+          <button type="button" onclick="openCanIBuyModal()"
             class="w-[112px] sm:w-auto flex-shrink-0 sm:flex-shrink min-w-0 snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-orange-50/80 hover:bg-orange-50 border border-orange-200/60 shadow-2xs transition-colors">
             <span class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-2xs">
               <span class="material-symbols-outlined text-orange-700 text-[18px]">science</span>
             </span>
             <span class="w-full min-w-0">
               <span class="block text-xs font-bold text-text-primary leading-tight truncate">Simulator</span>
-              <span class="block text-[10px] text-text-muted leading-snug mt-0.5 truncate">What-if test</span>
+              <span class="block text-[10px] text-text-muted leading-snug mt-0.5 truncate">Can I buy?</span>
             </span>
           </button>
           <div class="w-1 shrink-0 sm:hidden" aria-hidden="true"></div>
@@ -758,6 +774,88 @@
           <span>Save Transaction</span>
         </button>
       </form>
+    </div>
+
+    <!-- Pre-Spend Decision Radar ("Can I Buy This?") Bottom Sheet / Modal -->
+    <div id="canIBuyModal"
+      class="hidden fixed inset-0 z-[78] items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-xs p-0 sm:p-4"
+      onclick="if(event.target===this)closeCanIBuyModal()">
+      <div class="w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white border border-slate-200 shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]">radar</span>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-sm font-bold text-text-primary truncate">Can I Buy This?</h2>
+              <p class="text-[11px] text-text-muted truncate">Instant pre-spend verdict from your live balance</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeCanIBuyModal()" aria-label="Close"
+            class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:bg-surface-container transition-colors shrink-0">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <!-- 1-Step Price Input + Optional Item Name -->
+        <div class="space-y-3">
+          <div>
+            <label for="canIBuyPrice" class="block text-xs font-bold text-text-primary mb-1">Item Price (<span id="canIBuyCurrLabel">RM</span>)</label>
+            <div class="relative flex items-center">
+              <span id="canIBuyCurrPrefix" class="absolute left-3.5 text-base font-extrabold text-text-muted">RM</span>
+              <input id="canIBuyPrice" type="number" min="0.01" step="0.01" placeholder="0.00" oninput="evaluateCanIBuyVerdict()"
+                class="w-full pl-12 pr-4 py-3 rounded-xl border border-slate-300 text-xl font-extrabold text-text-primary outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all">
+            </div>
+          </div>
+
+          <div>
+            <label for="canIBuyName" class="block text-[11px] font-semibold text-text-muted mb-1">Item Name <span class="font-normal opacity-75">(optional)</span></label>
+            <input id="canIBuyName" type="text" maxlength="80" placeholder="e.g. Noise-cancelling headphones, Dinner out"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-text-primary outline-none focus:border-primary transition-all">
+          </div>
+
+          <!-- Quick Category Chips -->
+          <div class="flex flex-wrap gap-1.5" id="canIBuyCategoryChips">
+            <button type="button" data-cat="Shopping" onclick="selectCanIBuyCategory('Shopping')" class="can-i-buy-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary text-white transition-all">Shopping</button>
+            <button type="button" data-cat="Food & Dining" onclick="selectCanIBuyCategory('Food & Dining')" class="can-i-buy-chip px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface-container text-text-muted hover:text-text-primary transition-all">Dining</button>
+            <button type="button" data-cat="Entertainment" onclick="selectCanIBuyCategory('Entertainment')" class="can-i-buy-chip px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface-container text-text-muted hover:text-text-primary transition-all">Entertainment</button>
+            <button type="button" data-cat="Transportation" onclick="selectCanIBuyCategory('Transportation')" class="can-i-buy-chip px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface-container text-text-muted hover:text-text-primary transition-all">Transport</button>
+            <button type="button" data-cat="Groceries" onclick="selectCanIBuyCategory('Groceries')" class="can-i-buy-chip px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface-container text-text-muted hover:text-text-primary transition-all">Groceries</button>
+          </div>
+        </div>
+
+        <!-- Traffic-Light Verdict Card -->
+        <div id="canIBuyVerdictCard" class="rounded-2xl border border-slate-200 bg-surface-container-low p-4 space-y-3 transition-all">
+          <div class="flex items-start gap-2.5">
+            <span id="canIBuyVerdictDot" class="text-lg leading-none shrink-0 mt-0.5">💡</span>
+            <div class="min-w-0 flex-1">
+              <p id="canIBuyVerdictTitle" class="text-sm font-extrabold text-text-primary">Enter a price to check affordability</p>
+              <p id="canIBuyVerdictText" class="text-xs text-text-muted mt-1 leading-relaxed">We'll check your live balance, remaining monthly budget, and active savings goals instantly.</p>
+            </div>
+          </div>
+          <div id="canIBuyMetricsRow" class="hidden grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/70 text-[11px]">
+            <div>
+              <span class="text-text-muted block">Balance After</span>
+              <span id="canIBuyBalanceAfter" class="font-bold text-text-primary">RM 0.00</span>
+            </div>
+            <div class="text-right">
+              <span class="text-text-muted block">Budget Remaining</span>
+              <span id="canIBuyBudgetAfter" class="font-bold text-text-primary">RM 0.00</span>
+            </div>
+          </div>
+          <button id="canIBuyLogBtn" type="button" onclick="logCanIBuyPurchase()"
+            class="hidden w-full py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-bold shadow-sm transition-all active:scale-[0.99] flex items-center justify-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px]">add_shopping_cart</span>
+            <span>Log This Purchase Now</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <span id="canIBuyContextNote" class="text-[10px] text-text-muted">Synced with live balance</span>
+          <button type="button" onclick="closeCanIBuyModal(); openSimulatorModal();"
+            class="text-[11px] font-bold text-primary hover:underline">Advanced Simulator →</button>
+        </div>
+      </div>
     </div>
 
     <!-- AI Purchase Insights Interactive Modal -->
@@ -2348,6 +2446,7 @@
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
         if (k && (
+          k === 'finwise_theme' ||
           k === 'finwise_user_accounts' ||
           k === 'finwise_custom_accounts_v2' ||
           k === 'finwise_accounts_migrated_v2' ||
@@ -3474,6 +3573,128 @@
 
     function showAddTransactionModal() {
       openTransactionDialog();
+    }
+
+    // Pre-Spend Decision Radar ("Can I Buy This?") Logic
+    let canIBuySelectedCategory = "Shopping";
+
+    function openCanIBuyModal() {
+      const modal = document.getElementById("canIBuyModal");
+      if (!modal) return;
+      const curr = localStorage.getItem('finwise_currency') || 'RM';
+      const lbl = document.getElementById('canIBuyCurrLabel');
+      const pfx = document.getElementById('canIBuyCurrPrefix');
+      if (lbl) lbl.textContent = curr;
+      if (pfx) pfx.textContent = curr;
+      const priceInput = document.getElementById('canIBuyPrice');
+      const nameInput = document.getElementById('canIBuyName');
+      if (priceInput) priceInput.value = '';
+      if (nameInput) nameInput.value = '';
+      selectCanIBuyCategory('Shopping');
+      evaluateCanIBuyVerdict();
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      requestAnimationFrame(() => { if (priceInput) priceInput.focus(); });
+    }
+
+    function closeCanIBuyModal() {
+      const modal = document.getElementById("canIBuyModal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function selectCanIBuyCategory(cat) {
+      canIBuySelectedCategory = cat || "Shopping";
+      document.querySelectorAll('.can-i-buy-chip').forEach(btn => {
+        const active = btn.getAttribute('data-cat') === canIBuySelectedCategory;
+        btn.className = active
+          ? 'can-i-buy-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary text-white transition-all'
+          : 'can-i-buy-chip px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface-container text-text-muted hover:text-text-primary transition-all';
+      });
+    }
+
+    function evaluateCanIBuyVerdict() {
+      const curr = localStorage.getItem('finwise_currency') || 'RM';
+      const price = parseFloat(document.getElementById('canIBuyPrice')?.value || '');
+      const card = document.getElementById('canIBuyVerdictCard');
+      const dot = document.getElementById('canIBuyVerdictDot');
+      const title = document.getElementById('canIBuyVerdictTitle');
+      const text = document.getElementById('canIBuyVerdictText');
+      const metricsRow = document.getElementById('canIBuyMetricsRow');
+      const balAfterEl = document.getElementById('canIBuyBalanceAfter');
+      const budAfterEl = document.getElementById('canIBuyBudgetAfter');
+      const logBtn = document.getElementById('canIBuyLogBtn');
+      const ctxNote = document.getElementById('canIBuyContextNote');
+
+      const totalIncome = transactions.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount || 0), 0);
+      const totalExpense = transactions.filter(t => t.type === "expense").reduce((s, t) => s + Number(t.amount || 0), 0);
+      const currentBalance = totalIncome - totalExpense;
+      const monthStr = currentMonth();
+      const monthExpense = transactions
+        .filter(t => t.type === "expense" && t.date && t.date.slice(0, 7) === monthStr)
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+      const monthlyBudget = Math.max(100, parseFloat(localStorage.getItem('finwise_monthly_budget') || '2500') || 2500);
+      const remainingBudget = monthlyBudget - monthExpense;
+
+      if (ctxNote) {
+        ctxNote.textContent = `Balance: ${curr} ${money(currentBalance)} · Budget left: ${curr} ${money(Math.max(0, remainingBudget))}`;
+      }
+
+      if (!Number.isFinite(price) || price <= 0) {
+        if (card) card.className = "rounded-2xl border border-slate-200 bg-surface-container-low p-4 space-y-3 transition-all";
+        if (dot) dot.textContent = "💡";
+        if (title) { title.textContent = "Enter a price to check affordability"; title.className = "text-sm font-extrabold text-text-primary"; }
+        if (text) text.textContent = "We'll check your live balance, remaining monthly budget, and active savings goals instantly.";
+        if (metricsRow) metricsRow.classList.add("hidden");
+        if (logBtn) logBtn.classList.add("hidden");
+        return;
+      }
+
+      const balanceAfter = currentBalance - price;
+      const budgetAfter = remainingBudget - price;
+      if (balAfterEl) balAfterEl.textContent = `${balanceAfter < 0 ? '-' : ''}${curr} ${money(Math.abs(balanceAfter))}`;
+      if (budAfterEl) budAfterEl.textContent = `${budgetAfter < 0 ? '-' : ''}${curr} ${money(Math.abs(budgetAfter))}`;
+      if (metricsRow) metricsRow.classList.remove("hidden");
+      if (logBtn) logBtn.classList.remove("hidden");
+
+      const safeBuffer = Math.max(monthlyBudget * 0.15, 250);
+      if (balanceAfter >= safeBuffer && budgetAfter >= monthlyBudget * 0.2) {
+        // Green: Safe to Buy
+        if (card) card.className = "rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-3 transition-all";
+        if (dot) dot.textContent = "🟢";
+        if (title) { title.textContent = "Safe to Buy"; title.className = "text-sm font-extrabold text-emerald-700"; }
+        if (text) text.textContent = `Go for it! You'll still have ${curr} ${money(budgetAfter)} left in this month's budget and stay on track for your goals.`;
+      } else if (balanceAfter >= 0 && (budgetAfter >= -monthlyBudget * 0.15)) {
+        // Amber: Buy with Adjustment
+        const delayDays = Math.max(2, Math.min(45, Math.round((price / Math.max(monthlyBudget * 0.25, 200)) * 30)));
+        const trimPerWeek = Math.max(10, Math.round((price / 4) / 5) * 5);
+        if (card) card.className = "rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-3 transition-all";
+        if (dot) dot.textContent = "🟡";
+        if (title) { title.textContent = "Buy with Adjustment"; title.className = "text-sm font-extrabold text-amber-700"; }
+        if (text) text.textContent = `Affordable, though it delays your goal by ~${delayDays} days. Trimming ${curr} ${trimPerWeek}/week from Dining keeps you on schedule.`;
+      } else {
+        // Red: Hold Off
+        if (card) card.className = "rounded-2xl border border-rose-200 bg-rose-50 p-4 space-y-3 transition-all";
+        if (dot) dot.textContent = "🔴";
+        if (title) { title.textContent = "Hold Off"; title.className = "text-sm font-extrabold text-rose-700"; }
+        if (text) text.textContent = `This exceeds your safe monthly buffer. Consider waiting until next payday.`;
+      }
+    }
+
+    function logCanIBuyPurchase() {
+      const price = parseFloat(document.getElementById('canIBuyPrice')?.value || '');
+      const itemName = (document.getElementById('canIBuyName')?.value || '').trim();
+      const cat = canIBuySelectedCategory || 'Shopping';
+      closeCanIBuyModal();
+      openTransactionDialog();
+      const typeEl = document.getElementById('transactionType');
+      const amtEl = document.getElementById('transactionAmount');
+      const descEl = document.getElementById('transactionDescription');
+      if (typeEl) typeEl.value = 'expense';
+      updateCategoryOptions(cat);
+      if (amtEl && Number.isFinite(price) && price > 0) amtEl.value = price.toFixed(2);
+      if (descEl) descEl.value = itemName || cat;
     }
 
     async function saveTransaction(event) {

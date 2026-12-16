@@ -13,8 +13,11 @@
   <link rel="stylesheet" href="css/finwise-ui-tokens.css">
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="css/finwise-theme.css">
+  <script src="theme-manager.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
+      darkMode: 'class',
       darkMode: "class",
       theme: {
         extend: {
@@ -104,7 +107,11 @@
             <p id="summary-user-subtitle" class="text-[11px] text-text-muted truncate">Monthly Insights</p>
           </div>
         </div>
-        <div class="flex items-center gap-1 shrink-0">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" data-theme-toggle onclick="FinWiseTheme.toggleTheme()" aria-label="Toggle light and dark theme"
+            class="fw-theme-toggle-btn shrink-0">
+            <span data-theme-icon class="material-symbols-outlined text-[19px]">dark_mode</span>
+          </button>
           <button onclick="exportMonthlyReport()" class="w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:text-primary hover:bg-surface-container transition-colors" title="Export CSV Report">
             <span class="material-symbols-outlined text-[20px]">download</span>
           </button>
