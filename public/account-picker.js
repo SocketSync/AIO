@@ -265,6 +265,50 @@
     }
   }
 
+  const LOCAL_LOGO_MAP = {
+    'maybank': 'logos/maybank.png',
+    'cimb bank': 'logos/cimb.png',
+    'public bank': 'logos/public-bank.svg',
+    'rhb bank': 'logos/rhb.png',
+    'hong leong bank': 'logos/hong-leong.svg',
+    'ambank': 'logos/ambank.png',
+    'alliance bank': 'logos/alliance.png',
+    'affin bank': 'logos/affin.png',
+    'bsn (bank simpanan nasional)': 'logos/bsn.svg',
+    'bsn': 'logos/bsn.svg',
+    'agrobank': 'logos/agrobank.png',
+    'uob malaysia': 'logos/uob.svg',
+    'ocbc bank': 'logos/ocbc.png',
+    'ocbc bank malaysia': 'logos/ocbc.png',
+    'hsbc bank malaysia': 'logos/hsbc.png',
+    'standard chartered malaysia': 'logos/sc.png',
+    'standard chartered': 'logos/sc.png',
+    'citibank malaysia': 'logos/citibank.png',
+    'citibank': 'logos/citibank.png',
+    'bank of china (malaysia)': 'logos/boc.png',
+    'icbc malaysia': 'logos/icbc.png',
+    'bank islam': 'logos/bank-islam.png',
+    'bank rakyat': 'logos/bank-rakyat.png',
+    'bank muamalat': 'logos/muamalat.png',
+    'mbsb bank': 'logos/mbsb.svg',
+    'al rajhi bank malaysia': 'logos/alrajhi.png',
+    'al rajhi bank': 'logos/alrajhi.png',
+    'kuwait finance house (kfh)': 'logos/kfh.png',
+    'gxbank': 'logos/gxbank.png',
+    'boost bank': 'logos/boost-bank.png',
+    'aeon bank': 'logos/aeon-bank.png',
+    'ryt bank': 'logos/ryt.png',
+    'kaf digital bank': 'logos/kaf.png',
+    'tng ewallet': 'logos/tng.png',
+    'mae by maybank2u': 'logos/mae.png',
+    'grabpay': 'logos/grabpay.png',
+    'shopeepay': 'logos/shopeepay.png',
+    'boost': 'logos/boost.png',
+    'bigpay': 'logos/bigpay.png',
+    'setel': 'logos/setel.png',
+    'wise': 'logos/wise.png'
+  };
+
   function renderLogoHtml(acc, size = 'md') {
     const boxDim = size === 'sm' ? 'w-6 h-6' : 'w-8 h-8';
     const badgeDim = size === 'sm' ? 'w-full h-full text-[8px]' : 'w-full h-full text-[9px]';
@@ -272,21 +316,13 @@
     const emoji = (acc && acc.emoji) ? acc.emoji : '💳';
     const key = acc && acc.name ? String(acc.name).trim().toLowerCase() : '';
 
-    // Tier 1: Direct custom brand SVG badges for Malaysian banks/e-wallets
-    if (acc && !acc.customEmojiOnly && key && CUSTOM_SVG_LOGOS[key]) {
-      return `
-        <span class="inline-flex items-center justify-center ${boxDim} bg-white border border-slate-200 rounded-lg p-0.5 shrink-0 overflow-hidden">
-          ${CUSTOM_SVG_LOGOS[key]}
-        </span>
-      `;
-    }
-
     const preset = acc && acc.name
       ? DEFAULT_ACCOUNTS.find(d => d.name.toLowerCase() === key)
       : null;
     const domain = acc && !acc.customEmojiOnly ? (acc.domain || (preset && preset.domain)) : '';
+    const localLogo = acc && !acc.customEmojiOnly && key ? LOCAL_LOGO_MAP[key] : '';
     const primaryUrl = acc && !acc.customEmojiOnly
-      ? (acc.logoUrl || (domain ? getClearbitUrl(domain) : ''))
+      ? (localLogo || acc.logoUrl || (domain ? getClearbitUrl(domain) : ''))
       : '';
     const faviconUrl = domain ? getFaviconUrl(domain) : '';
 
@@ -295,11 +331,10 @@
       ? `<span class="hidden items-center justify-center ${badgeDim} rounded font-extrabold tracking-tight shrink-0" style="background:${esc(badge.bg)};color:${esc(badge.fg)};">${esc(badge.code)}</span>`
       : `<span class="hidden items-center justify-center ${emojiSize} leading-none shrink-0">${esc(emoji)}</span>`;
 
-    // Tier 2 -> Tier 3: Clearbit -> Google Favicon (globe-checked) -> Brand Badge
     if (primaryUrl) {
       return `
-        <span class="inline-flex items-center justify-center ${boxDim} bg-white border border-slate-200 rounded-lg p-0.5 shrink-0 overflow-hidden">
-          <img src="${esc(primaryUrl)}" alt="${esc(acc.name || 'Account')}" data-stage="clearbit" data-favicon="${esc(faviconUrl)}"
+        <span class="inline-flex items-center justify-center ${boxDim} bg-white border border-slate-200 rounded-md p-0.5 shrink-0 overflow-hidden">
+          <img src="${esc(primaryUrl)}" alt="${esc(acc.name || 'Account')}" data-stage="${localLogo ? 'local' : 'clearbit'}" data-favicon="${esc(faviconUrl)}"
             class="w-full h-full object-contain"
             onload="window.FinWiseAccountPicker && window.FinWiseAccountPicker._onLogoLoad(this)"
             onerror="window.FinWiseAccountPicker && window.FinWiseAccountPicker._onLogoError(this)" />
@@ -308,7 +343,7 @@
       `;
     }
 
-    return `<span class="inline-flex items-center justify-center ${boxDim} bg-white border border-slate-200 rounded-lg ${emojiSize} leading-none shrink-0">${esc(emoji)}</span>`;
+    return `<span class="inline-flex items-center justify-center ${boxDim} bg-white border border-slate-200 rounded-md ${emojiSize} leading-none shrink-0">${esc(emoji)}</span>`;
   }
 
   let modalEl = null;

@@ -13,7 +13,7 @@
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="category-picker.js"></script>
-  <script src="account-picker.js?v=20261216b"></script>
+  <script src="account-picker.js?v=20261216c"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -154,8 +154,8 @@
           </div>
         </div>
 
-        <!-- Secondary Filters Row: Category & Month -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+        <!-- Secondary Filters Row: Category, Account & Month -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-slate-100">
           <div class="relative flex items-center min-w-0">
             <span class="material-symbols-outlined absolute left-2 text-text-muted text-[16px]">category</span>
             <select id="tx-category-filter" onchange="filterAndRenderTransactions()" class="w-full min-w-0 pl-7 pr-6 py-1.5 rounded-lg bg-surface-container-low text-[11px] font-semibold text-text-primary outline-none border border-slate-200 appearance-none truncate">
@@ -172,6 +172,14 @@
               <option value="Freelance">Freelance</option>
               <option value="Investments">Investments</option>
               <option value="Other">Other</option>
+            </select>
+            <span class="material-symbols-outlined text-[14px] text-text-muted absolute right-2 pointer-events-none">expand_more</span>
+          </div>
+
+          <div class="relative flex items-center min-w-0">
+            <span class="material-symbols-outlined absolute left-2 text-text-muted text-[16px]">account_balance_wallet</span>
+            <select id="tx-account-filter" onchange="filterAndRenderTransactions()" class="w-full min-w-0 pl-7 pr-6 py-1.5 rounded-lg bg-surface-container-low text-[11px] font-semibold text-text-primary outline-none border border-slate-200 appearance-none truncate">
+              <option value="all">All Accounts</option>
             </select>
             <span class="material-symbols-outlined text-[14px] text-text-muted absolute right-2 pointer-events-none">expand_more</span>
           </div>
@@ -1039,7 +1047,7 @@
           let { data, error } = await withTimeout(
             supabaseClient
               .from('transactions')
-              .select('id, user_id, title, amount, type, category_id, category, transaction_date, date, notes, receipt_items')
+              .select('id, user_id, title, amount, type, category_id, account_type, account_name, transaction_date, notes, receipt_items')
               .eq('user_id', userId)
               .order('transaction_date', { ascending: false }),
             10000
@@ -1059,18 +1067,26 @@
           }
 
           if (!error && Array.isArray(data)) {
-            allTransactions = data.map(row => ({
-              id: row.id,
-              type: row.type,
-              amount: Number(row.amount),
-              category: row.category || idToCategoryMap[row.category_id] || "Other Expenses",
-              description: row.title || row.description || "",
-              date: row.transaction_date ? row.transaction_date.slice(0, 10) : (row.date ? row.date.slice(0, 10) : new Date().toISOString().slice(0, 10)),
-              user_id: row.user_id,
-              notes: row.notes || "",
-              receipt_items: resolveReceiptItemsForRow(row)
-            }));
+            allTransactions = data.map(row => {
+              const resolvedAcc = window.FinWiseAccountPicker
+                ? FinWiseAccountPicker.resolveTxAccount(row)
+                : { account_name: row.account_name || "", account_type: row.account_type || "" };
+              return {
+                id: row.id,
+                type: row.type,
+                amount: Number(row.amount),
+                category: row.category || idToCategoryMap[row.category_id] || "Other Expenses",
+                account_type: resolvedAcc.account_type,
+                account_name: resolvedAcc.account_name,
+                description: row.title || row.description || "",
+                date: row.transaction_date ? row.transaction_date.slice(0, 10) : (row.date ? row.date.slice(0, 10) : new Date().toISOString().slice(0, 10)),
+                user_id: row.user_id,
+                notes: row.notes || "",
+                receipt_items: resolveReceiptItemsForRow(row)
+              };
+            });
             saveLocalTransactions(allTransactions);
+            populateAccountFilterDropdown();
             filterAndRenderTransactions();
             return;
           }
@@ -1083,6 +1099,7 @@
       if (!allTransactions || allTransactions.length === 0) {
         allTransactions = loadLocalTransactions();
       }
+      populateAccountFilterDropdown();
       filterAndRenderTransactions();
     }
 
@@ -1130,12 +1147,42 @@
       filterAndRenderTransactions();
     }
 
+    function populateAccountFilterDropdown() {
+      const select = document.getElementById('tx-account-filter');
+      if (!select) return;
+      const currentVal = select.value || 'all';
+      const seen = new Set();
+      const names = [];
+      const addName = (n) => {
+        const clean = String(n || '').trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          names.push(clean);
+        }
+      };
+      (allTransactions || []).forEach(tx => addName(tx.account_name || tx.account_type));
+      if (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.getAccountNames === 'function') {
+        FinWiseAccountPicker.getAccountNames().forEach(addName);
+      }
+      select.innerHTML = `<option value="all">All Accounts</option>` +
+        names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      if (currentVal !== 'all' && names.some(n => n.toLowerCase() === currentVal.toLowerCase())) {
+        select.value = names.find(n => n.toLowerCase() === currentVal.toLowerCase());
+      } else {
+        select.value = 'all';
+      }
+    }
+
     function resetAllFilters() {
       const s = document.getElementById('tx-search-input');
       const c = document.getElementById('tx-category-filter');
+      const a = document.getElementById('tx-account-filter');
       const m = document.getElementById('tx-month-filter');
       if (s) s.value = '';
       if (c) c.value = 'all';
+      if (a) a.value = 'all';
       if (m) m.value = '';
       currentTypeFilter = 'all';
       filterAndRenderTransactions();
@@ -1145,6 +1192,7 @@
     function filterAndRenderTransactions() {
       const query = document.getElementById('tx-search-input').value.trim().toLowerCase();
       const catFilter = document.getElementById('tx-category-filter').value;
+      const accFilter = (document.getElementById('tx-account-filter')?.value || 'all').toLowerCase();
       const monthFilter = document.getElementById('tx-month-filter').value;
       const sortType = document.getElementById('tx-sort-select').value;
       const curr = getCurrency();
@@ -1160,18 +1208,26 @@
         // Category filter
         if (catFilter !== 'all' && item.category !== catFilter) return false;
 
+        // Account filter
+        if (accFilter !== 'all') {
+          const txAcc = String(item.account_name || item.account_type || '').trim().toLowerCase();
+          if (txAcc !== accFilter) return false;
+        }
+
         // Month filter
         if (monthFilter && (!item.date || !item.date.startsWith(monthFilter))) return false;
 
-        // Search query (also matches individual receipt line items!)
+        // Search query (also matches account name and individual receipt line items!)
         if (query) {
           const descMatch = (item.description || '').toLowerCase().includes(query);
           const catMatch = (item.category || '').toLowerCase().includes(query);
+          const accMatch = (item.account_name || '').toLowerCase().includes(query) ||
+            (item.account_type || '').toLowerCase().includes(query);
           const itemMatch = Array.isArray(item.receipt_items) && item.receipt_items.some(ri =>
             String(ri.item_name || '').toLowerCase().includes(query) ||
             String(ri.category || '').toLowerCase().includes(query)
           );
-          if (!descMatch && !catMatch && !itemMatch) return false;
+          if (!descMatch && !catMatch && !accMatch && !itemMatch) return false;
         }
 
         return true;
