@@ -617,14 +617,16 @@
       const out = [];
       for (const entry of rawItems) {
         if (typeof entry === "string" && entry.trim()) {
+          const cleanName = sanitizeAccountTag(entry).replace(/[<>]/g, "").trim().slice(0, 120);
+          if (!cleanName) continue;
           out.push({
-            item_name: entry.replace(/[<>]/g, "").trim().slice(0, 120),
+            item_name: cleanName,
             price: 0,
             quantity: 1,
             category: fallbackCategory || "General"
           });
         } else if (entry && typeof entry === "object") {
-          const itemName = String(entry.item_name || entry.name || "").replace(/[<>]/g, "").trim().slice(0, 120);
+          const itemName = sanitizeAccountTag(entry.item_name || entry.name || "").replace(/[<>]/g, "").trim().slice(0, 120);
           if (!itemName) continue;
           const p = Number(entry.price);
           const q = parseInt(entry.quantity, 10);
@@ -685,8 +687,15 @@
         .join("\n");
     }
 
+    function sanitizeAccountTag(text) {
+      if (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.stripAccountTag === 'function') {
+        return FinWiseAccountPicker.stripAccountTag(text);
+      }
+      return String(text || '').replace(/\n?\[\[fw_acc:.*?\]\]/g, '').trim();
+    }
+
     function parseDetailsTextToReceiptItems(text, fallbackCategory = "General", existingItems = []) {
-      const raw = String(text || "").trim();
+      const raw = sanitizeAccountTag(text);
       if (!raw) return [];
       const existingByName = {};
       if (Array.isArray(existingItems)) {
@@ -797,8 +806,9 @@
       if (titleKey && dateKey && Array.isArray(cache["sig_" + titleKey + "_" + dateKey]) && cache["sig_" + titleKey + "_" + dateKey].length > 0) {
         return cache["sig_" + titleKey + "_" + dateKey];
       }
-      if (row.notes && String(row.notes).trim()) {
-        const fromNotes = parseDetailsTextToReceiptItems(row.notes, row.category || "General");
+      const cleanedRowNotes = sanitizeAccountTag(row.notes);
+      if (cleanedRowNotes) {
+        const fromNotes = parseDetailsTextToReceiptItems(cleanedRowNotes, row.category || "General");
         if (fromNotes.length > 0) return fromNotes;
       }
       return getBuiltinDemoReceiptItems(row.title || row.description, row.category);
@@ -1429,7 +1439,7 @@
         : [];
       const detailsEl = document.getElementById('modal-details');
       if (detailsEl) {
-        detailsEl.value = formatReceiptItemsToDetailsText(pendingReceiptItems) || (record && record.notes ? record.notes : '');
+        detailsEl.value = sanitizeAccountTag(formatReceiptItemsToDetailsText(pendingReceiptItems) || (record && record.notes ? record.notes : ''));
         if (!pendingReceiptItems.length && detailsEl.value.trim()) {
           pendingReceiptItems = parseDetailsTextToReceiptItems(detailsEl.value, (record && record.category) || 'General');
         }
@@ -1445,7 +1455,7 @@
       setModalType(type);
 
       document.getElementById('modal-amount').value = record ? record.amount : '';
-      document.getElementById('modal-desc').value = record ? record.description : '';
+      document.getElementById('modal-desc').value = record ? sanitizeAccountTag(record.description) : '';
       document.getElementById('modal-date').value = record ? record.date : new Date().toISOString().slice(0, 10);
 
       if (record) {

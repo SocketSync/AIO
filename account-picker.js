@@ -1031,10 +1031,15 @@
   }
 
   const FW_ACC_NOTES_REGEX = /\n?\[\[fw_acc:(\{[^\]]*\})\]\]\s*$/;
+  const FW_ACC_GLOBAL_REGEX = /\n?\[\[fw_acc:.*?\]\]/g;
+
+  function stripAccountTag(text) {
+    if (!text) return '';
+    return String(text).replace(FW_ACC_GLOBAL_REGEX, '').trim();
+  }
 
   function stripAccountFromNotes(notes) {
-    if (!notes) return '';
-    return String(notes).replace(FW_ACC_NOTES_REGEX, '').trim();
+    return stripAccountTag(notes);
   }
 
   function encodeAccountInNotes(notes, accountName, accountType, accountId) {
@@ -1120,6 +1125,7 @@
     return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50/80 border border-indigo-100 text-[10px] font-semibold text-primary max-w-[140px] shrink-0" title="Account: ${esc(label)}">${iconHtml}<span class="truncate">${esc(label)}</span></span>`;
   }
 
+  global.stripAccountTag = stripAccountTag;
   global.FinWiseAccountPicker = {
     getAccounts,
     getAccountNames,
@@ -1134,6 +1140,7 @@
     encodeAccountInNotes,
     decodeAccountFromNotes,
     stripAccountFromNotes,
+    stripAccountTag,
     renderTxAccountPill,
     _onLogoError: handleLogoImgError,
     _onLogoLoad: handleLogoImgLoad,
