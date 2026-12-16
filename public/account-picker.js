@@ -1030,15 +1030,67 @@
     } catch (_) {}
   }
 
+  const FW_ACC_NOTES_REGEX = /\n?\[\[fw_acc:(\{[^\]]*\})\]\]\s*$/;
+
+  function stripAccountFromNotes(notes) {
+    if (!notes) return '';
+    return String(notes).replace(FW_ACC_NOTES_REGEX, '').trim();
+  }
+
+  function encodeAccountInNotes(notes, accountName, accountType, accountId) {
+    const cleanNotes = stripAccountFromNotes(notes);
+    const cleanName = String(accountName || '').trim();
+    const cleanType = String(accountType || '').trim();
+    const cleanId = String(accountId || '').trim();
+    if (!cleanName && !cleanType && !cleanId) return cleanNotes || null;
+    const matched = cleanName ? findAccountByName(cleanName) : null;
+    const meta = {
+      id: cleanId || (matched ? matched.id : cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-')),
+      name: cleanName || (matched ? matched.name : ''),
+      type: cleanType || (matched ? matched.type : '')
+    };
+    const tag = `[[fw_acc:${JSON.stringify(meta)}]]`;
+    return cleanNotes ? `${cleanNotes}\n${tag}` : tag;
+  }
+
+  function decodeAccountFromNotes(notes) {
+    if (!notes) return null;
+    const match = String(notes).match(FW_ACC_NOTES_REGEX);
+    if (!match || !match[1]) return null;
+    try {
+      const parsed = JSON.parse(match[1]);
+      if (parsed && typeof parsed === 'object') {
+        return {
+          account_id: String(parsed.id || parsed.account_id || '').trim(),
+          account_name: String(parsed.name || parsed.account_name || '').trim(),
+          account_type: String(parsed.type || parsed.account_type || '').trim()
+        };
+      }
+    } catch (_) {}
+    return null;
+  }
+
   function resolveTxAccount(row) {
-    if (!row || typeof row !== 'object') return { account_name: '', account_type: '' };
+    if (!row || typeof row !== 'object') return { account_id: '', account_name: '', account_type: '' };
+    const dbId = String(row.account_id || row.accountId || '').trim();
     const dbName = String(row.account_name || row.accountName || row.account || row.paymentMethod || '').trim();
     const dbType = String(row.account_type || row.accountType || '').trim();
-    if (dbName || dbType) {
+    if (dbName || dbType || dbId) {
       const matched = dbName ? findAccountByName(dbName) : null;
       return {
+        account_id: dbId || (matched ? matched.id : ''),
         account_name: dbName || (matched ? matched.name : ''),
         account_type: dbType || (matched ? matched.type : '')
+      };
+    }
+    // Check structured account metadata persisted inside the database notes column
+    const fromNotes = decodeAccountFromNotes(row.notes);
+    if (fromNotes && (fromNotes.account_name || fromNotes.account_type || fromNotes.account_id)) {
+      const matched = fromNotes.account_name ? findAccountByName(fromNotes.account_name) : null;
+      return {
+        account_id: fromNotes.account_id || (matched ? matched.id : ''),
+        account_name: fromNotes.account_name || (matched ? matched.name : ''),
+        account_type: fromNotes.account_type || (matched ? matched.type : '')
       };
     }
     // Fallback strictly by this row's own unique primary key (row.id) — never by title/date
@@ -1047,13 +1099,15 @@
       const cache = loadTxAccountCache();
       const cached = cache['id:' + cleanId];
       if (cached) {
+        const matched = cached.account_name ? findAccountByName(cached.account_name) : null;
         return {
+          account_id: String(cached.account_id || (matched ? matched.id : '')),
           account_name: String(cached.account_name || ''),
           account_type: String(cached.account_type || '')
         };
       }
     }
-    return { account_name: '', account_type: '' };
+    return { account_id: '', account_name: '', account_type: '' };
   }
 
   function renderTxAccountPill(accountName, accountType) {
@@ -1077,6 +1131,9 @@
     renderDisplay,
     cacheTxAccount,
     resolveTxAccount,
+    encodeAccountInNotes,
+    decodeAccountFromNotes,
+    stripAccountFromNotes,
     renderTxAccountPill,
     _onLogoError: handleLogoImgError,
     _onLogoLoad: handleLogoImgLoad,

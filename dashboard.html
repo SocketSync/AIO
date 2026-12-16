@@ -1664,54 +1664,16 @@
 
     const DEMO_DEFAULT_TRANSACTIONS = {
       "demo@finwise-app.xyz": [
-        { type: "income", amount: 5200.00, category: "Salary", description: "Monthly Tech Salary", dateOffset: -7, receipt_items: [] },
         {
-          type: "expense",
-          amount: 224.00,
-          category: "Shopping",
-          description: "AEON Mall Supermarket & Footwear",
-          dateOffset: -5,
-          receipt_items: [
-            { item_name: "Nike Sneakers", price: 199.00, quantity: 1, category: "Clothing" },
-            { item_name: "Colgate Toothpaste", price: 12.50, quantity: 2, category: "Groceries" }
-          ]
-        },
-        {
-          type: "expense",
-          amount: 68.40,
-          category: "Groceries",
-          description: "Village Grocer Weekly Essentials",
-          dateOffset: -3,
-          receipt_items: [
-            { item_name: "Organic Bananas", price: 14.50, quantity: 1, category: "Groceries" },
-            { item_name: "Farm Fresh Milk 2L", price: 18.90, quantity: 2, category: "Groceries" },
-            { item_name: "Artisan Sourdough Loaf", price: 16.10, quantity: 1, category: "Groceries" }
-          ]
-        },
-        {
-          type: "expense",
-          amount: 189.00,
-          category: "Shopping",
-          description: "JD Sports Mid Valley",
-          dateOffset: -2,
-          receipt_items: [
-            { item_name: "Casual Running Shoes", price: 169.00, quantity: 1, category: "Clothing" },
-            { item_name: "Athletic Crew Socks", price: 20.00, quantity: 1, category: "Clothing" }
-          ]
-        },
-        {
-          type: "expense",
-          amount: 24.50,
-          category: "Food & Dining",
-          description: "Artisan Coffee & Pastry",
-          dateOffset: -1,
-          receipt_items: [
-            { item_name: "Flat White Coffee", price: 13.00, quantity: 1, category: "Food & Dining" },
-            { item_name: "Almond Croissant", price: 11.50, quantity: 1, category: "Food & Dining" }
-          ]
-        },
-        { type: "expense", amount: 85.00, category: "Transportation", description: "RON95 Fuel Refill", dateOffset: -1, receipt_items: [] },
-        { type: "income", amount: 650.00, category: "Freelance", description: "UI/UX Architecture Advisory", dateOffset: 0, receipt_items: [] }
+          type: "income",
+          amount: 5230.00,
+          category: "Salary",
+          description: "Opening Balance",
+          account_type: "Bank",
+          account_name: "Maybank",
+          dateOffset: 0,
+          receipt_items: []
+        }
       ]
     };
 
@@ -2271,17 +2233,24 @@
             const nextTransactions = data.map(row => {
               const resolvedAcc = window.FinWiseAccountPicker
                 ? FinWiseAccountPicker.resolveTxAccount(row)
-                : { account_name: row.account_name || "", account_type: row.account_type || "" };
+                : { account_id: row.account_id || row.accountId || "", account_name: row.account_name || row.accountName || "", account_type: row.account_type || row.accountType || "" };
+              const cleanNotes = window.FinWiseAccountPicker && FinWiseAccountPicker.stripAccountFromNotes
+                ? FinWiseAccountPicker.stripAccountFromNotes(row.notes || "")
+                : (row.notes || "");
               return {
                 id: row.id,
                 type: row.type,
                 amount: Number(row.amount),
                 category: row.category || idToCategoryMap[row.category_id] || "Other Expenses",
+                account_id: resolvedAcc.account_id || null,
+                accountId: resolvedAcc.account_id || null,
                 account_type: resolvedAcc.account_type,
+                accountType: resolvedAcc.account_type,
                 account_name: resolvedAcc.account_name,
+                accountName: resolvedAcc.account_name,
                 description: row.title || row.description || "",
                 date: (row.transaction_date || row.date || localDateString()).slice(0, 10),
-                notes: row.notes || "",
+                notes: cleanNotes,
                 receipt_items: resolveReceiptItemsForRow(row)
               };
             });
@@ -2364,25 +2333,28 @@
         } catch (_) { }
       }
 
-      // 2. Preserve only accounts registry and user-specific transaction histories
-      const preservedAccounts = localStorage.getItem('finwise_user_accounts');
-      const preservedTx = {};
+      // 2. Preserve accounts registry, custom wallets, per-tx account cache, and user transaction caches
+      const preservedKeys = {};
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith('finwise_transactions_')) {
-          preservedTx[k] = localStorage.getItem(k);
+        if (k && (
+          k === 'finwise_user_accounts' ||
+          k === 'finwise_custom_accounts_v2' ||
+          k === 'finwise_accounts_migrated_v2' ||
+          k === 'finwise_tx_accounts_cache_v1' ||
+          k.startsWith('finwise_transactions_') ||
+          k.startsWith('finwise_receipt_items_cache_')
+        )) {
+          preservedKeys[k] = localStorage.getItem(k);
         }
       }
 
-      // 3. Clear ALL localStorage tokens
+      // 3. Clear auth session tokens from localStorage
       localStorage.clear();
 
-      // 4. Restore preserved data
-      if (preservedAccounts) {
-        localStorage.setItem('finwise_user_accounts', preservedAccounts);
-      }
-      for (const k in preservedTx) {
-        localStorage.setItem(k, preservedTx[k]);
+      // 4. Restore preserved non-session data
+      for (const k in preservedKeys) {
+        localStorage.setItem(k, preservedKeys[k]);
       }
 
       // 5. Clear sessionStorage
@@ -3565,16 +3537,25 @@
       // Cloud Sync directly to Supabase (Primary Database for all users & Demo Accounts)
       if (supabaseClient) {
         try {
+          const matchedAcc = window.FinWiseAccountPicker && accountName
+            ? FinWiseAccountPicker.findAccountByName(accountName)
+            : null;
+          const accountId = matchedAcc ? matchedAcc.id : (accountName ? accountName.toLowerCase().replace(/[^a-z0-9]+/g, '-') : null);
+          const notesWithAccountMeta = (window.FinWiseAccountPicker && FinWiseAccountPicker.encodeAccountInNotes)
+            ? FinWiseAccountPicker.encodeAccountInNotes(detailsText, accountName, accountType, accountId)
+            : (detailsText || null);
+
           const payload = {
             user_id: userId,
             title: description,
-            amount: Math.round(amount * 100) / 100,
+            amount: roundedAmount,
             type: type,
             category_id: categoryId,
+            account_id: accountId,
             account_type: accountType || null,
             account_name: accountName || null,
             transaction_date: isoDate,
-            notes: detailsText || null,
+            notes: notesWithAccountMeta,
             receipt_items: itemsToSave
           };
 
@@ -3606,18 +3587,19 @@
             error = res.error;
           }
 
-          // If schema cache doesn't have optional columns yet, strip only the missing optional columns:
+          // If schema cache doesn't have optional columns yet, strip only the missing columns while keeping account metadata persisted in notes:
           if (error && (error.code === 'PGRST204' || (error.message && error.message.includes('column')))) {
             const errMsg = String(error.message || '');
             const fallbackPayload = {
               user_id: userId,
               title: description,
-              amount: Math.round(amount * 100) / 100,
+              amount: roundedAmount,
               type: type,
               category_id: categoryId,
               transaction_date: isoDate,
-              notes: detailsText || null
+              notes: notesWithAccountMeta
             };
+            if (!errMsg.includes('account_id')) fallbackPayload.account_id = accountId;
             if (!errMsg.includes('account_type')) fallbackPayload.account_type = accountType || null;
             if (!errMsg.includes('account_name')) fallbackPayload.account_name = accountName || null;
             if (!errMsg.includes('receipt_items')) fallbackPayload.receipt_items = itemsToSave;
@@ -3633,6 +3615,7 @@
                   .insert(fallbackPayload)
                   .select();
             if (res2.error) {
+              delete fallbackPayload.account_id;
               delete fallbackPayload.account_type;
               delete fallbackPayload.account_name;
               delete fallbackPayload.receipt_items;

@@ -1075,18 +1075,25 @@
             allTransactions = data.map(row => {
               const resolvedAcc = window.FinWiseAccountPicker
                 ? FinWiseAccountPicker.resolveTxAccount(row)
-                : { account_name: row.account_name || "", account_type: row.account_type || "" };
+                : { account_id: row.account_id || row.accountId || "", account_name: row.account_name || row.accountName || "", account_type: row.account_type || row.accountType || "" };
+              const cleanNotes = window.FinWiseAccountPicker && FinWiseAccountPicker.stripAccountFromNotes
+                ? FinWiseAccountPicker.stripAccountFromNotes(row.notes || "")
+                : (row.notes || "");
               return {
                 id: row.id,
                 type: row.type,
                 amount: Number(row.amount),
                 category: row.category || idToCategoryMap[row.category_id] || "Other Expenses",
+                account_id: resolvedAcc.account_id || null,
+                accountId: resolvedAcc.account_id || null,
                 account_type: resolvedAcc.account_type,
+                accountType: resolvedAcc.account_type,
                 account_name: resolvedAcc.account_name,
+                accountName: resolvedAcc.account_name,
                 description: row.title || row.description || "",
                 date: row.transaction_date ? row.transaction_date.slice(0, 10) : (row.date ? row.date.slice(0, 10) : new Date().toISOString().slice(0, 10)),
                 user_id: row.user_id,
-                notes: row.notes || "",
+                notes: cleanNotes,
                 receipt_items: resolveReceiptItemsForRow(row)
               };
             });
@@ -2226,16 +2233,25 @@
       // Cloud sync directly to Supabase (Primary Database for all accounts including Demo Accounts)
       if (supabaseClient) {
         try {
+          const matchedAcc = window.FinWiseAccountPicker && accountName
+            ? FinWiseAccountPicker.findAccountByName(accountName)
+            : null;
+          const accountId = matchedAcc ? matchedAcc.id : (accountName ? accountName.toLowerCase().replace(/[^a-z0-9]+/g, '-') : null);
+          const notesWithAccountMeta = (window.FinWiseAccountPicker && FinWiseAccountPicker.encodeAccountInNotes)
+            ? FinWiseAccountPicker.encodeAccountInNotes(detailsText, accountName, accountType, accountId)
+            : (detailsText || null);
+
           const payload = {
             user_id: userId,
             title: desc,
             amount: roundedAmount,
             type: type,
             category_id: categoryId,
+            account_id: accountId,
             account_type: accountType || null,
             account_name: accountName || null,
             transaction_date: isoDate,
-            notes: detailsText || null,
+            notes: notesWithAccountMeta,
             receipt_items: itemsToSave
           };
 
@@ -2267,7 +2283,7 @@
             error = res.error;
           }
 
-          // If schema cache doesn't have optional columns yet, strip only the missing optional columns:
+          // If schema cache doesn't have optional columns yet, strip only the missing optional columns while preserving account metadata in notes:
           if (error && (error.code === 'PGRST204' || (error.message && error.message.includes('column')))) {
             const errMsg = String(error.message || '');
             const fallbackPayload = {
@@ -2277,8 +2293,9 @@
               type: type,
               category_id: categoryId,
               transaction_date: isoDate,
-              notes: detailsText || null
+              notes: notesWithAccountMeta
             };
+            if (!errMsg.includes('account_id')) fallbackPayload.account_id = accountId;
             if (!errMsg.includes('account_type')) fallbackPayload.account_type = accountType || null;
             if (!errMsg.includes('account_name')) fallbackPayload.account_name = accountName || null;
             if (!errMsg.includes('receipt_items')) fallbackPayload.receipt_items = itemsToSave;
@@ -2294,6 +2311,7 @@
                   .insert(fallbackPayload)
                   .select();
             if (res2.error) {
+              delete fallbackPayload.account_id;
               delete fallbackPayload.account_type;
               delete fallbackPayload.account_name;
               delete fallbackPayload.receipt_items;

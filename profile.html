@@ -1783,18 +1783,23 @@
         try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
       }
 
-      const preservedAccounts = localStorage.getItem('finwise_user_accounts');
-      const preservedTx = {};
+      const preservedKeys = {};
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith('finwise_transactions_')) {
-          preservedTx[k] = localStorage.getItem(k);
+        if (k && (
+          k === 'finwise_user_accounts' ||
+          k === 'finwise_custom_accounts_v2' ||
+          k === 'finwise_accounts_migrated_v2' ||
+          k === 'finwise_tx_accounts_cache_v1' ||
+          k.startsWith('finwise_transactions_') ||
+          k.startsWith('finwise_receipt_items_cache_')
+        )) {
+          preservedKeys[k] = localStorage.getItem(k);
         }
       }
 
       localStorage.clear();
-      if (preservedAccounts) localStorage.setItem('finwise_user_accounts', preservedAccounts);
-      for (const k in preservedTx) localStorage.setItem(k, preservedTx[k]);
+      for (const k in preservedKeys) localStorage.setItem(k, preservedKeys[k]);
       try { sessionStorage.clear(); } catch (_) {}
 
       window.location.replace('login.html?logout=true');
