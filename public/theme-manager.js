@@ -31,18 +31,70 @@
     return normalized;
   }
 
-  function toggleTheme() {
+  function resolveOriginCoords(evt) {
+    const e = evt || global.event;
+    if (e && typeof e.clientX === 'number' && typeof e.clientY === 'number' && (e.clientX !== 0 || e.clientY !== 0)) {
+      return { x: e.clientX, y: e.clientY };
+    }
+    const target = (e && e.currentTarget) || document.querySelector('[data-theme-toggle]');
+    if (target && typeof target.getBoundingClientRect === 'function') {
+      const rect = target.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    }
+    return { x: Math.max(0, global.innerWidth - 48), y: 48 };
+  }
+
+  function toggleTheme(evt) {
     const next = getTheme() === 'dark' ? 'light' : 'dark';
+    const prefersReducedMotion =
+      typeof global.matchMedia === 'function' &&
+      global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!prefersReducedMotion && typeof document.startViewTransition === 'function') {
+      const { x, y } = resolveOriginCoords(evt);
+      const maxRadius = Math.hypot(
+        Math.max(x, global.innerWidth - x),
+        Math.max(y, global.innerHeight - y)
+      );
+
+      const transition = document.startViewTransition(() => {
+        setTheme(next);
+      });
+
+      transition.ready.then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${maxRadius}px at ${x}px ${y}px)`
+            ]
+          },
+          {
+            duration: 400,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            pseudoElement: '::view-transition-new(root)'
+          }
+        );
+      }).catch(() => {});
+
+      return next;
+    }
+
     return setTheme(next);
+  }
+
+  function ensureDualIcons(btn) {
+    if (btn.dataset.fwDualIconsReady === '1') return;
+    btn.dataset.fwDualIconsReady = '1';
+    btn.innerHTML =
+      '<span class="material-symbols-outlined fw-theme-icon fw-theme-icon-sun text-[19px]" aria-hidden="true">light_mode</span>' +
+      '<span class="material-symbols-outlined fw-theme-icon fw-theme-icon-moon text-[19px]" aria-hidden="true">dark_mode</span>';
   }
 
   function syncThemeButtons(isDark) {
     const dark = typeof isDark === 'boolean' ? isDark : getTheme() === 'dark';
     document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
-      const icon = btn.querySelector('[data-theme-icon]');
-      const label = btn.querySelector('[data-theme-label]');
-      if (icon) icon.textContent = dark ? 'light_mode' : 'dark_mode';
-      if (label) label.textContent = dark ? 'Light' : 'Dark';
+      ensureDualIcons(btn);
       btn.setAttribute('aria-pressed', String(dark));
       btn.setAttribute('title', dark ? 'Switch to Soft Light Mode' : 'Switch to Soft Dark Mode');
     });

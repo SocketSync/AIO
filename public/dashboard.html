@@ -725,11 +725,18 @@
           <span class="material-symbols-outlined text-slate-400 text-[18px] shrink-0">expand_more</span>
         </button>
 
-        <!-- Note (Single-line merchant / title) -->
-        <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionDescription">Note</label>
+        <!-- Note (Single-line merchant / title) + Lightweight MY Smart Match Badge -->
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <label class="block text-xs font-semibold text-text-muted" for="transactionDescription">Note</label>
+          <span id="mySmartMatchBadge"
+            class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-700/60 text-[10px] font-bold text-primary dark:text-indigo-300 whitespace-nowrap">
+            🇲🇾 MY Smart Match
+          </span>
+        </div>
         <input id="transactionDescription"
+          oninput="detectMySmartMerchant(this.value)"
           class="w-full rounded-lg border border-slate-300 p-2.5 text-sm mb-3 outline-none focus:border-primary"
-          maxlength="140" placeholder="e.g. Aeon, Village Grocer, Starbucks">
+          maxlength="140" placeholder="e.g. Jaya Grocer, ZUS, Petronas, TNB">
 
         <!-- Description (Multi-line details / receipt items) -->
         <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionDetails">Description</label>
@@ -2920,6 +2927,8 @@
         }, resolvedEditAcc.account_name, resolvedEditAcc.account_type);
       }
 
+      const smartBadge = document.getElementById("mySmartMatchBadge");
+      if (smartBadge) smartBadge.classList.add("hidden");
       const dialog = document.getElementById("transactionDialog");
       dialog.classList.remove("hidden");
       dialog.classList.add("flex");
@@ -3556,6 +3565,8 @@
 
     function closeTransactionDialog() {
       closeLiveCameraModal();
+      const smartBadge = document.getElementById("mySmartMatchBadge");
+      if (smartBadge) smartBadge.classList.add("hidden");
       const dialog = document.getElementById("transactionDialog");
       dialog.classList.add("hidden");
       dialog.classList.remove("flex");
@@ -3573,6 +3584,37 @@
 
     function showAddTransactionModal() {
       openTransactionDialog();
+    }
+
+    // Lightweight inline Malaysian Merchant Smart-Match (zero heavy bundle imports)
+    const MY_QUICK_MERCHANTS = [
+      { keys: ['jaya grocer', 'village grocer', '99 speedmart', 'speedmart', 'aeon', 'lotus', 'mydin', 'giant', 'nsk', 'mercato', 'heromarket', 'kk mart'], cat: 'Groceries' },
+      { keys: ['zus', 'tealive', 'chagee', 'starbucks', 'oriental kopi', 'oldtown', 'kopi', 'familymart', 'mcd', 'kfc', 'grabfood', 'foodpanda', 'mamak', 'pelita', 'secret recipe'], cat: 'Food & Dining' },
+      { keys: ['petronas', 'shell', 'petron', 'caltex', 'setel', 'ron95', 'ron97', 'grab', 'rfid', 'toll', 'rapidkl', 'lrt', 'mrt', 'airasia'], cat: 'Transportation' },
+      { keys: ['tnb', 'tenaga nasional', 'unifi', 'time fibre', 'maxis', 'hotlink', 'celcom', 'digi', 'u mobile', 'air selangor', 'indah water', 'syabas'], cat: 'Bills & Utilities' },
+      { keys: ['watsons', 'guardian', 'caring', 'pharmacy', 'klinik', 'clinic', 'hospital'], cat: 'Health & Wellness' },
+      { keys: ['shopee', 'lazada', 'mr diy', 'mr.diy', 'uniqlo', 'padini', 'ikea', 'jd sports', 'decathlon'], cat: 'Shopping' },
+      { keys: ['gsc', 'tgv', 'netflix', 'spotify', 'cinema', 'youtube premium'], cat: 'Entertainment' }
+    ];
+
+    function detectMySmartMerchant(rawText) {
+      const badge = document.getElementById('mySmartMatchBadge');
+      const typeEl = document.getElementById('transactionType');
+      const lower = String(rawText || '').trim().toLowerCase();
+      if (!lower || (typeEl && typeEl.value === 'income')) {
+        if (badge) badge.classList.add('hidden');
+        return;
+      }
+      const matched = MY_QUICK_MERCHANTS.find(group => group.keys.some(k => lower.includes(k)));
+      if (matched) {
+        updateCategoryOptions(matched.cat);
+        if (badge) {
+          badge.textContent = `🇲🇾 MY Smart Match · ${matched.cat}`;
+          badge.classList.remove('hidden');
+        }
+      } else if (badge) {
+        badge.classList.add('hidden');
+      }
     }
 
     // Pre-Spend Decision Radar ("Can I Buy This?") Logic
