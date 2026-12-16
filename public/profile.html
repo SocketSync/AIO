@@ -12,6 +12,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="account-picker.js?v=20261216c"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -98,12 +99,18 @@
           <img src="FinwiseBigLogo.jpeg" alt="FinWise Logo" class="w-8 h-8 rounded-lg object-contain shadow-xs border border-slate-200 bg-white p-0.5">
         </div>
         <h1 class="font-bold text-base text-text-primary tracking-tight text-center truncate px-2 min-w-0 flex-1">User Profile &amp; Account</h1>
-        <button onclick="saveAllProfileChanges()" class="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-container shadow-sm flex items-center gap-1 transition-all active:scale-95 shrink-0 whitespace-nowrap">
+        <button id="save-profile-btn" type="button" onclick="saveAllProfileChanges()" class="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-container shadow-sm flex items-center gap-1 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap">
           <span class="material-symbols-outlined text-[16px]">check</span>
           <span>Save</span>
         </button>
       </div>
     </header>
+
+    <!-- Calm Demo Mode Info Banner -->
+    <div id="demo-mode-banner" class="hidden mx-4 sm:mx-5 mt-3 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2 shadow-2xs">
+      <span class="material-symbols-outlined text-[17px] text-amber-600 shrink-0">info</span>
+      <span class="flex-1 min-w-0 leading-snug"><strong>Demo Mode:</strong> Settings are read-only on the shared demo account.</span>
+    </div>
 
     <!-- Notification / Alert Banner -->
     <div id="status-alert" class="hidden mx-4 sm:mx-5 mt-3 p-3 rounded-xl border text-xs font-medium flex items-center gap-2 transition-all shadow-sm">
@@ -150,6 +157,22 @@
             <span class="material-symbols-outlined text-[14px]">image</span>
             <span>Change Profile Picture</span>
           </button>
+
+          <!-- Compact 3-Column User Activity Stats Bar -->
+          <div class="w-full mt-4 bg-white/10 backdrop-blur-xs rounded-xl py-2.5 px-3 grid grid-cols-3 divide-x divide-white/15 text-center border border-white/10">
+            <div class="px-1 min-w-0">
+              <p id="hero-stat-tx" class="text-sm font-extrabold text-white leading-tight">0</p>
+              <p class="text-[10px] font-medium text-white/75 mt-0.5 truncate">Transactions</p>
+            </div>
+            <div class="px-1 min-w-0">
+              <p id="hero-stat-accounts" class="text-sm font-extrabold text-white leading-tight">0</p>
+              <p class="text-[10px] font-medium text-white/75 mt-0.5 truncate">Accounts</p>
+            </div>
+            <div class="px-1 min-w-0">
+              <p id="hero-stat-currency" class="text-sm font-extrabold text-white leading-tight">MYR</p>
+              <p class="text-[10px] font-medium text-white/75 mt-0.5 truncate">Currency</p>
+            </div>
+          </div>
         </div>
 
         <!-- Decorative background glow -->
@@ -358,6 +381,23 @@
           </div>
         </div>
 
+        <!-- SECTION 4B: Payment Accounts & Wallets -->
+        <div class="profile-accordion-item" data-section="wallets">
+          <button type="button" onclick="openManageAccountsFromProfile()"
+            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition-colors">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center text-secondary shrink-0">
+                <span class="material-symbols-outlined text-[18px]">account_balance_wallet</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-bold text-text-primary truncate">Payment Accounts &amp; Wallets</h3>
+                <p id="preview-accounts" class="text-[11px] text-text-muted truncate">Manage banks, e-wallets &amp; cash</p>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-slate-400 shrink-0">chevron_right</span>
+          </button>
+        </div>
+
         <!-- SECTION 5: AI & Smart Preferences -->
         <div class="profile-accordion-item" data-section="ai">
           <button type="button" onclick="toggleProfileSection('ai')" aria-expanded="false" aria-controls="section-body-ai"
@@ -468,11 +508,11 @@
         </div>
       </div>
 
-      <!-- Prominent Save Changes Button -->
-      <div class="pt-2">
-        <button id="save-profile-btn" onclick="saveAllProfileChanges()" class="w-full py-3.5 px-4 rounded-xl bg-primary hover:bg-primary-container text-white font-bold text-sm shadow-md hover:shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2">
-          <span class="material-symbols-outlined text-[20px]">save</span>
-          <span>Save Profile Changes</span>
+      <!-- Prominent Standalone Log Out Button -->
+      <div class="pt-1">
+        <button type="button" onclick="confirmSignOut()" class="w-full py-3 px-4 rounded-xl border border-red-200 bg-red-50/50 text-red-600 hover:bg-red-100 font-bold text-sm shadow-2xs transition-all active:scale-[0.99] flex items-center justify-center gap-2">
+          <span class="material-symbols-outlined text-[19px]">logout</span>
+          <span>Log Out</span>
         </button>
       </div>
 
@@ -1084,6 +1124,78 @@
         } catch (_) {}
       }
       updateProfileSectionPreviews();
+      applyDemoModeBannerState();
+      refreshProfileHeroStats();
+    }
+
+    function openManageAccountsFromProfile() {
+      if (!window.FinWiseAccountPicker) return;
+      FinWiseAccountPicker.open({
+        initialManageMode: true,
+        onClose: () => {
+          refreshProfileHeroStats();
+        }
+      });
+    }
+
+    function applyDemoModeBannerState() {
+      const demo = isDemoUser();
+      const banner = document.getElementById('demo-mode-banner');
+      const saveBtn = document.getElementById('save-profile-btn');
+      if (banner) {
+        banner.classList.toggle('hidden', !demo);
+      }
+      if (saveBtn && demo) {
+        saveBtn.disabled = true;
+        saveBtn.title = 'Profile editing is disabled on the shared demo account';
+        saveBtn.innerHTML = '<span class="material-symbols-outlined text-[15px]">lock</span><span>Read-Only</span>';
+      }
+    }
+
+    async function refreshProfileHeroStats() {
+      const currency = (document.getElementById('prof-currency')?.value || localStorage.getItem('finwise_currency') || 'RM').trim();
+      const currCode = currency === 'RM' ? 'MYR' : currency;
+      const currStatEl = document.getElementById('hero-stat-currency');
+      if (currStatEl) currStatEl.textContent = currCode;
+
+      const accCount = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.getAccounts === 'function')
+        ? FinWiseAccountPicker.getAccounts().length
+        : 0;
+      const accStatEl = document.getElementById('hero-stat-accounts');
+      if (accStatEl) accStatEl.textContent = String(accCount);
+      const previewAccEl = document.getElementById('preview-accounts');
+      if (previewAccEl) {
+        previewAccEl.textContent = accCount > 0
+          ? `${accCount} active · Manage banks, e-wallets & cash`
+          : 'Manage banks, e-wallets & cash';
+      }
+
+      // Count transactions from local cache first, then live Supabase count
+      let txCount = 0;
+      try {
+        const localRaw = localStorage.getItem('finwise_transactions_v1');
+        if (localRaw) {
+          const parsed = JSON.parse(localRaw);
+          if (Array.isArray(parsed)) txCount = parsed.length;
+        }
+      } catch (_) {}
+      const txStatEl = document.getElementById('hero-stat-tx');
+      if (txStatEl) txStatEl.textContent = String(txCount);
+
+      if (supabaseClient) {
+        try {
+          const userId = localStorage.getItem('finwise_user_id') || '';
+          if (userId) {
+            const { count, error } = await supabaseClient
+              .from('transactions')
+              .select('id', { count: 'exact', head: true })
+              .eq('user_id', userId);
+            if (!error && typeof count === 'number' && txStatEl) {
+              txStatEl.textContent = String(count);
+            }
+          }
+        } catch (_) {}
+      }
     }
 
     function toggleProfileSection(sectionKey) {
@@ -1543,6 +1655,8 @@
         } catch (_) {}
       }
       updateProfileSectionPreviews();
+      applyDemoModeBannerState();
+      refreshProfileHeroStats();
     });
   </script>
 </body>

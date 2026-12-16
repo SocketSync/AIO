@@ -935,8 +935,8 @@
   }
 
   function open(config) {
-    activeConfig = config;
-    isManageMode = false;
+    activeConfig = config || {};
+    isManageMode = Boolean(activeConfig.initialManageMode);
     editingIndex = null;
     showAddForm = false;
     draftBadge = null;
@@ -963,6 +963,9 @@
     modalEl.classList.add('hidden');
     modalEl.classList.remove('flex');
     modalEl.style.display = 'none';
+    if (activeConfig && typeof activeConfig.onClose === 'function') {
+      activeConfig.onClose();
+    }
   }
 
   function resetDefaultAccounts() {
