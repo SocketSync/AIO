@@ -14,6 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
     rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/finwise-ui-tokens.css">
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="category-picker.js"></script>
@@ -276,6 +277,31 @@
           <input id="selectedMonth" aria-label="Select month" type="month"
             class="fw-month-input bg-transparent text-[11px] sm:text-xs font-bold text-text-primary outline-none whitespace-nowrap cursor-pointer" onchange="renderDashboard()">
         </label>
+      </div>
+
+      <!-- Dashboard Fetch Error / Retry Card (AIO-154) -->
+      <div id="dashboardErrorBanner" role="alert"
+        class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-3.5 shadow-xs">
+        <div class="flex items-start gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[18px]">cloud_off</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-bold text-rose-800">Unable to sync latest cloud data</p>
+            <p id="dashboardErrorMessage" class="text-[11px] text-rose-700/90 mt-0.5 leading-snug">Showing cached data. Check your connection and try again.</p>
+            <div class="flex items-center gap-2 mt-2">
+              <button id="dashboardRetryBtn" type="button" onclick="retryDashboardLoad()"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold hover:bg-rose-700 active:scale-95 transition-all">
+                <span class="material-symbols-outlined text-[14px]">refresh</span>
+                <span>Retry Sync</span>
+              </button>
+              <button type="button" onclick="hideDashboardErrorState()"
+                class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-rose-700 hover:bg-rose-100 transition-colors">
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Main Balance Bento Card -->
@@ -2250,6 +2276,7 @@
           }
 
           if (!error && Array.isArray(data)) {
+            hideDashboardErrorState();
             // If Demo Account has 0 transactions in Supabase and hasn't been seeded yet, seed to Supabase
             if (data.length === 0 && email === 'demo@finwise-app.xyz') {
               const seeded = await seedDemoTransactionsIfNeeded(userId, email);
@@ -2320,12 +2347,41 @@
           return;
         } catch (e) {
           console.warn("Supabase load transactions notice:", e);
+          showDashboardErrorState(e && e.message ? `Cloud sync interrupted (${e.message}). Showing locally cached records.` : "Could not reach FinWise Cloud. Showing locally cached records.");
         }
       }
 
       // 2. Offline fallback to local cache if network is unreachable
       transactions = loadLocalTransactions();
       renderDashboard();
+    }
+
+    function showDashboardErrorState(message) {
+      const banner = document.getElementById("dashboardErrorBanner");
+      const msgEl = document.getElementById("dashboardErrorMessage");
+      if (msgEl && message) msgEl.textContent = message;
+      if (banner) banner.classList.remove("hidden");
+    }
+
+    function hideDashboardErrorState() {
+      const banner = document.getElementById("dashboardErrorBanner");
+      if (banner) banner.classList.add("hidden");
+    }
+
+    async function retryDashboardLoad() {
+      const btn = document.getElementById("dashboardRetryBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="material-symbols-outlined text-[14px] animate-spin">progress_activity</span><span>Retrying...</span>';
+      }
+      try {
+        await loadTransactions();
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span class="material-symbols-outlined text-[14px]">refresh</span><span>Retry Sync</span>';
+        }
+      }
     }
 
     function toggleBalance() {
