@@ -12,6 +12,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="currency-utils.js"></script>
   <script src="category-picker.js"></script>
   <script src="account-picker.js?v=20261216c"></script>
   <script id="tailwind-config">
@@ -930,7 +931,9 @@
     }
 
     function money(v) {
-      return Number(v).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return window.FinWiseCurrency
+        ? FinWiseCurrency.formatNumber(v)
+        : Number(v || 0).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
     function escapeHtml(str) {
