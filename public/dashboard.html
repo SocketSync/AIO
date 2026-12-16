@@ -407,7 +407,7 @@
 
       <!-- Compact AI Purchase Insights Banner -->
       <div id="aiPurchaseInsightCard"
-        class="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3 text-xs shadow-2xs">
+        class="rounded-xl bg-indigo-50/70 dark:bg-[#131C31] border border-indigo-100 dark:border-slate-700/80 p-3 text-xs shadow-2xs">
         <div class="flex items-start gap-2.5 min-w-0">
           <div
             class="w-7 h-7 rounded-lg bg-primary text-white flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
@@ -415,20 +415,20 @@
           </div>
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-primary flex items-center gap-1.5 min-w-0 truncate">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-primary dark:text-indigo-300 flex items-center gap-1.5 min-w-0 truncate">
                 <span class="truncate">✨ FinWise Purchase Insights</span>
                 <span id="aiInsightBadge"
-                  class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-bold shrink-0 whitespace-nowrap">Healthy</span>
+                  class="px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-[9px] font-bold shrink-0 whitespace-nowrap">Healthy</span>
               </span>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="showAiModal()"
-                  class="text-[10px] font-bold text-primary hover:underline whitespace-nowrap">Details →</button>
+                  class="text-[10px] font-bold text-primary dark:text-indigo-400 hover:underline whitespace-nowrap">Details →</button>
                 <button type="button" aria-label="Dismiss insight"
                   onclick="document.getElementById('aiPurchaseInsightCard').classList.add('hidden')"
-                  class="text-slate-400 hover:text-slate-700 leading-none px-0.5 text-sm font-bold">×</button>
+                  class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 leading-none px-0.5 text-sm font-bold">×</button>
               </div>
             </div>
-            <p id="aiPurchaseInsightText" class="text-[11px] text-slate-700 mt-1 leading-snug font-medium line-clamp-2 break-words">
+            <p id="aiPurchaseInsightText" class="text-[11px] text-slate-700 dark:text-slate-200 mt-1 leading-snug font-medium line-clamp-2 break-words">
               Analyzing your last 14 days of itemized receipts for smart savings tips...
             </p>
           </div>
@@ -1643,8 +1643,8 @@
         return `
           <button type="button" onclick="setDashboardCategory(${category.id === null ? 'null' : `'${category.id}'`})"
             class="shrink-0 rounded-full border px-3 py-1.5 text-[10px] font-bold transition-colors ${selected
-              ? 'border-primary bg-primary text-white'
-              : 'border-border-neutral bg-surface-container-lowest text-on-surface hover:bg-surface-container'}">
+              ? 'border-primary bg-primary dark:bg-blue-600 dark:border-blue-500 text-white'
+              : 'border-border-neutral bg-surface-container-lowest text-on-surface hover:bg-surface-container dark:bg-slate-800/90 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}">
             ${escapeHtml(category.name)}
           </button>`;
       }).join('');
