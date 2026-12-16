@@ -327,15 +327,15 @@
         </div>
       </div>
 
-      <!-- Quick Services (Single-row horizontal scroll with snap) -->
-      <section class="space-y-2">
+      <!-- Quick Services (5-column grid on sm+, smooth horizontal scroll with full trailing padding on mobile) -->
+      <section class="space-y-2 overflow-x-hidden">
         <div class="flex items-center justify-between gap-2 px-0.5">
           <h2 class="text-sm font-bold text-text-primary truncate">Quick Services</h2>
           <span class="text-[11px] font-medium text-text-muted shrink-0 whitespace-nowrap">5 Core Modules</span>
         </div>
-        <div class="flex overflow-x-auto scrollbar-none snap-x snap-mandatory gap-3 py-1 px-0.5">
+        <div class="flex overflow-x-auto scrollbar-none snap-x snap-mandatory gap-2.5 py-1 pl-0.5 pr-4 sm:grid sm:grid-cols-5 sm:gap-2.5 sm:overflow-visible sm:px-0">
           <button type="button" onclick="window.location.href='summary.html'"
-            class="w-[125px] flex-shrink-0 snap-start rounded-2xl p-3 flex flex-col items-start gap-2 text-left bg-emerald-50/80 hover:bg-emerald-50 border border-emerald-200/60 shadow-2xs transition-colors">
+            class="w-[112px] sm:w-auto flex-shrink-0 sm:flex-shrink min-w-0 snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-emerald-50/80 hover:bg-emerald-50 border border-emerald-200/60 shadow-2xs transition-colors">
             <span class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-2xs">
               <span class="material-symbols-outlined text-secondary text-[18px]">tune</span>
             </span>
@@ -345,7 +345,7 @@
             </span>
           </button>
           <button type="button" onclick="window.location.href='summary.html#goals'"
-            class="w-[125px] flex-shrink-0 snap-start rounded-2xl p-3 flex flex-col items-start gap-2 text-left bg-indigo-50/75 hover:bg-indigo-50 border border-indigo-200/60 shadow-2xs transition-colors">
+            class="w-[112px] sm:w-auto flex-shrink-0 sm:flex-shrink min-w-0 snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-indigo-50/75 hover:bg-indigo-50 border border-indigo-200/60 shadow-2xs transition-colors">
             <span class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-2xs">
               <span class="material-symbols-outlined text-primary text-[18px]">savings</span>
             </span>
@@ -355,7 +355,7 @@
             </span>
           </button>
           <button type="button" onclick="window.location.href='insights.html'"
-            class="w-[125px] flex-shrink-0 snap-start rounded-2xl p-3 flex flex-col items-start gap-2 text-left bg-sky-50/80 hover:bg-sky-50 border border-sky-200/60 shadow-2xs transition-colors">
+            class="w-[112px] sm:w-auto flex-shrink-0 sm:flex-shrink min-w-0 snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-sky-50/80 hover:bg-sky-50 border border-sky-200/60 shadow-2xs transition-colors">
             <span class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-2xs">
               <span class="material-symbols-outlined text-primary text-[18px]">auto_awesome</span>
             </span>
@@ -365,7 +365,7 @@
             </span>
           </button>
           <button type="button" onclick="window.location.href='insights.html#forecast'"
-            class="w-[125px] flex-shrink-0 snap-start rounded-2xl p-3 flex flex-col items-start gap-2 text-left bg-violet-50/80 hover:bg-violet-50 border border-violet-200/60 shadow-2xs transition-colors">
+            class="w-[112px] sm:w-auto flex-shrink-0 sm:flex-shrink min-w-0 snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-violet-50/80 hover:bg-violet-50 border border-violet-200/60 shadow-2xs transition-colors">
             <span class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-2xs">
               <span class="material-symbols-outlined text-violet-700 text-[18px]">trending_up</span>
             </span>
@@ -375,7 +375,7 @@
             </span>
           </button>
           <button type="button" onclick="openSimulatorModal()"
-            class="w-[125px] flex-shrink-0 snap-start rounded-2xl p-3 flex flex-col items-start gap-2 text-left bg-orange-50/80 hover:bg-orange-50 border border-orange-200/60 shadow-2xs transition-colors">
+            class="w-[112px] sm:w-auto flex-shrink-0 sm:flex-shrink min-w-0 snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-orange-50/80 hover:bg-orange-50 border border-orange-200/60 shadow-2xs transition-colors">
             <span class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-2xs">
               <span class="material-symbols-outlined text-orange-700 text-[18px]">science</span>
             </span>
@@ -384,6 +384,7 @@
               <span class="block text-[10px] text-text-muted leading-snug mt-0.5 truncate">What-if test</span>
             </span>
           </button>
+          <div class="w-1 shrink-0 sm:hidden" aria-hidden="true"></div>
         </div>
       </section>
 
