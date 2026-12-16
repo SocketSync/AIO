@@ -2102,6 +2102,15 @@
       editingTxId = null;
       document.getElementById('txModal').classList.add('hidden');
       document.getElementById('txModal').classList.remove('flex');
+      const form = document.getElementById('tx-form');
+      if (form) form.reset();
+      if (window.FinWiseAccountPicker) {
+        FinWiseAccountPicker.renderDisplay({
+          typeInputId: 'modal-account-type',
+          nameInputId: 'modal-bank-name',
+          displayId: 'modalAccountDisplay'
+        }, '', '');
+      }
     }
 
     function setModalType(type) {
@@ -2165,6 +2174,7 @@
         return;
       }
 
+      const roundedAmount = Math.round(amount * 100) / 100;
       const oldId = editingTxId;
       const isUpdate = Boolean(oldId && isValidUUID(oldId));
       const userId = await getAuthenticatedUserId();
@@ -2177,8 +2187,37 @@
         : normalizeReceiptItemsClient(pendingReceiptItems, category);
       const detailsText = formatReceiptItemsToDetailsText(itemsToSave) || detailsRaw;
 
-      if (itemsToSave.length > 0) {
+      const updatedFields = {
+        type: type,
+        amount: roundedAmount,
+        category: category,
+        account_type: accountType,
+        account_name: accountName,
+        description: desc,
+        date: date.slice(0, 10),
+        notes: detailsText,
+        receipt_items: itemsToSave
+      };
+
+      const localRecord = {
+        id: oldId || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : ('local-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8))),
+        ...updatedFields
+      };
+
+      if (itemsToSave.length > 0 && oldId) {
         cacheReceiptItemsForTx(oldId, desc, date, itemsToSave);
+      }
+      if (window.FinWiseAccountPicker && oldId) {
+        FinWiseAccountPicker.cacheTxAccount(oldId, desc, date, accountName, accountType);
+      }
+
+      // Immutable single-record state update strictly isolated by unique tx.id
+      if (oldId) {
+        allTransactions = allTransactions.map(t =>
+          t.id === oldId ? { ...t, ...updatedFields } : t
+        );
+        saveLocalTransactions(allTransactions);
+        filterAndRenderTransactions();
       }
 
       closeTransactionModal();
@@ -2240,19 +2279,52 @@
               transaction_date: isoDate,
               notes: detailsText || null
             };
-            if (isUpdate) {
-              await supabaseClient
-                .from('transactions')
-                .update(fallbackPayload)
-                .eq('id', oldId)
-                .eq('user_id', userId);
+            if (!errMsg.includes('account_type')) fallbackPayload.account_type = accountType || null;
+            if (!errMsg.includes('account_name')) fallbackPayload.account_name = accountName || null;
+            if (!errMsg.includes('receipt_items')) fallbackPayload.receipt_items = itemsToSave;
+            const res2 = isUpdate
+              ? await supabaseClient
+                  .from('transactions')
+                  .update(fallbackPayload)
+                  .eq('id', oldId)
+                  .eq('user_id', userId)
+                  .select()
+              : await supabaseClient
+                  .from('transactions')
+                  .insert(fallbackPayload)
+                  .select();
+            if (res2.error) {
+              delete fallbackPayload.account_type;
+              delete fallbackPayload.account_name;
+              delete fallbackPayload.receipt_items;
+              const res3 = isUpdate
+                ? await supabaseClient
+                    .from('transactions')
+                    .update(fallbackPayload)
+                    .eq('id', oldId)
+                    .eq('user_id', userId)
+                    .select()
+                : await supabaseClient
+                    .from('transactions')
+                    .insert(fallbackPayload)
+                    .select();
+              data = res3.data;
+              error = res3.error;
             } else {
-              await supabaseClient
-                .from('transactions')
-                .insert(fallbackPayload);
+              data = res2.data;
+              error = res2.error;
             }
-          } else if (Array.isArray(data) && data[0] && itemsToSave.length > 0) {
-            cacheReceiptItemsForTx(data[0].id, desc, date, itemsToSave);
+          }
+
+          if (!error && Array.isArray(data) && data[0]) {
+            syncedRemotely = true;
+            const savedId = data[0].id;
+            if (itemsToSave.length > 0) {
+              cacheReceiptItemsForTx(savedId, desc, date, itemsToSave);
+            }
+            if (window.FinWiseAccountPicker) {
+              FinWiseAccountPicker.cacheTxAccount(savedId, desc, date, accountName, accountType);
+            }
           }
         } catch (e) {
           console.warn("Supabase transaction save error:", e);
@@ -2261,11 +2333,11 @@
 
       if (!syncedRemotely) {
         if (oldId) {
-          const idx = allTransactions.findIndex(t => t.id === oldId);
-          if (idx !== -1) allTransactions[idx] = localRecord;
-          else allTransactions.unshift(localRecord);
+          allTransactions = allTransactions.map(t =>
+            t.id === oldId ? { ...t, ...updatedFields } : t
+          );
         } else {
-          allTransactions.unshift(localRecord);
+          allTransactions = [localRecord, ...allTransactions];
         }
         saveLocalTransactions(allTransactions);
       }

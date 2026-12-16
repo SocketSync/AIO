@@ -995,23 +995,36 @@
       const raw = localStorage.getItem(TX_ACCOUNT_CACHE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') return parsed;
+        if (parsed && typeof parsed === 'object') {
+          // Purge any legacy title+date 'sig:' keys so accounts are strictly isolated by unique tx.id
+          let cleaned = false;
+          const sanitized = {};
+          for (const key of Object.keys(parsed)) {
+            if (key.startsWith('id:')) {
+              sanitized[key] = parsed[key];
+            } else {
+              cleaned = true;
+            }
+          }
+          if (cleaned) {
+            try { localStorage.setItem(TX_ACCOUNT_CACHE_KEY, JSON.stringify(sanitized)); } catch (_) {}
+          }
+          return sanitized;
+        }
       }
     } catch (_) {}
     return {};
   }
 
   function cacheTxAccount(id, title, dateStr, accountName, accountType) {
+    // Strictly require a unique transaction primary key (id); never key by title/date
+    const cleanId = String(id || '').trim();
+    if (!cleanId) return;
     const cleanName = String(accountName || '').trim();
     const cleanType = String(accountType || '').trim();
     if (!cleanName && !cleanType) return;
     const cache = loadTxAccountCache();
-    const entry = { account_name: cleanName, account_type: cleanType };
-    if (id) cache['id:' + String(id)] = entry;
-    if (title && dateStr) {
-      const sig = 'sig:' + String(title).trim().toLowerCase() + '|' + String(dateStr).slice(0, 10);
-      cache[sig] = entry;
-    }
+    cache['id:' + cleanId] = { account_name: cleanName, account_type: cleanType };
     try {
       localStorage.setItem(TX_ACCOUNT_CACHE_KEY, JSON.stringify(cache));
     } catch (_) {}
@@ -1028,14 +1041,17 @@
         account_type: dbType || (matched ? matched.type : '')
       };
     }
-    const cache = loadTxAccountCache();
-    if (row.id && cache['id:' + String(row.id)]) {
-      return cache['id:' + String(row.id)];
-    }
-    const title = String(row.title || row.description || '').trim().toLowerCase();
-    const date = String(row.transaction_date || row.date || '').slice(0, 10);
-    if (title && date && cache['sig:' + title + '|' + date]) {
-      return cache['sig:' + title + '|' + date];
+    // Fallback strictly by this row's own unique primary key (row.id) — never by title/date
+    const cleanId = String(row.id || '').trim();
+    if (cleanId) {
+      const cache = loadTxAccountCache();
+      const cached = cache['id:' + cleanId];
+      if (cached) {
+        return {
+          account_name: String(cached.account_name || ''),
+          account_type: String(cached.account_type || '')
+        };
+      }
     }
     return { account_name: '', account_type: '' };
   }

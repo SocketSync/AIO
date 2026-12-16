@@ -3479,6 +3479,15 @@
       dialog.classList.add("hidden");
       dialog.classList.remove("flex");
       editingTransactionId = null;
+      const form = document.getElementById("transactionForm");
+      if (form) form.reset();
+      if (window.FinWiseAccountPicker) {
+        FinWiseAccountPicker.renderDisplay({
+          typeInputId: 'transactionAccountType',
+          nameInputId: 'transactionBankName',
+          displayId: 'dashboardAccountDisplay'
+        }, '', '');
+      }
     }
 
     function showAddTransactionModal() {
@@ -3521,11 +3530,34 @@
         : normalizeReceiptItemsClient(pendingReceiptItems, category);
       const detailsText = formatReceiptItemsToDetailsText(itemsToSave) || detailsRaw;
 
-      if (itemsToSave.length > 0) {
+      const roundedAmount = Math.round(amount * 100) / 100;
+      if (itemsToSave.length > 0 && oldId) {
         cacheReceiptItemsForTx(oldId, description, dateStr, itemsToSave);
       }
-      if (window.FinWiseAccountPicker) {
+      if (window.FinWiseAccountPicker && oldId) {
         FinWiseAccountPicker.cacheTxAccount(oldId, description, dateStr, accountName, accountType);
+      }
+
+      // Immutable single-record state update strictly isolated by unique tx.id
+      if (oldId) {
+        transactions = transactions.map(tx =>
+          tx.id === oldId
+            ? {
+                ...tx,
+                type: type,
+                amount: roundedAmount,
+                category: category,
+                account_type: accountType,
+                account_name: accountName,
+                description: description,
+                date: dateStr.slice(0, 10),
+                notes: detailsText,
+                receipt_items: itemsToSave
+              }
+            : tx
+        );
+        persistLocalTransactions();
+        renderDashboard();
       }
 
       closeTransactionDialog();
