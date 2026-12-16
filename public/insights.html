@@ -1055,7 +1055,34 @@
       askFinWiseInsights(query);
     }
 
+    let lastInsightsAiQuery = "";
+
+    function renderInsightsAiError(message) {
+      const box = document.getElementById("insightsAiResponseBox");
+      const textEl = document.getElementById("insightsAiResponseText");
+      const engineEl = document.getElementById("insightsAiEngineBadge");
+      if (box) box.classList.remove("hidden");
+      if (engineEl) engineEl.textContent = "Unavailable";
+      if (textEl) {
+        textEl.innerHTML = `
+          <div class="rounded-xl bg-red-50 border border-red-200 p-3 space-y-2">
+            <p class="text-xs font-semibold text-red-700">${escapeHtml(message)}</p>
+            <button type="button" onclick="retryInsightsAiAnalysis()"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary-container transition-colors">
+              <span class="material-symbols-outlined text-[15px]">refresh</span>
+              <span>Retry Analysis</span>
+            </button>
+          </div>`;
+      }
+    }
+
+    function retryInsightsAiAnalysis() {
+      if (!lastInsightsAiQuery) return;
+      askFinWiseInsights(lastInsightsAiQuery);
+    }
+
     async function askFinWiseInsights(query) {
+      lastInsightsAiQuery = query;
       const box = document.getElementById("insightsAiResponseBox");
       const textEl = document.getElementById("insightsAiResponseText");
       const engineEl = document.getElementById("insightsAiEngineBadge");
@@ -1063,6 +1090,10 @@
       const budget = getMonthlyBudget();
 
       if (box) box.classList.remove("hidden");
+      if (allTransactions.length === 0) {
+        renderInsightsAiError("Not enough transaction data yet. Record a few transactions and tap Retry Analysis.");
+        return;
+      }
       if (engineEl) engineEl.textContent = "Analyzing...";
       if (textEl) textEl.textContent = "Consulting your cash flow trajectory and verified transactions...";
 
@@ -1095,11 +1126,14 @@
         } catch (_) {}
 
         try {
-          const res = await fetch("/api/ai-purchase-insights", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ recentTransactions: allTransactions.slice(0, 15), currency: curr })
-          });
+          const res = await Promise.race([
+            fetch("/api/ai-purchase-insights", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ recentTransactions: allTransactions.slice(0, 15), currency: curr })
+            }),
+            new Promise((_, reject) => setTimeout(() => reject(new Error("Request timed out")), 12000))
+          ]);
           if (res.ok) {
             const data = await res.json();
             if (data && data.insight) {
@@ -1115,7 +1149,12 @@
               return;
             }
           }
-        } catch (_) {}
+          renderInsightsAiError("Gemini AI could not complete the spending analysis right now. Please try again.");
+          return;
+        } catch (err) {
+          renderInsightsAiError("AI analysis timed out or encountered a network error. Please check your connection and retry.");
+          return;
+        }
       }
 
       setTimeout(() => {
