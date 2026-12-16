@@ -8,6 +8,7 @@ import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/add_edit_transaction_dialog.dart';
+import '../widgets/monthly_category_breakdown_card.dart';
 import '../widgets/responsive_page_container.dart';
 import '../widgets/transaction_card.dart';
 
@@ -70,18 +71,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
             accountName: accountName,
             date: date,
             notes: notes,
+            clearNotes: notes == null,
+            clearAccount: accountType == null && accountName == null,
             receiptItems: receiptItems,
           );
           final success = await provider.updateTransaction(updated);
-          if (mounted && success) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Transaction "$title" updated!'),
-                backgroundColor: AppColors.primary,
-                duration: const Duration(seconds: 2),
-              ),
-            );
+          if (mounted) {
+            if (success) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Transaction "$title" updated!'),
+                  backgroundColor: AppColors.primary,
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(provider.errorMessage ?? 'Failed to update transaction.'),
+                  backgroundColor: AppColors.error,
+                ),
+              );
+            }
           }
+          return success;
         },
       ),
     );
@@ -369,12 +382,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Expanded(
+                            Expanded(
                               child: Text(
-                                'Total Net Balance',
+                                provider.selectedMonth == null
+                                    ? 'Total Net Balance'
+                                    : 'Net Balance (${DateFormat('MMM yyyy').format(provider.selectedMonth!)})',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 13, color: AppColors.primaryFixedDim, fontWeight: FontWeight.w500),
+                                style: const TextStyle(fontSize: 13, color: AppColors.primaryFixedDim, fontWeight: FontWeight.w500),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -507,6 +522,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   const SizedBox(height: 20),
 
+                  MonthlyCategoryBreakdownCard(
+                    transactions: provider.transactions,
+                    isLoading: provider.isLoading,
+                    errorMessage: provider.errorMessage,
+                    onRetry: user == null
+                        ? null
+                        : () => provider.fetchTransactions(user.id),
+                  ),
+                  const SizedBox(height: 20),
+
                   // 2. Quick Action Buttons Grid (Budgeting, Savings Goals, AI Insights, Forecast, Simulator)
                   const Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -627,6 +652,65 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   const SizedBox(height: 12),
 
+                  // Month Filter Bar (AIO-100)
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Previous Month',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: provider.previousMonth,
+                        icon: const Icon(Icons.chevron_left, size: 20, color: AppColors.primary),
+                      ),
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceContainerLowest,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: provider.selectedMonth != null
+                                  ? AppColors.primary.withValues(alpha: 0.45)
+                                  : AppColors.borderNeutral,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.calendar_month, size: 15, color: AppColors.primary),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  provider.selectedMonth == null
+                                      ? 'All Months'
+                                      : DateFormat('MMMM yyyy').format(provider.selectedMonth!),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.onSurface,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Next Month',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: provider.nextMonth,
+                        icon: const Icon(Icons.chevron_right, size: 20, color: AppColors.primary),
+                      ),
+                      if (provider.selectedMonth != null)
+                        TextButton(
+                          onPressed: () => provider.setMonthFilter(null),
+                          child: const Text('All', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+
                   // Category Filter Horizontal Scroll
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
@@ -701,7 +785,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ],
                         ),
                       ),
-                      if (provider.selectedCategory != null || provider.searchQuery.isNotEmpty)
+                      if (provider.selectedCategory != null ||
+                          provider.selectedMonth != null ||
+                          provider.searchQuery.isNotEmpty)
                         TextButton(
                           onPressed: () {
                             _searchController.clear();

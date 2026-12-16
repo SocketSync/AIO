@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'theme/app_theme.dart';
@@ -9,6 +10,7 @@ import 'providers/transaction_provider.dart';
 import 'providers/savings_goal_provider.dart';
 import 'providers/theme_provider.dart';
 import 'screens/login_screen.dart';
+import 'screens/web_portal_login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/forgot_password_screen.dart';
 import 'screens/main_navigation_shell.dart';
@@ -199,6 +201,9 @@ class _FinWiseAppState extends State<FinWiseApp> {
   /// Redirects unauthenticated requests targeting [FinWiseApp.protectedRoutes]
   /// to `/login`, resolves authenticated tab and modal destinations, and falls
   /// back to `/dashboard` (when authenticated) or `/login` for unknown routes.
+  Widget _loginScreen() =>
+      kIsWeb ? const WebPortalLoginScreen() : const LoginScreen();
+
   Route<dynamic> _onGenerateRoute(RouteSettings settings) {
     final String routeName = settings.name ?? '/';
     final bool isAuthenticated = _authService.isAuthenticated;
@@ -206,7 +211,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
     if (FinWiseApp.protectedRoutes.contains(routeName) && !isAuthenticated) {
       return MaterialPageRoute<void>(
         settings: const RouteSettings(name: '/login'),
-        builder: (_) => const LoginScreen(),
+        builder: (_) => _loginScreen(),
       );
     }
 
@@ -225,7 +230,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
         }
         return MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) => const LoginScreen(),
+          builder: (_) => _loginScreen(),
         );
       case '/register':
         return MaterialPageRoute<void>(
@@ -280,7 +285,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
               RouteSettings(name: isAuthenticated ? '/dashboard' : '/login'),
           builder: (_) => isAuthenticated
               ? const MainNavigationShell(initialTab: 0)
-              : const LoginScreen(),
+              : _loginScreen(),
         );
     }
   }
@@ -377,6 +382,6 @@ class _AuthGateState extends State<AuthGate> {
       return const MainNavigationShell(initialTab: 0);
     }
 
-    return const LoginScreen();
+    return kIsWeb ? const WebPortalLoginScreen() : const LoginScreen();
   }
 }

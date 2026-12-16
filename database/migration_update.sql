@@ -34,53 +34,42 @@ ON CONFLICT (id) DO UPDATE SET
     color_hex = EXCLUDED.color_hex,
     type = EXCLUDED.type;
 
--- 3. Update RLS Policies on public.profiles to enable multi-device sync
+-- 3. Enforce strict owner-only RLS Policies on public.profiles
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Public profiles are readable by owner" ON public.profiles;
 DROP POLICY IF EXISTS "Public profiles are readable by all" ON public.profiles;
-CREATE POLICY "Public profiles are readable by all"
-    ON public.profiles FOR SELECT
-    USING (true);
-
 DROP POLICY IF EXISTS "Profiles are updatable by owner" ON public.profiles;
 DROP POLICY IF EXISTS "Profiles are updatable by all" ON public.profiles;
-CREATE POLICY "Profiles are updatable by all"
-    ON public.profiles FOR UPDATE
-    USING (true);
-
 DROP POLICY IF EXISTS "Profiles are insertable by owner" ON public.profiles;
 DROP POLICY IF EXISTS "Profiles are insertable by all" ON public.profiles;
-CREATE POLICY "Profiles are insertable by all"
-    ON public.profiles FOR INSERT
-    WITH CHECK (true);
+DROP POLICY IF EXISTS "Enable all actions for users based on id" ON public.profiles;
+CREATE POLICY "Enable all actions for users based on id"
+    ON public.profiles FOR ALL TO authenticated
+    USING (auth.uid() = id)
+    WITH CHECK (auth.uid() = id);
 
--- 4. Update RLS Policies on public.transactions for multi-device cross-browser access
+DROP POLICY IF EXISTS "Allow demo profile read only" ON public.profiles;
+CREATE POLICY "Allow demo profile read only"
+    ON public.profiles FOR SELECT TO anon, authenticated
+    USING (id = '00000000-0000-4000-8000-000000000001'::uuid);
+
+-- 4. Enforce strict owner-only RLS Policies on public.transactions
 ALTER TABLE public.transactions ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Users can read own transactions" ON public.transactions;
 DROP POLICY IF EXISTS "Transactions readable by all" ON public.transactions;
-CREATE POLICY "Transactions readable by all"
-    ON public.transactions FOR SELECT
-    USING (true);
-
 DROP POLICY IF EXISTS "Users can insert own transactions" ON public.transactions;
 DROP POLICY IF EXISTS "Transactions insertable by all" ON public.transactions;
-CREATE POLICY "Transactions insertable by all"
-    ON public.transactions FOR INSERT
-    WITH CHECK (true);
-
 DROP POLICY IF EXISTS "Users can update own transactions" ON public.transactions;
 DROP POLICY IF EXISTS "Transactions updatable by all" ON public.transactions;
-CREATE POLICY "Transactions updatable by all"
-    ON public.transactions FOR UPDATE
-    USING (true);
-
 DROP POLICY IF EXISTS "Users can delete own transactions" ON public.transactions;
 DROP POLICY IF EXISTS "Transactions deletable by all" ON public.transactions;
-CREATE POLICY "Transactions deletable by all"
-    ON public.transactions FOR DELETE
-    USING (true);
+DROP POLICY IF EXISTS "Enable all actions for users based on user_id" ON public.transactions;
+CREATE POLICY "Enable all actions for users based on user_id"
+    ON public.transactions FOR ALL TO authenticated
+    USING (auth.uid() = user_id)
+    WITH CHECK (auth.uid() = user_id);
 
 -- 5. Update the handle_new_user trigger to save clean profile fields
 CREATE OR REPLACE FUNCTION public.handle_new_user()

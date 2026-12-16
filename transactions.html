@@ -176,9 +176,23 @@
             <span class="material-symbols-outlined text-[14px] text-text-muted absolute right-2 pointer-events-none">expand_more</span>
           </div>
 
-          <div class="relative flex items-center min-w-0">
-            <span class="material-symbols-outlined absolute left-2.5 text-text-muted text-[16px] pointer-events-none">calendar_month</span>
-            <input id="tx-month-filter" type="month" onchange="filterAndRenderTransactions()" class="fw-month-input w-full min-w-0 pl-8 pr-2.5 py-1.5 rounded-lg bg-surface-container-low text-[11px] font-semibold text-text-primary outline-none border border-slate-200">
+          <div class="flex items-center gap-1 min-w-0">
+            <button type="button" onclick="shiftMonthFilter(-1)" aria-label="Previous Month"
+              class="w-7 h-7 rounded-lg bg-surface-container-low border border-slate-200 flex items-center justify-center text-text-muted hover:text-primary shrink-0">
+              <span class="material-symbols-outlined text-[16px]">chevron_left</span>
+            </button>
+            <div class="relative flex items-center min-w-0 flex-1">
+              <span class="material-symbols-outlined absolute left-2 text-text-muted text-[15px] pointer-events-none">calendar_month</span>
+              <input id="tx-month-filter" type="month" onchange="filterAndRenderTransactions()" class="fw-month-input w-full min-w-0 pl-7 pr-1.5 py-1.5 rounded-lg bg-surface-container-low text-[11px] font-semibold text-text-primary outline-none border border-slate-200">
+            </div>
+            <button type="button" onclick="shiftMonthFilter(1)" aria-label="Next Month"
+              class="w-7 h-7 rounded-lg bg-surface-container-low border border-slate-200 flex items-center justify-center text-text-muted hover:text-primary shrink-0">
+              <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+            </button>
+            <button id="clearMonthBtn" type="button" onclick="clearMonthFilter()"
+              class="hidden px-2 py-1.5 rounded-lg bg-primary/10 text-primary text-[10px] font-bold hover:bg-primary/20 transition-colors shrink-0 whitespace-nowrap">
+              All
+            </button>
           </div>
         </div>
       </div>
@@ -190,6 +204,8 @@
           <span id="filtered-income" class="font-bold text-secondary text-[11px] whitespace-nowrap">+RM 0.00</span>
           <span class="text-slate-300">|</span>
           <span id="filtered-expense" class="font-bold text-alert-coral text-[11px] whitespace-nowrap">-RM 0.00</span>
+          <span class="text-slate-300">|</span>
+          <span id="filtered-net" class="font-bold text-primary text-[11px] whitespace-nowrap">Net: RM 0.00</span>
         </div>
       </div>
 
@@ -213,9 +229,14 @@
         </div>
         <h3 class="text-sm font-bold text-text-primary mb-1">No Transactions Found</h3>
         <p class="text-xs text-text-muted max-w-[220px] mb-4">No records match your selected filters or search keyword.</p>
-        <button onclick="openTransactionModal()" class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-sm hover:bg-primary-container transition-all">
-          + Add New Transaction
-        </button>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button id="resetFiltersEmptyBtn" type="button" onclick="resetAllFilters()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-surface-container-low text-text-primary text-xs font-bold hover:bg-surface-container transition-all">
+            Show All Months
+          </button>
+          <button onclick="openTransactionModal()" class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-sm hover:bg-primary-container transition-all">
+            + Add New Transaction
+          </button>
+        </div>
       </div>
 
     </main>
@@ -262,7 +283,7 @@
       </div>
 
       <!-- Viewfinder View -->
-      <div class="relative w-full bg-black flex items-center justify-center overflow-hidden" style="min-height: 280px; max-height: 380px;">
+      <div class="relative w-full bg-black flex items-center justify-center overflow-hidden" style="min-height: min(45dvh, 24rem); max-height: 55dvh;">
         <video id="liveCameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
         
         <!-- Viewfinder Reticle Overlay -->
@@ -329,8 +350,11 @@
         <!-- Hidden File Upload Input (Upload button - images + PDFs) -->
         <input type="file" id="receiptUploadInput" accept="image/*, application/pdf" class="hidden" onchange="handleReceiptFileSelected(event)" />
 
-        <!-- Smart Receipt AI Scanner Banner -->
+        <!-- Smart Receipt AI Scanner Banner (supports drag & drop) -->
         <div id="smartReceiptBanner"
+          ondragover="event.preventDefault(); this.classList.add('ring-2','ring-primary','bg-indigo-100/70');"
+          ondragleave="this.classList.remove('ring-2','ring-primary','bg-indigo-100/70');"
+          ondrop="handleReceiptDrop(event)"
           class="p-3 sm:p-3.5 bg-indigo-50/70 rounded-xl mb-4 border border-indigo-100/80 transition-all flex flex-col gap-2.5">
           <!-- Top Row: Icon + Title & Gemini AI Badge + Demo -->
           <div class="flex items-center justify-between gap-2">
@@ -627,6 +651,15 @@
       try { localStorage.setItem(getReceiptCacheStorageKey(), JSON.stringify(cache)); } catch (_) {}
     }
 
+    function clearCachedReceiptItemsForTx(id, desc, dateStr) {
+      const cache = getReceiptItemsCache();
+      if (id) delete cache["id_" + id];
+      if (desc && dateStr) {
+        delete cache["sig_" + String(desc).trim().toLowerCase() + "_" + String(dateStr).slice(0, 10)];
+      }
+      try { localStorage.setItem(getReceiptCacheStorageKey(), JSON.stringify(cache)); } catch (_) {}
+    }
+
     function formatReceiptItemsToDetailsText(items) {
       if (!Array.isArray(items) || items.length === 0) return "";
       return items
@@ -861,11 +894,12 @@
       return { duplicateDetected: false, insight: "" };
     }
 
-    function refreshTxPageAiInsight(currentReceipt = null) {
+    function refreshTxPageAiInsight(currentReceipt = null, scopedTransactions = null) {
       const banner = document.getElementById('txAiInsightBanner');
       const textEl = document.getElementById('txAiInsightText');
       if (!banner || !textEl) return;
-      const res = analyzeReceiptInsightsTx(allTransactions, currentReceipt, getCurrency());
+      const sourceList = Array.isArray(scopedTransactions) ? scopedTransactions : allTransactions;
+      const res = analyzeReceiptInsightsTx(sourceList, currentReceipt, getCurrency());
       if (res.duplicateDetected && res.insight) {
         textEl.textContent = res.insight;
         banner.classList.remove('hidden');
@@ -1005,7 +1039,7 @@
           let { data, error } = await withTimeout(
             supabaseClient
               .from('transactions')
-              .select('id, user_id, title, amount, type, category_id, account_type, account_name, transaction_date, notes, receipt_items')
+              .select('id, user_id, title, amount, type, category_id, category, transaction_date, date, notes, receipt_items')
               .eq('user_id', userId)
               .order('transaction_date', { ascending: false }),
             10000
@@ -1025,24 +1059,17 @@
           }
 
           if (!error && Array.isArray(data)) {
-            allTransactions = data.map(row => {
-              const resolvedAcc = window.FinWiseAccountPicker
-                ? FinWiseAccountPicker.resolveTxAccount(row)
-                : { account_name: row.account_name || "", account_type: row.account_type || "" };
-              return {
-                id: row.id,
-                type: row.type,
-                amount: Number(row.amount),
-                category: row.category || idToCategoryMap[row.category_id] || "Other Expenses",
-                account_type: resolvedAcc.account_type,
-                account_name: resolvedAcc.account_name,
-                description: row.title || row.description || "",
-                date: row.transaction_date ? row.transaction_date.slice(0, 10) : (row.date ? row.date.slice(0, 10) : new Date().toISOString().slice(0, 10)),
-                user_id: row.user_id,
-                notes: row.notes || "",
-                receipt_items: resolveReceiptItemsForRow(row)
-              };
-            });
+            allTransactions = data.map(row => ({
+              id: row.id,
+              type: row.type,
+              amount: Number(row.amount),
+              category: row.category || idToCategoryMap[row.category_id] || "Other Expenses",
+              description: row.title || row.description || "",
+              date: row.transaction_date ? row.transaction_date.slice(0, 10) : (row.date ? row.date.slice(0, 10) : new Date().toISOString().slice(0, 10)),
+              user_id: row.user_id,
+              notes: row.notes || "",
+              receipt_items: resolveReceiptItemsForRow(row)
+            }));
             saveLocalTransactions(allTransactions);
             filterAndRenderTransactions();
             return;
@@ -1079,6 +1106,41 @@
       filterAndRenderTransactions();
     }
 
+    function shiftMonthFilter(delta) {
+      const input = document.getElementById('tx-month-filter');
+      if (!input) return;
+      let year, month;
+      if (input.value && /^\d{4}-\d{2}$/.test(input.value)) {
+        const parts = input.value.split('-');
+        year = parseInt(parts[0], 10);
+        month = parseInt(parts[1], 10) - 1;
+      } else {
+        const now = new Date();
+        year = now.getFullYear();
+        month = now.getMonth();
+      }
+      const next = new Date(year, month + delta, 1);
+      input.value = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+      filterAndRenderTransactions();
+    }
+
+    function clearMonthFilter() {
+      const input = document.getElementById('tx-month-filter');
+      if (input) input.value = '';
+      filterAndRenderTransactions();
+    }
+
+    function resetAllFilters() {
+      const s = document.getElementById('tx-search-input');
+      const c = document.getElementById('tx-category-filter');
+      const m = document.getElementById('tx-month-filter');
+      if (s) s.value = '';
+      if (c) c.value = 'all';
+      if (m) m.value = '';
+      currentTypeFilter = 'all';
+      filterAndRenderTransactions();
+    }
+
     // Filter, Sort, and Render
     function filterAndRenderTransactions() {
       const query = document.getElementById('tx-search-input').value.trim().toLowerCase();
@@ -1088,6 +1150,8 @@
       const curr = getCurrency();
 
       document.getElementById('clearSearchBtn').classList.toggle('hidden', query.length === 0);
+      const clearMonthBtn = document.getElementById('clearMonthBtn');
+      if (clearMonthBtn) clearMonthBtn.classList.toggle('hidden', !monthFilter);
 
       let filtered = allTransactions.filter(item => {
         // Type filter
@@ -1127,10 +1191,17 @@
       // Compute filtered metrics
       const fIncome = filtered.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
       const fExpense = filtered.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+      const fNet = fIncome - fExpense;
 
       document.getElementById('filtered-count').textContent = `${filtered.length} record${filtered.length === 1 ? '' : 's'}`;
       document.getElementById('filtered-income').textContent = `+${curr} ${money(fIncome)}`;
       document.getElementById('filtered-expense').textContent = `-${curr} ${money(fExpense)}`;
+      const netEl = document.getElementById('filtered-net');
+      if (netEl) {
+        netEl.textContent = `Net: ${fNet < 0 ? '-' : '+'}${curr} ${money(Math.abs(fNet))}`;
+      }
+
+      refreshTxPageAiInsight(null, filtered);
 
       const listContainer = document.getElementById('tx-list-container');
       const emptyState = document.getElementById('empty-state');
@@ -1225,14 +1296,22 @@
       }
       box.classList.remove('hidden');
       if (countEl) countEl.textContent = String(pendingReceiptItems.length);
+      const curr = getCurrency();
       list.innerHTML = `
         <p class="text-[11px] font-semibold text-text-muted">Details:</p>
-        ${pendingReceiptItems.map((it, idx) => `
-          <div class="flex items-center justify-between gap-2 text-[11px] text-slate-700 leading-snug">
-            <span class="truncate">${parseInt(it.quantity, 10) || 1}x ${escapeHtml(it.item_name)}</span>
-            <button type="button" onclick="removePendingReceiptItem(${idx})" class="text-slate-400 hover:text-alert-coral font-bold leading-none shrink-0" title="Remove item">×</button>
-          </div>
-        `).join('')}
+        ${pendingReceiptItems.map((it, idx) => {
+          const price = Number(it.price || 0);
+          const priceTag = price > 0 ? `<span class="text-[10px] font-semibold text-slate-500 shrink-0">${escapeHtml(curr)} ${price.toFixed(2)}</span>` : '';
+          return `
+            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-700 leading-snug">
+              <span class="truncate">${parseInt(it.quantity, 10) || 1}x ${escapeHtml(it.item_name)}</span>
+              <span class="flex items-center gap-1.5 shrink-0">
+                ${priceTag}
+                <button type="button" onclick="removePendingReceiptItem(${idx})" class="text-slate-400 hover:text-alert-coral font-bold leading-none shrink-0" title="Remove item">×</button>
+              </span>
+            </div>
+          `;
+        }).join('')}
       `;
     }
 
@@ -1549,6 +1628,24 @@
       await executeReceiptScan(null);
     }
 
+    let lastScannedReceiptFile = null;
+
+    function handleReceiptDrop(event) {
+      event.preventDefault();
+      const banner = document.getElementById('smartReceiptBanner');
+      if (banner) banner.classList.remove('ring-2', 'ring-primary', 'bg-indigo-100/70');
+      const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+      if (file) {
+        executeReceiptScan(file);
+      }
+    }
+
+    function retryLastReceiptScan() {
+      if (lastScannedReceiptFile) {
+        executeReceiptScan(lastScannedReceiptFile);
+      }
+    }
+
     function resetReceiptBannerState() {
       const banner = document.getElementById('smartReceiptBanner');
       const bannerTitle = document.getElementById('receiptBannerTitle');
@@ -1697,8 +1794,10 @@
         }
       }
 
+      if (file) lastScannedReceiptFile = file;
       // 3. Request AI parsing (reusing identical session scans first)
       let parsed = null;
+      let scanFetchError = null;
       const startTime = Date.now();
       const scanKey = computeScanClientKey(payload);
       const cachedScan = readSessionScanCache(scanKey);
@@ -1716,8 +1815,13 @@
             if (parsed && parsed.merchant) {
               writeSessionScanCache(scanKey, parsed);
             }
+          } else {
+            const errJson = await res.json().catch(() => null);
+            scanFetchError = (errJson && errJson.message) || `Receipt scan failed (${res.status}).`;
           }
-        } catch (_) {}
+        } catch (err) {
+          scanFetchError = (err && err.message) || 'Network error while scanning receipt.';
+        }
       }
 
       // Ensure minimum 1.2s scan feedback so user feels the AI at work
@@ -1735,14 +1839,19 @@
         resetScanButtons(scanBtn, uploadBtn);
         return;
       }
-      if (parsed && (parsed.rateLimited || parsed.allModelsFailed)) {
+      if ((parsed && (parsed.rateLimited || parsed.allModelsFailed || parsed.success === false)) || (file && (!parsed || !parsed.merchant))) {
+        const errMsg = (parsed && parsed.message) || scanFetchError || "Could not extract receipt details. Please retry with a clearer photo.";
         if (banner) banner.className = "p-3 sm:p-3.5 bg-amber-50/80 rounded-xl mb-4 border border-amber-200 transition-all flex flex-col gap-2.5";
-        if (badgePill) { badgePill.className = "bg-amber-100 text-amber-800 rounded-full px-2 py-0.5 text-[10px] font-bold leading-none shrink-0"; badgePill.textContent = "Retry"; }
-        if (bannerTitle) bannerTitle.textContent = parsed.rateLimited ? "⏳ Rate Limited" : "⚠️ AI Unavailable";
-        if (bannerSub) bannerSub.textContent = parsed.message || "Please try again in a moment.";
+        if (badgePill) {
+          badgePill.className = "bg-amber-100 text-amber-800 rounded-full px-2 py-0.5 text-[10px] font-bold leading-none shrink-0 cursor-pointer hover:bg-amber-200";
+          badgePill.textContent = "Retry";
+          badgePill.onclick = retryLastReceiptScan;
+        }
+        if (bannerTitle) bannerTitle.textContent = (parsed && parsed.rateLimited) ? "⏳ Rate Limited" : "⚠️ Scan Failed — Retry";
+        if (bannerSub) bannerSub.textContent = errMsg;
         resetScanButtons(scanBtn, uploadBtn);
         if (toast && toastText) {
-          toastText.textContent = parsed.message;
+          toastText.textContent = errMsg;
           toast.className = "mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-xs font-medium flex items-center justify-between";
           toast.classList.remove('hidden');
         }
@@ -1873,7 +1982,7 @@
       });
 
       // 6. Reset Banner to Success State with real scan time
-      const isGeminiEngine = parsed.engine && parsed.engine.includes('gemini');
+      const isGeminiEngine = parsed.engine && (parsed.engine.includes('gemini') || parsed.engine.includes('openai'));
       const scanTime = parsed.scanDuration || totalElapsed;
       if (banner) banner.className = "p-3 sm:p-3.5 bg-emerald-50/80 rounded-xl mb-4 border border-emerald-200 transition-all flex flex-col gap-2.5";
       if (badgePill) {
@@ -1910,6 +2019,7 @@
 
     function closeTransactionModal() {
       closeLiveCameraModal();
+      editingTxId = null;
       document.getElementById('txModal').classList.add('hidden');
       document.getElementById('txModal').classList.remove('flex');
     }
@@ -1986,19 +2096,17 @@
       if (itemsToSave.length > 0) {
         cacheReceiptItemsForTx(oldId, desc, date, itemsToSave);
       }
-      if (window.FinWiseAccountPicker) {
-        FinWiseAccountPicker.cacheTxAccount(oldId, desc, date, accountName, accountType);
-      }
 
       closeTransactionModal();
 
+      let syncedRemotely = false;
       // Cloud sync directly to Supabase (Primary Database for all accounts including Demo Accounts)
       if (supabaseClient) {
         try {
           const payload = {
             user_id: userId,
             title: desc,
-            amount: Math.round(amount * 100) / 100,
+            amount: roundedAmount,
             type: type,
             category_id: categoryId,
             account_type: accountType || null,
@@ -2042,57 +2150,40 @@
             const fallbackPayload = {
               user_id: userId,
               title: desc,
-              amount: Math.round(amount * 100) / 100,
+              amount: roundedAmount,
               type: type,
               category_id: categoryId,
               transaction_date: isoDate,
               notes: detailsText || null
             };
-            if (!errMsg.includes('account_type')) fallbackPayload.account_type = accountType || null;
-            if (!errMsg.includes('account_name')) fallbackPayload.account_name = accountName || null;
-            if (!errMsg.includes('receipt_items')) fallbackPayload.receipt_items = itemsToSave;
-            const res2 = isUpdate
-              ? await supabaseClient
-                  .from('transactions')
-                  .update(fallbackPayload)
-                  .eq('id', oldId)
-                  .eq('user_id', userId)
-                  .select()
-              : await supabaseClient
-                  .from('transactions')
-                  .insert(fallbackPayload)
-                  .select();
-            if (res2.error) {
-              delete fallbackPayload.account_type;
-              delete fallbackPayload.account_name;
-              delete fallbackPayload.receipt_items;
-              const res3 = isUpdate
-                ? await supabaseClient
-                    .from('transactions')
-                    .update(fallbackPayload)
-                    .eq('id', oldId)
-                    .eq('user_id', userId)
-                    .select()
-                : await supabaseClient
-                    .from('transactions')
-                    .insert(fallbackPayload)
-                    .select();
-              data = res3.data;
+            if (isUpdate) {
+              await supabaseClient
+                .from('transactions')
+                .update(fallbackPayload)
+                .eq('id', oldId)
+                .eq('user_id', userId);
             } else {
-              data = res2.data;
+              await supabaseClient
+                .from('transactions')
+                .insert(fallbackPayload);
             }
-          }
-          if (Array.isArray(data) && data[0]) {
-            if (itemsToSave.length > 0) {
-              cacheReceiptItemsForTx(data[0].id, desc, date, itemsToSave);
-            }
-            if (window.FinWiseAccountPicker) {
-              FinWiseAccountPicker.cacheTxAccount(data[0].id, desc, date, accountName, accountType);
-            }
+          } else if (Array.isArray(data) && data[0] && itemsToSave.length > 0) {
+            cacheReceiptItemsForTx(data[0].id, desc, date, itemsToSave);
           }
         } catch (e) {
           console.warn("Supabase transaction save error:", e);
         }
+      }
+
+      if (!syncedRemotely) {
+        if (oldId) {
+          const idx = allTransactions.findIndex(t => t.id === oldId);
+          if (idx !== -1) allTransactions[idx] = localRecord;
+          else allTransactions.unshift(localRecord);
+        } else {
+          allTransactions.unshift(localRecord);
+        }
+        saveLocalTransactions(allTransactions);
       }
 
       pendingReceiptItems = [];
