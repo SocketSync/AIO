@@ -1055,7 +1055,37 @@
       askFinWiseInsights(query);
     }
 
+    let insightsAiInFlight = false;
+
+    function setInsightsAiLoading(isLoading) {
+      insightsAiInFlight = isLoading;
+      const input = document.getElementById("insightsAiInput");
+      const submitBtn = document.querySelector('#insightsAiForm button[type="submit"], button[aria-label="Ask FinWise AI"]');
+      const textEl = document.getElementById("insightsAiResponseText");
+      const engineEl = document.getElementById("insightsAiEngineBadge");
+      if (input) input.disabled = isLoading;
+      if (submitBtn) {
+        submitBtn.disabled = isLoading;
+        submitBtn.classList.toggle('opacity-50', isLoading);
+      }
+      if (isLoading) {
+        if (engineEl) engineEl.textContent = "Analyzing...";
+        if (textEl) {
+          textEl.innerHTML = `
+            <div class="space-y-2 py-1 animate-pulse">
+              <div class="flex items-center gap-2 text-xs font-semibold text-primary">
+                <span class="inline-block w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin"></span>
+                <span>Analyzing spending patterns...</span>
+              </div>
+              <div class="h-2.5 w-full rounded bg-indigo-200/70"></div>
+              <div class="h-2.5 w-4/5 rounded bg-indigo-200/50"></div>
+            </div>`;
+        }
+      }
+    }
+
     async function askFinWiseInsights(query) {
+      if (insightsAiInFlight) return;
       const box = document.getElementById("insightsAiResponseBox");
       const textEl = document.getElementById("insightsAiResponseText");
       const engineEl = document.getElementById("insightsAiEngineBadge");
@@ -1063,8 +1093,7 @@
       const budget = getMonthlyBudget();
 
       if (box) box.classList.remove("hidden");
-      if (engineEl) engineEl.textContent = "Analyzing...";
-      if (textEl) textEl.textContent = "Consulting your cash flow trajectory and verified transactions...";
+      setInsightsAiLoading(true);
 
       const lower = query.toLowerCase();
       const thisMonth = monthKey(new Date());
@@ -1087,6 +1116,7 @@
           if (cachedRaw) {
             const cached = JSON.parse(cachedRaw);
             if (cached && cached.fingerprint === fingerprint && cached.insight) {
+              setInsightsAiLoading(false);
               if (engineEl) engineEl.textContent = cached.engine || "Cached AI";
               if (textEl) textEl.textContent = cached.insight;
               return;
@@ -1110,6 +1140,7 @@
                   insight: data.insight
                 }));
               } catch (_) {}
+              setInsightsAiLoading(false);
               if (engineEl) engineEl.textContent = data.engine || "Gemini AI";
               if (textEl) textEl.textContent = data.insight;
               return;
@@ -1119,6 +1150,7 @@
       }
 
       setTimeout(() => {
+        setInsightsAiLoading(false);
         if (engineEl) engineEl.textContent = "Gemini Core";
         if (!textEl) return;
         if (lower.includes("dining") || lower.includes("afford") || lower.includes("tonight")) {
