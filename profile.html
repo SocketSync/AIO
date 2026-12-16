@@ -225,6 +225,12 @@
                   <input id="prof-occupation" type="text" placeholder="e.g. Financial Consultant / Tech Lead" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
                 </div>
               </div>
+
+              <button type="button" data-inline-save="personal" onclick="saveAllProfileChanges('personal')"
+                class="fw-inline-save-btn w-full mt-1 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-bold shadow-xs transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">check</span>
+                <span>Save Details</span>
+              </button>
             </div>
           </div>
         </div>
@@ -258,6 +264,12 @@
                   <span>All your financial transactions are safely retained when updating your email address.</span>
                 </p>
               </div>
+
+              <button type="button" data-inline-save="credentials" onclick="saveAllProfileChanges('credentials')"
+                class="fw-inline-save-btn w-full mt-1 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-bold shadow-xs transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">check</span>
+                <span>Save Changes</span>
+              </button>
             </div>
           </div>
         </div>
@@ -318,6 +330,12 @@
               <p class="text-[10px] text-text-muted bg-white border border-slate-200/80 p-2 rounded-lg">
                 Tip: Leave the password fields blank if you are only editing your profile photo, name, or financial preferences.
               </p>
+
+              <button type="button" data-inline-save="security" onclick="saveAllProfileChanges('security')"
+                class="fw-inline-save-btn w-full mt-1 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-bold shadow-xs transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">lock_reset</span>
+                <span>Update Password</span>
+              </button>
             </div>
           </div>
         </div>
@@ -377,6 +395,12 @@
                   <input id="prof-goal" type="number" step="0.01" min="0" placeholder="10000.00" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
                 </div>
               </div>
+
+              <button type="button" data-inline-save="financial" onclick="saveAllProfileChanges('financial')"
+                class="fw-inline-save-btn w-full mt-1 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-bold shadow-xs transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">check</span>
+                <span>Save Preferences</span>
+              </button>
             </div>
           </div>
         </div>
@@ -436,6 +460,12 @@
                   <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
                 </label>
               </div>
+
+              <button type="button" data-inline-save="ai" onclick="saveAllProfileChanges('ai')"
+                class="fw-inline-save-btn w-full mt-1 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-bold shadow-xs transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">check</span>
+                <span>Save Preferences</span>
+              </button>
             </div>
           </div>
         </div>
@@ -774,11 +804,17 @@
     // State for avatar preview & pending changes
     let currentAvatarData = "";
     let originalEmail = "";
+    let alertDismissTimer = null;
 
     function showAlert(type, message) {
       const box = document.getElementById('status-alert');
       const icon = document.getElementById('status-alert-icon');
       const text = document.getElementById('status-alert-text');
+      if (!box) return;
+      if (alertDismissTimer) {
+        clearTimeout(alertDismissTimer);
+        alertDismissTimer = null;
+      }
       box.classList.remove('hidden', 'bg-red-50', 'text-red-700', 'border-red-200', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
       if (type === 'error') {
         box.classList.add('bg-red-50', 'text-red-700', 'border', 'border-red-200');
@@ -788,12 +824,19 @@
         box.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200');
         icon.textContent = 'check_circle';
         icon.className = 'material-symbols-outlined text-[18px] text-emerald-600 shrink-0';
+        alertDismissTimer = setTimeout(() => {
+          hideAlert();
+        }, 3500);
       }
       text.textContent = message;
       box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     function hideAlert() {
+      if (alertDismissTimer) {
+        clearTimeout(alertDismissTimer);
+        alertDismissTimer = null;
+      }
       const box = document.getElementById('status-alert');
       if (box) box.classList.add('hidden');
     }
@@ -1150,6 +1193,32 @@
         saveBtn.title = 'Profile editing is disabled on the shared demo account';
         saveBtn.innerHTML = '<span class="material-symbols-outlined text-[15px]">lock</span><span>Read-Only</span>';
       }
+      if (demo) {
+        document.querySelectorAll('.fw-inline-save-btn').forEach(btn => {
+          btn.disabled = true;
+          btn.title = 'Profile editing is disabled on the shared demo account';
+        });
+      }
+    }
+
+    function collapseAllProfileSections() {
+      ['personal', 'credentials', 'security', 'financial', 'ai', 'actions', 'danger'].forEach(key => {
+        const body = document.getElementById('section-body-' + key);
+        const chevron = document.getElementById('chevron-' + key);
+        const btn = document.querySelector(`[aria-controls="section-body-${key}"]`);
+        if (body) body.classList.add('hidden');
+        if (chevron) chevron.classList.remove('rotate-90');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    function openProfileSection(sectionKey) {
+      const body = document.getElementById('section-body-' + sectionKey);
+      const chevron = document.getElementById('chevron-' + sectionKey);
+      const btn = document.querySelector(`[aria-controls="section-body-${sectionKey}"]`);
+      if (body) body.classList.remove('hidden');
+      if (chevron) chevron.classList.add('rotate-90');
+      if (btn) btn.setAttribute('aria-expanded', 'true');
     }
 
     async function refreshProfileHeroStats() {
@@ -1245,10 +1314,12 @@
     }
 
     // Save All Profile Changes
-    async function saveAllProfileChanges() {
+    async function saveAllProfileChanges(sourceSection = null) {
       hideAlert();
       const saveBtn = document.getElementById('save-profile-btn');
-      const originalBtnHtml = saveBtn.innerHTML;
+      const inlineBtn = sourceSection ? document.querySelector(`[data-inline-save="${sourceSection}"]`) : null;
+      const originalBtnHtml = saveBtn ? saveBtn.innerHTML : '';
+      const originalInlineHtml = inlineBtn ? inlineBtn.innerHTML : '';
 
       // DEMO ACCOUNT RESTRICTION: Demo account profile cannot be altered or deleted
       if (isDemoUser()) {
@@ -1257,11 +1328,20 @@
         return;
       }
 
-      saveBtn.disabled = true;
-      saveBtn.innerHTML = `
-        <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-        <span>Saving Changes to Supabase...</span>
-      `;
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = `
+          <span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+          <span>Saving...</span>
+        `;
+      }
+      if (inlineBtn) {
+        inlineBtn.disabled = true;
+        inlineBtn.innerHTML = `
+          <span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+          <span>Saving...</span>
+        `;
+      }
 
       try {
         const newName = (document.getElementById('prof-name').value || '').replace(/[<>]/g, '').trim();
@@ -1279,18 +1359,16 @@
         const confirmPass = document.getElementById('prof-confirm-pass').value;
 
         if (!newName) {
-          showAlert('error', 'Full Name cannot be empty.');
+          openProfileSection('personal');
+          showAlert('error', '✕ Full Name cannot be empty.');
           document.getElementById('prof-name').focus();
-          saveBtn.disabled = false;
-          saveBtn.innerHTML = originalBtnHtml;
           return;
         }
 
         if (!newEmail || !newEmail.includes('@') || !newEmail.includes('.')) {
-          showAlert('error', 'Please enter a valid email address.');
+          openProfileSection('credentials');
+          showAlert('error', '✕ Please enter a valid email address.');
           document.getElementById('prof-email').focus();
-          saveBtn.disabled = false;
-          saveBtn.innerHTML = originalBtnHtml;
           return;
         }
 
@@ -1298,14 +1376,14 @@
         let account = accounts[originalEmail];
         const provider = localStorage.getItem('finwise_auth_provider') || 'email';
         const isFirstGooglePassSetup = (provider === 'google' && localStorage.getItem('finwise_has_password_' + originalEmail) !== 'true');
+        let passwordUpdated = false;
 
-        // 1. Password Verification & Update (if user entered password fields)
-        if (newPass || currentPass || confirmPass) {
+        // 1. Password Verification & Update (if user entered password fields or clicked Update Password)
+        if (newPass || currentPass || confirmPass || sourceSection === 'security') {
           if (!currentPass && !isFirstGooglePassSetup) {
-            showAlert('error', 'Please enter your Current Password to set a new password.');
+            openProfileSection('security');
+            showAlert('error', '✕ Failed to update password: Enter your current password first.');
             document.getElementById('prof-current-pass').focus();
-            saveBtn.disabled = false;
-            saveBtn.innerHTML = originalBtnHtml;
             return;
           }
 
@@ -1324,28 +1402,25 @@
                 } catch (_) {}
               }
               if (!sbVerified) {
-                showAlert('error', 'Current password is incorrect. Please verify and try again.');
+                openProfileSection('security');
+                showAlert('error', '✕ Failed to update password: Current password is incorrect.');
                 document.getElementById('prof-current-pass').focus();
-                saveBtn.disabled = false;
-                saveBtn.innerHTML = originalBtnHtml;
                 return;
               }
             }
           }
 
           if (newPass.length < 6) {
-            showAlert('error', 'New password must be at least 6 characters long.');
+            openProfileSection('security');
+            showAlert('error', '✕ Failed to update password: New password must be at least 6 characters.');
             document.getElementById('prof-new-pass').focus();
-            saveBtn.disabled = false;
-            saveBtn.innerHTML = originalBtnHtml;
             return;
           }
 
           if (newPass !== confirmPass) {
-            showAlert('error', 'New password and confirmation password do not match.');
+            openProfileSection('security');
+            showAlert('error', '✕ Failed to update password: New passwords do not match.');
             document.getElementById('prof-confirm-pass').focus();
-            saveBtn.disabled = false;
-            saveBtn.innerHTML = originalBtnHtml;
             return;
           }
 
@@ -1358,13 +1433,17 @@
 
           // Update password in Supabase Auth for Dual Login (Google + Email/Password)
           if (supabaseClient) {
-            try {
-              await supabaseClient.auth.updateUser({
-                password: newPass,
-                data: { has_password_set: true }
-              });
-            } catch (_) {}
+            const { error: passErr } = await supabaseClient.auth.updateUser({
+              password: newPass,
+              data: { has_password_set: true }
+            });
+            if (passErr) {
+              openProfileSection('security');
+              showAlert('error', '✕ Failed to update password: ' + (passErr.message || 'Please try again.'));
+              return;
+            }
           }
+          passwordUpdated = true;
         }
 
         // 2. Email Address Migration (if email was changed)
@@ -1477,13 +1556,34 @@
         document.getElementById('prof-new-pass').value = '';
         document.getElementById('prof-confirm-pass').value = '';
 
-        showAlert('success', 'Profile and account details synced to Supabase Cloud!');
+        // Refresh live previews, hero stats, and auto-collapse all sections
+        updateProfileSectionPreviews();
+        refreshProfileHeroStats();
+        collapseAllProfileSections();
+
+        const successMessages = {
+          personal: '✓ Personal details saved successfully',
+          credentials: '✓ Account credentials updated successfully',
+          security: '✓ Password updated successfully',
+          financial: '✓ Financial preferences saved successfully',
+          ai: '✓ AI & smart preferences saved successfully'
+        };
+        const msg = passwordUpdated
+          ? '✓ Password updated successfully'
+          : (successMessages[sourceSection] || '✓ Profile details saved successfully');
+        showAlert('success', msg);
 
       } catch (err) {
-        showAlert('error', 'Error saving profile: ' + (err.message || err));
+        showAlert('error', '✕ Failed to save profile: ' + (err.message || err));
       } finally {
-        saveBtn.disabled = false;
-        saveBtn.innerHTML = originalBtnHtml;
+        if (saveBtn) {
+          saveBtn.disabled = isDemoUser();
+          saveBtn.innerHTML = originalBtnHtml;
+        }
+        if (inlineBtn) {
+          inlineBtn.disabled = isDemoUser();
+          inlineBtn.innerHTML = originalInlineHtml;
+        }
       }
     }
 
