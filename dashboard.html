@@ -446,7 +446,39 @@
 
         <div id="recentRecords"
           class="divide-y divide-slate-100 border-t border-slate-100 -mx-4 px-1">
-          <div class="p-4 text-center text-xs text-text-muted">Loading transactions from Supabase...</div>
+          <!-- AIO-152: Initial Shimmer Skeleton Rows -->
+          <div class="p-3 space-y-3 animate-pulse" aria-label="Loading recent transactions">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-slate-200/80 shrink-0"></div>
+                <div class="space-y-1.5 flex-1">
+                  <div class="h-3 w-36 rounded bg-slate-200/80"></div>
+                  <div class="h-2.5 w-24 rounded bg-slate-100"></div>
+                </div>
+              </div>
+              <div class="h-3.5 w-16 rounded bg-slate-200/80 shrink-0"></div>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-slate-200/80 shrink-0"></div>
+                <div class="space-y-1.5 flex-1">
+                  <div class="h-3 w-40 rounded bg-slate-200/80"></div>
+                  <div class="h-2.5 w-28 rounded bg-slate-100"></div>
+                </div>
+              </div>
+              <div class="h-3.5 w-16 rounded bg-slate-200/80 shrink-0"></div>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-slate-200/80 shrink-0"></div>
+                <div class="space-y-1.5 flex-1">
+                  <div class="h-3 w-32 rounded bg-slate-200/80"></div>
+                  <div class="h-2.5 w-20 rounded bg-slate-100"></div>
+                </div>
+              </div>
+              <div class="h-3.5 w-14 rounded bg-slate-200/80 shrink-0"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -475,7 +507,17 @@
           <a href="summary.html" class="text-[11px] font-semibold text-primary hover:underline shrink-0 whitespace-nowrap">Full Analytics →</a>
         </div>
         <div id="categoryChart" class="mt-2 space-y-3">
-          <p class="text-xs text-text-muted">No expenses recorded for this month.</p>
+          <!-- AIO-152: Monthly Breakdown Shimmer Skeleton -->
+          <div class="space-y-2.5 animate-pulse" aria-label="Loading monthly breakdown">
+            <div class="space-y-1">
+              <div class="flex justify-between"><div class="h-2.5 w-24 rounded bg-slate-200/80"></div><div class="h-2.5 w-14 rounded bg-slate-200/80"></div></div>
+              <div class="h-1.5 w-full rounded-full bg-slate-100"></div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between"><div class="h-2.5 w-20 rounded bg-slate-200/80"></div><div class="h-2.5 w-12 rounded bg-slate-200/80"></div></div>
+              <div class="h-1.5 w-3/4 rounded-full bg-slate-100"></div>
+            </div>
+          </div>
         </div>
       </section>
 
