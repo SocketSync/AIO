@@ -483,6 +483,13 @@
             <p id="aiPurchaseInsightText" class="text-[11px] text-slate-700 dark:text-slate-200 mt-1 leading-snug font-medium line-clamp-2 break-words">
               Analyzing your last 14 days of itemized receipts for smart savings tips...
             </p>
+            <div id="aiPurchaseInsightError" class="hidden mt-1.5 flex items-center justify-between gap-2 rounded-lg bg-red-50 border border-red-200 px-2.5 py-1.5 text-[11px] text-red-700">
+              <span id="aiPurchaseInsightErrorText" class="truncate">Unable to reach Gemini AI right now.</span>
+              <button type="button" onclick="retryDashboardAiInsight()"
+                class="shrink-0 px-2 py-0.5 rounded-md bg-red-600 text-white text-[10px] font-bold hover:bg-red-700 transition-colors">
+                Retry Analysis
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -2889,17 +2896,21 @@
 
       aiInsightInFlight = true;
       lastAiInsightFetchAt = Date.now();
+      setDashboardAiInsightError(null);
       setDashboardAiInsightLoading(true);
       try {
-        const res = await fetch('/api/ai-purchase-insights', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            recentTransactions: transactions.slice(0, 15),
-            currentReceipt: currentReceipt,
-            currency: curr
-          })
-        });
+        const res = await withTimeout(
+          fetch('/api/ai-purchase-insights', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              recentTransactions: transactions.slice(0, 15),
+              currentReceipt: currentReceipt,
+              currency: curr
+            })
+          }),
+          12000
+        );
         if (res.ok) {
           const apiData = await res.json();
           if (apiData && apiData.success && apiData.insight) {
@@ -2907,9 +2918,16 @@
             latestAiInsightResult = apiData;
             writeCachedAiInsight(fingerprint, apiData);
             updateDashboardAiInsightBanner(apiData);
+          } else if (force) {
+            setDashboardAiInsightError('Not enough recent transactions for deep AI analysis.');
           }
+        } else if (force) {
+          setDashboardAiInsightError('Gemini AI service returned an error. Tap Retry Analysis.');
         }
-      } catch (_) {
+      } catch (err) {
+        if (force) {
+          setDashboardAiInsightError('AI request timed out or failed. Tap Retry Analysis.');
+        }
       } finally {
         aiInsightInFlight = false;
         setDashboardAiInsightLoading(false);
@@ -2926,6 +2944,23 @@
         badgeEl.textContent = 'Analyzing...';
         badgeEl.className = 'px-1.5 py-0.5 rounded-full bg-indigo-100 text-primary text-[9px] font-bold shrink-0 whitespace-nowrap';
       }
+    }
+
+    function setDashboardAiInsightError(message) {
+      const errBox = document.getElementById('aiPurchaseInsightError');
+      const errText = document.getElementById('aiPurchaseInsightErrorText');
+      if (!errBox) return;
+      if (message) {
+        if (errText) errText.textContent = message;
+        errBox.classList.remove('hidden');
+      } else {
+        errBox.classList.add('hidden');
+      }
+    }
+
+    function retryDashboardAiInsight() {
+      setDashboardAiInsightError(null);
+      refreshDashboardAiInsight(null, true);
     }
 
     function updateDashboardAiInsightBanner(result) {
