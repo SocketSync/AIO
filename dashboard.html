@@ -4130,8 +4130,39 @@
         </div>
       `}).join("") : (
         dashboardSearchQuery || dashboardCategoryFilter
-          ? '<p class="p-4 text-xs text-text-muted text-center">No transactions match the selected filters.</p>'
-          : '<p class="p-4 text-xs text-text-muted text-center">No transactions recorded. Tap + to record your daily income or expenses.</p>'
+          ? `
+            <div class="flex flex-col items-center justify-center py-8 px-4 text-center rounded-xl bg-slate-50/70 border border-dashed border-slate-200 my-2">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-primary flex items-center justify-center mb-3 shadow-2xs">
+                <span class="material-symbols-outlined text-[24px]">search_off</span>
+              </div>
+              <h4 class="text-sm font-bold text-text-primary mb-1">No matching transactions</h4>
+              <p class="text-xs text-text-muted max-w-[240px] mb-4 leading-relaxed">No records found for this filter or search query in the selected month.</p>
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <button type="button" onclick="clearDashboardFilters()"
+                  class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-text-primary hover:bg-slate-100 transition-all">
+                  Clear Filters
+                </button>
+                <button type="button" onclick="openTransactionDialog()"
+                  class="px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-container shadow-xs transition-all">
+                  + Record Transaction
+                </button>
+              </div>
+            </div>
+          `
+          : `
+            <div class="flex flex-col items-center justify-center py-8 px-4 text-center rounded-xl bg-slate-50/70 border border-dashed border-slate-200 my-2">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3 shadow-2xs">
+                <span class="material-symbols-outlined text-[24px]">receipt_long</span>
+              </div>
+              <h4 class="text-sm font-bold text-text-primary mb-1">No transactions this month</h4>
+              <p class="text-xs text-text-muted max-w-[240px] mb-4 leading-relaxed">Start tracking your income and expenses to unlock live analytics and AI insights.</p>
+              <button type="button" onclick="openTransactionDialog()"
+                class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-container shadow-xs transition-all flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">add</span>
+                <span>Record First Transaction</span>
+              </button>
+            </div>
+          `
       );
 
       // Full history list (null-safe)
