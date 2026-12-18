@@ -17,6 +17,7 @@ import 'screens/forgot_password_screen.dart';
 import 'screens/main_navigation_shell.dart';
 import 'screens/add_transaction_screen.dart';
 import 'screens/receipt_scanner_screen.dart';
+import 'screens/receipt_scan_review_screen.dart';
 import 'screens/profile_screen.dart';
 
 /// Application entry point (AIO-67, AIO-79).
@@ -74,6 +75,7 @@ class FinWiseApp extends StatefulWidget {
     '/profile',
     '/add-transaction',
     '/receipt-scanner',
+    '/receipt-review',
     '/scanner',
   };
 
@@ -279,6 +281,19 @@ class _FinWiseAppState extends State<FinWiseApp> {
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => const ReceiptScannerScreen(),
+        );
+      case '/receipt-review':
+        final reviewData = settings.arguments is ReceiptScanReviewData
+            ? settings.arguments as ReceiptScanReviewData
+            : ReceiptScanReviewData(
+                merchant: '',
+                amount: 0,
+                date: DateTime.now(),
+                categoryId: 'food_dining',
+              );
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => ReceiptScanReviewScreen(initialData: reviewData),
         );
       default:
         return MaterialPageRoute<void>(
