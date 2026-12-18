@@ -380,9 +380,9 @@
               <span class="material-symbols-outlined text-[16px]" id="fwAccEditIcon">edit</span>
               <span id="fwAccEditLabel">Manage</span>
             </button>
-            <button type="button" id="fwAccCloseBtn"
+            <button type="button" id="fwAccCloseBtn" aria-label="Close account selector"
               class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
-              <span class="material-symbols-outlined text-[18px]">close</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
             </button>
           </div>
         </div>
@@ -466,7 +466,7 @@
         </div>
         ${!existing ? `
         <div>
-          <select id="${prefix}AccPresetSelect"
+          <select id="${prefix}AccPresetSelect" aria-label="Choose an account preset"
             class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 outline-none focus:border-primary">
             <option value="">Choose Malaysian Bank / E-Wallet Preset...</option>
             ${DEFAULT_ACCOUNTS.map((d, di) => `<option value="${di}">${esc(d.emoji)} ${esc(d.name)} (${esc(d.type)})</option>`).join('')}
@@ -474,9 +474,9 @@
           </select>
         </div>` : ''}
         <div class="grid grid-cols-3 gap-2">
-          <input id="${prefix}AccName" type="text" maxlength="40" value="${esc(nameVal)}" placeholder="Name (e.g. Maybank, Wise)"
+          <input id="${prefix}AccName" type="text" aria-label="Account name" maxlength="40" value="${esc(nameVal)}" placeholder="Name (e.g. Maybank, Wise)"
             class="col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium outline-none focus:border-primary" />
-          <select id="${prefix}AccType"
+          <select id="${prefix}AccType" aria-label="Account type"
             class="rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs font-medium outline-none focus:border-primary">
             <option value="Cash" ${typeVal === 'Cash' ? 'selected' : ''}>Cash</option>
             <option value="Bank" ${typeVal === 'Bank' ? 'selected' : ''}>Bank</option>
@@ -487,15 +487,15 @@
           </select>
         </div>
         <div class="grid grid-cols-3 gap-2 items-center">
-          <input id="${prefix}AccEmoji" type="text" maxlength="4" value="${esc(emojiVal)}" placeholder="Emoji"
+          <input id="${prefix}AccEmoji" type="text" aria-label="Account emoji" maxlength="4" value="${esc(emojiVal)}" placeholder="Emoji"
             class="text-center rounded-lg border border-slate-300 bg-white py-1.5 text-base outline-none focus:border-primary" />
-          <input id="${prefix}AccBalance" type="number" step="0.01" value="${esc(balVal)}" placeholder="Initial Bal (RM)"
+          <input id="${prefix}AccBalance" type="number" aria-label="Initial account balance in ringgit" step="0.01" value="${esc(balVal)}" placeholder="Initial Bal (RM)"
             class="col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium outline-none focus:border-primary" />
         </div>
         <div class="space-y-1">
           <div class="text-[10px] font-semibold text-slate-500">Pick an Icon:</div>
           <div class="flex flex-wrap gap-1.5">
-            ${PRESET_EMOJIS.map(em => `<button type="button" data-pick-emoji="${em}" class="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:border-primary hover:bg-indigo-50/50 text-base flex items-center justify-center transition-colors">${em}</button>`).join('')}
+            ${PRESET_EMOJIS.map(em => `<button type="button" aria-label="Choose account icon ${em}" data-pick-emoji="${em}" class="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:border-primary hover:bg-indigo-50/50 text-base flex items-center justify-center transition-colors">${em}</button>`).join('')}
           </div>
         </div>
         <div class="flex justify-end gap-2 pt-1">
@@ -706,11 +706,11 @@
       body.innerHTML = `
         <div class="shrink-0 px-4 pt-3.5 pb-2.5 border-b border-slate-100 bg-white space-y-2.5">
           <div class="relative flex items-center">
-            <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[18px]">search</span>
-            <input id="fwAccSearchInput" type="text" value="${esc(searchQuery)}"
+            <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[18px]" aria-hidden="true">search</span>
+            <input id="fwAccSearchInput" type="text" aria-label="Search accounts" value="${esc(searchQuery)}"
               placeholder="Search banks, digital banks, e-wallets, cash..."
               class="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-8 py-2 text-xs font-medium text-slate-900 outline-none focus:border-primary" />
-            ${searchQuery ? `<button type="button" id="fwAccSearchClear" aria-label="Clear search" class="absolute right-2.5 text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined text-[16px]">close</span></button>` : ''}
+            ${searchQuery ? `<button type="button" id="fwAccSearchClear" aria-label="Clear account search" class="absolute right-2.5 text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span></button>` : ''}
           </div>
           <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">${tabsHtml}</div>
         </div>
@@ -723,7 +723,7 @@
         <div class="shrink-0 px-4 py-3 border-t border-slate-100 bg-slate-50/70">
           <button type="button" id="fwAccQuickAddBtn"
             class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 bg-white hover:border-primary hover:bg-indigo-50/50 text-xs font-bold text-primary flex items-center justify-center gap-1.5 transition-colors">
-            <span class="material-symbols-outlined text-[16px]">add_circle</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add_circle</span>
             <span>+ Add / Manage Accounts</span>
           </button>
         </div>
@@ -796,21 +796,21 @@
               </div>
             </div>
             <div class="flex items-center gap-0.5 shrink-0">
-              <button type="button" data-acc-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Move up"
+              <button type="button" data-acc-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Move ${esc(acc.name)} up" title="Move up"
                 class="p-1 rounded text-slate-400 hover:text-slate-700 disabled:opacity-25">
-                <span class="material-symbols-outlined text-[16px]">arrow_upward</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_upward</span>
               </button>
-              <button type="button" data-acc-down="${idx}" ${idx === list.length - 1 ? 'disabled' : ''} title="Move down"
+              <button type="button" data-acc-down="${idx}" ${idx === list.length - 1 ? 'disabled' : ''} aria-label="Move ${esc(acc.name)} down" title="Move down"
                 class="p-1 rounded text-slate-400 hover:text-slate-700 disabled:opacity-25">
-                <span class="material-symbols-outlined text-[16px]">arrow_downward</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_downward</span>
               </button>
-              <button type="button" data-acc-edit="${idx}" title="Edit account"
+              <button type="button" data-acc-edit="${idx}" aria-label="Edit ${esc(acc.name)}" title="Edit account"
                 class="p-1 rounded text-slate-500 hover:text-primary hover:bg-indigo-50">
-                <span class="material-symbols-outlined text-[16px]">edit</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
               </button>
-              <button type="button" data-acc-del="${idx}" ${list.length <= 1 ? 'disabled' : ''} title="Delete account"
+              <button type="button" data-acc-del="${idx}" ${list.length <= 1 ? 'disabled' : ''} aria-label="Delete ${esc(acc.name)}" title="Delete account"
                 class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-25">
-                <span class="material-symbols-outlined text-[16px]">delete</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
               </button>
             </div>
           </div>
@@ -995,49 +995,124 @@
       const raw = localStorage.getItem(TX_ACCOUNT_CACHE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') return parsed;
+        if (parsed && typeof parsed === 'object') {
+          // Purge any legacy title+date 'sig:' keys so accounts are strictly isolated by unique tx.id
+          let cleaned = false;
+          const sanitized = {};
+          for (const key of Object.keys(parsed)) {
+            if (key.startsWith('id:')) {
+              sanitized[key] = parsed[key];
+            } else {
+              cleaned = true;
+            }
+          }
+          if (cleaned) {
+            try { localStorage.setItem(TX_ACCOUNT_CACHE_KEY, JSON.stringify(sanitized)); } catch (_) {}
+          }
+          return sanitized;
+        }
       }
     } catch (_) {}
     return {};
   }
 
   function cacheTxAccount(id, title, dateStr, accountName, accountType) {
+    // Strictly require a unique transaction primary key (id); never key by title/date
+    const cleanId = String(id || '').trim();
+    if (!cleanId) return;
     const cleanName = String(accountName || '').trim();
     const cleanType = String(accountType || '').trim();
     if (!cleanName && !cleanType) return;
     const cache = loadTxAccountCache();
-    const entry = { account_name: cleanName, account_type: cleanType };
-    if (id) cache['id:' + String(id)] = entry;
-    if (title && dateStr) {
-      const sig = 'sig:' + String(title).trim().toLowerCase() + '|' + String(dateStr).slice(0, 10);
-      cache[sig] = entry;
-    }
+    cache['id:' + cleanId] = { account_name: cleanName, account_type: cleanType };
     try {
       localStorage.setItem(TX_ACCOUNT_CACHE_KEY, JSON.stringify(cache));
     } catch (_) {}
   }
 
+  const FW_ACC_NOTES_REGEX = /\n?\[\[fw_acc:(\{[^\]]*\})\]\]\s*$/;
+  const FW_ACC_GLOBAL_REGEX = /\n?\[\[fw_acc:.*?\]\]/g;
+
+  function stripAccountTag(text) {
+    if (!text) return '';
+    return String(text).replace(FW_ACC_GLOBAL_REGEX, '').trim();
+  }
+
+  function stripAccountFromNotes(notes) {
+    return stripAccountTag(notes);
+  }
+
+  function encodeAccountInNotes(notes, accountName, accountType, accountId) {
+    const cleanNotes = stripAccountFromNotes(notes);
+    const cleanName = String(accountName || '').trim();
+    const cleanType = String(accountType || '').trim();
+    const cleanId = String(accountId || '').trim();
+    if (!cleanName && !cleanType && !cleanId) return cleanNotes || null;
+    const matched = cleanName ? findAccountByName(cleanName) : null;
+    const meta = {
+      id: cleanId || (matched ? matched.id : cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-')),
+      name: cleanName || (matched ? matched.name : ''),
+      type: cleanType || (matched ? matched.type : '')
+    };
+    const tag = `[[fw_acc:${JSON.stringify(meta)}]]`;
+    return cleanNotes ? `${cleanNotes}\n${tag}` : tag;
+  }
+
+  function decodeAccountFromNotes(notes) {
+    if (!notes) return null;
+    const match = String(notes).match(FW_ACC_NOTES_REGEX);
+    if (!match || !match[1]) return null;
+    try {
+      const parsed = JSON.parse(match[1]);
+      if (parsed && typeof parsed === 'object') {
+        return {
+          account_id: String(parsed.id || parsed.account_id || '').trim(),
+          account_name: String(parsed.name || parsed.account_name || '').trim(),
+          account_type: String(parsed.type || parsed.account_type || '').trim()
+        };
+      }
+    } catch (_) {}
+    return null;
+  }
+
   function resolveTxAccount(row) {
-    if (!row || typeof row !== 'object') return { account_name: '', account_type: '' };
+    if (!row || typeof row !== 'object') return { account_id: '', account_name: '', account_type: '' };
+    const dbId = String(row.account_id || row.accountId || '').trim();
     const dbName = String(row.account_name || row.accountName || row.account || row.paymentMethod || '').trim();
     const dbType = String(row.account_type || row.accountType || '').trim();
-    if (dbName || dbType) {
+    if (dbName || dbType || dbId) {
       const matched = dbName ? findAccountByName(dbName) : null;
       return {
+        account_id: dbId || (matched ? matched.id : ''),
         account_name: dbName || (matched ? matched.name : ''),
         account_type: dbType || (matched ? matched.type : '')
       };
     }
-    const cache = loadTxAccountCache();
-    if (row.id && cache['id:' + String(row.id)]) {
-      return cache['id:' + String(row.id)];
+    // Check structured account metadata persisted inside the database notes column
+    const fromNotes = decodeAccountFromNotes(row.notes);
+    if (fromNotes && (fromNotes.account_name || fromNotes.account_type || fromNotes.account_id)) {
+      const matched = fromNotes.account_name ? findAccountByName(fromNotes.account_name) : null;
+      return {
+        account_id: fromNotes.account_id || (matched ? matched.id : ''),
+        account_name: fromNotes.account_name || (matched ? matched.name : ''),
+        account_type: fromNotes.account_type || (matched ? matched.type : '')
+      };
     }
-    const title = String(row.title || row.description || '').trim().toLowerCase();
-    const date = String(row.transaction_date || row.date || '').slice(0, 10);
-    if (title && date && cache['sig:' + title + '|' + date]) {
-      return cache['sig:' + title + '|' + date];
+    // Fallback strictly by this row's own unique primary key (row.id) — never by title/date
+    const cleanId = String(row.id || '').trim();
+    if (cleanId) {
+      const cache = loadTxAccountCache();
+      const cached = cache['id:' + cleanId];
+      if (cached) {
+        const matched = cached.account_name ? findAccountByName(cached.account_name) : null;
+        return {
+          account_id: String(cached.account_id || (matched ? matched.id : '')),
+          account_name: String(cached.account_name || ''),
+          account_type: String(cached.account_type || '')
+        };
+      }
     }
-    return { account_name: '', account_type: '' };
+    return { account_id: '', account_name: '', account_type: '' };
   }
 
   function renderTxAccountPill(accountName, accountType) {
@@ -1050,6 +1125,7 @@
     return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50/80 border border-indigo-100 text-[10px] font-semibold text-primary max-w-[140px] shrink-0" title="Account: ${esc(label)}">${iconHtml}<span class="truncate">${esc(label)}</span></span>`;
   }
 
+  global.stripAccountTag = stripAccountTag;
   global.FinWiseAccountPicker = {
     getAccounts,
     getAccountNames,
@@ -1061,6 +1137,10 @@
     renderDisplay,
     cacheTxAccount,
     resolveTxAccount,
+    encodeAccountInNotes,
+    decodeAccountFromNotes,
+    stripAccountFromNotes,
+    stripAccountTag,
     renderTxAccountPill,
     _onLogoError: handleLogoImgError,
     _onLogoLoad: handleLogoImgLoad,
