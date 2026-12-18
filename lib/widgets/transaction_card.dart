@@ -78,7 +78,12 @@ class _TransactionCardState extends State<TransactionCard> {
     );
     final dateFormat = DateFormat('MMM d, yyyy');
     final semanticDateFormat = DateFormat('MMMM d, yyyy');
-    final receiptItems = transaction.receiptItems;
+    final receiptItems = transaction.receiptItems.isNotEmpty
+        ? transaction.receiptItems
+        : TransactionRecord.parseDetailsText(
+            transaction.notes,
+            category: categoryName,
+          );
     final hasReceiptItems = receiptItems.isNotEmpty;
     final hasDetails = hasReceiptItems || hasNote;
     final colorScheme = Theme.of(context).colorScheme;

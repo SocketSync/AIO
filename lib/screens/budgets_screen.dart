@@ -74,6 +74,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Notifications',
             icon: const Icon(Icons.notifications_none,
                 color: AppColors.textMuted),
             onPressed: () {},
@@ -181,74 +182,86 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: GestureDetector(
-                        onTap: () => setState(() => _selectedTab = 0),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          padding: const EdgeInsets.symmetric(
-                              vertical: 8, horizontal: 6),
-                          decoration: BoxDecoration(
-                            color: _selectedTab == 0
-                                ? AppColors.surfaceContainerLowest
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(8),
-                            boxShadow: _selectedTab == 0
-                                ? [
-                                    BoxShadow(
-                                        color: Colors.black
-                                            .withValues(alpha: 0.05),
-                                        blurRadius: 4)
-                                  ]
-                                : null,
-                          ),
-                          child: Text(
-                            'Monthly Budget',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
+                      child: Semantics(
+                        button: true,
+                        selected: _selectedTab == 0,
+                        label: 'Monthly Budget tab',
+                        excludeSemantics: true,
+                        child: GestureDetector(
+                          onTap: () => setState(() => _selectedTab = 0),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 8, horizontal: 6),
+                            decoration: BoxDecoration(
                               color: _selectedTab == 0
-                                  ? AppColors.primary
-                                  : AppColors.textMuted,
+                                  ? AppColors.surfaceContainerLowest
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                              boxShadow: _selectedTab == 0
+                                  ? [
+                                      BoxShadow(
+                                          color: Colors.black
+                                              .withValues(alpha: 0.05),
+                                          blurRadius: 4)
+                                    ]
+                                  : null,
+                            ),
+                            child: Text(
+                              'Monthly Budget',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: _selectedTab == 0
+                                    ? AppColors.primary
+                                    : AppColors.textMuted,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
                     Expanded(
-                      child: GestureDetector(
-                        onTap: () => setState(() => _selectedTab = 1),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          padding: const EdgeInsets.symmetric(
-                              vertical: 8, horizontal: 6),
-                          decoration: BoxDecoration(
-                            color: _selectedTab == 1
-                                ? AppColors.surfaceContainerLowest
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(8),
-                            boxShadow: _selectedTab == 1
-                                ? [
-                                    BoxShadow(
-                                        color: Colors.black
-                                            .withValues(alpha: 0.05),
-                                        blurRadius: 4)
-                                  ]
-                                : null,
-                          ),
-                          child: Text(
-                            'Savings Goals',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
+                      child: Semantics(
+                        button: true,
+                        selected: _selectedTab == 1,
+                        label: 'Savings Goals tab',
+                        excludeSemantics: true,
+                        child: GestureDetector(
+                          onTap: () => setState(() => _selectedTab = 1),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 8, horizontal: 6),
+                            decoration: BoxDecoration(
                               color: _selectedTab == 1
-                                  ? AppColors.primary
-                                  : AppColors.textMuted,
+                                  ? AppColors.surfaceContainerLowest
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                              boxShadow: _selectedTab == 1
+                                  ? [
+                                      BoxShadow(
+                                          color: Colors.black
+                                              .withValues(alpha: 0.05),
+                                          blurRadius: 4)
+                                    ]
+                                  : null,
+                            ),
+                            child: Text(
+                              'Savings Goals',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: _selectedTab == 1
+                                    ? AppColors.primary
+                                    : AppColors.textMuted,
+                              ),
                             ),
                           ),
                         ),
@@ -266,10 +279,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                   padding: const EdgeInsets.all(AppTheme.cardPadding),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [
-                        AppColors.primary,
-                        AppColors.primaryContainer
-                      ],
+                      colors: [AppColors.primary, AppColors.primaryContainer],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -360,8 +370,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                   Text('spent',
                                       style: TextStyle(
                                           fontSize: 9,
-                                          color:
-                                              AppColors.primaryFixedDim)),
+                                          color: AppColors.primaryFixedDim)),
                                 ],
                               ),
                             ],
@@ -381,8 +390,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                         color: AppColors.primaryFixedDim)),
                                 const SizedBox(height: 2),
                                 const Wrap(
-                                  crossAxisAlignment:
-                                      WrapCrossAlignment.center,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Text(
                                       'RM 1,485',
@@ -423,8 +431,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                           style: TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.bold,
-                                              color:
-                                                  AppColors.secondaryFixed),
+                                              color: AppColors.secondaryFixed),
                                         ),
                                       ),
                                     ],
@@ -442,8 +449,8 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(
-                              AppTheme.inputBorderRadius),
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.inputBorderRadius),
                         ),
                         child: const Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -465,8 +472,8 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                                 fontSize: 9,
-                                                color: AppColors
-                                                    .primaryFixedDim,
+                                                color:
+                                                    AppColors.primaryFixedDim,
                                                 letterSpacing: 0.5)),
                                         Text('RM 32.18 / day',
                                             maxLines: 1,
@@ -656,8 +663,8 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                               color: AppColors.surfaceContainerLowest,
                               borderRadius: BorderRadius.circular(
                                   AppTheme.cardBorderRadius),
-                              border: Border.all(
-                                  color: AppColors.borderNeutral),
+                              border:
+                                  Border.all(color: AppColors.borderNeutral),
                             ),
                             child: Column(
                               children: [
@@ -677,8 +684,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                 const Text(
                                   'Tap "+ Add New Goal" to get started.',
                                   style: TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.textMuted),
+                                      fontSize: 12, color: AppColors.textMuted),
                                   textAlign: TextAlign.center,
                                 ),
                               ],
@@ -719,8 +725,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                             style: OutlinedButton.styleFrom(
                               side: const BorderSide(
                                   color: AppColors.borderNeutral),
-                              backgroundColor:
-                                  AppColors.surfaceContainerLowest,
+                              backgroundColor: AppColors.surfaceContainerLowest,
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(
                                       AppTheme.inputBorderRadius)),
@@ -1025,42 +1030,47 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                           fontWeight: FontWeight.w600,
                           color: AppColors.onSurface)),
                   const SizedBox(height: 6),
-                  InkWell(
-                    onTap: () async {
-                      final picked = await showDatePicker(
-                        context: ctx,
-                        initialDate: selectedDate,
-                        firstDate: DateTime.now(),
-                        lastDate:
-                            DateTime.now().add(const Duration(days: 365 * 10)),
-                      );
-                      if (picked != null) {
-                        setDialogState(() => selectedDate = picked);
-                      }
-                    },
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: AppColors.borderNeutral),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.calendar_month,
-                              size: 16, color: AppColors.primary),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              DateFormat('d MMM yyyy').format(selectedDate),
-                              style: const TextStyle(
-                                  fontSize: 13, color: AppColors.onSurface),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                  Semantics(
+                    button: true,
+                    label:
+                        'Target date ${DateFormat('d MMM yyyy').format(selectedDate)}. Tap to change date',
+                    child: InkWell(
+                      onTap: () async {
+                        final picked = await showDatePicker(
+                          context: ctx,
+                          initialDate: selectedDate,
+                          firstDate: DateTime.now(),
+                          lastDate: DateTime.now()
+                              .add(const Duration(days: 365 * 10)),
+                        );
+                        if (picked != null) {
+                          setDialogState(() => selectedDate = picked);
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: AppColors.borderNeutral),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.calendar_month,
+                                size: 16, color: AppColors.primary),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                DateFormat('d MMM yyyy').format(selectedDate),
+                                style: const TextStyle(
+                                    fontSize: 13, color: AppColors.onSurface),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -1244,6 +1254,7 @@ class _DialogField extends StatelessWidget {
           keyboardType: keyboardType,
           style: const TextStyle(fontSize: 14),
           decoration: InputDecoration(
+            labelText: label,
             hintText: hint,
             hintStyle:
                 const TextStyle(color: AppColors.textMuted, fontSize: 13),
