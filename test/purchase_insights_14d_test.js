@@ -1,11 +1,18 @@
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   aggregate14DayPurchases,
   build14DayInsightPrompt,
 } = require('../api/lib/purchase-insights-14d');
+const {
+  MERCHANT_TAXONOMY,
+  classifyMerchant,
+  listSupportedCategories,
+} = require('../api/lib/malaysian-merchant-taxonomy');
 
 test('aggregate14DayPurchases filters trailing 14-day expenses and ranks trends', () => {
   const now = new Date('2026-12-18T12:00:00.000Z');
@@ -40,4 +47,36 @@ test('build14DayInsightPrompt strips unsafe characters and summarizes totals', (
   assert.ok(!prompt.includes('<'));
   assert.ok(prompt.includes('Total Spent: RM 42.00 across 1 expenses'));
   assert.ok(prompt.includes('Food & Dining: RM 42.00'));
+});
+
+test('MERCHANT_TAXONOMY and classifyMerchant cover Malaysian retail categories', () => {
+  assert.ok(MERCHANT_TAXONOMY.length >= 2000);
+  const categories = listSupportedCategories();
+  assert.equal(categories.length, 9);
+
+  assert.equal(classifyMerchant('Village Grocer').category, 'Groceries');
+  assert.equal(classifyMerchant('Tealive @ Mid Valley').category, 'Food & Dining');
+  assert.equal(classifyMerchant('GrabCar Ride').category, 'Transport');
+  assert.equal(classifyMerchant('Tenaga Nasional TNB').category, 'Bills & Utilities');
+  assert.equal(classifyMerchant('Unknown Neighborhood Stall').matched, false);
+});
+
+test('14-day purchase insights evaluation corpus validates all benchmark scenarios', () => {
+  const corpusPath = path.join(__dirname, 'fixtures', 'purchase_insights_14d_corpus.json');
+  const corpus = JSON.parse(fs.readFileSync(corpusPath, 'utf8'));
+  assert.ok(corpus.scenarios.length >= 1000);
+
+  const now = new Date(corpus.asOf);
+  for (const scenario of corpus.scenarios) {
+    const summary = aggregate14DayPurchases(scenario.transactions, { now });
+    assert.equal(summary.transactionCount, scenario.expected.transactionCount, scenario.scenarioId);
+    assert.equal(summary.totalSpent, scenario.expected.totalSpent, scenario.scenarioId);
+    assert.equal(summary.dailyAverage, scenario.expected.dailyAverage, scenario.scenarioId);
+    assert.equal(
+      summary.categoryTrends[0] ? summary.categoryTrends[0].category : null,
+      scenario.expected.topCategory,
+      scenario.scenarioId
+    );
+    assert.equal(summary.repeatMerchants.length, scenario.expected.repeatMerchantCount, scenario.scenarioId);
+  }
 });
