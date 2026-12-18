@@ -1140,33 +1140,73 @@
           </button>
         </div>
         <div class="mt-4 rounded-2xl bg-gradient-to-br from-primary to-primary-container p-4 text-white">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-bold text-primary-fixed-dim">6-Month Savings Outlook</p>
-            <p id="simulatorDelta" class="rounded-full bg-growth-mint-subtle px-2 py-1 text-[10px] font-bold text-secondary">+RM 0</p>
+          <div class="flex items-center justify-between gap-2">
+            <p id="simHorizonTitle" class="text-xs font-bold text-primary-fixed-dim">12-Month Savings Outlook</p>
+            <p id="simulatorDelta" class="rounded-full bg-growth-mint-subtle px-2 py-0.5 text-[10px] font-bold text-secondary">+RM 0</p>
           </div>
-          <p class="mt-3 text-[11px] text-primary-fixed-dim">Projected Savings by Term End</p>
-          <div class="mt-1 flex items-baseline gap-3">
-            <p id="simulatorProjected" class="text-3xl font-bold">RM 3,900</p>
-            <p class="text-sm text-primary-fixed-dim line-through">RM 3,900</p>
+          <p class="mt-2.5 text-[11px] text-primary-fixed-dim">Projected Net Savings (Simulated vs Baseline)</p>
+          <div class="mt-1 flex items-baseline gap-2.5 flex-wrap">
+            <p id="simulatorProjected" class="text-2xl sm:text-3xl font-extrabold">RM 0</p>
+            <p id="simulatorBaseline" class="text-xs text-primary-fixed-dim line-through">RM 0</p>
+          </div>
+          <!-- Visual Comparison Bars -->
+          <div class="mt-3 space-y-1.5">
+            <div class="flex items-center gap-2 text-[10px]">
+              <span class="w-16 text-white/75 shrink-0">Baseline</span>
+              <div class="flex-1 h-2 rounded-full bg-white/15 overflow-hidden"><div id="simBarBaseline" class="h-full rounded-full bg-white/60 transition-all" style="width:50%"></div></div>
+            </div>
+            <div class="flex items-center gap-2 text-[10px]">
+              <span class="w-16 text-emerald-300 font-semibold shrink-0">Simulated</span>
+              <div class="flex-1 h-2 rounded-full bg-white/15 overflow-hidden"><div id="simBarProjected" class="h-full rounded-full bg-emerald-400 transition-all" style="width:75%"></div></div>
+            </div>
+          </div>
+          <!-- Runway & Goal Completion Comparison -->
+          <div class="mt-3 pt-2.5 border-t border-white/15 grid grid-cols-2 gap-2 text-[10px]">
+            <div class="rounded-xl bg-white/10 px-2.5 py-2">
+              <p class="text-white/70">Emergency Runway</p>
+              <p id="simRunway" class="text-xs font-bold text-white mt-0.5">0.0 months</p>
+            </div>
+            <div class="rounded-xl bg-white/10 px-2.5 py-2">
+              <p class="text-white/70">Goal Completion</p>
+              <p id="simGoalEta" class="text-xs font-bold text-emerald-300 mt-0.5">—</p>
+            </div>
           </div>
         </div>
-        <div class="mt-4 space-y-4">
+
+        <!-- Quick What-If Presets -->
+        <div class="mt-3 flex flex-wrap gap-1.5">
+          <button type="button" onclick="applySimulatorPreset('dining')" class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-secondary hover:bg-emerald-100 transition-colors">Cut Dining Out 20%</button>
+          <button type="button" onclick="applySimulatorPreset('side_income')" class="px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-[10px] font-bold text-primary hover:bg-indigo-100 transition-colors">Side Income +RM 500/mo</button>
+          <button type="button" onclick="applySimulatorPreset('aggressive')" class="px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-[10px] font-bold text-orange-700 hover:bg-orange-100 transition-colors">Aggressive Saver</button>
+        </div>
+
+        <div class="mt-3 space-y-3">
           <label class="block">
-            <div class="flex items-center justify-between text-xs"><span class="font-bold text-text-primary">Savings Allocation</span><span id="savingsPctValue" class="font-bold text-primary">25%</span></div>
-            <input id="savingsPct" type="range" min="10" max="40" step="1" value="25" aria-label="Savings allocation percentage" oninput="renderSimulator()" class="mt-2 w-full accent-primary">
+            <div class="flex items-center justify-between text-xs"><span class="font-bold text-text-primary">Monthly Income Adjustment</span><span id="simIncomeAdjValue" class="font-bold text-secondary">+RM 0</span></div>
+            <input id="simIncomeAdj" type="range" min="-1000" max="3000" step="100" value="0" aria-label="Monthly income adjustment" oninput="renderSimulator()" class="mt-1.5 w-full accent-primary">
           </label>
           <label class="block">
-            <div class="flex items-center justify-between text-xs"><span class="font-bold text-text-primary">Dining Budget Cut</span><span id="diningCutPctValue" class="font-bold text-primary">20%</span></div>
-            <input id="diningCutPct" type="range" min="0" max="50" step="5" value="20" aria-label="Dining budget reduction percentage" oninput="renderSimulator()" class="mt-2 w-full accent-primary">
+            <div class="flex items-center justify-between text-xs"><span class="font-bold text-text-primary">Monthly Expense Cut / Increase</span><span id="simExpenseAdjValue" class="font-bold text-primary">0%</span></div>
+            <input id="simExpenseAdj" type="range" min="-50" max="30" step="5" value="0" aria-label="Monthly expense adjustment percentage" oninput="renderSimulator()" class="mt-1.5 w-full accent-primary">
+          </label>
+          <label class="block">
+            <div class="flex items-center justify-between text-xs"><span class="font-bold text-text-primary">Time Horizon</span><span id="simHorizonValue" class="font-bold text-primary">12 months</span></div>
+            <input id="simHorizonMonths" type="range" min="3" max="36" step="3" value="12" aria-label="Simulation time horizon in months" oninput="renderSimulator()" class="mt-1.5 w-full accent-primary">
           </label>
           <div class="grid grid-cols-2 gap-2">
-            <label class="flex items-center gap-2 rounded-xl border border-border-neutral p-3 text-xs font-semibold"><input id="gymActive" type="checkbox" checked aria-label="Include Gym subscription, RM 89 per month" onchange="renderSimulator()" class="accent-primary"> Gym RM89/mo</label>
-            <label class="flex items-center gap-2 rounded-xl border border-border-neutral p-3 text-xs font-semibold"><input id="netflixActive" type="checkbox" aria-label="Include Netflix subscription, RM 29 per month" onchange="renderSimulator()" class="accent-primary"> Netflix RM29/mo</label>
+            <label class="block">
+              <span class="text-[11px] font-bold text-text-primary">Savings Goal Target (RM)</span>
+              <input id="simGoalTarget" type="number" min="500" step="500" value="10000" aria-label="Savings goal target in ringgit" oninput="renderSimulator()" class="mt-1 h-9 w-full rounded-xl border border-border-neutral px-3 text-xs font-semibold outline-none focus:border-primary">
+            </label>
+            <label class="block">
+              <span class="text-[11px] font-bold text-text-primary">Custom Monthly Cost (RM)</span>
+              <input id="customExpense" type="number" min="0" step="10" value="0" aria-label="Custom monthly expense amount in ringgit" oninput="renderSimulator()" class="mt-1 h-9 w-full rounded-xl border border-border-neutral px-3 text-xs font-semibold outline-none focus:border-primary">
+            </label>
           </div>
-          <label class="block">
-            <span class="text-xs font-bold text-text-primary">Custom Monthly Expense</span>
-            <input id="customExpense" type="number" min="0" step="0.01" value="0" aria-label="Custom monthly expense amount in ringgit" oninput="renderSimulator()" class="mt-1 h-10 w-full rounded-xl border border-border-neutral px-3 text-sm outline-none focus:border-primary">
-          </label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 rounded-xl border border-border-neutral p-2.5 text-xs font-semibold"><input id="gymActive" type="checkbox" checked aria-label="Include Gym subscription, RM 89 per month" onchange="renderSimulator()" class="accent-primary"> Gym RM89/mo</label>
+            <label class="flex items-center gap-2 rounded-xl border border-border-neutral p-2.5 text-xs font-semibold"><input id="netflixActive" type="checkbox" aria-label="Include Netflix subscription, RM 29 per month" onchange="renderSimulator()" class="accent-primary"> Netflix RM29/mo</label>
+          </div>
         </div>
         <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
           <button type="button" onclick="resetSimulator()" class="h-10 rounded-xl border border-primary text-xs font-bold text-primary hover:bg-primary/5">Reset All</button>
@@ -1873,35 +1913,90 @@
       modal.classList.remove('flex');
     }
 
+    function applySimulatorPreset(preset) {
+      if (preset === 'dining') {
+        document.getElementById('simIncomeAdj').value = '0';
+        document.getElementById('simExpenseAdj').value = '-20';
+        document.getElementById('customExpense').value = '0';
+      } else if (preset === 'side_income') {
+        document.getElementById('simIncomeAdj').value = '500';
+        document.getElementById('simExpenseAdj').value = '0';
+        document.getElementById('customExpense').value = '0';
+      } else if (preset === 'aggressive') {
+        document.getElementById('simIncomeAdj').value = '500';
+        document.getElementById('simExpenseAdj').value = '-30';
+        document.getElementById('gymActive').checked = false;
+        document.getElementById('netflixActive').checked = false;
+        document.getElementById('customExpense').value = '0';
+      }
+      renderSimulator();
+    }
+
     function renderSimulator() {
-      const baseline6MoTotal = 3900;
-      const monthlyIncome = 1500;
-      const baselineSavingsPct = 15;
-      const diningBudget = 480;
-      const savingsPct = Number(document.getElementById('savingsPct').value) || 0;
-      const diningCutPct = Number(document.getElementById('diningCutPct').value) || 0;
-      const gymActive = document.getElementById('gymActive').checked;
-      const netflixActive = document.getElementById('netflixActive').checked;
-      const customExpense = Number(document.getElementById('customExpense').value) || 0;
+      const curr = localStorage.getItem('finwise_currency') || 'RM';
+      const monthStr = currentMonth();
+      const monthRecords = transactions.filter(t => t.date && t.date.slice(0, 7) === monthStr);
+      const baseIncome = monthRecords.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0) || 4500;
+      const baseExpense = monthRecords.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount || 0), 0) || 2600;
 
-      document.getElementById('savingsPctValue').textContent = `${savingsPct}%`;
-      document.getElementById('diningCutPctValue').textContent = `${diningCutPct}%`;
+      const incomeAdj = Number(document.getElementById('simIncomeAdj')?.value) || 0;
+      const expenseAdjPct = Number(document.getElementById('simExpenseAdj')?.value) || 0;
+      const horizonMonths = Math.max(1, Number(document.getElementById('simHorizonMonths')?.value) || 12);
+      const goalTarget = Math.max(100, Number(document.getElementById('simGoalTarget')?.value) || 10000);
+      const gymActive = document.getElementById('gymActive')?.checked || false;
+      const netflixActive = document.getElementById('netflixActive')?.checked || false;
+      const customExpense = Math.max(0, Number(document.getElementById('customExpense')?.value) || 0);
 
-      const savingsMonthlyGain = ((savingsPct - baselineSavingsPct) / 100) * monthlyIncome;
-      const diningMonthlySaved = (diningCutPct / 100) * diningBudget;
-      const recurringDeduction = (gymActive ? 89 : 0) + (netflixActive ? 29 : 0) + customExpense;
-      const total6MoDelta = (savingsMonthlyGain + diningMonthlySaved - recurringDeduction) * 6;
-      const projected = Math.max(1000, Math.min(99999, baseline6MoTotal + total6MoDelta));
-      const positive = total6MoDelta >= 0;
-      const delta = document.getElementById('simulatorDelta');
-      delta.textContent = `${positive ? '+' : '-'}RM ${Math.round(Math.abs(total6MoDelta))}`;
-      delta.className = `rounded-full px-2 py-1 text-[10px] font-bold ${positive ? 'bg-growth-mint-subtle text-secondary' : 'bg-alert-coral-subtle text-alert-coral'}`;
-      document.getElementById('simulatorProjected').textContent = `RM ${Math.round(projected)}`;
+      document.getElementById('simIncomeAdjValue').textContent = `${incomeAdj >= 0 ? '+' : '-'}${curr} ${Math.abs(incomeAdj).toLocaleString()}`;
+      document.getElementById('simExpenseAdjValue').textContent = `${expenseAdjPct > 0 ? '+' : ''}${expenseAdjPct}%`;
+      document.getElementById('simHorizonValue').textContent = horizonMonths >= 12 && horizonMonths % 12 === 0
+        ? `${horizonMonths / 12} yr${horizonMonths === 12 ? '' : 's'} (${horizonMonths} mo)`
+        : `${horizonMonths} months`;
+      document.getElementById('simHorizonTitle').textContent = `${horizonMonths}-Month Savings Outlook`;
+
+      const baseMonthlyNet = Math.max(0, baseIncome - baseExpense);
+      const simIncome = Math.max(0, baseIncome + incomeAdj);
+      const recurringSubs = (gymActive ? 89 : 0) + (netflixActive ? 29 : 0) + customExpense;
+      const simExpense = Math.max(0, baseExpense * (1 + expenseAdjPct / 100) + recurringSubs);
+      const simMonthlyNet = simIncome - simExpense;
+
+      const baselineTotal = baseMonthlyNet * horizonMonths;
+      const projectedTotal = Math.max(0, simMonthlyNet * horizonMonths);
+      const deltaVal = projectedTotal - baselineTotal;
+      const positive = deltaVal >= 0;
+
+      const deltaEl = document.getElementById('simulatorDelta');
+      deltaEl.textContent = `${positive ? '+' : '-'}${curr} ${Math.round(Math.abs(deltaVal)).toLocaleString()}`;
+      deltaEl.className = `rounded-full px-2 py-0.5 text-[10px] font-bold ${positive ? 'bg-growth-mint-subtle text-secondary' : 'bg-alert-coral-subtle text-alert-coral'}`;
+      document.getElementById('simulatorProjected').textContent = `${curr} ${Math.round(projectedTotal).toLocaleString()}`;
+      document.getElementById('simulatorBaseline').textContent = `${curr} ${Math.round(baselineTotal).toLocaleString()}`;
+
+      const maxBar = Math.max(1, baselineTotal, projectedTotal);
+      document.getElementById('simBarBaseline').style.width = `${Math.max(8, Math.round((baselineTotal / maxBar) * 100))}%`;
+      document.getElementById('simBarProjected').style.width = `${Math.max(8, Math.round((projectedTotal / maxBar) * 100))}%`;
+
+      const runwayMonths = simExpense > 0 ? (projectedTotal / simExpense) : 0;
+      document.getElementById('simRunway').textContent = `${runwayMonths.toFixed(1)} months`;
+
+      const etaEl = document.getElementById('simGoalEta');
+      if (simMonthlyNet <= 0) {
+        etaEl.textContent = 'Not reachable (deficit)';
+      } else {
+        const monthsToGoal = Math.ceil(goalTarget / simMonthlyNet);
+        const targetDate = new Date();
+        targetDate.setMonth(targetDate.getMonth() + monthsToGoal);
+        const baseMonths = baseMonthlyNet > 0 ? Math.ceil(goalTarget / baseMonthlyNet) : null;
+        const diffMo = baseMonths ? (baseMonths - monthsToGoal) : 0;
+        const etaStr = targetDate.toLocaleDateString('en', { month: 'short', year: 'numeric' });
+        etaEl.textContent = diffMo > 0 ? `${etaStr} (${diffMo} mo faster)` : etaStr;
+      }
     }
 
     function resetSimulator() {
-      document.getElementById('savingsPct').value = '25';
-      document.getElementById('diningCutPct').value = '20';
+      document.getElementById('simIncomeAdj').value = '0';
+      document.getElementById('simExpenseAdj').value = '0';
+      document.getElementById('simHorizonMonths').value = '12';
+      document.getElementById('simGoalTarget').value = '10000';
       document.getElementById('gymActive').checked = true;
       document.getElementById('netflixActive').checked = false;
       document.getElementById('customExpense').value = '0';
