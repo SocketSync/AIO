@@ -280,9 +280,9 @@
               <span class="material-symbols-outlined text-[16px]" id="fwAccEditIcon">edit</span>
               <span id="fwAccEditLabel">Manage</span>
             </button>
-            <button type="button" id="fwAccCloseBtn"
+            <button type="button" id="fwAccCloseBtn" aria-label="Close account selector"
               class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
-              <span class="material-symbols-outlined text-[18px]">close</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
             </button>
           </div>
         </div>
@@ -366,7 +366,7 @@
         </div>
         ${!existing ? `
         <div>
-          <select id="${prefix}AccPresetSelect"
+          <select id="${prefix}AccPresetSelect" aria-label="Choose an account preset"
             class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 outline-none focus:border-primary">
             <option value="">Choose Malaysian Bank / E-Wallet Preset...</option>
             ${DEFAULT_ACCOUNTS.map((d, di) => `<option value="${di}">${esc(d.emoji)} ${esc(d.name)} (${esc(d.type)})</option>`).join('')}
@@ -374,9 +374,9 @@
           </select>
         </div>` : ''}
         <div class="grid grid-cols-3 gap-2">
-          <input id="${prefix}AccName" type="text" maxlength="40" value="${esc(nameVal)}" placeholder="Name (e.g. Maybank, Wise)"
+          <input id="${prefix}AccName" type="text" aria-label="Account name" maxlength="40" value="${esc(nameVal)}" placeholder="Name (e.g. Maybank, Wise)"
             class="col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium outline-none focus:border-primary" />
-          <select id="${prefix}AccType"
+          <select id="${prefix}AccType" aria-label="Account type"
             class="rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs font-medium outline-none focus:border-primary">
             <option value="Cash" ${typeVal === 'Cash' ? 'selected' : ''}>Cash</option>
             <option value="Bank" ${typeVal === 'Bank' ? 'selected' : ''}>Bank</option>
@@ -387,15 +387,15 @@
           </select>
         </div>
         <div class="grid grid-cols-3 gap-2 items-center">
-          <input id="${prefix}AccEmoji" type="text" maxlength="4" value="${esc(emojiVal)}" placeholder="Emoji"
+          <input id="${prefix}AccEmoji" type="text" aria-label="Account emoji" maxlength="4" value="${esc(emojiVal)}" placeholder="Emoji"
             class="text-center rounded-lg border border-slate-300 bg-white py-1.5 text-base outline-none focus:border-primary" />
-          <input id="${prefix}AccBalance" type="number" step="0.01" value="${esc(balVal)}" placeholder="Initial Bal (RM)"
+          <input id="${prefix}AccBalance" type="number" aria-label="Initial account balance in ringgit" step="0.01" value="${esc(balVal)}" placeholder="Initial Bal (RM)"
             class="col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium outline-none focus:border-primary" />
         </div>
         <div class="space-y-1">
           <div class="text-[10px] font-semibold text-slate-500">Pick an Icon:</div>
           <div class="flex flex-wrap gap-1.5">
-            ${PRESET_EMOJIS.map(em => `<button type="button" data-pick-emoji="${em}" class="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:border-primary hover:bg-indigo-50/50 text-base flex items-center justify-center transition-colors">${em}</button>`).join('')}
+            ${PRESET_EMOJIS.map(em => `<button type="button" aria-label="Choose account icon ${em}" data-pick-emoji="${em}" class="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:border-primary hover:bg-indigo-50/50 text-base flex items-center justify-center transition-colors">${em}</button>`).join('')}
           </div>
         </div>
         <div class="flex justify-end gap-2 pt-1">
@@ -606,11 +606,11 @@
       body.innerHTML = `
         <div class="shrink-0 px-4 pt-3.5 pb-2.5 border-b border-slate-100 bg-white space-y-2.5">
           <div class="relative flex items-center">
-            <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[18px]">search</span>
-            <input id="fwAccSearchInput" type="text" value="${esc(searchQuery)}"
+            <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[18px]" aria-hidden="true">search</span>
+            <input id="fwAccSearchInput" type="text" aria-label="Search accounts" value="${esc(searchQuery)}"
               placeholder="Search banks, digital banks, e-wallets, cash..."
               class="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-8 py-2 text-xs font-medium text-slate-900 outline-none focus:border-primary" />
-            ${searchQuery ? `<button type="button" id="fwAccSearchClear" aria-label="Clear search" class="absolute right-2.5 text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined text-[16px]">close</span></button>` : ''}
+            ${searchQuery ? `<button type="button" id="fwAccSearchClear" aria-label="Clear account search" class="absolute right-2.5 text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span></button>` : ''}
           </div>
           <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">${tabsHtml}</div>
         </div>
@@ -623,7 +623,7 @@
         <div class="shrink-0 px-4 py-3 border-t border-slate-100 bg-slate-50/70">
           <button type="button" id="fwAccQuickAddBtn"
             class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 bg-white hover:border-primary hover:bg-indigo-50/50 text-xs font-bold text-primary flex items-center justify-center gap-1.5 transition-colors">
-            <span class="material-symbols-outlined text-[16px]">add_circle</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add_circle</span>
             <span>+ Add / Manage Accounts</span>
           </button>
         </div>
@@ -696,21 +696,21 @@
               </div>
             </div>
             <div class="flex items-center gap-0.5 shrink-0">
-              <button type="button" data-acc-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Move up"
+              <button type="button" data-acc-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Move ${esc(acc.name)} up" title="Move up"
                 class="p-1 rounded text-slate-400 hover:text-slate-700 disabled:opacity-25">
-                <span class="material-symbols-outlined text-[16px]">arrow_upward</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_upward</span>
               </button>
-              <button type="button" data-acc-down="${idx}" ${idx === list.length - 1 ? 'disabled' : ''} title="Move down"
+              <button type="button" data-acc-down="${idx}" ${idx === list.length - 1 ? 'disabled' : ''} aria-label="Move ${esc(acc.name)} down" title="Move down"
                 class="p-1 rounded text-slate-400 hover:text-slate-700 disabled:opacity-25">
-                <span class="material-symbols-outlined text-[16px]">arrow_downward</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_downward</span>
               </button>
-              <button type="button" data-acc-edit="${idx}" title="Edit account"
+              <button type="button" data-acc-edit="${idx}" aria-label="Edit ${esc(acc.name)}" title="Edit account"
                 class="p-1 rounded text-slate-500 hover:text-primary hover:bg-indigo-50">
-                <span class="material-symbols-outlined text-[16px]">edit</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
               </button>
-              <button type="button" data-acc-del="${idx}" ${list.length <= 1 ? 'disabled' : ''} title="Delete account"
+              <button type="button" data-acc-del="${idx}" ${list.length <= 1 ? 'disabled' : ''} aria-label="Delete ${esc(acc.name)}" title="Delete account"
                 class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-25">
-                <span class="material-symbols-outlined text-[16px]">delete</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
               </button>
             </div>
           </div>

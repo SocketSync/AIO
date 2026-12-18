@@ -487,12 +487,12 @@
         <!-- Rounded Input Bar with Circular Dark-Blue Sparkle Submit Button -->
         <form onsubmit="handleInsightsAskSubmit(event)"
           class="rounded-full bg-white border border-border-neutral p-1.5 pl-4 flex items-center gap-2 shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10 transition-all">
-          <span class="material-symbols-outlined text-[20px] text-primary shrink-0">bubble_chart</span>
-          <input id="insightsAiInput" type="text" placeholder="Ask FinWise AI about your spending..."
+          <span class="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">bubble_chart</span>
+          <input id="insightsAiInput" type="text" aria-label="Ask FinWise AI about your spending" placeholder="Ask FinWise AI about your spending..."
             class="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-text-primary outline-none placeholder:text-text-muted">
           <button id="insightsAiSubmitBtn" type="submit" aria-label="Ask FinWise AI"
             class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center shrink-0 hover:bg-primary-container transition-colors active:scale-95 shadow-sm">
-            <span class="material-symbols-outlined text-[20px]">auto_awesome</span>
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">auto_awesome</span>
           </button>
         </form>
       </section>

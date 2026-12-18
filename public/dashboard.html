@@ -378,6 +378,7 @@
         <div class="relative">
           <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-text-muted">search</span>
           <input id="dashboardTransactionSearch" type="search" autocomplete="off"
+            aria-label="Search transactions by description"
             oninput="setDashboardSearch(this.value)"
             placeholder="Search transactions by description..."
             class="h-11 w-full rounded-xl border border-border-neutral bg-surface-container-lowest pl-10 pr-10 text-sm text-text-primary outline-none focus:border-primary focus:ring-2 focus:ring-primary/10">
@@ -565,9 +566,11 @@
 
         <!-- Hidden Camera Input (Scan button - camera only) -->
         <input type="file" id="receiptCameraInput" accept="image/*" capture="environment" class="hidden"
+          aria-label="Take a receipt photo"
           onchange="handleReceiptFileSelected(event)" />
         <!-- Hidden File Upload Input (Upload button - images + PDFs) -->
         <input type="file" id="receiptUploadInput" accept="image/*, application/pdf" class="hidden"
+          aria-label="Upload a receipt image or PDF"
           onchange="handleReceiptFileSelected(event)" />
 
         <!-- Smart Receipt AI Scanner Banner (supports drag & drop) -->
@@ -672,10 +675,10 @@
         <!-- Category -->
         <label class="block text-xs font-semibold text-text-muted mb-1" for="dashboardCategoryBtn">Category</label>
         <input type="hidden" id="transactionCategory" value="Food & Dining">
-        <button type="button" id="dashboardCategoryBtn" onclick="openDashboardCategoryPicker()"
+        <button type="button" id="dashboardCategoryBtn" aria-label="Select transaction category" onclick="openDashboardCategoryPicker()"
           class="w-full rounded-lg border border-slate-300 hover:border-primary/60 bg-white px-3 py-2.5 text-sm mb-3 text-left flex items-center justify-between gap-2 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all">
           <span id="dashboardCategoryDisplay" class="flex items-center gap-2 min-w-0 truncate"></span>
-          <span class="material-symbols-outlined text-slate-400 text-[18px] shrink-0">expand_more</span>
+          <span class="material-symbols-outlined text-slate-400 text-[18px] shrink-0" aria-hidden="true">expand_more</span>
         </button>
 
         <!-- Account (Interactive Custom Account Picker) -->
@@ -745,8 +748,8 @@
               <p class="text-[10px] text-text-muted">14-Day Itemized Receipt Frequency Check</p>
             </div>
           </div>
-          <button type="button" onclick="closeAiModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-full">
-            <span class="material-symbols-outlined text-[20px]">close</span>
+          <button type="button" aria-label="Close AI insight" onclick="closeAiModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
           </button>
         </div>
         <div id="aiModalBody"
@@ -773,9 +776,9 @@
               <p class="text-[11px] text-secondary font-semibold mt-0.5">Enable Dual Login (Google + Email)</p>
             </div>
           </div>
-          <button type="button" onclick="closeGooglePasswordModal()"
+          <button type="button" aria-label="Close password setup" onclick="closeGooglePasswordModal()"
             class="text-slate-400 hover:text-slate-600 p-1 rounded-full">
-            <span class="material-symbols-outlined text-[20px]">close</span>
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
           </button>
         </div>
 
@@ -853,19 +856,19 @@
         <div class="mt-4 space-y-4">
           <label class="block">
             <div class="flex items-center justify-between text-xs"><span class="font-bold text-text-primary">Savings Allocation</span><span id="savingsPctValue" class="font-bold text-primary">25%</span></div>
-            <input id="savingsPct" type="range" min="10" max="40" step="1" value="25" oninput="renderSimulator()" class="mt-2 w-full accent-primary">
+            <input id="savingsPct" type="range" min="10" max="40" step="1" value="25" aria-label="Savings allocation percentage" oninput="renderSimulator()" class="mt-2 w-full accent-primary">
           </label>
           <label class="block">
             <div class="flex items-center justify-between text-xs"><span class="font-bold text-text-primary">Dining Budget Cut</span><span id="diningCutPctValue" class="font-bold text-primary">20%</span></div>
-            <input id="diningCutPct" type="range" min="0" max="50" step="5" value="20" oninput="renderSimulator()" class="mt-2 w-full accent-primary">
+            <input id="diningCutPct" type="range" min="0" max="50" step="5" value="20" aria-label="Dining budget reduction percentage" oninput="renderSimulator()" class="mt-2 w-full accent-primary">
           </label>
           <div class="grid grid-cols-2 gap-2">
-            <label class="flex items-center gap-2 rounded-xl border border-border-neutral p-3 text-xs font-semibold"><input id="gymActive" type="checkbox" checked onchange="renderSimulator()" class="accent-primary"> Gym RM89/mo</label>
-            <label class="flex items-center gap-2 rounded-xl border border-border-neutral p-3 text-xs font-semibold"><input id="netflixActive" type="checkbox" onchange="renderSimulator()" class="accent-primary"> Netflix RM29/mo</label>
+            <label class="flex items-center gap-2 rounded-xl border border-border-neutral p-3 text-xs font-semibold"><input id="gymActive" type="checkbox" checked aria-label="Include Gym subscription, RM 89 per month" onchange="renderSimulator()" class="accent-primary"> Gym RM89/mo</label>
+            <label class="flex items-center gap-2 rounded-xl border border-border-neutral p-3 text-xs font-semibold"><input id="netflixActive" type="checkbox" aria-label="Include Netflix subscription, RM 29 per month" onchange="renderSimulator()" class="accent-primary"> Netflix RM29/mo</label>
           </div>
           <label class="block">
             <span class="text-xs font-bold text-text-primary">Custom Monthly Expense</span>
-            <input id="customExpense" type="number" min="0" step="0.01" value="0" oninput="renderSimulator()" class="mt-1 h-10 w-full rounded-xl border border-border-neutral px-3 text-sm outline-none focus:border-primary">
+            <input id="customExpense" type="number" min="0" step="0.01" value="0" aria-label="Custom monthly expense amount in ringgit" oninput="renderSimulator()" class="mt-1 h-10 w-full rounded-xl border border-border-neutral px-3 text-sm outline-none focus:border-primary">
           </label>
         </div>
         <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -952,8 +955,8 @@
         <div class="flex items-center gap-2">
           <!-- User avatar -->
           <div id="aiChatAvatar" class="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-[11px] font-bold overflow-hidden">U</div>
-          <button onclick="toggleAiAssistant()" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
-            <span class="material-symbols-outlined text-[20px]">close</span>
+          <button type="button" aria-label="Close AI Assistant" onclick="toggleAiAssistant()" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
           </button>
         </div>
       </div>
@@ -1158,18 +1161,18 @@
       <!-- ─── FIXED BOTTOM INPUT AREA ─── -->
       <div class="bg-white border-t border-slate-200 px-3 py-2.5 shrink-0 pb-safe">
         <div class="flex items-center gap-2">
-          <button onclick="triggerAiCameraCapture()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 hover:text-blue-900 transition-colors shrink-0">
-            <span class="material-symbols-outlined text-[20px]">photo_camera</span>
+          <button type="button" aria-label="Attach a receipt photo" onclick="triggerAiCameraCapture()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 hover:text-blue-900 transition-colors shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_camera</span>
           </button>
           <div class="flex-1 relative flex items-center">
-            <input id="aiChatInput" type="text" placeholder="Speak or type..." onkeydown="if(event.key==='Enter')aiSendMessage()"
+            <input id="aiChatInput" type="text" aria-label="Ask FinWise AI" placeholder="Speak or type..." onkeydown="if(event.key==='Enter')aiSendMessage()"
               class="w-full pl-3 pr-10 py-2 rounded-full bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-900 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-slate-400">
-            <button onclick="aiStartVoice()" class="absolute right-2 w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:text-blue-900 transition-colors">
-              <span class="material-symbols-outlined text-[18px]">mic</span>
+            <button type="button" aria-label="Start voice input" onclick="aiStartVoice()" class="absolute right-2 w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:text-blue-900 transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">mic</span>
             </button>
           </div>
-          <button onclick="aiSendMessage()" class="w-9 h-9 rounded-full bg-blue-900 flex items-center justify-center text-white hover:bg-blue-800 active:scale-95 transition-all shadow-sm shrink-0">
-            <span class="material-symbols-outlined text-[18px]">send</span>
+          <button type="button" aria-label="Send message to FinWise AI" onclick="aiSendMessage()" class="w-9 h-9 rounded-full bg-blue-900 flex items-center justify-center text-white hover:bg-blue-800 active:scale-95 transition-all shadow-sm shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
           </button>
         </div>
         <p class="text-[9px] text-slate-400 text-center mt-1.5 font-medium">Multi-currency enabled • Powered by Google Gemini</p>
@@ -3606,7 +3609,7 @@
         const isOpen = expandedReceiptRows[rowKey] !== false;
         return `
         <div class="transition-colors">
-          <div ${hasItems ? `onclick="toggleReceiptAccordion('${escapeHtml(rowKey)}')" class="flex items-start justify-between gap-3 p-3.5 hover:bg-slate-50 cursor-pointer transition-colors"` : 'class="flex items-center justify-between gap-3 p-3.5 hover:bg-slate-50 transition-colors"'}>
+          <div ${hasItems ? `role="button" tabindex="0" aria-expanded="${isOpen}" aria-label="Transaction ${escapeHtml(item.description)}. ${isOpen ? 'Collapse' : 'Expand'} receipt details" onclick="toggleReceiptAccordion('${escapeHtml(rowKey)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleReceiptAccordion('${escapeHtml(rowKey)}')}" class="flex items-start justify-between gap-3 p-3.5 hover:bg-slate-50 cursor-pointer transition-colors"` : 'class="flex items-center justify-between gap-3 p-3.5 hover:bg-slate-50 transition-colors"'}>
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 min-w-0">
                 <p class="truncate min-w-0 text-xs font-bold text-text-primary">Description: ${escapeHtml(item.description)}</p>
