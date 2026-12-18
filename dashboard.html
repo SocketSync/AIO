@@ -457,11 +457,20 @@
       <section class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm font-bold text-text-primary truncate">Recent Transactions</h2>
-          <button class="text-[11px] font-semibold text-primary hover:underline flex items-center gap-0.5 shrink-0 whitespace-nowrap"
-            onclick="window.location.href='transactions.html'">
-            <span>View all</span>
-            <span class="material-symbols-outlined text-[14px]">chevron_right</span>
-          </button>
+          <div class="flex items-center gap-2 shrink-0">
+            <select id="dashboardSortSelect" aria-label="Sort transactions" onchange="renderDashboard()"
+              class="rounded-lg border border-slate-200 bg-surface-container-lowest px-2 py-1 text-[10px] font-bold text-text-primary outline-none focus:border-primary cursor-pointer">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="highest">Highest amount</option>
+              <option value="lowest">Lowest amount</option>
+            </select>
+            <button class="text-[11px] font-semibold text-primary hover:underline flex items-center gap-0.5 shrink-0 whitespace-nowrap"
+              onclick="window.location.href='transactions.html'">
+              <span>View all</span>
+              <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+            </button>
+          </div>
         </div>
 
         <div class="relative">
@@ -1701,7 +1710,13 @@
         return String(transaction.description || '').toLowerCase().includes(query) ||
           String(transaction.notes || '').toLowerCase().includes(query) ||
           receiptMatch;
-      }).sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+      }).sort((a, b) => {
+        const sortMode = document.getElementById('dashboardSortSelect')?.value || 'newest';
+        if (sortMode === 'oldest') return (a.date + a.id).localeCompare(b.date + b.id);
+        if (sortMode === 'highest') return Number(b.amount || 0) - Number(a.amount || 0);
+        if (sortMode === 'lowest') return Number(a.amount || 0) - Number(b.amount || 0);
+        return (b.date + b.id).localeCompare(a.date + a.id);
+      });
     }
 
     function renderDashboardCategoryFilters() {
