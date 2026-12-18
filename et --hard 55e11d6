@@ -1,0 +1,269 @@
+[33m9025d64[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/aio-99-implement-transaction-category-filters[m[33m, [m[1;31morigin/aio-138-protect-demo-profile-from-modification[m[33m, [m[1;31morigin/aio-135-add-supabase-query-timeout-handling[m[33m, [m[1;31morigin/aio-130-implement-csv-transaction-export[m[33m, [m[1;31morigin/aio-127-implement-currency-preference[m[33m, [m[1;31morigin/aio-124-implement-what-if-savings-simulator[m[33m, [m[1;31morigin/aio-118-add-receipt-scan-model-fallback[m[33m, [m[1;31morigin/aio-110-implement-savings-goal-progress-calculation[m[33m, [m[1;31morigin/aio-103-implement-transaction-delete-flow[m[33m, [m[1;31morigin/HEAD[m[33m)[m HEAD@{0}: reset: moving to 9025d64
+[33m55e11d6[m HEAD@{1}: commit: debug
+[33me5c0491[m HEAD@{2}: checkout: moving from main to main
+[33me5c0491[m HEAD@{3}: commit: improve the profile typesetting
+[33m0c50565[m HEAD@{4}: checkout: moving from main to main
+[33m0c50565[m HEAD@{5}: commit: Debug active icon
+[33m52bebdd[m HEAD@{6}: checkout: moving from main to main
+[33m52bebdd[m HEAD@{7}: commit: Debug
+[33m6dbbd96[m[33m ([m[1;31morigin/aio-218-fix-sprint-3-qa-findings[m[33m, [m[1;31morigin/aio-217-test-mobile-viewport-layout[m[33m, [m[1;31morigin/aio-216-test-flutter-web-browser-compatibility[m[33m, [m[1;31morigin/aio-215-test-android-camera-permissions[m[33m, [m[1;31morigin/aio-214-test-slow-network-scenarios[m[33m, [m[1;31morigin/aio-213-test-offline-to-online-recovery[m[33m, [m[1;31morigin/aio-212-review-rls-policies-with-test-users[m[33m, [m[1;31morigin/aio-211-review-secrets-and-environment-configuration[m[33m, [m[1;31morigin/aio-195-add-date-time-localization-review[m[33m, [m[1;31morigin/aio-194-add-app-wide-toast-snackbar-feedback[m[33m, [m[1;31morigin/aio-190-add-confirmation-dialogs-for-destructive-actions[m[33m, [m[1;31morigin/aio-184-add-profile-settings-validation[m[33m, [m[1;31morigin/aio-183-add-savings-goal-overdue-state[m[33m, [m[1;31morigin/aio-182-add-savings-goal-completion-state[m[33m, [m[1;31morigin/aio-181-improve-savings-goal-card-ux[m[33m, [m[1;31morigin/aio-180-add-simulator-comparison-view[m[33m, [m[1;31morigin/aio-177-add-insight-disclaimer[m[33m, [m[1;31morigin/aio-172-improve-ai-insights-readability[m[33m, [m[1;31morigin/aio-171-validate-receipt-total-against-line-items[m[33m, [m[1;31morigin/aio-169-add-receipt-scan-retry-ui[m[33m, [m[1;31morigin/aio-168-improve-ai-receipt-extraction-confidence-feedback[m[33m, [m[1;31morigin/aio-166-add-receipt-scanner-permission-guidance[m[33m, [m[1;31morigin/aio-165-design-receipt-scan-review-screen[m[33m, [m[1;31morigin/aio-164-add-recurring-transaction-ui[m[33m, [m[1;31morigin/aio-163-add-custom-category-management[m[33m, [m[1;31morigin/aio-162-add-category-selection-search[m[33m, [m[1;31morigin/aio-159-add-transaction-pagination-or-lazy-loading[m[33m)[m HEAD@{8}: checkout: moving from main to main
+[33m6dbbd96[m[33m ([m[1;31morigin/aio-218-fix-sprint-3-qa-findings[m[33m, [m[1;31morigin/aio-217-test-mobile-viewport-layout[m[33m, [m[1;31morigin/aio-216-test-flutter-web-browser-compatibility[m[33m, [m[1;31morigin/aio-215-test-android-camera-permissions[m[33m, [m[1;31morigin/aio-214-test-slow-network-scenarios[m[33m, [m[1;31morigin/aio-213-test-offline-to-online-recovery[m[33m, [m[1;31morigin/aio-212-review-rls-policies-with-test-users[m[33m, [m[1;31morigin/aio-211-review-secrets-and-environment-configuration[m[33m, [m[1;31morigin/aio-195-add-date-time-localization-review[m[33m, [m[1;31morigin/aio-194-add-app-wide-toast-snackbar-feedback[m[33m, [m[1;31morigin/aio-190-add-confirmation-dialogs-for-destructive-actions[m[33m, [m[1;31morigin/aio-184-add-profile-settings-validation[m[33m, [m[1;31morigin/aio-183-add-savings-goal-overdue-state[m[33m, [m[1;31morigin/aio-182-add-savings-goal-completion-state[m[33m, [m[1;31morigin/aio-181-improve-savings-goal-card-ux[m[33m, [m[1;31morigin/aio-180-add-simulator-comparison-view[m[33m, [m[1;31morigin/aio-177-add-insight-disclaimer[m[33m, [m[1;31morigin/aio-172-improve-ai-insights-readability[m[33m, [m[1;31morigin/aio-171-validate-receipt-total-against-line-items[m[33m, [m[1;31morigin/aio-169-add-receipt-scan-retry-ui[m[33m, [m[1;31morigin/aio-168-improve-ai-receipt-extraction-confidence-feedback[m[33m, [m[1;31morigin/aio-166-add-receipt-scanner-permission-guidance[m[33m, [m[1;31morigin/aio-165-design-receipt-scan-review-screen[m[33m, [m[1;31morigin/aio-164-add-recurring-transaction-ui[m[33m, [m[1;31morigin/aio-163-add-custom-category-management[m[33m, [m[1;31morigin/aio-162-add-category-selection-search[m[33m, [m[1;31morigin/aio-159-add-transaction-pagination-or-lazy-loading[m[33m)[m HEAD@{9}: pull origin main --no-rebase: Merge made by the 'ort' strategy.
+[33m631db90[m HEAD@{10}: commit: Debug
+[33mb5dc12f[m HEAD@{11}: commit (merge): Merge branch 'main' of https://github.com/SocketSync/AIO
+[33m8f72c03[m HEAD@{12}: commit: Debug
+[33m9025d64[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/aio-99-implement-transaction-category-filters[m[33m, [m[1;31morigin/aio-138-protect-demo-profile-from-modification[m[33m, [m[1;31morigin/aio-135-add-supabase-query-timeout-handling[m[33m, [m[1;31morigin/aio-130-implement-csv-transaction-export[m[33m, [m[1;31morigin/aio-127-implement-currency-preference[m[33m, [m[1;31morigin/aio-124-implement-what-if-savings-simulator[m[33m, [m[1;31morigin/aio-118-add-receipt-scan-model-fallback[m[33m, [m[1;31morigin/aio-110-implement-savings-goal-progress-calculation[m[33m, [m[1;31morigin/aio-103-implement-transaction-delete-flow[m[33m, [m[1;31morigin/HEAD[m[33m)[m HEAD@{13}: reset: moving to 9025d64
+[33m07c2ed0[m HEAD@{14}: reset: moving to 07c2ed0
+[33m07c2ed0[m HEAD@{15}: reset: moving to 07c2ed0
+[33m07c2ed0[m HEAD@{16}: checkout: moving from main to main
+[33m07c2ed0[m HEAD@{17}: commit: Debug
+[33m9025d64[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/aio-99-implement-transaction-category-filters[m[33m, [m[1;31morigin/aio-138-protect-demo-profile-from-modification[m[33m, [m[1;31morigin/aio-135-add-supabase-query-timeout-handling[m[33m, [m[1;31morigin/aio-130-implement-csv-transaction-export[m[33m, [m[1;31morigin/aio-127-implement-currency-preference[m[33m, [m[1;31morigin/aio-124-implement-what-if-savings-simulator[m[33m, [m[1;31morigin/aio-118-add-receipt-scan-model-fallback[m[33m, [m[1;31morigin/aio-110-implement-savings-goal-progress-calculation[m[33m, [m[1;31morigin/aio-103-implement-transaction-delete-flow[m[33m, [m[1;31morigin/HEAD[m[33m)[m HEAD@{18}: reset: moving to 9025d64
+[33ma82059e[m HEAD@{19}: checkout: moving from main to main
+[33ma82059e[m HEAD@{20}: commit: Debug
+[33m9555b04[m HEAD@{21}: checkout: moving from main to main
+[33m9555b04[m HEAD@{22}: commit (merge): sprint 3 head start
+[33m5823f42[m HEAD@{23}: rebase (abort): returning to refs/heads/main
+[33m5823f42[m HEAD@{24}: rebase (abort): returning to refs/heads/main
+[33m9025d64[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/aio-99-implement-transaction-category-filters[m[33m, [m[1;31morigin/aio-138-protect-demo-profile-from-modification[m[33m, [m[1;31morigin/aio-135-add-supabase-query-timeout-handling[m[33m, [m[1;31morigin/aio-130-implement-csv-transaction-export[m[33m, [m[1;31morigin/aio-127-implement-currency-preference[m[33m, [m[1;31morigin/aio-124-implement-what-if-savings-simulator[m[33m, [m[1;31morigin/aio-118-add-receipt-scan-model-fallback[m[33m, [m[1;31morigin/aio-110-implement-savings-goal-progress-calculation[m[33m, [m[1;31morigin/aio-103-implement-transaction-delete-flow[m[33m, [m[1;31morigin/HEAD[m[33m)[m HEAD@{25}: checkout: moving from main to main
+[33m9025d64[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/aio-99-implement-transaction-category-filters[m[33m, [m[1;31morigin/aio-138-protect-demo-profile-from-modification[m[33m, [m[1;31morigin/aio-135-add-supabase-query-timeout-handling[m[33m, [m[1;31morigin/aio-130-implement-csv-transaction-export[m[33m, [m[1;31morigin/aio-127-implement-currency-preference[m[33m, [m[1;31morigin/aio-124-implement-what-if-savings-simulator[m[33m, [m[1;31morigin/aio-118-add-receipt-scan-model-fallback[m[33m, [m[1;31morigin/aio-110-implement-savings-goal-progress-calculation[m[33m, [m[1;31morigin/aio-103-implement-transaction-delete-flow[m[33m, [m[1;31morigin/HEAD[m[33m)[m HEAD@{26}: checkout: moving from AIO-151 to main
+[33m5ae4328[m[33m ([m[1;32mAIO-151[m[33m)[m HEAD@{27}: commit: sprint 3 head start
+[33m9025d64[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/aio-99-implement-transaction-category-filters[m[33m, [m[1;31morigin/aio-138-protect-demo-profile-from-modification[m[33m, [m[1;31morigin/aio-135-add-supabase-query-timeout-handling[m[33m, [m[1;31morigin/aio-130-implement-csv-transaction-export[m[33m, [m[1;31morigin/aio-127-implement-currency-preference[m[33m, [m[1;31morigin/aio-124-implement-what-if-savings-simulator[m[33m, [m[1;31morigin/aio-118-add-receipt-scan-model-fallback[m[33m, [m[1;31morigin/aio-110-implement-savings-goal-progress-calculation[m[33m, [m[1;31morigin/aio-103-implement-transaction-delete-flow[m[33m, [m[1;31morigin/HEAD[m[33m)[m HEAD@{28}: checkout: moving from main to AIO-151
+[33m9025d64[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/aio-99-implement-transaction-category-filters[m[33m, [m[1;31morigin/aio-138-protect-demo-profile-from-modification[m[33m, [m[1;31morigin/aio-135-add-supabase-query-timeout-handling[m[33m, [m[1;31morigin/aio-130-implement-csv-transaction-export[m[33m, [m[1;31morigin/aio-127-implement-currency-preference[m[33m, [m[1;31morigin/aio-124-implement-what-if-savings-simulator[m[33m, [m[1;31morigin/aio-118-add-receipt-scan-model-fallback[m[33m, [m[1;31morigin/aio-110-implement-savings-goal-progress-calculation[m[33m, [m[1;31morigin/aio-103-implement-transaction-delete-flow[m[33m, [m[1;31morigin/HEAD[m[33m)[m HEAD@{29}: checkout: moving from main to main
+[33m9025d64[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/aio-99-implement-transaction-category-filters[m[33m, [m[1;31morigin/aio-138-protect-demo-profile-from-modification[m[33m, [m[1;31morigin/aio-135-add-supabase-query-timeout-handling[m[33m, [m[1;31morigin/aio-130-implement-csv-transaction-export[m[33m, [m[1;31morigin/aio-127-implement-currency-preference[m[33m, [m[1;31morigin/aio-124-implement-what-if-savings-simulator[m[33m, [m[1;31morigin/aio-118-add-receipt-scan-model-fallback[m[33m, [m[1;31morigin/aio-110-implement-savings-goal-progress-calculation[m[33m, [m[1;31morigin/aio-103-implement-transaction-delete-flow[m[33m, [m[1;31morigin/HEAD[m[33m)[m HEAD@{30}: commit: Debug select account showing
+[33m75fb010[m HEAD@{31}: reset: moving to dd028c7~1
+[33m5823f42[m HEAD@{32}: checkout: moving from main to main
+[33m5823f42[m HEAD@{33}: rebase (finish): returning to refs/heads/main
+[33m5823f42[m HEAD@{34}: rebase (start): checkout dd028c7317ab575028ed085a760ac8653cd3dbe1
+[33m5823f42[m HEAD@{35}: commit: Debug select account showing
+[33mbd17806[m HEAD@{36}: checkout: moving from AIO-151 to main
+[33me683869[m HEAD@{37}: commit: Debug select account showing
+[33mbd17806[m HEAD@{38}: checkout: moving from main to AIO-151
+[33mbd17806[m HEAD@{39}: commit (merge): Merge branch 'main' of https://github.com/SocketSync/AIO
+[33mc97d6a1[m HEAD@{40}: commit (merge): Debug fluctuating modal height for select account
+[33mdd028c7[m HEAD@{41}: commit: Debug fluctuating modal height for select account
+[33m75fb010[m HEAD@{42}: checkout: moving from main to main
+[33m75fb010[m HEAD@{43}: commit: Renew bank logo manage bank account
+[33m5f09a4f[m HEAD@{44}: checkout: moving from main to main
+[33m5f09a4f[m HEAD@{45}: commit: Debug
+[33m1cf52c6[m HEAD@{46}: reset: moving to 1cf52c6
+[33mc08fc9b[m HEAD@{47}: rebase (finish): returning to refs/heads/main
+[33mc08fc9b[m HEAD@{48}: rebase (start): checkout 51a2cf6^
+[33m1cf52c6[m HEAD@{49}: reset: moving to 1cf52c6
+[33mc08fc9b[m HEAD@{50}: rebase (finish): returning to refs/heads/main
+[33mc08fc9b[m HEAD@{51}: rebase (start): checkout 51a2cf6^
+[33mc08fc9b[m HEAD@{52}: rebase (finish): returning to refs/heads/main
+[33mc08fc9b[m HEAD@{53}: rebase (start): checkout 51a2cf6^
+[33m1cf52c6[m HEAD@{54}: rebase (abort): returning to refs/heads/main
+[33m1cf52c6[m HEAD@{55}: rebase (abort): returning to refs/heads/main
+[33m1cf52c6[m HEAD@{56}: rebase (abort): returning to refs/heads/main
+[33m1cf52c6[m HEAD@{57}: rebase (abort): returning to refs/heads/main
+[33m1cf52c6[m HEAD@{58}: rebase (abort): returning to refs/heads/main
+[33m1cf52c6[m HEAD@{59}: rebase (abort): returning to refs/heads/main
+[33m1cf52c6[m HEAD@{60}: rebase (abort): returning to refs/heads/main
+[33m1cf52c6[m HEAD@{61}: rebase (abort): returning to refs/heads/main
+[33m1cf52c6[m HEAD@{62}: checkout: moving from main to main
+[33m1cf52c6[m HEAD@{63}: commit (merge): Debug
+[33ma17f77f[m HEAD@{64}: commit: Debug avccount picker
+[33m51a2cf6[m HEAD@{65}: checkout: moving from main to main
+[33m51a2cf6[m HEAD@{66}: commit: Debug avccount picker
+[33mb76ccb8[m HEAD@{67}: pull --ff --recurse-submodules --progress -- origin: Fast-forward
+[33m96aa56e[m HEAD@{68}: checkout: moving from AIO-288 to main
+[33m1c9424f[m[33m ([m[1;31morigin/AIO-288[m[33m, [m[1;32mAIO-288[m[33m)[m HEAD@{69}: checkout: moving from AIO-287 to AIO-288
+[33mf9123dd[m[33m ([m[1;31morigin/AIO-287[m[33m, [m[1;32mAIO-287[m[33m)[m HEAD@{70}: checkout: moving from AIO-286 to AIO-287
+[33m6c87817[m[33m ([m[1;31morigin/AIO-286[m[33m, [m[1;32mAIO-286[m[33m)[m HEAD@{71}: checkout: moving from AIO-285 to AIO-286
+[33m717d955[m[33m ([m[1;31morigin/AIO-285[m[33m, [m[1;32mAIO-285[m[33m)[m HEAD@{72}: checkout: moving from AIO-284 to AIO-285
+[33m600f0c8[m[33m ([m[1;31morigin/AIO-284[m[33m, [m[1;32mAIO-284[m[33m)[m HEAD@{73}: checkout: moving from AIO-283 to AIO-284
+[33m257b578[m HEAD@{74}: checkout: moving from main to AIO-283
+[33m96aa56e[m HEAD@{75}: checkout: moving from main to main
+[33m96aa56e[m HEAD@{76}: branch: Reset to origin/main
+[33m96aa56e[m HEAD@{77}: checkout: moving from AIO-288 to main
+[33m1c9424f[m[33m ([m[1;31morigin/AIO-288[m[33m, [m[1;32mAIO-288[m[33m)[m HEAD@{78}: commit: Debug
+[33m972ecfe[m HEAD@{79}: commit: AIO-288: improve transaction form layout and account selection
+[33m96aa56e[m HEAD@{80}: checkout: moving from AIO-286 to AIO-288
+[33m6c87817[m[33m ([m[1;31morigin/AIO-286[m[33m, [m[1;32mAIO-286[m[33m)[m HEAD@{81}: commit: AIO-286: improve interactive category grid picker UI
+[33m96aa56e[m HEAD@{82}: checkout: moving from main to AIO-286
+[33m96aa56e[m HEAD@{83}: merge AIO-288: Fast-forward
+[33maff7654[m HEAD@{84}: checkout: moving from AIO-288 to main
+[33m96aa56e[m HEAD@{85}: commit: feat: [AIO-288] improve transaction form layout and account selection #done
+[33maff7654[m HEAD@{86}: checkout: moving from AIO-287 to AIO-288
+[33mf9123dd[m[33m ([m[1;31morigin/AIO-287[m[33m, [m[1;32mAIO-287[m[33m)[m HEAD@{87}: commit: fix: [AIO-287] debug bank search and income/expense features #done
+[33maff7654[m HEAD@{88}: checkout: moving from AIO-286 to AIO-287
+[33medc356f[m HEAD@{89}: commit: feat: [AIO-286] improve category picker UI #done
+[33maff7654[m HEAD@{90}: checkout: moving from AIO-285 to AIO-286
+[33m717d955[m[33m ([m[1;31morigin/AIO-285[m[33m, [m[1;32mAIO-285[m[33m)[m HEAD@{91}: commit: feat: [AIO-285] add bank and e-wallet logos #done
+[33maff7654[m HEAD@{92}: checkout: moving from AIO-284 to AIO-285
+[33m600f0c8[m[33m ([m[1;31morigin/AIO-284[m[33m, [m[1;32mAIO-284[m[33m)[m HEAD@{93}: commit: feat: [AIO-284] implement interactive bank account picker #done
+[33maff7654[m HEAD@{94}: checkout: moving from AIO-283 to AIO-284
+[33m257b578[m HEAD@{95}: commit: feat: [AIO-283] add Malaysian banks and e-wallet categories #done
+[33maff7654[m HEAD@{96}: checkout: moving from AIO-285 to AIO-283
+[33maff7654[m HEAD@{97}: checkout: moving from AIO-284 to AIO-285
+[33md8744e3[m HEAD@{98}: commit: feat: [AIO-284] implement interactive bank account picker #done
+[33maff7654[m HEAD@{99}: checkout: moving from AIO-283 to AIO-284
+[33m91454a0[m HEAD@{100}: commit: feat: [AIO-283] add Malaysian banks and e-wallet categories #done
+[33maff7654[m HEAD@{101}: checkout: moving from main to AIO-283
+[33maff7654[m HEAD@{102}: reset: moving to origin/main~1
+[33m3e06485[m HEAD@{103}: checkout: moving from main to main
+[33m3e06485[m HEAD@{104}: reset: moving to origin/main~1
+[33m9a8061a[m HEAD@{105}: checkout: moving from main to main
+[33m9a8061a[m HEAD@{106}: merge AIO-288: Fast-forward
+[33mf502442[m HEAD@{107}: checkout: moving from AIO-288 to main
+[33m9a8061a[m HEAD@{108}: commit: feat: [AIO-288] improve transaction form layout and account selection #done
+[33m3e06485[m HEAD@{109}: checkout: moving from AIO-287 to AIO-288
+[33m3e06485[m HEAD@{110}: commit: fix: [AIO-287] debug bank search filter and income/expense category sync #done
+[33maff7654[m HEAD@{111}: checkout: moving from AIO-286 to AIO-287
+[33maff7654[m HEAD@{112}: commit: feat: [AIO-286] improve interactive category grid picker UI #done
+[33me2d5b4e[m HEAD@{113}: checkout: moving from AIO-285 to AIO-286
+[33me2d5b4e[m HEAD@{114}: commit: feat: [AIO-285] add Malaysian bank logos and custom logo preview #done
+[33md80c081[m HEAD@{115}: checkout: moving from AIO-284 to AIO-285
+[33md80c081[m HEAD@{116}: commit: feat: [AIO-284] implement interactive bank account picker #done
+[33m9f7d731[m HEAD@{117}: checkout: moving from AIO-283 to AIO-284
+[33m9f7d731[m HEAD@{118}: commit: feat: [AIO-283] add Malaysian banks and e-wallets #done
+[33mf502442[m HEAD@{119}: checkout: moving from feat/AIO-277-to-AIO-282-bank-category-picker to AIO-283
+[33m855204c[m[33m ([m[1;31morigin/feat/AIO-277-to-AIO-282-bank-category-picker[m[33m, [m[1;32mfeat/AIO-277-to-AIO-282-bank-category-picker[m[33m)[m HEAD@{120}: commit: feat: [AIO-277 AIO-278 AIO-279 AIO-280 AIO-281 AIO-282] seed full Malaysian bank/e-wallet presets and brand badges #done
+[33m4ffb6f4[m HEAD@{121}: commit: feat: [AIO-277 AIO-278 AIO-279 AIO-280 AIO-281 AIO-282] implement custom bank & category pickers, bank logos, and transaction form fixes #done
+[33mf502442[m HEAD@{122}: checkout: moving from main to feat/AIO-277-to-AIO-282-bank-category-picker
+[33mf502442[m HEAD@{123}: commit: Update account bank picker
+[33mad29a13[m HEAD@{124}: commit (merge): Update category picker
+[33m6a021d2[m HEAD@{125}: commit: Add the logo bank
+[33m17fd3fe[m HEAD@{126}: commit: Debug the searching bank and the income expenses feature
+[33m207be3b[m HEAD@{127}: commit (merge): Update transaction form layout and add account selection
+[33m223b651[m HEAD@{128}: commit: Update transaction form layout and add account selection
+[33m2558632[m[33m ([m[1;31morigin/feature/account-selector[m[33m, [m[1;32mfeature/account-selector[m[33m)[m HEAD@{129}: checkout: moving from feature/transaction-form-update to main
+[33m4da9580[m[33m ([m[1;31morigin/feature/transaction-form-update[m[33m, [m[1;32mfeature/transaction-form-update[m[33m)[m HEAD@{130}: commit: Update transaction form and AI receipt mapping
+[33m2558632[m[33m ([m[1;31morigin/feature/account-selector[m[33m, [m[1;32mfeature/account-selector[m[33m)[m HEAD@{131}: checkout: moving from main to feature/transaction-form-update
+[33m2558632[m[33m ([m[1;31morigin/feature/account-selector[m[33m, [m[1;32mfeature/account-selector[m[33m)[m HEAD@{132}: checkout: moving from feature/account-selector to main
+[33m2558632[m[33m ([m[1;31morigin/feature/account-selector[m[33m, [m[1;32mfeature/account-selector[m[33m)[m HEAD@{133}: checkout: moving from main to feature/account-selector
+[33m2558632[m[33m ([m[1;31morigin/feature/account-selector[m[33m, [m[1;32mfeature/account-selector[m[33m)[m HEAD@{134}: commit: Update transaction form order and add account selector
+[33m4f2abab[m HEAD@{135}: pull --ff --recurse-submodules --progress -- origin: Fast-forward
+[33ma65bace[m HEAD@{136}: pull --ff --recurse-submodules --progress -- origin: Fast-forward
+[33mda3d8c9[m HEAD@{137}: reset: moving to HEAD
+[33mda3d8c9[m HEAD@{138}: pull --ff --recurse-submodules --progress -- origin: Fast-forward
+[33md183c1e[m HEAD@{139}: checkout: moving from AIO-98-implement-transaction-type-filters to main
+[33m0640aec[m HEAD@{140}: commit: AIO-98: Implement transaction type filters
+[33md183c1e[m HEAD@{141}: checkout: moving from AIO-122-implement-ai-insights-prompt-dock to AIO-98-implement-transaction-type-filters
+[33mb3d91bb[m HEAD@{142}: commit: AIO-122: Implement AI insights prompt dock
+[33md183c1e[m HEAD@{143}: checkout: moving from AIO-126-implement-profile-customization to AIO-122-implement-ai-insights-prompt-dock
+[33m4b6fda3[m HEAD@{144}: commit: AIO-126: Implement profile customization
+[33md183c1e[m HEAD@{145}: checkout: moving from AIO-133-create-demo-seed-transactions to AIO-126-implement-profile-customization
+[33m387bdf3[m[33m ([m[1;31morigin/AIO-133-create-demo-seed-transactions[m[33m, [m[1;32mAIO-133-create-demo-seed-transactions[m[33m)[m HEAD@{146}: commit: AIO-133: Create demo seed transactions
+[33md183c1e[m HEAD@{147}: checkout: moving from AIO-137-add-database-integrity-constraints to AIO-133-create-demo-seed-transactions
+[33mec65571[m HEAD@{148}: commit: AIO-137: Add database integrity constraints
+[33md183c1e[m HEAD@{149}: checkout: moving from AIO-141-add-automated-widget-and-unit-tests to AIO-137-add-database-integrity-constraints
+[33m91ede57[m[33m ([m[1;31morigin/AIO-141-add-automated-widget-and-unit-tests[m[33m, [m[1;32mAIO-141-add-automated-widget-and-unit-tests[m[33m)[m HEAD@{150}: commit: AIO-141: Add automated widget and unit tests
+[33md183c1e[m HEAD@{151}: checkout: moving from AIO-145-create-web-portal-dashboard to AIO-141-add-automated-widget-and-unit-tests
+[33m243b26a[m HEAD@{152}: commit: AIO-145: Create web portal dashboard
+[33md183c1e[m HEAD@{153}: checkout: moving from AIO-41-develop-monthly-budget-and-savings-goals-ui to AIO-145-create-web-portal-dashboard
+[33me733754[m HEAD@{154}: commit: AIO-41: Develop Monthly Budget & Savings Goals UI
+[33md183c1e[m HEAD@{155}: checkout: moving from AIO-119-add-receipt-scan-timeout-handling to AIO-41-develop-monthly-budget-and-savings-goals-ui
+[33m059c206[m HEAD@{156}: commit: AIO-119: Add receipt scan timeout handling
+[33md183c1e[m HEAD@{157}: checkout: moving from AIO-108-implement-budget-tracking-ui to AIO-119-add-receipt-scan-timeout-handling
+[33m7716426[m[33m ([m[1;31morigin/AIO-108-implement-budget-tracking-ui[m[33m, [m[1;32mAIO-108-implement-budget-tracking-ui[m[33m)[m HEAD@{158}: commit: AIO-108: Implement budget tracking UI
+[33md183c1e[m HEAD@{159}: checkout: moving from AIO-114-implement-receipt-image-capture to AIO-108-implement-budget-tracking-ui
+[33m6ea5157[m[33m ([m[1;31morigin/AIO-114-implement-receipt-image-capture[m[33m, [m[1;32mAIO-114-implement-receipt-image-capture[m[33m)[m HEAD@{160}: commit: AIO-114: Implement receipt image capture
+[33md183c1e[m HEAD@{161}: checkout: moving from AIO-111-implement-savings-goal-status-filters to AIO-114-implement-receipt-image-capture
+[33m4531d86[m HEAD@{162}: commit: AIO-111: Implement savings goal status filters
+[33md183c1e[m HEAD@{163}: checkout: moving from AIO-105-implement-expandable-transaction-details-card to AIO-111-implement-savings-goal-status-filters
+[33m651964b[m[33m ([m[1;31morigin/AIO-105-implement-expandable-transaction-details-card[m[33m, [m[1;32mAIO-105-implement-expandable-transaction-details-card[m[33m)[m HEAD@{164}: commit: AIO-105: Implement expandable transaction details card
+[33md183c1e[m HEAD@{165}: checkout: moving from AIO-90-implement-password-strength-meter to AIO-105-implement-expandable-transaction-details-card
+[33m0ab0faa[m[33m ([m[1;31morigin/AIO-90-implement-password-strength-meter[m[33m, [m[1;32mAIO-90-implement-password-strength-meter[m[33m)[m HEAD@{166}: commit: AIO-90: Implement password strength meter
+[33md183c1e[m HEAD@{167}: checkout: moving from AIO-91-implement-password-reset-email-flow to AIO-90-implement-password-strength-meter
+[33m331cf53[m[33m ([m[1;31morigin/AIO-91-implement-password-reset-email-flow[m[33m, [m[1;32mAIO-91-implement-password-reset-email-flow[m[33m)[m HEAD@{168}: commit: AIO-91: Implement password reset email flow
+[33md183c1e[m HEAD@{169}: checkout: moving from AIO-112-implement-savings-goal-deposit-flow to AIO-91-implement-password-reset-email-flow
+[33m8e213ca[m[33m ([m[1;31morigin/AIO-112-implement-savings-goal-deposit-flow[m[33m, [m[1;32mAIO-112-implement-savings-goal-deposit-flow[m[33m)[m HEAD@{170}: commit: AIO-112: Implement savings goal deposit flow
+[33md183c1e[m HEAD@{171}: checkout: moving from main to AIO-112-implement-savings-goal-deposit-flow
+[33md183c1e[m HEAD@{172}: checkout: moving from main to main
+[33md183c1e[m HEAD@{173}: reset: moving to HEAD
+[33md183c1e[m HEAD@{174}: pull --ff --recurse-submodules --progress -- origin: Merge made by the 'ort' strategy.
+[33m83ec9c7[m HEAD@{175}: checkout: moving from AIO-58-set-up-flutter-project-structure to main
+[33m2317d01[m[33m ([m[1;31morigin/AIO-58-set-up-flutter-project-structure[m[33m, [m[1;32mAIO-58-set-up-flutter-project-structure[m[33m)[m HEAD@{176}: commit: AIO-58: AIO-58: Set up Flutter project structure
+[33m79f1cbb[m[33m ([m[1;31morigin/aio-84-implement-local-demo-mode[m[33m, [m[1;31morigin/aio-76-create-user-profile-model[m[33m, [m[1;31morigin/aio-73-design-registration-screen-ui[m[33m, [m[1;31morigin/aio-71-implement-email-password-login-form-validation[m[33m, [m[1;31morigin/aio-58-set-up-flutter-project-structure[m[33m)[m HEAD@{177}: checkout: moving from AIO-76-create-user-profile-model to AIO-58-set-up-flutter-project-structure
+[33m6317931[m[33m ([m[1;31morigin/AIO-76-create-user-profile-model[m[33m, [m[1;32mAIO-76-create-user-profile-model[m[33m)[m HEAD@{178}: commit: AIO-76: AIO-76: Create user profile model
+[33m79f1cbb[m[33m ([m[1;31morigin/aio-84-implement-local-demo-mode[m[33m, [m[1;31morigin/aio-76-create-user-profile-model[m[33m, [m[1;31morigin/aio-73-design-registration-screen-ui[m[33m, [m[1;31morigin/aio-71-implement-email-password-login-form-validation[m[33m, [m[1;31morigin/aio-58-set-up-flutter-project-structure[m[33m)[m HEAD@{179}: checkout: moving from AIO-84-implement-local-demo-mode to AIO-76-create-user-profile-model
+[33me46916b[m[33m ([m[1;31morigin/AIO-84-implement-local-demo-mode[m[33m, [m[1;32mAIO-84-implement-local-demo-mode[m[33m)[m HEAD@{180}: commit: AIO-84: AIO-84: Implement local/demo mode
+[33m79f1cbb[m[33m ([m[1;31morigin/aio-84-implement-local-demo-mode[m[33m, [m[1;31morigin/aio-76-create-user-profile-model[m[33m, [m[1;31morigin/aio-73-design-registration-screen-ui[m[33m, [m[1;31morigin/aio-71-implement-email-password-login-form-validation[m[33m, [m[1;31morigin/aio-58-set-up-flutter-project-structure[m[33m)[m HEAD@{181}: checkout: moving from AIO-73-design-registration-screen-ui to AIO-84-implement-local-demo-mode
+[33m20ad679[m HEAD@{182}: commit: AIO-73: AIO-73: Design registration screen UI
+[33m79f1cbb[m[33m ([m[1;31morigin/aio-84-implement-local-demo-mode[m[33m, [m[1;31morigin/aio-76-create-user-profile-model[m[33m, [m[1;31morigin/aio-73-design-registration-screen-ui[m[33m, [m[1;31morigin/aio-71-implement-email-password-login-form-validation[m[33m, [m[1;31morigin/aio-58-set-up-flutter-project-structure[m[33m)[m HEAD@{183}: checkout: moving from AIO-71-implement-email-password-login-form-validation to AIO-73-design-registration-screen-ui
+[33mf4336fb[m[33m ([m[1;31morigin/AIO-71-implement-email-password-login-form-validation[m[33m, [m[1;32mAIO-71-implement-email-password-login-form-validation[m[33m)[m HEAD@{184}: commit: AIO-71: AIO-71: Implement email/password login form validation
+[33m79f1cbb[m[33m ([m[1;31morigin/aio-84-implement-local-demo-mode[m[33m, [m[1;31morigin/aio-76-create-user-profile-model[m[33m, [m[1;31morigin/aio-73-design-registration-screen-ui[m[33m, [m[1;31morigin/aio-71-implement-email-password-login-form-validation[m[33m, [m[1;31morigin/aio-58-set-up-flutter-project-structure[m[33m)[m HEAD@{185}: checkout: moving from main to AIO-71-implement-email-password-login-form-validation
+[33m83ec9c7[m HEAD@{186}: checkout: moving from AIO-58-set-up-flutter-project-structure to main
+[33m79f1cbb[m[33m ([m[1;31morigin/aio-84-implement-local-demo-mode[m[33m, [m[1;31morigin/aio-76-create-user-profile-model[m[33m, [m[1;31morigin/aio-73-design-registration-screen-ui[m[33m, [m[1;31morigin/aio-71-implement-email-password-login-form-validation[m[33m, [m[1;31morigin/aio-58-set-up-flutter-project-structure[m[33m)[m HEAD@{187}: reset: moving to HEAD
+[33m79f1cbb[m[33m ([m[1;31morigin/aio-84-implement-local-demo-mode[m[33m, [m[1;31morigin/aio-76-create-user-profile-model[m[33m, [m[1;31morigin/aio-73-design-registration-screen-ui[m[33m, [m[1;31morigin/aio-71-implement-email-password-login-form-validation[m[33m, [m[1;31morigin/aio-58-set-up-flutter-project-structure[m[33m)[m HEAD@{188}: checkout: moving from AIO-76-create-user-profile-model to AIO-58-set-up-flutter-project-structure
+[33m79f1cbb[m[33m ([m[1;31morigin/aio-84-implement-local-demo-mode[m[33m, [m[1;31morigin/aio-76-create-user-profile-model[m[33m, [m[1;31morigin/aio-73-design-registration-screen-ui[m[33m, [m[1;31morigin/aio-71-implement-email-password-login-form-validation[m[33m, [m[1;31morigin/aio-58-set-up-flutter-project-structure[m[33m)[m HEAD@{189}: checkout: moving from AIO-84-implement-local-demo-mode to AIO-76-create-user-profile-model
+[33m79f1cbb[m[33m ([m[1;31morigin/aio-84-implement-local-demo-mode[m[33m, [m[1;31morigin/aio-76-create-user-profile-model[m[33m, [m[1;31morigin/aio-73-design-registration-screen-ui[m[33m, [m[1;31morigin/aio-71-implement-email-password-login-form-validation[m[33m, [m[1;31morigin/aio-58-set-up-flutter-project-structure[m[33m)[m HEAD@{190}: checkout: moving from AIO-73-design-registration-screen-ui to AIO-84-implement-local-demo-mode
+[33m79f1cbb[m[33m ([m[1;31morigin/aio-84-implement-local-demo-mode[m[33m, [m[1;31morigin/aio-76-create-user-profile-model[m[33m, [m[1;31morigin/aio-73-design-registration-screen-ui[m[33m, [m[1;31morigin/aio-71-implement-email-password-login-form-validation[m[33m, [m[1;31morigin/aio-58-set-up-flutter-project-structure[m[33m)[m HEAD@{191}: checkout: moving from AIO-71-implement-email-password-login-form-validation to AIO-73-design-registration-screen-ui
+[33m79f1cbb[m[33m ([m[1;31morigin/aio-84-implement-local-demo-mode[m[33m, [m[1;31morigin/aio-76-create-user-profile-model[m[33m, [m[1;31morigin/aio-73-design-registration-screen-ui[m[33m, [m[1;31morigin/aio-71-implement-email-password-login-form-validation[m[33m, [m[1;31morigin/aio-58-set-up-flutter-project-structure[m[33m)[m HEAD@{192}: checkout: moving from aio-58-set-up-flutter-project-structure to AIO-71-implement-email-password-login-form-validation
+[33m79f1cbb[m[33m ([m[1;31morigin/aio-84-implement-local-demo-mode[m[33m, [m[1;31morigin/aio-76-create-user-profile-model[m[33m, [m[1;31morigin/aio-73-design-registration-screen-ui[m[33m, [m[1;31morigin/aio-71-implement-email-password-login-form-validation[m[33m, [m[1;31morigin/aio-58-set-up-flutter-project-structure[m[33m)[m HEAD@{193}: checkout: moving from aio-76-create-user-profile-model to aio-58-set-up-flutter-project-structure
+[33m79f1cbb[m[33m ([m[1;31morigin/aio-84-implement-local-demo-mode[m[33m, [m[1;31morigin/aio-76-create-user-profile-model[m[33m, [m[1;31morigin/aio-73-design-registration-screen-ui[m[33m, [m[1;31morigin/aio-71-implement-email-password-login-form-validation[m[33m, [m[1;31morigin/aio-58-set-up-flutter-project-structure[m[33m)[m HEAD@{194}: checkout: moving from aio-84-implement-local-demo-mode to aio-76-create-user-profile-model
+[33m79f1cbb[m[33m ([m[1;31morigin/aio-84-implement-local-demo-mode[m[33m, [m[1;31morigin/aio-76-create-user-profile-model[m[33m, [m[1;31morigin/aio-73-design-registration-screen-ui[m[33m, [m[1;31morigin/aio-71-implement-email-password-login-form-validation[m[33m, [m[1;31morigin/aio-58-set-up-flutter-project-structure[m[33m)[m HEAD@{195}: checkout: moving from aio-73-design-registration-screen-ui to aio-84-implement-local-demo-mode
+[33m79f1cbb[m[33m ([m[1;31morigin/aio-84-implement-local-demo-mode[m[33m, [m[1;31morigin/aio-76-create-user-profile-model[m[33m, [m[1;31morigin/aio-73-design-registration-screen-ui[m[33m, [m[1;31morigin/aio-71-implement-email-password-login-form-validation[m[33m, [m[1;31morigin/aio-58-set-up-flutter-project-structure[m[33m)[m HEAD@{196}: checkout: moving from aio-71-implement-email-password-login-form-validation to aio-73-design-registration-screen-ui
+[33m79f1cbb[m[33m ([m[1;31morigin/aio-84-implement-local-demo-mode[m[33m, [m[1;31morigin/aio-76-create-user-profile-model[m[33m, [m[1;31morigin/aio-73-design-registration-screen-ui[m[33m, [m[1;31morigin/aio-71-implement-email-password-login-form-validation[m[33m, [m[1;31morigin/aio-58-set-up-flutter-project-structure[m[33m)[m HEAD@{197}: checkout: moving from AIO-58-set-up-flutter-project-structure to aio-71-implement-email-password-login-form-validation
+[33m9303885[m HEAD@{198}: checkout: moving from AIO-76-create-user-profile-model to AIO-58-set-up-flutter-project-structure
+[33m9303885[m HEAD@{199}: checkout: moving from AIO-84-implement-local-demo-mode to AIO-76-create-user-profile-model
+[33m9303885[m HEAD@{200}: checkout: moving from AIO-61-create-finwise-app-logo to AIO-84-implement-local-demo-mode
+[33m229b77d[m[33m ([m[1;31morigin/AIO-61-create-finwise-app-logo[m[33m, [m[1;32mAIO-61-create-finwise-app-logo[m[33m)[m HEAD@{201}: commit: AIO-61: Create FinWise app logo #done
+[33m9303885[m HEAD@{202}: checkout: moving from main to AIO-61-create-finwise-app-logo
+[33m83ec9c7[m HEAD@{203}: commit: AIO-73: Design registration screen UI #done
+[33m2037323[m HEAD@{204}: commit: AIO-71: Implement email/password login form validation #done
+[33m7471d43[m HEAD@{205}: checkout: moving from AIO-74-implement-registration-form-validation to main
+[33m0bbc504[m[33m ([m[1;31morigin/AIO-74-implement-registration-form-validation[m[33m, [m[1;32mAIO-74-implement-registration-form-validation[m[33m)[m HEAD@{206}: checkout: moving from AIO-58-set-up-flutter-project-structure to AIO-74-implement-registration-form-validation
+[33m9303885[m HEAD@{207}: checkout: moving from AIO-76-create-user-profile-model to AIO-58-set-up-flutter-project-structure
+[33m9303885[m HEAD@{208}: checkout: moving from AIO-84-implement-local-demo-mode to AIO-76-create-user-profile-model
+[33m9303885[m HEAD@{209}: checkout: moving from AIO-61-create-finwise-app-logo to AIO-84-implement-local-demo-mode
+[33m9303885[m HEAD@{210}: checkout: moving from AIO-73-design-registration-screen-ui to AIO-61-create-finwise-app-logo
+[33m9303885[m HEAD@{211}: checkout: moving from AIO-71-implement-email-password-login-form-validation to AIO-73-design-registration-screen-ui
+[33m9303885[m HEAD@{212}: checkout: moving from main to AIO-71-implement-email-password-login-form-validation
+[33m7471d43[m HEAD@{213}: checkout: moving from main to main
+[33m7471d43[m HEAD@{214}: checkout: moving from main to main
+[33m7471d43[m HEAD@{215}: checkout: moving from main to main
+[33m7471d43[m HEAD@{216}: commit (merge): Merge documentation changes #done
+[33me9bd0ab[m HEAD@{217}: checkout: moving from AIO-24 to main
+[33m13f7a2b[m HEAD@{218}: commit: AIO-24: Implement feature #done
+[33me9bd0ab[m HEAD@{219}: checkout: moving from main to AIO-24
+[33me9bd0ab[m HEAD@{220}: pull origin main: updating HEAD
+[33me9bd0ab[m HEAD@{221}: checkout: moving from main to main
+[33me9bd0ab[m HEAD@{222}: checkout: moving from main to main
+[33me9bd0ab[m HEAD@{223}: checkout: moving from main to main
+[33me9bd0ab[m HEAD@{224}: commit: AIO-74: Implement registration form validation #done
+[33m9303885[m HEAD@{225}: checkout: moving from main to main
+[33m9303885[m HEAD@{226}: checkout: moving from main to main
+[33m9303885[m HEAD@{227}: checkout: moving from main to main
+[33m9303885[m HEAD@{228}: checkout: moving from main to main
+[33m9303885[m HEAD@{229}: checkout: moving from main to main
+[33m9303885[m HEAD@{230}: checkout: moving from main to main
+[33m9303885[m HEAD@{231}: checkout: moving from main to main
+[33m9303885[m HEAD@{232}: checkout: moving from main to main
+[33m9303885[m HEAD@{233}: checkout: moving from AIO-74-implement-registration-form-validation to main
+[33m0bbc504[m[33m ([m[1;31morigin/AIO-74-implement-registration-form-validation[m[33m, [m[1;32mAIO-74-implement-registration-form-validation[m[33m)[m HEAD@{234}: commit: AIO-74: Implement registration form validation #done
+[33m9303885[m HEAD@{235}: checkout: moving from main to AIO-74-implement-registration-form-validation
+[33m9303885[m HEAD@{236}: checkout: moving from AIO-58-set-up-flutter-project-structure to main
+[33m9303885[m HEAD@{237}: checkout: moving from main to AIO-58-set-up-flutter-project-structure
+[33m9303885[m HEAD@{238}: checkout: moving from AIO-76-create-user-profile-model to main
+[33m9303885[m HEAD@{239}: checkout: moving from main to AIO-76-create-user-profile-model
+[33m9303885[m HEAD@{240}: checkout: moving from AIO-84-implement-local-demo-mode to main
+[33m9303885[m HEAD@{241}: checkout: moving from main to AIO-84-implement-local-demo-mode
+[33m9303885[m HEAD@{242}: checkout: moving from AIO-61-create-finwise-app-logo to main
+[33m9303885[m HEAD@{243}: checkout: moving from main to AIO-61-create-finwise-app-logo
+[33m9303885[m HEAD@{244}: checkout: moving from AIO-73-design-registration-screen-ui to main
+[33m9303885[m HEAD@{245}: checkout: moving from main to AIO-73-design-registration-screen-ui
+[33m9303885[m HEAD@{246}: checkout: moving from AIO-71-implement-email-password-login-form-validation to main
+[33m9303885[m HEAD@{247}: checkout: moving from main to AIO-71-implement-email-password-login-form-validation
+[33m9303885[m HEAD@{248}: checkout: moving from main to main
+[33m9303885[m HEAD@{249}: pull origin main: Fast-forward
+[33m02c5afd[m HEAD@{250}: checkout: moving from main to main
+[33m02c5afd[m HEAD@{251}: checkout: moving from AIO-29-build-login-register-password-recovery-ui to main
+[33m799a8d2[m[33m ([m[1;31morigin/AIO-29-build-login-register-password-recovery-ui[m[33m, [m[1;32mAIO-29-build-login-register-password-recovery-ui[m[33m)[m HEAD@{252}: commit: AIO-29: Build Login, Register & Password Recovery UI #done
+[33m02c5afd[m HEAD@{253}: checkout: moving from main to AIO-29-build-login-register-password-recovery-ui
+[33m02c5afd[m HEAD@{254}: pull --ff --recurse-submodules --progress -- origin: Fast-forward
+[33m9c2e87f[m HEAD@{255}: pull --ff --recurse-submodules --progress -- origin: Fast-forward
+[33m43f170b[m HEAD@{256}: pull --ff --recurse-submodules --progress -- origin: Fast-forward
+[33me4e2777[m HEAD@{257}: pull --ff --recurse-submodules --progress -- origin: Fast-forward
+[33mf8682f7[m HEAD@{258}: checkout: moving from AIO-92-Add-password-reset-cooldown-timer to main
+[33mb80dbee[m[33m ([m[1;31morigin/AIO-92-Add-password-reset-cooldown-timer[m[33m, [m[1;32mAIO-92-Add-password-reset-cooldown-timer[m[33m)[m HEAD@{259}: checkout: moving from main to AIO-92-Add-password-reset-cooldown-timer
+[33mf8682f7[m HEAD@{260}: pull --ff --recurse-submodules --progress -- origin: Fast-forward
+[33m87fdde8[m HEAD@{261}: pull --ff --recurse-submodules --progress -- origin: Fast-forward
+[33m2c72947[m HEAD@{262}: pull --ff --recurse-submodules --progress -- origin: Fast-forward
+[33ma3166be[m HEAD@{263}: checkout: moving from docs/AIO-shengyang to main
+[33mb8461b8[m HEAD@{264}: checkout: moving from main to docs/AIO-shengyang
+[33mf2af3b8[m HEAD@{265}: pull --ff --recurse-submodules --progress -- origin: Fast-forward
+[33m140a5b7[m HEAD@{266}: pull --ff --recurse-submodules --progress -- origin: Fast-forward
+[33ma874b3e[m HEAD@{267}: reset: moving to HEAD
+[33ma874b3e[m HEAD@{268}: clone: from https://github.com/SocketSync/AIO.git
