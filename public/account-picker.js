@@ -45,13 +45,13 @@
   ];
 
   const EWALLETS = [
-    { name: 'TNG eWallet', code: 'TNG', bg: '#0284C7', fg: '#FFFFFF', domain: 'touchngo.com.my' },
-    { name: 'MAE by Maybank2u', code: 'MAE', bg: '#FFC400', fg: '#111827', domain: 'maybank2u.com.my' },
+    { name: "Touch 'n Go eWallet", code: 'TNG', bg: '#0284C7', fg: '#FFFFFF', domain: 'touchngo.com.my' },
     { name: 'GrabPay', code: 'GRAB', bg: '#059669', fg: '#FFFFFF', domain: 'grab.com' },
     { name: 'ShopeePay', code: 'SPAY', bg: '#EA580C', fg: '#FFFFFF', domain: 'shopee.com.my' },
     { name: 'Boost', code: 'BOOST', bg: '#DC2626', fg: '#FFFFFF', domain: 'myboost.co' },
-    { name: 'BigPay', code: 'BIG', bg: '#2563EB', fg: '#FFFFFF', domain: 'bigpayme.com' },
     { name: 'Setel', code: 'SETEL', bg: '#0EA5E9', fg: '#FFFFFF', domain: 'setel.com' },
+    { name: 'BigPay', code: 'BIG', bg: '#2563EB', fg: '#FFFFFF', domain: 'bigpayme.com' },
+    { name: 'MAE', code: 'MAE', bg: '#FFC400', fg: '#111827', domain: 'maybank2u.com.my' },
     { name: 'Wise', code: 'WISE', bg: '#16A34A', fg: '#FFFFFF', domain: 'wise.com' }
   ];
 
@@ -123,22 +123,47 @@
       .replace(/"/g, '&quot;');
   }
 
+  function displayAccountType(value) {
+    const label = String(value || '').trim();
+    const normalized = label.toLowerCase().replace(/[^a-z0-9]/g, '');
+    return ['tng', 'tngewallet', 'ewallet', 'touchngoewallet', 'tngtouchngoewallet'].includes(normalized)
+      ? 'E-Wallet'
+      : label;
+  }
+
+  function displayAccountName(value) {
+    const label = String(value || '').trim();
+    const normalized = label.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (normalized === 'maebymaybank2u') return 'MAE';
+    return ['tng', 'tngewallet', 'touchngoewallet', 'tngtouchngoewallet'].includes(normalized)
+      ? "Touch 'n Go eWallet"
+      : label;
+  }
+
+  function findPresetByName(name) {
+    const displayName = displayAccountName(name);
+    return DEFAULT_ACCOUNTS.find(account =>
+      account.name.toLowerCase() === displayName.toLowerCase()
+    );
+  }
+
   function normalizeAccount(item, idx) {
     if (typeof item === 'string') {
       const clean = item.trim();
       if (!clean) return null;
-      const preset = DEFAULT_ACCOUNTS.find(d => d.name.toLowerCase() === clean.toLowerCase());
+      const preset = findPresetByName(clean);
       if (preset) return { ...preset, badge: preset.badge ? { ...preset.badge } : undefined };
       return { id: 'acc_legacy_' + idx, name: clean, type: 'Other', emoji: '💳', logoUrl: '', balance: 0 };
     }
     if (!item || typeof item !== 'object') return null;
-    const name = String(item.name || '').trim();
+    const rawName = String(item.name || '').trim();
+    const name = displayAccountName(rawName);
     if (!name) return null;
-    const preset = DEFAULT_ACCOUNTS.find(d => d.name.toLowerCase() === name.toLowerCase());
+    const preset = findPresetByName(name);
     return {
       id: item.id || (preset ? preset.id : 'acc_' + idx),
-      name,
-      type: item.type || (preset ? preset.type : 'Other'),
+      name: preset ? preset.name : name,
+      type: displayAccountType(item.type || (preset ? preset.type : 'Other')),
       subType: item.subType || (preset ? preset.subType : undefined),
       emoji: item.emoji || (preset ? preset.emoji : '💳'),
       domain: item.domain || (preset ? preset.domain : undefined),
@@ -204,9 +229,10 @@
   function findAccountByName(name) {
     if (!name) return null;
     const list = loadAccounts();
+    const displayName = displayAccountName(name);
     return list.find(a => a.name === name) ||
-      list.find(a => a.name.toLowerCase() === String(name).trim().toLowerCase()) ||
-      DEFAULT_ACCOUNTS.find(a => a.name.toLowerCase() === String(name).trim().toLowerCase()) ||
+      list.find(a => a.name.toLowerCase() === displayName.toLowerCase()) ||
+      findPresetByName(displayName) ||
       null;
   }
 
@@ -315,8 +341,10 @@
     const typeInput = document.getElementById(config.typeInputId);
     const nameInput = document.getElementById(config.nameInputId);
     const display = document.getElementById(config.displayId);
-    const resolvedName = accountName !== undefined ? accountName : (nameInput ? nameInput.value : '');
-    const resolvedType = accountType !== undefined ? accountType : (typeInput ? typeInput.value : '');
+    const rawName = accountName !== undefined ? accountName : (nameInput ? nameInput.value : '');
+    const rawType = accountType !== undefined ? accountType : (typeInput ? typeInput.value : '');
+    const resolvedName = displayAccountName(rawName);
+    const resolvedType = displayAccountType(rawType);
     const found = findAccountByName(resolvedName);
 
     if (typeInput) typeInput.value = found ? found.type : (resolvedType || '');
@@ -326,9 +354,10 @@
     if (found) {
       display.className = 'flex items-center gap-2.5 min-w-0 truncate text-slate-900 font-medium';
       display.innerHTML = `${renderLogoHtml(found, 'sm')}<span class="truncate">${esc(found.name)}</span><span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0">${esc(found.type)}</span>`;
-    } else if (resolvedName) {
+    } else if (resolvedName || resolvedType) {
+      const label = resolvedName || resolvedType;
       display.className = 'flex items-center gap-2.5 min-w-0 truncate text-slate-900 font-medium';
-      display.innerHTML = `<span class="text-base leading-none">💳</span><span class="truncate">${esc(resolvedName)}</span>`;
+      display.innerHTML = `<span class="text-base leading-none">💳</span><span class="truncate">${esc(label)}</span>${resolvedType ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0">${esc(resolvedType)}</span>` : ''}`;
     } else {
       display.className = 'flex items-center gap-2 min-w-0 truncate text-slate-500 font-normal';
       display.innerHTML = `<span>Select Account</span>`;
@@ -918,22 +947,33 @@
     const dbName = String((row && row.account_name) || '').trim();
     const dbType = String((row && row.account_type) || '').trim();
     if (dbName || dbType) {
-      return { account_name: dbName, account_type: dbType };
+      return {
+        account_name: displayAccountName(dbName),
+        account_type: displayAccountType(dbType)
+      };
     }
     const cache = loadTxAccountCache();
     if (row && row.id && cache['id:' + String(row.id)]) {
-      return cache['id:' + String(row.id)];
+      const cached = cache['id:' + String(row.id)];
+      return {
+        account_name: displayAccountName(cached.account_name),
+        account_type: displayAccountType(cached.account_type)
+      };
     }
     const title = String((row && (row.title || row.description)) || '').trim().toLowerCase();
     const date = String((row && (row.transaction_date || row.date)) || '').slice(0, 10);
     if (title && date && cache['sig:' + title + '|' + date]) {
-      return cache['sig:' + title + '|' + date];
+      const cached = cache['sig:' + title + '|' + date];
+      return {
+        account_name: displayAccountName(cached.account_name),
+        account_type: displayAccountType(cached.account_type)
+      };
     }
     return { account_name: '', account_type: '' };
   }
 
   function renderTxAccountPill(accountName, accountType) {
-    const label = String(accountName || accountType || '').trim();
+    const label = displayAccountName(accountName) || displayAccountType(accountType);
     if (!label) return '';
     const found = findAccountByName(label);
     const iconHtml = found

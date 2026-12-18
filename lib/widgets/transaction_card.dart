@@ -6,6 +6,7 @@ import '../models/category_item.dart';
 import '../models/transaction_record.dart';
 import '../providers/profile_provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/account_labels.dart';
 
 /// Expandable card widget rendering a single [TransactionRecord] with category
 /// styling, itemized receipt details, and edit/delete actions (AIO-34).
@@ -26,7 +27,28 @@ class TransactionCard extends StatefulWidget {
 }
 
 class _TransactionCardState extends State<TransactionCard> {
-  bool _isExpanded = true;
+  bool _isExpanded = false;
+
+  Widget _accountPill(String label, ColorScheme colorScheme) {
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 150),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +63,13 @@ class _TransactionCardState extends State<TransactionCard> {
     final title = transaction.title.trim().isEmpty
         ? categoryName
         : transaction.title.trim();
+    final note = transaction.notes ?? '';
+    final hasNote = note.trim().isNotEmpty;
+    final accountName = displayAccountName(transaction.accountName);
+    final accountType = displayAccountType(transaction.accountType);
+    final hasAccountType = accountType.isNotEmpty;
+    final hasAccountName = accountName.isNotEmpty &&
+        accountName.toLowerCase() != accountType.toLowerCase();
     final currency = context.watch<ProfileProvider>().currency;
     final amount = transaction.amount.abs();
     final currencyFormat = NumberFormat.currency(
@@ -49,27 +78,34 @@ class _TransactionCardState extends State<TransactionCard> {
     );
     final dateFormat = DateFormat('MMM d, yyyy');
     final semanticDateFormat = DateFormat('MMMM d, yyyy');
-    final effectiveItems = transaction.receiptItems.isNotEmpty
-        ? transaction.receiptItems
-        : TransactionRecord.parseDetailsText(
-            transaction.notes,
-            category: categoryName,
-          );
-    final hasReceiptItems = effectiveItems.isNotEmpty;
+    final receiptItems = transaction.receiptItems;
+    final hasReceiptItems = receiptItems.isNotEmpty;
+    final hasDetails = hasReceiptItems || hasNote;
     final colorScheme = Theme.of(context).colorScheme;
     final directionColor = amount == 0
         ? colorScheme.onSurfaceVariant
         : isIncome
             ? colorScheme.secondary
             : colorScheme.error;
-    final amountLabel = '${isIncome ? 'Income' : 'Expense'}, $title, '
-        '${amount.toStringAsFixed(2)} $currency, '
-        '${semanticDateFormat.format(transaction.date)}';
+    final amountLabel = [
+      isIncome ? 'Income' : 'Expense',
+      title,
+      '${amount.toStringAsFixed(2)} $currency',
+      semanticDateFormat.format(transaction.date),
+      if (hasAccountName) accountName,
+      if (hasAccountType) accountType,
+    ].join(', ');
+    void toggleDetails() => setState(() => _isExpanded = !_isExpanded);
 
     return Semantics(
       container: true,
       explicitChildNodes: true,
       label: amountLabel,
+      expanded: _isExpanded,
+      hint: _isExpanded
+          ? 'Collapse transaction details'
+          : 'Expand transaction details',
+      onTap: toggleDetails,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 5),
         decoration: BoxDecoration(
@@ -88,10 +124,9 @@ class _TransactionCardState extends State<TransactionCard> {
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
           child: InkWell(
+            key: const ValueKey('transaction-card-toggle'),
             borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-            onTap: hasReceiptItems
-                ? () => setState(() => _isExpanded = !_isExpanded)
-                : null,
+            onTap: toggleDetails,
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: 14,
@@ -100,28 +135,71 @@ class _TransactionCardState extends State<TransactionCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
                     children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: colorScheme.onSurface,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            categoryIcon,
+                            size: 15,
+                            color: colorScheme.onSurfaceVariant,
                           ),
+                          const SizedBox(width: 4),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 150),
+                            child: Text(
+                              categoryName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        dateFormat.format(transaction.date),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      if (hasAccountName)
+                        _accountPill(accountName, colorScheme),
+                      if (hasAccountType)
+                        _accountPill(accountType, colorScheme),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    key: const ValueKey('transaction-card-finance'),
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    children: [
                       Flexible(
                         fit: FlexFit.loose,
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 165),
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
+                            alignment: Alignment.centerLeft,
                             child: Text(
                               '${isIncome ? '+' : '-'}${currencyFormat.format(amount)}',
                               maxLines: 1,
@@ -138,42 +216,7 @@ class _TransactionCardState extends State<TransactionCard> {
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 7),
-                  Row(
-                    children: [
-                      Icon(
-                        categoryIcon,
-                        size: 15,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          categoryName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 7),
-                      Flexible(
-                        child: Text(
-                          dateFormat.format(transaction.date),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 7),
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 6,
@@ -252,7 +295,7 @@ class _TransactionCardState extends State<TransactionCard> {
                       ),
                     ],
                   ),
-                  if (hasReceiptItems && _isExpanded) ...[
+                  if (_isExpanded) ...[
                     const SizedBox(height: 8),
                     Text(
                       'Details',
@@ -263,15 +306,44 @@ class _TransactionCardState extends State<TransactionCard> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    ...effectiveItems.map((item) {
+                    if (!hasDetails)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          'No details',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontStyle: FontStyle.italic,
+                            color: colorScheme.outline,
+                          ),
+                        ),
+                      ),
+                    if (hasNote)
+                      Semantics(
+                        label: 'Transaction note: $note',
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: ExcludeSemantics(
+                            child: Text(
+                              note,
+                              softWrap: true,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: colorScheme.onSurfaceVariant,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ...receiptItems.map((item) {
                       final itemName = (item['item_name'] ?? 'Item').toString();
                       final quantity = (item['quantity'] as num?)?.toInt() ?? 1;
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 1),
                         child: Text(
                           '${quantity}x $itemName',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+                          softWrap: true,
                           style: TextStyle(
                             fontSize: 11,
                             color: colorScheme.onSurfaceVariant,
@@ -280,21 +352,6 @@ class _TransactionCardState extends State<TransactionCard> {
                         ),
                       );
                     }),
-                  ],
-                  if (!hasReceiptItems &&
-                      transaction.notes != null &&
-                      transaction.notes!.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      transaction.notes!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontStyle: FontStyle.italic,
-                        color: colorScheme.outline,
-                      ),
-                    ),
                   ],
                 ],
               ),
