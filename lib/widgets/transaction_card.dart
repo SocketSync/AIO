@@ -7,6 +7,7 @@ import '../models/transaction_record.dart';
 import '../providers/profile_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/account_labels.dart';
+import '../utils/date_time_formatter.dart';
 
 /// Expandable card widget rendering a single [TransactionRecord] with category
 /// styling, itemized receipt details, and edit/delete actions (AIO-34).
@@ -76,8 +77,8 @@ class _TransactionCardState extends State<TransactionCard> {
       symbol: '$currency ',
       decimalDigits: 2,
     );
-    final dateFormat = DateFormat('MMM d, yyyy');
-    final semanticDateFormat = DateFormat('MMMM d, yyyy');
+    final semanticDateText =
+        AppDateTimeFormatter.formatLongDate(transaction.date);
     final receiptItems = transaction.receiptItems.isNotEmpty
         ? transaction.receiptItems
         : TransactionRecord.parseDetailsText(
@@ -96,7 +97,7 @@ class _TransactionCardState extends State<TransactionCard> {
       isIncome ? 'Income' : 'Expense',
       title,
       '${amount.toStringAsFixed(2)} $currency',
-      semanticDateFormat.format(transaction.date),
+      semanticDateText,
       if (hasAccountName) accountName,
       if (hasAccountType) accountType,
     ].join(', ');
@@ -181,7 +182,8 @@ class _TransactionCardState extends State<TransactionCard> {
                         ],
                       ),
                       Text(
-                        dateFormat.format(transaction.date),
+                        AppDateTimeFormatter.formatMediumDate(
+                            transaction.date),
                         style: TextStyle(
                           fontSize: 11,
                           color: colorScheme.onSurfaceVariant,
