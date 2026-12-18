@@ -30,11 +30,13 @@ class _TransactionCardState extends State<TransactionCard> {
     final transaction = widget.transaction;
     final category = CategoryItem.getById(transaction.categoryId);
     final isIncome = transaction.isIncome;
-    final currencyFormat = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
+    final currencyFormat =
+        NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
     final dateFormat = DateFormat('MMM d, yyyy');
     final effectiveItems = transaction.receiptItems.isNotEmpty
         ? transaction.receiptItems
-        : TransactionRecord.parseDetailsText(transaction.notes, category: category.name);
+        : TransactionRecord.parseDetailsText(transaction.notes,
+            category: category.name);
     final hasReceiptItems = effectiveItems.isNotEmpty;
 
     return Container(
@@ -51,220 +53,248 @@ class _TransactionCardState extends State<TransactionCard> {
           ),
         ],
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-        onTap: hasReceiptItems
-            ? () => setState(() => _isExpanded = !_isExpanded)
+      child: Semantics(
+        button: hasReceiptItems,
+        label: hasReceiptItems
+            ? 'Transaction ${transaction.title}, ${category.name}, ${currencyFormat.format(transaction.amount)}, ${_isExpanded ? 'collapse' : 'expand'} receipt details'
             : null,
-        child: Padding(
-          padding: const EdgeInsets.all(AppTheme.cardPadding),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Category Icon
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: category.color.withValues(alpha: 0.14),
-                  shape: BoxShape.circle,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
+          onTap: hasReceiptItems
+              ? () => setState(() => _isExpanded = !_isExpanded)
+              : null,
+          child: Padding(
+            padding: const EdgeInsets.all(AppTheme.cardPadding),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Category Icon
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: category.color.withValues(alpha: 0.14),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    category.icon,
+                    color: category.color,
+                    size: 22,
+                  ),
                 ),
-                child: Icon(
-                  category.icon,
-                  color: category.color,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
+                const SizedBox(width: 12),
 
-              // Description, Minimalist Details & Date/Category
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Description: ${transaction.title}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.onSurface,
+                // Description, Minimalist Details & Date/Category
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Description: ${transaction.title}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.onSurface,
+                              ),
                             ),
                           ),
-                        ),
-                        if (hasReceiptItems) ...[
-                          const SizedBox(width: 6),
-                          const Text(
-                            '🧾',
-                            style: TextStyle(fontSize: 12),
-                          ),
+                          if (hasReceiptItems) ...[
+                            const SizedBox(width: 6),
+                            const Text(
+                              '🧾',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ],
                         ],
+                      ),
+                      if (hasReceiptItems && _isExpanded) ...[
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Details:',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        ...effectiveItems.map((item) {
+                          final itemName =
+                              (item['item_name'] ?? 'Item').toString();
+                          final qty = (item['quantity'] as num?)?.toInt() ?? 1;
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 1),
+                            child: Text(
+                              '${qty}x $itemName',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.onSurfaceVariant,
+                                height: 1.3,
+                              ),
+                            ),
+                          );
+                        }),
                       ],
-                    ),
-                    if (hasReceiptItems && _isExpanded) ...[
                       const SizedBox(height: 4),
-                      const Text(
-                        'Details:',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      ...effectiveItems.map((item) {
-                        final itemName = (item['item_name'] ?? 'Item').toString();
-                        final qty = (item['quantity'] as num?)?.toInt() ?? 1;
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 1),
-                          child: Text(
-                            '${qty}x $itemName',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppColors.onSurfaceVariant,
-                              height: 1.3,
-                            ),
-                          ),
-                        );
-                      }),
-                    ],
-                    const SizedBox(height: 4),
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          category.name,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                        const Text(' • ', style: TextStyle(fontSize: 11, color: AppColors.outlineVariant)),
-                        Text(
-                          dateFormat.format(transaction.date),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                        if (transaction.accountName != null &&
-                            transaction.accountName!.trim().isNotEmpty) ...[
-                          const Text(' • ', style: TextStyle(fontSize: 11, color: AppColors.outlineVariant)),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
                           Text(
-                            transaction.accountName!,
+                            category.name,
                             style: const TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primary,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textMuted,
                             ),
                           ),
+                          const Text(' • ',
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.outlineVariant)),
+                          Text(
+                            dateFormat.format(transaction.date),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                          if (transaction.accountName != null &&
+                              transaction.accountName!.trim().isNotEmpty) ...[
+                            const Text(' • ',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.outlineVariant)),
+                            Text(
+                              transaction.accountName!,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ],
                         ],
+                      ),
+                      if (!hasReceiptItems &&
+                          transaction.notes != null &&
+                          transaction.notes!.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          transaction.notes!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontStyle: FontStyle.italic,
+                            color: AppColors.outline,
+                          ),
+                        ),
                       ],
-                    ),
-                    if (!hasReceiptItems && transaction.notes != null && transaction.notes!.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        transaction.notes!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontStyle: FontStyle.italic,
-                          color: AppColors.outline,
+                    ],
+                  ),
+                ),
+
+                const SizedBox(width: 8),
+
+                // Amount
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 120),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          '${isIncome ? '+' : '-'}${currencyFormat.format(transaction.amount)}',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: isIncome
+                                ? AppColors.secondary
+                                : AppColors.onSurface,
+                          ),
                         ),
                       ),
-                    ],
+                    ),
+                    const SizedBox(height: 2),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: isIncome
+                            ? AppColors.growthMintSubtle
+                            : AppColors.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        isIncome ? 'INCOME' : 'EXPENSE',
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                          color: isIncome
+                              ? AppColors.secondary
+                              : AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
-              ),
 
-              const SizedBox(width: 8),
-
-              // Amount
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 120),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        '${isIncome ? '+' : '-'}${currencyFormat.format(transaction.amount)}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: isIncome ? AppColors.secondary : AppColors.onSurface,
-                        ),
+                // Context Menu (Edit & Delete)
+                PopupMenuButton<String>(
+                  tooltip: 'Transaction actions',
+                  icon: const Icon(Icons.more_vert,
+                      size: 20, color: AppColors.outline),
+                  padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 32, minHeight: 32),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                  onSelected: (val) {
+                    if (val == 'edit') {
+                      widget.onEdit();
+                    } else if (val == 'delete') {
+                      widget.onDelete();
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    const PopupMenuItem(
+                      value: 'edit',
+                      child: Row(
+                        children: [
+                          Icon(Icons.edit_outlined,
+                              size: 18, color: AppColors.primary),
+                          SizedBox(width: 8),
+                          Text('Edit', style: TextStyle(fontSize: 13)),
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: isIncome
-                          ? AppColors.growthMintSubtle
-                          : AppColors.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      isIncome ? 'INCOME' : 'EXPENSE',
-                      style: TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
-                        color: isIncome ? AppColors.secondary : AppColors.onSurfaceVariant,
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          Icon(Icons.delete_outline,
+                              size: 18, color: AppColors.error),
+                          SizedBox(width: 8),
+                          Text('Delete',
+                              style: TextStyle(
+                                  fontSize: 13, color: AppColors.error)),
+                        ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-
-              // Context Menu (Edit & Delete)
-              PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert, size: 20, color: AppColors.outline),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                onSelected: (val) {
-                  if (val == 'edit') {
-                    widget.onEdit();
-                  } else if (val == 'delete') {
-                    widget.onDelete();
-                  }
-                },
-                itemBuilder: (context) => [
-                  const PopupMenuItem(
-                    value: 'edit',
-                    child: Row(
-                      children: [
-                        Icon(Icons.edit_outlined, size: 18, color: AppColors.primary),
-                        SizedBox(width: 8),
-                        Text('Edit', style: TextStyle(fontSize: 13)),
-                      ],
-                    ),
-                  ),
-                  const PopupMenuItem(
-                    value: 'delete',
-                    child: Row(
-                      children: [
-                        Icon(Icons.delete_outline, size: 18, color: AppColors.error),
-                        SizedBox(width: 8),
-                        Text('Delete', style: TextStyle(fontSize: 13, color: AppColors.error)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
