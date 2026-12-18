@@ -393,18 +393,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
       body: Consumer<TransactionProvider>(
         builder: (context, provider, child) {
           final transactions = provider.filteredTransactions;
+          final visibleTransactions = provider.paginatedTransactions;
           final totalBalance = provider.totalBalance;
           final totalIncome = provider.totalIncome;
           final totalExpense = provider.totalExpense;
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              if (user != null) {
-                await provider.fetchTransactions(user.id);
+          return NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              if (notification is ScrollUpdateNotification &&
+                  provider.hasMoreTransactions &&
+                  notification.metrics.pixels >=
+                      notification.metrics.maxScrollExtent - 180) {
+                provider.loadMoreTransactions();
               }
+              return false;
             },
-            color: AppColors.primary,
-            child: ResponsivePageContainer(
+            child: RefreshIndicator(
+              onRefresh: () async {
+                if (user != null) {
+                  await provider.fetchTransactions(user.id);
+                }
+              },
+              color: AppColors.primary,
+              child: ResponsivePageContainer(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Column(
@@ -991,13 +1002,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ],
                       ),
                     )
-                  else
+                  else ...[
                     ListView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      itemCount: transactions.length,
+                      itemCount: visibleTransactions.length,
                       itemBuilder: (context, index) {
-                        final item = transactions[index];
+                        final item = visibleTransactions[index];
                         return TransactionCard(
                           transaction: item,
                           onEdit: () => _openEditTransactionDialog(item),
@@ -1005,10 +1016,49 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         );
                       },
                     ),
+                    if (transactions.length > provider.pageSize)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Column(
+                          children: [
+                            Text(
+                              'Showing ${visibleTransactions.length} of ${transactions.length} transactions',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textMuted,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            if (provider.hasMoreTransactions) ...[
+                              const SizedBox(height: 8),
+                              SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: provider.loadMoreTransactions,
+                                  icon: const Icon(Icons.expand_more, size: 18),
+                                  label: Text(
+                                    'Load More (${provider.remainingTransactionCount} remaining)',
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.primary,
+                                    side: const BorderSide(
+                                        color: AppColors.borderNeutral),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                  ],
 
                   const SizedBox(height: 80), // Space for FAB
                 ],
               ),
+            ),
             ),
           );
         },
