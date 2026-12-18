@@ -20,6 +20,7 @@ class BudgetsScreen extends StatefulWidget {
 class _BudgetsScreenState extends State<BudgetsScreen> {
   late int _selectedTab;
   String? _loadedGoalsForUser;
+  String _goalStatusFilter = 'all';
 
   @override
   void initState() {
@@ -612,9 +613,53 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                     color: AppColors.secondary),
                               ),
                             ),
+                            if (provider.completedGoals.isNotEmpty) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  '${provider.completedGoals.length} Completed',
+                                  style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.primary),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                         const SizedBox(height: 10),
+                        if (provider.goals.isNotEmpty) ...[
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final entry in const [
+                                  ('all', 'All'),
+                                  ('active', 'Active'),
+                                  ('completed', 'Completed'),
+                                  ('overdue', 'Overdue'),
+                                ])
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 6),
+                                    child: ChoiceChip(
+                                      label: Text(entry.$2),
+                                      selected: _goalStatusFilter == entry.$1,
+                                      onSelected: (_) => setState(
+                                        () => _goalStatusFilter = entry.$1,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
 
                         // Loading state
                         if (provider.isLoading) ...[
@@ -694,18 +739,47 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
 
                         // Goal list
                         else ...[
-                          ...provider.goals.map((goal) => Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: GoalCard(
-                                  goal: goal,
-                                  onDeposit: () => _showDepositDialog(
-                                      context, goal, provider),
-                                  onEdit: () => _showEditGoalDialog(
-                                      context, goal, provider),
-                                  onDelete: () => _showDeleteConfirmDialog(
-                                      context, goal, provider),
+                          Builder(builder: (context) {
+                            final filteredGoals = switch (_goalStatusFilter) {
+                              'active' => provider.activeGoals,
+                              'completed' => provider.completedGoals,
+                              'overdue' => provider.overdueGoals,
+                              _ => provider.goals,
+                            };
+                            if (filteredGoals.isEmpty) {
+                              return Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(20),
+                                decoration: AppTheme.cardDecoration(),
+                                child: Text(
+                                  'No $_goalStatusFilter savings goals.',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textMuted,
+                                  ),
                                 ),
-                              )),
+                              );
+                            }
+                            return Column(
+                              children: filteredGoals
+                                  .map((goal) => Padding(
+                                        padding:
+                                            const EdgeInsets.only(bottom: 10),
+                                        child: GoalCard(
+                                          goal: goal,
+                                          onDeposit: () => _showDepositDialog(
+                                              context, goal, provider),
+                                          onEdit: () => _showEditGoalDialog(
+                                              context, goal, provider),
+                                          onDelete: () =>
+                                              _showDeleteConfirmDialog(
+                                                  context, goal, provider),
+                                        ),
+                                      ))
+                                  .toList(),
+                            );
+                          }),
                         ],
 
                         const SizedBox(height: 14),
@@ -1167,6 +1241,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                     backgroundColor: AppColors.secondary,
                     foregroundColor: Colors.white),
                 onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
                   final amount =
                       double.tryParse(amountCtrl.text.replaceAll(',', '')) ??
                           -1;
@@ -1174,6 +1249,14 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                       goalId: goal.id, depositAmount: amount);
                   if (err == null) {
                     if (ctx.mounted) Navigator.pop(ctx);
+                    if (goal.currentSavedAmount + amount >= goal.targetAmount) {
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text('Goal "${goal.goalName}" completed! 🎉'),
+                          backgroundColor: AppColors.secondary,
+                        ),
+                      );
+                    }
                   } else {
                     setDialogState(() => errorMsg = err);
                   }

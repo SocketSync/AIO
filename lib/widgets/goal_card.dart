@@ -123,7 +123,7 @@ class GoalCard extends StatelessWidget {
                   ),
                   child: Icon(
                     goal.isCompleted
-                        ? Icons.check_circle_rounded
+                        ? Icons.emoji_events_rounded
                         : goal.isOverdue
                             ? Icons.warning_rounded
                             : Icons.savings_rounded,
@@ -363,25 +363,54 @@ class GoalCard extends StatelessWidget {
             if (goal.isCompleted) ...[
               const SizedBox(height: 10),
               Container(
+                width: double.infinity,
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppColors.secondary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
+                  color: AppColors.secondary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
+                child: Row(
                   children: [
-                    Icon(Icons.check_circle,
-                        size: 14, color: AppColors.secondary),
-                    SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        'Goal achieved! 🎉',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    const Icon(Icons.emoji_events_rounded,
+                        size: 16, color: AppColors.secondary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Goal achieved! 🎉',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.secondary,
+                            ),
+                          ),
+                          if (goal.isOverfunded)
+                            Text(
+                              '+${currencyFmt.format(goal.overfundedAmount)} extra saved beyond target',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.secondary,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerLowest,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Text(
+                        'Completed',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 10,
                           fontWeight: FontWeight.bold,
                           color: AppColors.secondary,
                         ),
