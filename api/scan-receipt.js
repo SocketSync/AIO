@@ -130,6 +130,35 @@ function resolveValidIsoDate(rawDate, fallbackStr) {
   return trimmed;
 }
 
+/** AIO-171: Validates declared receipt total against extracted line-item subtotal. */
+function validateReceiptTotal(declaredTotal, receiptItems) {
+  const safeTotal = Number.isFinite(Number(declaredTotal)) ? Math.round(Number(declaredTotal) * 100) / 100 : 0;
+  const items = Array.isArray(receiptItems) ? receiptItems : [];
+  if (items.length === 0) {
+    return {
+      items_subtotal: 0,
+      declared_total: safeTotal,
+      difference: safeTotal,
+      status: 'no_items'
+    };
+  }
+  const rawSubtotal = items.reduce((sum, it) => {
+    const price = Number(it.price) || 0;
+    const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
+    return sum + (price > 0 ? price * qty : 0);
+  }, 0);
+  const itemsSubtotal = Math.round(rawSubtotal * 100) / 100;
+  const difference = Math.round((safeTotal - itemsSubtotal) * 100) / 100;
+  const absDiff = Math.abs(difference);
+  const status = absDiff <= 0.01 ? 'matched' : (absDiff <= 0.10 ? 'minor_rounding_difference' : 'mismatch');
+  return {
+    items_subtotal: itemsSubtotal,
+    declared_total: safeTotal,
+    difference,
+    status
+  };
+}
+
 function buildScanResultPayload(parsed, engine, scanDuration, allowedCategories = null, allowedAccounts = null) {
   const parsedAmount = parseAmountValue(parsed.amount);
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -156,7 +185,8 @@ function buildScanResultPayload(parsed, engine, scanDuration, allowedCategories 
     date: resolveValidIsoDate(parsed.date, todayStr),
     receipt_items: normalizedReceiptItems,
     items: summaryItems,
-    account: resolvedAccount
+    account: resolvedAccount,
+    total_validation: validateReceiptTotal(parsedAmount, normalizedReceiptItems)
   };
 }
 
@@ -599,7 +629,8 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
       category: pick.category,
       date: todayStr,
       receipt_items: pick.receipt_items,
-      items: itemNames
+      items: itemNames,
+      total_validation: validateReceiptTotal(pick.amount, pick.receipt_items)
     });
   } catch (error) {
     console.error('Receipt scan handler error:', error && error.message ? error.message : error);
