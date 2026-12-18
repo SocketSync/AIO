@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:finwise_app/models/transaction_record.dart';
 import 'package:finwise_app/providers/transaction_provider.dart';
 import 'package:finwise_app/utils/transaction_calculations.dart';
@@ -110,6 +113,67 @@ void main() {
       expect(TransactionCalculations.totalExpense(dec), 100.0);
       expect(jan.map((t) => t.id), ['2', '3']);
       expect(TransactionCalculations.totalExpense(jan), 340.0);
+    });
+  });
+
+  group('AIO-196: benchmark ledger vectors', () {
+    test('verifies income, expense, net balance, savings rate, and category totals across 550 benchmark ledgers', () {
+      final raw = File('test/fixtures/transaction_ledger_benchmark_vectors.json')
+          .readAsStringSync();
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final ledgers = decoded['ledgers'] as List<dynamic>;
+      expect(ledgers.length, greaterThanOrEqualTo(500));
+
+      for (final item in ledgers) {
+        final ledger = item as Map<String, dynamic>;
+        final ledgerId = ledger['ledgerId'] as String;
+        final rawTxs = ledger['transactions'] as List<dynamic>;
+        final expected = ledger['expected'] as Map<String, dynamic>;
+
+        final records = rawTxs.map((entry) {
+          final map = entry as Map<String, dynamic>;
+          return TransactionRecord(
+            id: map['id'] as String,
+            userId: 'u_bench',
+            title: map['title'] as String,
+            amount: (map['amount'] as num).toDouble(),
+            type: map['type'] == 'income'
+                ? TransactionType.income
+                : TransactionType.expense,
+            categoryId: map['categoryId'] as String,
+            date: DateTime.parse(map['date'] as String),
+          );
+        }).toList();
+
+        expect(
+          TransactionCalculations.totalIncome(records),
+          (expected['totalIncome'] as num).toDouble(),
+          reason: '$ledgerId totalIncome',
+        );
+        expect(
+          TransactionCalculations.totalExpense(records),
+          (expected['totalExpense'] as num).toDouble(),
+          reason: '$ledgerId totalExpense',
+        );
+        expect(
+          TransactionCalculations.netBalance(records),
+          (expected['netBalance'] as num).toDouble(),
+          reason: '$ledgerId netBalance',
+        );
+        expect(
+          TransactionCalculations.savingsRatePercent(records),
+          (expected['savingsRatePercent'] as num).toDouble(),
+          reason: '$ledgerId savingsRatePercent',
+        );
+
+        final expectedCategories = (expected['categoryTotals'] as Map<String, dynamic>)
+            .map((k, v) => MapEntry(k, (v as num).toDouble()));
+        expect(
+          TransactionCalculations.groupExpensesByCategory(records),
+          expectedCategories,
+          reason: '$ledgerId categoryTotals',
+        );
+      }
     });
   });
 }
