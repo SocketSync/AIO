@@ -314,13 +314,13 @@
         </div>
       </div>
 
-      <!-- Main Balance Bento Card -->
+      <!-- Main Balance Bento Card (AIO-151 Enhanced Visual Hierarchy) -->
       <div
-        class="relative overflow-hidden rounded-2xl bg-gradient-to-b from-primary-container to-primary text-white p-4 shadow-md">
-        <div class="relative z-10 flex flex-col gap-2.5">
+        class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-container via-primary to-[#001a57] text-white p-4 sm:p-5 shadow-lg ring-1 ring-white/10">
+        <div class="relative z-10 flex flex-col gap-3">
           <!-- Card Top Row -->
           <div class="flex items-center justify-between gap-2 text-white/80">
-            <span class="text-[10px] sm:text-[11px] font-bold tracking-wider uppercase truncate min-w-0">Total Available Balance</span>
+            <span class="text-[10px] sm:text-[11px] font-bold tracking-widest uppercase truncate min-w-0">Total Available Balance</span>
             <div class="flex items-center gap-2 shrink-0">
               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-semibold whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]"></span>Active</span>
               <button aria-label="Toggle Balance Visibility"
@@ -331,17 +331,20 @@
             </div>
           </div>
 
-          <!-- Balance Metric Display + Compact "Can I buy...?" Pre-Spend Radar Pill -->
+          <!-- Balance Metric Display + Live Savings Rate Pill + Pre-Spend Radar Pill -->
           <div class="flex items-end justify-between gap-2 min-w-0">
             <div class="flex items-baseline gap-1.5 min-w-0">
-              <span id="balanceCurrency" class="text-base sm:text-lg font-bold text-white/90 shrink-0">RM</span>
-              <span class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white truncate" id="balanceValue">0.00</span>
+              <span id="balanceCurrency" class="text-base sm:text-lg font-bold text-white/85 shrink-0">RM</span>
+              <span class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white truncate" id="balanceValue">0.00</span>
             </div>
-            <button type="button" onclick="openCanIBuyModal()"
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11px] font-semibold backdrop-blur-xs transition-all active:scale-95 shrink-0 whitespace-nowrap">
-              <span class="material-symbols-outlined text-[14px]">radar</span>
-              <span>Can I buy...?</span>
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="heroSavingsRateBadge" class="hidden px-2 py-0.5 rounded-full bg-white/12 text-[10px] font-bold text-emerald-200 whitespace-nowrap shrink-0">0% saved</span>
+              <button type="button" onclick="openCanIBuyModal()"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11px] font-semibold backdrop-blur-xs transition-all active:scale-95 shrink-0 whitespace-nowrap">
+                <span class="material-symbols-outlined text-[14px]">radar</span>
+                <span>Can I buy...?</span>
+              </button>
+            </div>
           </div>
 
           <!-- Income vs Expenses Badges -->
@@ -4276,6 +4279,16 @@
       document.getElementById("balanceValue").textContent = balanceIsHidden ? "••••••••" : money(net);
       document.getElementById("incomeValue").textContent = "+" + curr + " " + money(income);
       document.getElementById("expenseValue").textContent = "-" + curr + " " + money(expenses);
+      const rateBadge = document.getElementById("heroSavingsRateBadge");
+      if (rateBadge) {
+        if (income > 0) {
+          const pct = Math.max(-99, Math.min(100, Math.round(((income - expenses) / income) * 100)));
+          rateBadge.textContent = `${pct}% saved`;
+          rateBadge.classList.remove("hidden");
+        } else {
+          rateBadge.classList.add("hidden");
+        }
+      }
 
       // Month specific stats
       const monthStr = currentMonth();
