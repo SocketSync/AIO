@@ -100,9 +100,9 @@
               <span class="material-symbols-outlined text-[16px]" id="fwCatEditIcon">edit</span>
               <span id="fwCatEditLabel">Edit</span>
             </button>
-            <button type="button" id="fwCatCloseBtn"
+            <button type="button" id="fwCatCloseBtn" aria-label="Close category selector"
               class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
-              <span class="material-symbols-outlined text-[18px]">close</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
             </button>
           </div>
         </div>
@@ -147,7 +147,7 @@
 
   function renderEmojiPills(targetInputId) {
     return QUICK_EMOJIS.map(em => `
-      <button type="button" onclick="document.getElementById('${targetInputId}').value='${em}'"
+      <button type="button" aria-label="Choose category icon ${em}" onclick="document.getElementById('${targetInputId}').value='${em}'"
         class="w-7 h-7 rounded-lg border border-slate-200 hover:border-primary hover:bg-indigo-50 flex items-center justify-center text-sm transition-colors">${em}</button>
     `).join('');
   }
@@ -191,7 +191,7 @@
           ${tiles}
           <button type="button" id="fwCatQuickAddTile"
             class="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 hover:border-primary hover:bg-indigo-50/50 p-2.5 flex flex-col items-center justify-center gap-1 text-center transition-all">
-            <span class="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-base">+</span>
+            <span class="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-base" aria-hidden="true">+</span>
             <span class="text-[11px] font-semibold text-primary">Add</span>
           </button>
         </div>
@@ -211,9 +211,9 @@
         <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2.5">
           <div class="text-xs font-bold text-primary">New ${type === 'income' ? 'Income' : 'Expense'} Category</div>
           <div class="flex items-center gap-2">
-            <input id="fwNewCatEmoji" type="text" maxlength="4" value="🏷️"
+            <input id="fwNewCatEmoji" type="text" aria-label="New category emoji" maxlength="4" value="🏷️"
               class="w-14 text-center rounded-lg border border-slate-300 bg-white py-2 text-base outline-none focus:border-primary" />
-            <input id="fwNewCatName" type="text" maxlength="40" placeholder="Category name (e.g. Pets, Gym)"
+            <input id="fwNewCatName" type="text" aria-label="New category name" maxlength="40" placeholder="Category name (e.g. Pets, Gym)"
               class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium outline-none focus:border-primary" />
           </div>
           <div class="flex flex-wrap gap-1">${renderEmojiPills('fwNewCatEmoji')}</div>
@@ -235,9 +235,9 @@
           return `
             <div class="rounded-xl border border-primary/50 bg-indigo-50/30 p-2.5 space-y-2">
               <div class="flex items-center gap-2">
-                <input id="fwEditCatEmoji" type="text" maxlength="4" value="${esc(cat.emoji)}"
+                <input id="fwEditCatEmoji" type="text" aria-label="Category emoji" maxlength="4" value="${esc(cat.emoji)}"
                   class="w-12 text-center rounded-lg border border-slate-300 bg-white py-1.5 text-base outline-none focus:border-primary" />
-                <input id="fwEditCatName" type="text" maxlength="40" value="${esc(cat.name)}"
+                <input id="fwEditCatName" type="text" aria-label="Category name" maxlength="40" value="${esc(cat.name)}"
                   class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium outline-none focus:border-primary" />
               </div>
               <div class="flex flex-wrap gap-1">${renderEmojiPills('fwEditCatEmoji')}</div>
@@ -257,19 +257,19 @@
             <div class="flex items-center gap-0.5 shrink-0">
               <button type="button" data-move-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Move up"
                 class="p-1 rounded text-slate-400 hover:text-slate-700 disabled:opacity-25">
-                <span class="material-symbols-outlined text-[16px]">arrow_upward</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_upward</span>
               </button>
               <button type="button" data-move-down="${idx}" ${idx === list.length - 1 ? 'disabled' : ''} title="Move down"
                 class="p-1 rounded text-slate-400 hover:text-slate-700 disabled:opacity-25">
-                <span class="material-symbols-outlined text-[16px]">arrow_downward</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_downward</span>
               </button>
               <button type="button" data-edit-idx="${idx}" title="Rename or change emoji"
                 class="p-1 rounded text-slate-500 hover:text-primary hover:bg-indigo-50">
-                <span class="material-symbols-outlined text-[16px]">edit</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
               </button>
               <button type="button" data-del-idx="${idx}" ${list.length <= 1 ? 'disabled' : ''} title="Delete category"
                 class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-25">
-                <span class="material-symbols-outlined text-[16px]">delete</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
               </button>
             </div>
           </div>

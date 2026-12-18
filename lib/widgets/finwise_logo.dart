@@ -14,11 +14,13 @@ class FinwiseLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      'assets/FinwiseLogo.jpeg',
-      width: width,
-      height: height,
-      fit: fit ?? BoxFit.contain,
+    return ExcludeSemantics(
+      child: Image.asset(
+        'assets/FinwiseLogo.jpeg',
+        width: width,
+        height: height,
+        fit: fit ?? BoxFit.contain,
+      ),
     );
   }
 }
