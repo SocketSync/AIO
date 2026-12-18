@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="css/finwise-ui-tokens.css">
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="currency-utils.js"></script>
   <script src="category-picker.js"></script>
   <script src="account-picker.js?v=20261216c"></script>
   <link rel="stylesheet" href="css/finwise-theme.css">
@@ -1741,7 +1742,9 @@
     }
 
     function money(amount) {
-      return Number(amount || 0).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return window.FinWiseCurrency
+        ? FinWiseCurrency.formatNumber(amount)
+        : Number(amount || 0).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
     function currentMonth() {
