@@ -5,6 +5,7 @@ import '../models/category_item.dart';
 import '../models/transaction_record.dart';
 import '../providers/transaction_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/receipt_scan_retry_panel.dart';
 
 enum ReceiptScanState {
   idle,
@@ -17,12 +18,16 @@ class ReceiptScannerScreen extends StatefulWidget {
   final bool returnExtractedToForm;
   final ReceiptScanState initialState;
   final String? initialErrorMessage;
+  final ReceiptScanFailureReason? initialFailureReason;
+  final int initialRetryAttempts;
 
   const ReceiptScannerScreen({
     super.key,
     this.returnExtractedToForm = false,
     this.initialState = ReceiptScanState.idle,
     this.initialErrorMessage,
+    this.initialFailureReason,
+    this.initialRetryAttempts = 0,
   });
 
   @override
@@ -45,6 +50,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   int _selectedMode = 0;
   late ReceiptScanState _scanState;
   String? _errorMessage;
+  late ReceiptScanFailureReason _failureReason;
+  late int _retryAttempts;
   bool _isConfirming = false;
   int _scanEpoch = 0;
 
@@ -59,6 +66,9 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     super.initState();
     _scanState = widget.initialState;
     _errorMessage = widget.initialErrorMessage;
+    _failureReason = widget.initialFailureReason ??
+        classifyReceiptScanError(widget.initialErrorMessage);
+    _retryAttempts = widget.initialRetryAttempts;
     if (_scanState == ReceiptScanState.preview) {
       _populatePresetForMode(_selectedMode);
     }
@@ -156,6 +166,25 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     _scanEpoch++;
     setState(() {
       _scanState = ReceiptScanState.idle;
+      _errorMessage = null;
+      _retryAttempts = 0;
+      _extractedItems = [];
+      _merchantController.clear();
+      _amountController.clear();
+    });
+  }
+
+  void _retryFromError() {
+    setState(() {
+      _retryAttempts++;
+    });
+    _startDemoScan();
+  }
+
+  void _switchToManualEntry() {
+    _scanEpoch++;
+    setState(() {
+      _scanState = ReceiptScanState.preview;
       _errorMessage = null;
       _extractedItems = [];
       _merchantController.clear();
@@ -530,55 +559,13 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   }
 
   Widget _buildErrorView() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.alertCoralSubtle.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.alertCoral.withValues(alpha: 0.4)),
-      ),
-      child: Column(
-        children: [
-          const Icon(Icons.error_outline,
-              color: AppColors.alertCoral, size: 36),
-          const SizedBox(height: 10),
-          const Text(
-            'Receipt Extraction Failed',
-            style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                color: AppColors.onSurface),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            _errorMessage ??
-                'Unable to read receipt image. Please check lighting and try again.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-                fontSize: 12, color: AppColors.onSurfaceVariant),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: _startDemoScan,
-                  icon: const Icon(Icons.refresh, size: 16),
-                  label: const Text('Retry Scan'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _resetToCapture,
-                  child: const Text('Back to Capture'),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+    return ReceiptScanRetryPanel(
+      reason: _failureReason,
+      errorMessage: _errorMessage,
+      retryAttempts: _retryAttempts,
+      onRetry: _retryFromError,
+      onBackToCapture: _resetToCapture,
+      onEnterManually: _switchToManualEntry,
     );
   }
 
