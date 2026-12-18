@@ -7,6 +7,7 @@ import '../providers/transaction_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/account_selector_field.dart';
 import '../widgets/responsive_page_container.dart';
+import '../widgets/searchable_category_selector.dart';
 import 'receipt_scanner_screen.dart';
 
 /// Full-screen transaction entry UI for recording a new income or expense.
@@ -646,7 +647,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // 4. Category Selector Chips
+                // 4. Category Selector Chips (with search - AIO-162)
                 const Text(
                   'Category',
                   style: TextStyle(
@@ -655,63 +656,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       color: AppColors.textMuted),
                 ),
                 const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: availableCategories.map((cat) {
-                    final isSelected = cat.id == _selectedCategoryId;
-                    return Semantics(
-                      button: true,
-                      selected: isSelected,
-                      label:
-                          '${cat.name} category${isSelected ? ', selected' : ''}',
-                      excludeSemantics: true,
-                      child: GestureDetector(
-                        onTap: () =>
-                            setState(() => _selectedCategoryId = cat.id),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? cat.color.withValues(alpha: 0.16)
-                                : AppColors.surfaceContainerLowest,
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(
-                              color: isSelected
-                                  ? cat.color
-                                  : AppColors.borderNeutral,
-                              width: isSelected ? 1.5 : 1,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(cat.icon,
-                                  size: 16,
-                                  color: isSelected
-                                      ? cat.color
-                                      : AppColors.textMuted),
-                              const SizedBox(width: 6),
-                              Text(
-                                cat.name,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: isSelected
-                                      ? FontWeight.bold
-                                      : FontWeight.w500,
-                                  color: isSelected
-                                      ? cat.color
-                                      : AppColors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                SearchableCategorySelector(
+                  categories: availableCategories,
+                  selectedCategoryId: _selectedCategoryId,
+                  onSelected: (id) =>
+                      setState(() => _selectedCategoryId = id),
                 ),
                 const SizedBox(height: 20),
 
