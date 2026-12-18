@@ -802,7 +802,7 @@ void main() {
   });
 
   testWidgets(
-      '17. AddTransactionScreen preserves field order and supports Cash, searchable Malaysian Bank, and TNG eWallet Account selection',
+      '17. AddTransactionScreen preserves field order and supports Cash, searchable Malaysian Bank, and E-Wallet Account selection',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1.0;
@@ -839,7 +839,7 @@ void main() {
     expect(noteY < descriptionY, isTrue);
     expect(descriptionY < saveY, isTrue);
 
-    // Open Account picker and verify Cash, Bank, and TNG options
+    // Open Account picker and verify Cash, Bank, and E-Wallet options
     final accountFinder = find.text('Select Account');
     await tester.ensureVisible(accountFinder);
     await tester.tap(accountFinder);
@@ -847,7 +847,7 @@ void main() {
 
     expect(find.text('Cash'), findsOneWidget);
     expect(find.text('Bank'), findsOneWidget);
-    expect(find.text('TNG'), findsOneWidget);
+    expect(find.text('E-Wallet'), findsOneWidget);
 
     // Select Bank -> searchable Malaysian banks list
     await tester.tap(find.text('Bank'));

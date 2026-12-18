@@ -14,8 +14,11 @@
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="account-picker.js?v=20261216c"></script>
+  <link rel="stylesheet" href="css/finwise-theme.css">
+  <script src="theme-manager.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
+      darkMode: 'class',
       darkMode: "class",
       theme: {
         extend: {
@@ -71,6 +74,35 @@
     .fw-bottom-nav { left: 50%; transform: translateX(-50%); width: 100%; max-width: var(--fw-shell-max-width); touch-action: pan-y; }
     .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
     .pt-safe { padding-top: env(safe-area-inset-top, 16px); }
+
+    /* AIO-289: Profile Typography & Typesetting Hierarchy */
+    .fw-profile-eyebrow {
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--fw-text-muted);
+      padding-left: 0.25rem;
+      margin-bottom: -0.375rem;
+    }
+    .profile-accordion-item h3 {
+      font-size: 0.875rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+    }
+    .profile-accordion-item p[id^="preview-"] {
+      font-size: 0.725rem;
+      line-height: 1.35;
+      margin-top: 0.125rem;
+    }
+    .profile-accordion-item label {
+      letter-spacing: 0.005em;
+      line-height: 1.35;
+    }
+    .fw-tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
   </style>
 </head>
 <body class="bg-slate-100 flex flex-col items-center min-h-screen text-text-primary antialiased">
@@ -94,31 +126,46 @@
     <header class="sticky top-0 w-full z-40 bg-surface/90 backdrop-blur-xl border-b border-surface-container">
       <div class="h-16 px-4 sm:px-5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 shrink-0">
-          <button aria-label="Go Back" onclick="window.location.href='dashboard.html'" class="w-9 h-9 flex items-center justify-center rounded-full text-text-muted hover:text-text-primary hover:bg-surface-container transition-colors">
-            <span class="material-symbols-outlined text-[24px]">arrow_back</span>
+          <button aria-label="Back to Dashboard" onclick="window.location.href='dashboard.html'" class="w-9 h-9 flex items-center justify-center rounded-full text-text-muted hover:text-text-primary hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">arrow_back</span>
           </button>
           <img src="FinwiseBigLogo.jpeg" alt="FinWise Logo" class="w-8 h-8 rounded-lg object-contain shadow-xs border border-slate-200 bg-white p-0.5">
         </div>
         <h1 class="font-bold text-base text-text-primary tracking-tight text-center truncate px-2 min-w-0 flex-1">User Profile &amp; Account</h1>
-        <button id="save-profile-btn" type="button" onclick="saveAllProfileChanges()" class="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-container shadow-sm flex items-center gap-1 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shrink-0 whitespace-nowrap">
-          <span class="material-symbols-outlined text-[16px]">check</span>
-          <span>Save</span>
-        </button>
+        <div class="flex items-center justify-end gap-1.5 shrink-0">
+          <!-- Eye-Friendly Soft Light / Dark Theme Toggle -->
+          <button type="button" data-theme-toggle onclick="FinWiseTheme.toggleTheme()" aria-label="Toggle light and dark theme"
+            class="fw-theme-toggle-btn shrink-0">
+            <span data-theme-icon class="material-symbols-outlined text-[19px]" aria-hidden="true">dark_mode</span>
+          </button>
+          <!-- Shown dynamically only when user selects a new profile picture -->
+          <button id="save-photo-btn" type="button" onclick="saveAllProfileChanges('avatar')"
+            class="hidden px-3 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold shadow-sm items-center gap-1 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">check</span>
+            <span>Save Photo</span>
+          </button>
+          <!-- Subtle default header action: Export JSON data -->
+          <button id="header-export-btn" type="button" onclick="exportUserData()" aria-label="Export Financial Data" title="Export Financial Data (JSON)"
+            class="w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:text-primary hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[21px]" aria-hidden="true">download</span>
+          </button>
+        </div>
       </div>
     </header>
 
     <!-- Calm Demo Mode Info Banner -->
-    <div id="demo-mode-banner" class="hidden mx-4 sm:mx-5 mt-3 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2 shadow-2xs">
-      <span class="material-symbols-outlined text-[17px] text-amber-600 shrink-0">info</span>
+    <div id="demo-mode-banner" class="hidden mx-4 sm:mx-5 mt-3 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/60 text-amber-800 dark:text-amber-200 text-xs font-medium flex items-center gap-2 shadow-2xs">
+      <span class="material-symbols-outlined text-[17px] text-amber-600 dark:text-amber-300 shrink-0" aria-hidden="true">info</span>
       <span class="flex-1 min-w-0 leading-snug"><strong>Demo Mode:</strong> Settings are read-only on the shared demo account.</span>
     </div>
 
-    <!-- Notification / Alert Banner -->
-    <div id="status-alert" class="hidden mx-4 sm:mx-5 mt-3 p-3 rounded-xl border text-xs font-medium flex items-center gap-2 transition-all shadow-sm">
-      <span id="status-alert-icon" class="material-symbols-outlined text-[18px] shrink-0">info</span>
-      <span id="status-alert-text" class="flex-1 min-w-0 break-words"></span>
-      <button onclick="hideAlert()" class="text-slate-400 hover:text-slate-700 shrink-0">
-        <span class="material-symbols-outlined text-[16px]">close</span>
+    <!-- Floating Save Status Toast (Fixed Above Bottom Nav) -->
+    <div id="status-alert" role="status" aria-live="polite"
+      class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-[65] w-[90%] max-w-sm px-4 py-3 rounded-2xl border text-xs font-semibold flex items-center gap-2.5 shadow-xl transition-all">
+      <span id="status-alert-icon" class="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">check_circle</span>
+      <span id="status-alert-text" class="flex-1 min-w-0 break-words leading-snug"></span>
+      <button type="button" onclick="hideAlert()" aria-label="Dismiss notification" class="text-white/80 hover:text-white shrink-0 p-0.5 rounded-full transition-colors">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
       </button>
     </div>
 
@@ -130,14 +177,15 @@
         <div class="flex flex-col items-center text-center relative z-10 min-w-0">
           
           <!-- Avatar Container with Edit Badge -->
-          <div class="relative group cursor-pointer mb-3" onclick="openAvatarModal()">
+          <button type="button" aria-label="Edit profile picture" onclick="openAvatarModal()"
+            class="relative group cursor-pointer mb-3 border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
             <div id="hero-avatar-display" class="w-24 h-24 rounded-full bg-white text-primary flex items-center justify-center text-3xl font-extrabold shadow-xl border-4 border-white/30 overflow-hidden ring-4 ring-white/10 transition-transform group-hover:scale-105">
               U
             </div>
-            <button type="button" aria-label="Edit Profile Picture" class="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-secondary-container text-secondary flex items-center justify-center shadow-lg border-2 border-white hover:bg-secondary-fixed transition-transform active:scale-90">
+            <span aria-hidden="true" class="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-secondary-container text-secondary flex items-center justify-center shadow-lg border-2 border-white hover:bg-secondary-fixed transition-transform active:scale-90">
               <span class="material-symbols-outlined text-[18px]">photo_camera</span>
-            </button>
-          </div>
+            </span>
+          </button>
 
           <h2 id="hero-user-name" class="text-xl font-bold tracking-tight text-white max-w-full truncate">Google User</h2>
           <p id="hero-user-email" class="text-xs text-white/80 font-medium mt-0.5 max-w-full break-all">user@gmail.com</p>
@@ -154,24 +202,24 @@
           </div>
 
           <!-- Quick Avatar Action Button -->
-          <button type="button" onclick="openAvatarModal()" class="mt-3 text-xs font-semibold text-white/90 underline hover:text-white flex items-center gap-1">
-            <span class="material-symbols-outlined text-[14px]">image</span>
+          <button type="button" aria-label="Change profile picture" onclick="openAvatarModal()" class="mt-3 text-xs font-semibold text-white/90 underline hover:text-white flex items-center gap-1">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">image</span>
             <span>Change Profile Picture</span>
           </button>
 
           <!-- Compact 3-Column User Activity Stats Bar -->
           <div class="w-full mt-4 bg-white/10 backdrop-blur-xs rounded-xl py-2.5 px-3 grid grid-cols-3 divide-x divide-white/15 text-center border border-white/10">
             <div class="px-1 min-w-0">
-              <p id="hero-stat-tx" class="text-sm font-extrabold text-white leading-tight">0</p>
-              <p class="text-[10px] font-medium text-white/75 mt-0.5 truncate">Transactions</p>
+              <p id="hero-stat-tx" class="text-base font-extrabold tracking-tight text-white leading-tight fw-tabular-nums">0</p>
+              <p class="text-[10px] font-semibold tracking-wide uppercase text-white/75 mt-1 truncate">Transactions</p>
             </div>
             <div class="px-1 min-w-0">
-              <p id="hero-stat-accounts" class="text-sm font-extrabold text-white leading-tight">0</p>
-              <p class="text-[10px] font-medium text-white/75 mt-0.5 truncate">Accounts</p>
+              <p id="hero-stat-accounts" class="text-base font-extrabold tracking-tight text-white leading-tight fw-tabular-nums">0</p>
+              <p class="text-[10px] font-semibold tracking-wide uppercase text-white/75 mt-1 truncate">Accounts</p>
             </div>
             <div class="px-1 min-w-0">
-              <p id="hero-stat-currency" class="text-sm font-extrabold text-white leading-tight">MYR</p>
-              <p class="text-[10px] font-medium text-white/75 mt-0.5 truncate">Currency</p>
+              <p id="hero-stat-currency" class="text-base font-extrabold tracking-tight text-white leading-tight">MYR</p>
+              <p class="text-[10px] font-semibold tracking-wide uppercase text-white/75 mt-1 truncate">Currency</p>
             </div>
           </div>
         </div>
@@ -182,6 +230,7 @@
       </div>
 
       <!-- GROUP 1: Account & Security Settings (Default Collapsed) -->
+      <p class="fw-profile-eyebrow">Account &amp; Security</p>
       <div class="bg-white rounded-2xl shadow-sm border border-border-neutral overflow-hidden divide-y divide-slate-100">
         <!-- SECTION 1: Personal Details -->
         <div class="profile-accordion-item" data-section="personal">
@@ -298,8 +347,8 @@
                 <div class="relative flex items-center">
                   <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">key</span>
                   <input id="prof-current-pass" type="password" placeholder="Required only if changing password" class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
-                  <button type="button" onclick="togglePassVisibility('prof-current-pass', 'eye-curr')" class="absolute right-3 text-text-muted hover:text-text-primary">
-                    <span id="eye-curr" class="material-symbols-outlined text-[18px]">visibility</span>
+                  <button type="button" aria-label="Show current password" onclick="togglePassVisibility('prof-current-pass', 'eye-curr')" class="absolute right-3 text-text-muted hover:text-text-primary">
+                    <span id="eye-curr" class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
                   </button>
                 </div>
               </div>
@@ -310,8 +359,8 @@
                 <div class="relative flex items-center">
                   <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">lock</span>
                   <input id="prof-new-pass" type="password" placeholder="Min. 6 characters" class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
-                  <button type="button" onclick="togglePassVisibility('prof-new-pass', 'eye-new')" class="absolute right-3 text-text-muted hover:text-text-primary">
-                    <span id="eye-new" class="material-symbols-outlined text-[18px]">visibility</span>
+                  <button type="button" aria-label="Show new password" onclick="togglePassVisibility('prof-new-pass', 'eye-new')" class="absolute right-3 text-text-muted hover:text-text-primary">
+                    <span id="eye-new" class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
                   </button>
                 </div>
               </div>
@@ -322,8 +371,8 @@
                 <div class="relative flex items-center">
                   <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">check_circle</span>
                   <input id="prof-confirm-pass" type="password" placeholder="Repeat new password" class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
-                  <button type="button" onclick="togglePassVisibility('prof-confirm-pass', 'eye-conf')" class="absolute right-3 text-text-muted hover:text-text-primary">
-                    <span id="eye-conf" class="material-symbols-outlined text-[18px]">visibility</span>
+                  <button type="button" aria-label="Show confirmation password" onclick="togglePassVisibility('prof-confirm-pass', 'eye-conf')" class="absolute right-3 text-text-muted hover:text-text-primary">
+                    <span id="eye-conf" class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
                   </button>
                 </div>
               </div>
@@ -423,6 +472,25 @@
           </button>
         </div>
 
+        <!-- SECTION 4C: Eye-Friendly Appearance (Soft Light / Dark Mode) -->
+        <div class="profile-accordion-item" data-section="appearance">
+          <div class="w-full flex items-center justify-between gap-3 px-4 py-3.5">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center text-primary shrink-0">
+                <span class="material-symbols-outlined text-[18px]">contrast</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-bold text-text-primary truncate">Soft Dark Mode</h3>
+                <p class="text-[11px] text-text-muted truncate">Eye-friendly midnight-slate theme</p>
+              </div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="pref-dark-mode-toggle" type="checkbox" aria-label="Enable dark mode" onchange="FinWiseTheme.setTheme(this.checked ? 'dark' : 'light')" class="sr-only peer">
+              <div class="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+            </label>
+          </div>
+        </div>
+
         <!-- SECTION 5: AI & Smart Preferences -->
         <div class="profile-accordion-item" data-section="ai">
           <button type="button" onclick="toggleProfileSection('ai')" aria-expanded="false" aria-controls="section-body-ai"
@@ -446,7 +514,7 @@
                   <p class="text-[11px] text-text-muted break-words">Get smart automated categorization and weekly tips</p>
                 </div>
                 <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                  <input type="checkbox" id="pref-ai-insights" checked onchange="updateProfileSectionPreviews()" class="sr-only peer">
+                  <input type="checkbox" id="pref-ai-insights" aria-label="Enable AI Spending Insights" checked onchange="updateProfileSectionPreviews()" class="sr-only peer">
                   <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
                 </label>
               </div>
@@ -457,9 +525,44 @@
                   <p class="text-[11px] text-text-muted break-words">Notify when budget reaches 85% threshold</p>
                 </div>
                 <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                  <input type="checkbox" id="pref-alerts" checked onchange="updateProfileSectionPreviews()" class="sr-only peer">
+                  <input type="checkbox" id="pref-alerts" aria-label="Enable Overspending Alerts" checked onchange="updateProfileSectionPreviews()" class="sr-only peer">
                   <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
                 </label>
+              </div>
+
+              <!-- AI Engine & Future Roadmap Summary Card (Lightweight, Light & Dark Mode ready) -->
+              <div class="rounded-xl border border-indigo-100 dark:border-slate-700/80 bg-indigo-50/50 dark:bg-[#131C31] p-3.5 space-y-3 mt-1">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="material-symbols-outlined text-[16px] text-primary dark:text-indigo-300 shrink-0">auto_awesome</span>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-primary dark:text-indigo-300 truncate">AI Engine &amp; Roadmap</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-indigo-200 dark:border-slate-700 text-[9px] font-bold text-primary dark:text-indigo-300 shrink-0">v3.0 Core</span>
+                </div>
+
+                <!-- Engine Scale Badges -->
+                <div class="flex flex-wrap gap-1.5">
+                  <span class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-text-primary">🇲🇾 3,500+ MY Merchant Rules</span>
+                  <span class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-text-primary">🧾 1,800+ Receipt OCR Fixtures</span>
+                  <span class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-text-primary">📈 3,000+ Forecast Vectors</span>
+                </div>
+
+                <!-- Future Product Vision (Roadmap) -->
+                <div class="pt-2 border-t border-indigo-100 dark:border-slate-700/80 space-y-1.5">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-text-muted">Future Roadmap</p>
+                  <div class="flex items-center justify-between gap-2 text-[11px]">
+                    <span class="font-medium text-text-primary truncate">DuitNow &amp; Bank Notification Auto-Capture</span>
+                    <span class="px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[9px] font-bold shrink-0">Planned</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 text-[11px]">
+                    <span class="font-medium text-text-primary truncate">Automated Payday Goal-Sweep Rules</span>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[9px] font-bold shrink-0">In Research</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 text-[11px]">
+                    <span class="font-medium text-text-primary truncate">Item-Level Price Inflation Tracker</span>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[9px] font-bold shrink-0">Beta</span>
+                  </div>
+                </div>
               </div>
 
               <button type="button" data-inline-save="ai" onclick="saveAllProfileChanges('ai')"
@@ -586,8 +689,8 @@
           <span class="material-symbols-outlined text-primary text-[20px]">account_circle</span>
           <h3 class="text-sm font-bold text-text-primary">Update Profile Picture</h3>
         </div>
-        <button onclick="closeAvatarModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-slate-100">
-          <span class="material-symbols-outlined text-[20px]">close</span>
+        <button type="button" aria-label="Close avatar selector" onclick="closeAvatarModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-slate-100">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
         </button>
       </div>
 
@@ -605,7 +708,7 @@
         <label class="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-lg border-2 border-dashed border-primary/30 hover:border-primary bg-white text-xs font-semibold text-primary cursor-pointer transition-all">
           <span class="material-symbols-outlined text-[18px]">upload_file</span>
           <span>Choose Image File (JPG, PNG)</span>
-          <input type="file" id="avatarFileInput" accept="image/*" class="hidden" onchange="handleFileUpload(event)">
+          <input type="file" id="avatarFileInput" accept="image/*" aria-label="Upload a profile image" class="hidden" onchange="handleFileUpload(event)">
         </label>
       </div>
 
@@ -632,7 +735,7 @@
       <div class="p-3 rounded-xl bg-surface-container-low border border-slate-200">
         <p class="text-xs font-bold text-text-primary mb-1">Option 3: Paste Image Web Link</p>
         <div class="flex gap-2 min-w-0">
-          <input id="avatarUrlInput" type="url" placeholder="https://example.com/photo.jpg" class="min-w-0 flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs outline-none focus:border-primary">
+          <input id="avatarUrlInput" type="url" aria-label="Profile image URL" placeholder="https://example.com/photo.jpg" class="min-w-0 flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs outline-none focus:border-primary">
           <button type="button" onclick="applyAvatarUrl()" class="px-3 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-container shrink-0">Apply</button>
         </div>
       </div>
@@ -679,8 +782,8 @@
           <span class="material-symbols-outlined text-alert-coral text-[22px]">delete_forever</span>
           <h3 class="text-sm font-bold text-text-primary">Permanently Delete Account?</h3>
         </div>
-        <button onclick="closeDeleteProfileModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-slate-100">
-          <span class="material-symbols-outlined text-[20px]">close</span>
+        <button type="button" aria-label="Close delete profile confirmation" onclick="closeDeleteProfileModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-slate-100">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
         </button>
       </div>
 
@@ -805,7 +908,21 @@
     // State for avatar preview & pending changes
     let currentAvatarData = "";
     let originalEmail = "";
+    let hasUnsavedAvatar = false;
     let alertDismissTimer = null;
+
+    function setUnsavedAvatarState(isDirty) {
+      hasUnsavedAvatar = Boolean(isDirty) && !isDemoUser();
+      const savePhotoBtn = document.getElementById('save-photo-btn');
+      const exportBtn = document.getElementById('header-export-btn');
+      if (savePhotoBtn) {
+        savePhotoBtn.classList.toggle('hidden', !hasUnsavedAvatar);
+        savePhotoBtn.classList.toggle('flex', hasUnsavedAvatar);
+      }
+      if (exportBtn) {
+        exportBtn.classList.toggle('hidden', hasUnsavedAvatar);
+      }
+    }
 
     function showAlert(type, message) {
       const box = document.getElementById('status-alert');
@@ -816,21 +933,24 @@
         clearTimeout(alertDismissTimer);
         alertDismissTimer = null;
       }
-      box.classList.remove('hidden', 'bg-red-50', 'text-red-700', 'border-red-200', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+      box.classList.remove(
+        'hidden',
+        'bg-red-600', 'border-red-500', 'bg-emerald-600', 'border-emerald-500',
+        'bg-red-50', 'text-red-700', 'border-red-200', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'text-white'
+      );
       if (type === 'error') {
-        box.classList.add('bg-red-50', 'text-red-700', 'border', 'border-red-200');
+        box.classList.add('bg-red-600', 'text-white', 'border-red-500');
         icon.textContent = 'error';
-        icon.className = 'material-symbols-outlined text-[18px] text-red-600 shrink-0';
+        icon.className = 'material-symbols-outlined text-[19px] text-white shrink-0';
       } else {
-        box.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200');
+        box.classList.add('bg-emerald-600', 'text-white', 'border-emerald-500');
         icon.textContent = 'check_circle';
-        icon.className = 'material-symbols-outlined text-[18px] text-emerald-600 shrink-0';
+        icon.className = 'material-symbols-outlined text-[19px] text-white shrink-0';
         alertDismissTimer = setTimeout(() => {
           hideAlert();
         }, 3500);
       }
       text.textContent = message;
-      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     function hideAlert() {
@@ -845,12 +965,20 @@
     function togglePassVisibility(inputId, iconId) {
       const input = document.getElementById(inputId);
       const icon = document.getElementById(iconId);
+      const toggle = icon?.closest('button');
+      const passwordName = {
+        'prof-current-pass': 'current password',
+        'prof-new-pass': 'new password',
+        'prof-confirm-pass': 'confirmation password'
+      }[inputId] || 'password';
       if (input.type === 'password') {
         input.type = 'text';
         icon.textContent = 'visibility_off';
+        if (toggle) toggle.setAttribute('aria-label', `Hide ${passwordName}`);
       } else {
         input.type = 'password';
         icon.textContent = 'visibility';
+        if (toggle) toggle.setAttribute('aria-label', `Show ${passwordName}`);
       }
     }
 
@@ -994,6 +1122,7 @@
       const name = document.getElementById('prof-name').value;
       renderAvatarElement(document.getElementById('modal-avatar-preview'), currentAvatarData, name);
       renderAvatarElement(document.getElementById('hero-avatar-display'), currentAvatarData, name);
+      setUnsavedAvatarState(true);
     }
 
     function applyAvatarUrl() {
@@ -1003,6 +1132,7 @@
       const name = document.getElementById('prof-name').value;
       renderAvatarElement(document.getElementById('modal-avatar-preview'), currentAvatarData, name);
       renderAvatarElement(document.getElementById('hero-avatar-display'), currentAvatarData, name);
+      setUnsavedAvatarState(true);
     }
 
     function resetToInitialAvatar() {
@@ -1010,6 +1140,7 @@
       const name = document.getElementById('prof-name').value;
       renderAvatarElement(document.getElementById('modal-avatar-preview'), '', name);
       renderAvatarElement(document.getElementById('hero-avatar-display'), '', name);
+      setUnsavedAvatarState(true);
     }
 
     function handleFileUpload(event) {
@@ -1027,6 +1158,7 @@
         const name = document.getElementById('prof-name').value;
         renderAvatarElement(document.getElementById('modal-avatar-preview'), currentAvatarData, name);
         renderAvatarElement(document.getElementById('hero-avatar-display'), currentAvatarData, name);
+        setUnsavedAvatarState(true);
       };
       reader.readAsDataURL(file);
     }
@@ -1185,16 +1317,11 @@
     function applyDemoModeBannerState() {
       const demo = isDemoUser();
       const banner = document.getElementById('demo-mode-banner');
-      const saveBtn = document.getElementById('save-profile-btn');
       if (banner) {
         banner.classList.toggle('hidden', !demo);
       }
-      if (saveBtn && demo) {
-        saveBtn.disabled = true;
-        saveBtn.title = 'Profile editing is disabled on the shared demo account';
-        saveBtn.innerHTML = '<span class="material-symbols-outlined text-[15px]">lock</span><span>Read-Only</span>';
-      }
       if (demo) {
+        setUnsavedAvatarState(false);
         document.querySelectorAll('.fw-inline-save-btn').forEach(btn => {
           btn.disabled = true;
           btn.title = 'Profile editing is disabled on the shared demo account';
@@ -1317,7 +1444,7 @@
     // Save All Profile Changes
     async function saveAllProfileChanges(sourceSection = null) {
       hideAlert();
-      const saveBtn = document.getElementById('save-profile-btn');
+      const saveBtn = sourceSection === 'avatar' ? document.getElementById('save-photo-btn') : null;
       const inlineBtn = sourceSection ? document.querySelector(`[data-inline-save="${sourceSection}"]`) : null;
       const originalBtnHtml = saveBtn ? saveBtn.innerHTML : '';
       const originalInlineHtml = inlineBtn ? inlineBtn.innerHTML : '';
@@ -1567,8 +1694,10 @@
           credentials: '✓ Account credentials updated successfully',
           security: '✓ Password updated successfully',
           financial: '✓ Financial preferences saved successfully',
-          ai: '✓ AI & smart preferences saved successfully'
+          ai: '✓ AI & smart preferences saved successfully',
+          avatar: '✓ Profile picture updated successfully'
         };
+        setUnsavedAvatarState(false);
         const msg = passwordUpdated
           ? '✓ Password updated successfully'
           : (successMessages[sourceSection] || '✓ Profile details saved successfully');
@@ -1725,18 +1854,24 @@
         try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
       }
 
-      const preservedAccounts = localStorage.getItem('finwise_user_accounts');
-      const preservedTx = {};
+      const preservedKeys = {};
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith('finwise_transactions_')) {
-          preservedTx[k] = localStorage.getItem(k);
+        if (k && (
+          k === 'finwise_theme' ||
+          k === 'finwise_user_accounts' ||
+          k === 'finwise_custom_accounts_v2' ||
+          k === 'finwise_accounts_migrated_v2' ||
+          k === 'finwise_tx_accounts_cache_v1' ||
+          k.startsWith('finwise_transactions_') ||
+          k.startsWith('finwise_receipt_items_cache_')
+        )) {
+          preservedKeys[k] = localStorage.getItem(k);
         }
       }
 
       localStorage.clear();
-      if (preservedAccounts) localStorage.setItem('finwise_user_accounts', preservedAccounts);
-      for (const k in preservedTx) localStorage.setItem(k, preservedTx[k]);
+      for (const k in preservedKeys) localStorage.setItem(k, preservedKeys[k]);
       try { sessionStorage.clear(); } catch (_) {}
 
       window.location.replace('login.html?logout=true');
