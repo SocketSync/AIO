@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/category_item.dart';
+import '../models/receipt_extraction_confidence.dart';
 import '../models/transaction_record.dart';
 import '../providers/transaction_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/receipt_confidence_banner.dart';
 
 enum ReceiptScanState {
   idle,
@@ -59,13 +61,23 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     super.initState();
     _scanState = widget.initialState;
     _errorMessage = widget.initialErrorMessage;
+    _merchantController.addListener(_onPreviewFieldChanged);
+    _amountController.addListener(_onPreviewFieldChanged);
     if (_scanState == ReceiptScanState.preview) {
       _populatePresetForMode(_selectedMode);
     }
   }
 
+  void _onPreviewFieldChanged() {
+    if (_scanState == ReceiptScanState.preview && mounted) {
+      setState(() {});
+    }
+  }
+
   @override
   void dispose() {
+    _merchantController.removeListener(_onPreviewFieldChanged);
+    _amountController.removeListener(_onPreviewFieldChanged);
     _merchantController.dispose();
     _amountController.dispose();
     super.dispose();
@@ -589,9 +601,20 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
       _selectedCategoryId = expenseCategories.first.id;
     }
 
+    final parsedAmount =
+        double.tryParse(_amountController.text.trim()) ?? 0.0;
+    final confidenceReport = ReceiptConfidenceAnalyzer.evaluate(
+      merchant: _merchantController.text,
+      amount: parsedAmount,
+      date: _selectedDate,
+      categoryId: _selectedCategoryId,
+      items: _extractedItems,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        ReceiptConfidenceBanner(report: confidenceReport),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(

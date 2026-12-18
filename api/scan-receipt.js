@@ -130,6 +130,43 @@ function resolveValidIsoDate(rawDate, fallbackStr) {
   return trimmed;
 }
 
+/** AIO-168: Computes field-level and aggregate extraction confidence metadata. */
+function computeExtractionConfidence(payload, engine) {
+  const merchantOk = Boolean(
+    payload.merchant &&
+    payload.merchant.trim().length >= 3 &&
+    payload.merchant.trim().toLowerCase() !== 'store purchase'
+  );
+  const amount = Number(payload.amount) || 0;
+  const items = Array.isArray(payload.receipt_items) ? payload.receipt_items : [];
+  const subtotal = items.reduce(
+    (sum, it) => sum + ((Number(it.price) || 0) * Math.max(1, parseInt(it.quantity, 10) || 1)),
+    0
+  );
+  const amountMatchesItems = items.length > 0 && Math.abs(amount - subtotal) <= 0.02;
+
+  const merchantScore = merchantOk ? 0.95 : 0.35;
+  const amountScore = amount <= 0 ? 0.1 : (amountMatchesItems ? 0.98 : (items.length > 0 ? 0.68 : 0.78));
+  const dateScore = payload.date ? 0.92 : 0.5;
+  const itemsScore = items.length > 0 ? 0.94 : 0.55;
+  let score = (merchantScore * 0.25) + (amountScore * 0.35) + (dateScore * 0.2) + (itemsScore * 0.2);
+  if (String(engine || '').includes('demo mode') && score > 0.78) {
+    score = 0.78;
+  }
+  const rounded = Math.round(score * 100) / 100;
+  const level = rounded >= 0.85 ? 'high' : (rounded >= 0.6 ? 'medium' : 'low');
+  return {
+    score: rounded,
+    level,
+    fields: {
+      merchant: merchantScore,
+      amount: amountScore,
+      date: dateScore,
+      receipt_items: itemsScore
+    }
+  };
+}
+
 function buildScanResultPayload(parsed, engine, scanDuration, allowedCategories = null, allowedAccounts = null) {
   const parsedAmount = parseAmountValue(parsed.amount);
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -145,7 +182,7 @@ function buildScanResultPayload(parsed, engine, scanDuration, allowedCategories 
     ? normalizedReceiptItems.slice(0, 6).map(i => i.item_name)
     : (Array.isArray(parsed.items) ? parsed.items.slice(0, 6).map(i => sanitizeText(i, 80)) : []);
 
-  return {
+  const payload = {
     success: true,
     engine,
     scanDuration,
@@ -158,6 +195,8 @@ function buildScanResultPayload(parsed, engine, scanDuration, allowedCategories 
     items: summaryItems,
     account: resolvedAccount
   };
+  payload.confidence = computeExtractionConfidence(payload, engine);
+  return payload;
 }
 
 /**
@@ -589,7 +628,7 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
     const scanDuration = ((Date.now() - scanStart) / 1000).toFixed(1);
     const itemNames = pick.receipt_items.map(i => i.item_name);
 
-    return res.status(200).json({
+    const demoPayload = {
       success: true,
       engine: 'smart-receipt-ai (demo mode)',
       scanDuration: scanDuration,
@@ -600,7 +639,9 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
       date: todayStr,
       receipt_items: pick.receipt_items,
       items: itemNames
-    });
+    };
+    demoPayload.confidence = computeExtractionConfidence(demoPayload, demoPayload.engine);
+    return res.status(200).json(demoPayload);
   } catch (error) {
     console.error('Receipt scan handler error:', error && error.message ? error.message : error);
     return res.status(500).json({
