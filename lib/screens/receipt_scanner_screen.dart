@@ -5,6 +5,7 @@ import '../models/category_item.dart';
 import '../models/transaction_record.dart';
 import '../providers/transaction_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/scanner_permission_guidance.dart';
 
 enum ReceiptScanState {
   idle,
@@ -17,12 +18,14 @@ class ReceiptScannerScreen extends StatefulWidget {
   final bool returnExtractedToForm;
   final ReceiptScanState initialState;
   final String? initialErrorMessage;
+  final ScannerPermissionStatus initialPermissionStatus;
 
   const ReceiptScannerScreen({
     super.key,
     this.returnExtractedToForm = false,
     this.initialState = ReceiptScanState.idle,
     this.initialErrorMessage,
+    this.initialPermissionStatus = ScannerPermissionStatus.granted,
   });
 
   @override
@@ -44,6 +47,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   bool _flashActive = false;
   int _selectedMode = 0;
   late ReceiptScanState _scanState;
+  late ScannerPermissionStatus _permissionStatus;
   String? _errorMessage;
   bool _isConfirming = false;
   int _scanEpoch = 0;
@@ -58,6 +62,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   void initState() {
     super.initState();
     _scanState = widget.initialState;
+    _permissionStatus = widget.initialPermissionStatus;
     _errorMessage = widget.initialErrorMessage;
     if (_scanState == ReceiptScanState.preview) {
       _populatePresetForMode(_selectedMode);
@@ -340,6 +345,11 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
         centerTitle: true,
         actions: [
           IconButton(
+            tooltip: 'Camera & Permission Help',
+            icon: const Icon(Icons.help_outline, color: AppColors.outline),
+            onPressed: () => showScannerPermissionHelpDialog(context),
+          ),
+          IconButton(
             tooltip: 'Toggle Flash',
             icon: Icon(
               _flashActive ? Icons.flash_on : Icons.flash_off,
@@ -390,8 +400,23 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
 
   Widget _buildIdleViewfinder() {
     final modeName = _modeLabels[_selectedMode];
+    final showPermissionGuidance =
+        _permissionStatus != ScannerPermissionStatus.granted &&
+            _permissionStatus != ScannerPermissionStatus.prompt;
     return Column(
       children: [
+        if (showPermissionGuidance)
+          ScannerPermissionGuidanceCard(
+            status: _permissionStatus,
+            onRetryCamera: () {
+              setState(() => _permissionStatus = ScannerPermissionStatus.granted);
+              _startDemoScan();
+            },
+            onUploadInstead: _startDemoScan,
+            onDismiss: () => setState(
+              () => _permissionStatus = ScannerPermissionStatus.granted,
+            ),
+          ),
         Container(
           width: double.infinity,
           height: 220,
