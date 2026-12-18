@@ -10,12 +10,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/finwise-ui-tokens.css">
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="currency-utils.js"></script>
   <script src="category-picker.js"></script>
   <script src="account-picker.js?v=20261216c"></script>
+  <link rel="stylesheet" href="css/finwise-theme.css">
+  <script src="theme-manager.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
+      darkMode: 'class',
       darkMode: "class",
       theme: {
         extend: {
@@ -106,6 +111,10 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" data-theme-toggle onclick="FinWiseTheme.toggleTheme()" aria-label="Toggle light and dark theme"
+            class="fw-theme-toggle-btn shrink-0">
+            <span data-theme-icon class="material-symbols-outlined text-[19px]">dark_mode</span>
+          </button>
           <button onclick="openTransactionModal()" class="px-3 py-1.5 rounded-full bg-primary text-white text-xs font-semibold hover:bg-primary-container shadow-sm flex items-center gap-1 transition-all active:scale-95 whitespace-nowrap">
             <span class="material-symbols-outlined text-[16px]">add</span>
             <span>Record</span>
@@ -122,9 +131,9 @@
         <!-- Search Input -->
         <div class="relative flex items-center">
           <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">search</span>
-          <input id="tx-search-input" type="text" placeholder="Search by merchant, description..." oninput="filterAndRenderTransactions()" class="w-full pl-9 pr-8 py-2 rounded-xl bg-surface-container-low border border-slate-200 text-xs font-semibold text-text-primary outline-none focus:border-primary focus:bg-white transition-all">
-          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 text-slate-400 hover:text-slate-600">
-            <span class="material-symbols-outlined text-[16px]">cancel</span>
+          <input id="tx-search-input" type="text" aria-label="Search transactions by merchant or description" placeholder="Search by merchant, description..." oninput="filterAndRenderTransactions()" class="w-full pl-9 pr-8 py-2 rounded-xl bg-surface-container-low border border-slate-200 text-xs font-semibold text-text-primary outline-none focus:border-primary focus:bg-white transition-all">
+          <button id="clearSearchBtn" type="button" aria-label="Clear transaction search" onclick="clearSearch()" class="hidden absolute right-2.5 text-slate-400 hover:text-slate-600">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">cancel</span>
           </button>
         </div>
 
@@ -144,7 +153,7 @@
 
           <!-- Sort Selector -->
           <div class="relative flex items-center shrink-0">
-            <select id="tx-sort-select" onchange="filterAndRenderTransactions()" class="text-xs font-semibold text-text-muted bg-transparent outline-none pr-5 py-1 appearance-none cursor-pointer">
+            <select id="tx-sort-select" aria-label="Sort transactions" onchange="filterAndRenderTransactions()" class="text-xs font-semibold text-text-muted bg-transparent outline-none pr-5 py-1 appearance-none cursor-pointer">
               <option value="newest">Newest</option>
               <option value="oldest">Oldest</option>
               <option value="highest">Highest</option>
@@ -158,7 +167,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-slate-100">
           <div class="relative flex items-center min-w-0">
             <span class="material-symbols-outlined absolute left-2 text-text-muted text-[16px]">category</span>
-            <select id="tx-category-filter" onchange="filterAndRenderTransactions()" class="w-full min-w-0 pl-7 pr-6 py-1.5 rounded-lg bg-surface-container-low text-[11px] font-semibold text-text-primary outline-none border border-slate-200 appearance-none truncate">
+            <select id="tx-category-filter" aria-label="Filter transactions by category" onchange="filterAndRenderTransactions()" class="w-full min-w-0 pl-7 pr-6 py-1.5 rounded-lg bg-surface-container-low text-[11px] font-semibold text-text-primary outline-none border border-slate-200 appearance-none truncate">
               <option value="all">All Categories</option>
               <option value="Food & Dining">Food & Dining</option>
               <option value="Transportation">Transportation</option>
@@ -191,7 +200,7 @@
             </button>
             <div class="relative flex items-center min-w-0 flex-1">
               <span class="material-symbols-outlined absolute left-2 text-text-muted text-[15px] pointer-events-none">calendar_month</span>
-              <input id="tx-month-filter" type="month" onchange="filterAndRenderTransactions()" class="fw-month-input w-full min-w-0 pl-7 pr-1.5 py-1.5 rounded-lg bg-surface-container-low text-[11px] font-semibold text-text-primary outline-none border border-slate-200">
+              <input id="tx-month-filter" type="month" aria-label="Filter transactions by month" onchange="filterAndRenderTransactions()" class="fw-month-input w-full min-w-0 pl-7 pr-1.5 py-1.5 rounded-lg bg-surface-container-low text-[11px] font-semibold text-text-primary outline-none border border-slate-200">
             </div>
             <button type="button" onclick="shiftMonthFilter(1)" aria-label="Next Month"
               class="w-7 h-7 rounded-lg bg-surface-container-low border border-slate-200 flex items-center justify-center text-text-muted hover:text-primary shrink-0">
@@ -202,6 +211,21 @@
               All
             </button>
           </div>
+        </div>
+
+        <!-- Active Filter Count Badge & Clear Reset Pill (AIO-157) -->
+        <div id="active-filter-bar" class="hidden flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 transition-all duration-200">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span id="active-filter-count-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold">
+              <span class="material-symbols-outlined text-[13px]">filter_alt</span>
+              <span id="active-filter-count-text">0 filters active</span>
+            </span>
+          </div>
+          <button id="reset-all-filters-pill" type="button" onclick="resetAllFilters()"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-bold hover:bg-rose-100 active:scale-95 transition-all">
+            <span class="material-symbols-outlined text-[13px]">restart_alt</span>
+            <span>Clear filters</span>
+          </button>
         </div>
       </div>
 
@@ -226,23 +250,27 @@
       </div>
 
       <!-- TRANSACTIONS LIST CONTAINER -->
-      <div id="tx-list-container" class="space-y-2 pb-6">
+      <div id="tx-list-container" class="space-y-2 pb-6 transition-opacity duration-200">
         <!-- Rendered dynamically -->
       </div>
 
-      <!-- EMPTY STATE -->
-      <div id="empty-state" class="hidden flex-col items-center justify-center p-8 text-center bg-white rounded-2xl border border-border-neutral">
-        <div class="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center text-text-muted mb-3">
-          <span class="material-symbols-outlined text-[28px]">receipt_long</span>
+      <!-- EMPTY STATE (AIO-156) -->
+      <div id="empty-state" class="hidden flex-col items-center justify-center p-8 text-center bg-white rounded-2xl border border-dashed border-slate-200 shadow-xs">
+        <div class="w-16 h-16 rounded-2xl bg-indigo-50/80 border border-indigo-100 flex items-center justify-center text-primary mb-3.5 shadow-2xs">
+          <svg class="w-9 h-9 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h4m5-10V6a2 2 0 00-2-2H6a2 2 0 00-2 2v14l3-2 3 2 3-2 3 2 3-2V6z" />
+          </svg>
         </div>
-        <h3 class="text-sm font-bold text-text-primary mb-1">No Transactions Found</h3>
-        <p class="text-xs text-text-muted max-w-[220px] mb-4">No records match your selected filters or search keyword.</p>
+        <h3 id="empty-state-title" class="text-sm font-bold text-text-primary mb-1">No Transactions Found</h3>
+        <p id="empty-state-subtitle" class="text-xs text-text-muted max-w-[260px] mb-4 leading-relaxed">No records match your selected filters or search keyword.</p>
         <div class="flex flex-wrap items-center justify-center gap-2">
-          <button id="resetFiltersEmptyBtn" type="button" onclick="resetAllFilters()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-surface-container-low text-text-primary text-xs font-bold hover:bg-surface-container transition-all">
-            Show All Months
+          <button id="resetFiltersEmptyBtn" type="button" onclick="resetAllFilters()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-surface-container-low text-text-primary text-xs font-bold hover:bg-surface-container transition-all inline-flex items-center gap-1">
+            <span class="material-symbols-outlined text-[15px]">restart_alt</span>
+            <span>Reset Filters</span>
           </button>
-          <button onclick="openTransactionModal()" class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-sm hover:bg-primary-container transition-all">
-            + Add New Transaction
+          <button id="recordFirstTxBtn" type="button" onclick="openTransactionModal()" class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-sm hover:bg-primary-container transition-all inline-flex items-center gap-1">
+            <span class="material-symbols-outlined text-[15px]">add</span>
+            <span id="recordFirstTxLabel">Record First Transaction</span>
           </button>
         </div>
       </div>
@@ -347,16 +375,16 @@
           <span class="material-symbols-outlined text-primary text-[20px]" id="modal-icon">edit_note</span>
           <h3 id="txModalTitle" class="text-sm font-bold text-text-primary">Add Transaction</h3>
         </div>
-        <button onclick="closeTransactionModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-slate-100">
-          <span class="material-symbols-outlined text-[20px]">close</span>
+        <button type="button" aria-label="Close transaction form" onclick="closeTransactionModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-slate-100">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
         </button>
       </div>
 
       <form id="txModalForm" onsubmit="handleSaveTransaction(event)" class="space-y-3.5">
         <!-- Hidden Camera Input (Scan button - camera only) -->
-        <input type="file" id="receiptCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleReceiptFileSelected(event)" />
+        <input type="file" id="receiptCameraInput" accept="image/*" capture="environment" aria-label="Take a receipt photo" class="hidden" onchange="handleReceiptFileSelected(event)" />
         <!-- Hidden File Upload Input (Upload button - images + PDFs) -->
-        <input type="file" id="receiptUploadInput" accept="image/*, application/pdf" class="hidden" onchange="handleReceiptFileSelected(event)" />
+        <input type="file" id="receiptUploadInput" accept="image/*, application/pdf" aria-label="Upload a receipt image or PDF" class="hidden" onchange="handleReceiptFileSelected(event)" />
 
         <!-- Smart Receipt AI Scanner Banner (supports drag & drop) -->
         <div id="smartReceiptBanner"
@@ -468,10 +496,10 @@
         <div>
           <label class="block text-xs font-semibold text-text-muted mb-1" for="modalCategoryBtn">Category</label>
           <input type="hidden" id="modal-category" value="Food & Dining">
-          <button type="button" id="modalCategoryBtn" onclick="openModalCategoryPicker()"
+          <button type="button" id="modalCategoryBtn" aria-label="Select transaction category" onclick="openModalCategoryPicker()"
             class="w-full pl-3 pr-3 py-2.5 rounded-xl border border-slate-300 hover:border-primary/60 text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 bg-white flex items-center justify-between gap-2 transition-all">
             <span id="modalCategoryDisplay" class="flex items-center gap-2 min-w-0 truncate"></span>
-            <span class="material-symbols-outlined text-text-muted text-[18px] shrink-0">expand_more</span>
+            <span class="material-symbols-outlined text-text-muted text-[18px] shrink-0" aria-hidden="true">expand_more</span>
           </button>
         </div>
 
@@ -489,12 +517,18 @@
           </button>
         </div>
 
-        <!-- Note (Single-line merchant / title) -->
+        <!-- Note (Single-line merchant / title) + Lightweight MY Smart Match Badge -->
         <div>
-          <label class="block text-xs font-semibold text-text-muted mb-1" for="modal-desc">Note</label>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label class="block text-xs font-semibold text-text-muted" for="modal-desc">Note</label>
+            <span id="modalMySmartMatchBadge"
+              class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-700/60 text-[10px] font-bold text-primary dark:text-indigo-300 whitespace-nowrap">
+              🇲🇾 MY Smart Match
+            </span>
+          </div>
           <div class="relative flex items-center">
             <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">edit_note</span>
-            <input id="modal-desc" type="text" placeholder="e.g. Aeon, Village Grocer, Starbucks" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-text-primary outline-none focus:border-primary">
+            <input id="modal-desc" type="text" oninput="detectModalMySmartMerchant(this.value)" placeholder="e.g. Jaya Grocer, ZUS, Petronas, TNB" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-text-primary outline-none focus:border-primary">
           </div>
         </div>
 
@@ -612,14 +646,16 @@
       const out = [];
       for (const entry of rawItems) {
         if (typeof entry === "string" && entry.trim()) {
+          const cleanName = sanitizeAccountTag(entry).replace(/[<>]/g, "").trim().slice(0, 120);
+          if (!cleanName) continue;
           out.push({
-            item_name: entry.replace(/[<>]/g, "").trim().slice(0, 120),
+            item_name: cleanName,
             price: 0,
             quantity: 1,
             category: fallbackCategory || "General"
           });
         } else if (entry && typeof entry === "object") {
-          const itemName = String(entry.item_name || entry.name || "").replace(/[<>]/g, "").trim().slice(0, 120);
+          const itemName = sanitizeAccountTag(entry.item_name || entry.name || "").replace(/[<>]/g, "").trim().slice(0, 120);
           if (!itemName) continue;
           const p = Number(entry.price);
           const q = parseInt(entry.quantity, 10);
@@ -680,8 +716,15 @@
         .join("\n");
     }
 
+    function sanitizeAccountTag(text) {
+      if (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.stripAccountTag === 'function') {
+        return FinWiseAccountPicker.stripAccountTag(text);
+      }
+      return String(text || '').replace(/\n?\[\[fw_acc:.*?\]\]/g, '').trim();
+    }
+
     function parseDetailsTextToReceiptItems(text, fallbackCategory = "General", existingItems = []) {
-      const raw = String(text || "").trim();
+      const raw = sanitizeAccountTag(text);
       if (!raw) return [];
       const existingByName = {};
       if (Array.isArray(existingItems)) {
@@ -792,8 +835,9 @@
       if (titleKey && dateKey && Array.isArray(cache["sig_" + titleKey + "_" + dateKey]) && cache["sig_" + titleKey + "_" + dateKey].length > 0) {
         return cache["sig_" + titleKey + "_" + dateKey];
       }
-      if (row.notes && String(row.notes).trim()) {
-        const fromNotes = parseDetailsTextToReceiptItems(row.notes, row.category || "General");
+      const cleanedRowNotes = sanitizeAccountTag(row.notes);
+      if (cleanedRowNotes) {
+        const fromNotes = parseDetailsTextToReceiptItems(cleanedRowNotes, row.category || "General");
         if (fromNotes.length > 0) return fromNotes;
       }
       return getBuiltinDemoReceiptItems(row.title || row.description, row.category);
@@ -930,7 +974,9 @@
     }
 
     function money(v) {
-      return Number(v).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return window.FinWiseCurrency
+        ? FinWiseCurrency.formatNumber(v)
+        : Number(v || 0).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
     function escapeHtml(str) {
@@ -1070,18 +1116,25 @@
             allTransactions = data.map(row => {
               const resolvedAcc = window.FinWiseAccountPicker
                 ? FinWiseAccountPicker.resolveTxAccount(row)
-                : { account_name: row.account_name || "", account_type: row.account_type || "" };
+                : { account_id: row.account_id || row.accountId || "", account_name: row.account_name || row.accountName || "", account_type: row.account_type || row.accountType || "" };
+              const cleanNotes = window.FinWiseAccountPicker && FinWiseAccountPicker.stripAccountFromNotes
+                ? FinWiseAccountPicker.stripAccountFromNotes(row.notes || "")
+                : (row.notes || "");
               return {
                 id: row.id,
                 type: row.type,
                 amount: Number(row.amount),
                 category: row.category || idToCategoryMap[row.category_id] || "Other Expenses",
+                account_id: resolvedAcc.account_id || null,
+                accountId: resolvedAcc.account_id || null,
                 account_type: resolvedAcc.account_type,
+                accountType: resolvedAcc.account_type,
                 account_name: resolvedAcc.account_name,
+                accountName: resolvedAcc.account_name,
                 description: row.title || row.description || "",
                 date: row.transaction_date ? row.transaction_date.slice(0, 10) : (row.date ? row.date.slice(0, 10) : new Date().toISOString().slice(0, 10)),
                 user_id: row.user_id,
-                notes: row.notes || "",
+                notes: cleanNotes,
                 receipt_items: resolveReceiptItemsForRow(row)
               };
             });
@@ -1184,8 +1237,29 @@
       if (c) c.value = 'all';
       if (a) a.value = 'all';
       if (m) m.value = '';
-      currentTypeFilter = 'all';
-      filterAndRenderTransactions();
+      setTypeFilter('all');
+    }
+
+    function updateActiveFilterUX(query, catFilter, accFilter, monthFilter) {
+      let count = 0;
+      if (query) count++;
+      if (currentTypeFilter !== 'all') count++;
+      if (catFilter !== 'all') count++;
+      if (accFilter !== 'all') count++;
+      if (monthFilter) count++;
+
+      const bar = document.getElementById('active-filter-bar');
+      const countText = document.getElementById('active-filter-count-text');
+      if (bar && countText) {
+        if (count > 0) {
+          bar.classList.remove('hidden');
+          bar.classList.add('flex');
+          countText.textContent = `${count} filter${count === 1 ? '' : 's'} active`;
+        } else {
+          bar.classList.add('hidden');
+          bar.classList.remove('flex');
+        }
+      }
     }
 
     // Filter, Sort, and Render
@@ -1196,6 +1270,8 @@
       const monthFilter = document.getElementById('tx-month-filter').value;
       const sortType = document.getElementById('tx-sort-select').value;
       const curr = getCurrency();
+
+      updateActiveFilterUX(query, catFilter, accFilter, monthFilter);
 
       document.getElementById('clearSearchBtn').classList.toggle('hidden', query.length === 0);
       const clearMonthBtn = document.getElementById('clearMonthBtn');
@@ -1264,6 +1340,24 @@
 
       if (filtered.length === 0) {
         listContainer.innerHTML = '';
+        const hasAnyRecords = allTransactions.length > 0;
+        const emptyTitle = document.getElementById('empty-state-title');
+        const emptySub = document.getElementById('empty-state-subtitle');
+        const resetBtn = document.getElementById('resetFiltersEmptyBtn');
+        const recordLbl = document.getElementById('recordFirstTxLabel');
+        if (emptyTitle && emptySub && resetBtn && recordLbl) {
+          if (hasAnyRecords) {
+            emptyTitle.textContent = 'No Matching Transactions';
+            emptySub.textContent = 'No records match your active filters or search keyword. Reset filters to view all transactions.';
+            resetBtn.classList.remove('hidden');
+            recordLbl.textContent = 'Add Transaction';
+          } else {
+            emptyTitle.textContent = 'No Transactions Yet';
+            emptySub.textContent = 'Start logging your daily income and expenses to build your financial history.';
+            resetBtn.classList.add('hidden');
+            recordLbl.textContent = 'Record First Transaction';
+          }
+        }
         emptyState.classList.remove('hidden');
         emptyState.classList.add('flex');
         return;
@@ -1285,7 +1379,7 @@
 
         return `
           <div class="bg-white rounded-2xl shadow-sm border border-border-neutral overflow-hidden hover:shadow-md transition-all">
-            <div ${hasItems ? `onclick="toggleTxReceiptAccordion('${escapeHtml(rowKey)}')"` : ''} class="p-3.5 flex items-start justify-between gap-3 ${hasItems ? 'cursor-pointer' : ''}">
+            <div ${hasItems ? `role="button" tabindex="0" aria-expanded="${isOpen}" aria-label="Transaction ${escapeHtml(item.description)}, ${escapeHtml(item.category)}, ${curr} ${money(item.amount)}. ${isOpen ? 'Collapse' : 'Expand'} receipt details" onclick="toggleTxReceiptAccordion('${escapeHtml(rowKey)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleTxReceiptAccordion('${escapeHtml(rowKey)}')}"` : ''} class="p-3.5 flex items-start justify-between gap-3 ${hasItems ? 'cursor-pointer' : ''}">
               <div class="flex items-start gap-3 min-w-0 flex-1">
                 <div class="w-10 h-10 rounded-xl ${catConfig.bg} ${catConfig.color} flex items-center justify-center shrink-0 shadow-xs mt-0.5">
                   <span class="material-symbols-outlined text-[20px]">${catConfig.icon}</span>
@@ -1399,7 +1493,7 @@
         : [];
       const detailsEl = document.getElementById('modal-details');
       if (detailsEl) {
-        detailsEl.value = formatReceiptItemsToDetailsText(pendingReceiptItems) || (record && record.notes ? record.notes : '');
+        detailsEl.value = sanitizeAccountTag(formatReceiptItemsToDetailsText(pendingReceiptItems) || (record && record.notes ? record.notes : ''));
         if (!pendingReceiptItems.length && detailsEl.value.trim()) {
           pendingReceiptItems = parseDetailsTextToReceiptItems(detailsEl.value, (record && record.category) || 'General');
         }
@@ -1415,7 +1509,7 @@
       setModalType(type);
 
       document.getElementById('modal-amount').value = record ? record.amount : '';
-      document.getElementById('modal-desc').value = record ? record.description : '';
+      document.getElementById('modal-desc').value = record ? sanitizeAccountTag(record.description) : '';
       document.getElementById('modal-date').value = record ? record.date : new Date().toISOString().slice(0, 10);
 
       if (record) {
@@ -2077,8 +2171,19 @@
     function closeTransactionModal() {
       closeLiveCameraModal();
       editingTxId = null;
+      const smartBadge = document.getElementById('modalMySmartMatchBadge');
+      if (smartBadge) smartBadge.classList.add('hidden');
       document.getElementById('txModal').classList.add('hidden');
       document.getElementById('txModal').classList.remove('flex');
+      const form = document.getElementById('tx-form');
+      if (form) form.reset();
+      if (window.FinWiseAccountPicker) {
+        FinWiseAccountPicker.renderDisplay({
+          typeInputId: 'modal-account-type',
+          nameInputId: 'modal-bank-name',
+          displayId: 'modalAccountDisplay'
+        }, '', '');
+      }
     }
 
     function setModalType(type) {
@@ -2101,6 +2206,44 @@
           displayId: 'modalCategoryDisplay',
           getType: () => document.getElementById('modal-type')?.value || 'expense'
         });
+      }
+    }
+
+    const MY_QUICK_MERCHANTS_TX = [
+      { keys: ['jaya grocer', 'village grocer', '99 speedmart', 'speedmart', 'aeon', 'lotus', 'mydin', 'giant', 'nsk', 'mercato', 'heromarket', 'kk mart'], cat: 'Groceries' },
+      { keys: ['zus', 'tealive', 'chagee', 'starbucks', 'oriental kopi', 'oldtown', 'kopi', 'familymart', 'mcd', 'kfc', 'grabfood', 'foodpanda', 'mamak', 'pelita', 'secret recipe'], cat: 'Food & Dining' },
+      { keys: ['petronas', 'shell', 'petron', 'caltex', 'setel', 'ron95', 'ron97', 'grab', 'rfid', 'toll', 'rapidkl', 'lrt', 'mrt', 'airasia'], cat: 'Transportation' },
+      { keys: ['tnb', 'tenaga nasional', 'unifi', 'time fibre', 'maxis', 'hotlink', 'celcom', 'digi', 'u mobile', 'air selangor', 'indah water', 'syabas'], cat: 'Bills & Utilities' },
+      { keys: ['watsons', 'guardian', 'caring', 'pharmacy', 'klinik', 'clinic', 'hospital'], cat: 'Health & Wellness' },
+      { keys: ['shopee', 'lazada', 'mr diy', 'mr.diy', 'uniqlo', 'padini', 'ikea', 'jd sports', 'decathlon'], cat: 'Shopping' },
+      { keys: ['gsc', 'tgv', 'netflix', 'spotify', 'cinema', 'youtube premium'], cat: 'Entertainment' }
+    ];
+
+    function detectModalMySmartMerchant(rawText) {
+      const badge = document.getElementById('modalMySmartMatchBadge');
+      const typeEl = document.getElementById('modal-type');
+      const lower = String(rawText || '').trim().toLowerCase();
+      if (!lower || (typeEl && typeEl.value === 'income')) {
+        if (badge) badge.classList.add('hidden');
+        return;
+      }
+      const matched = MY_QUICK_MERCHANTS_TX.find(group => group.keys.some(k => lower.includes(k)));
+      if (matched) {
+        const catInput = document.getElementById('modal-category');
+        if (catInput) catInput.value = matched.cat;
+        if (window.FinWiseCategoryPicker) {
+          FinWiseCategoryPicker.renderDisplay({
+            inputId: 'modal-category',
+            displayId: 'modalCategoryDisplay',
+            getType: () => document.getElementById('modal-type')?.value || 'expense'
+          }, matched.cat);
+        }
+        if (badge) {
+          badge.textContent = `🇲🇾 MY Smart Match · ${matched.cat}`;
+          badge.classList.remove('hidden');
+        }
+      } else if (badge) {
+        badge.classList.add('hidden');
       }
     }
 
@@ -2142,6 +2285,7 @@
         return;
       }
 
+      const roundedAmount = Math.round(amount * 100) / 100;
       const oldId = editingTxId;
       const isUpdate = Boolean(oldId && isValidUUID(oldId));
       const userId = await getAuthenticatedUserId();
@@ -2154,8 +2298,37 @@
         : normalizeReceiptItemsClient(pendingReceiptItems, category);
       const detailsText = formatReceiptItemsToDetailsText(itemsToSave) || detailsRaw;
 
-      if (itemsToSave.length > 0) {
+      const updatedFields = {
+        type: type,
+        amount: roundedAmount,
+        category: category,
+        account_type: accountType,
+        account_name: accountName,
+        description: desc,
+        date: date.slice(0, 10),
+        notes: detailsText,
+        receipt_items: itemsToSave
+      };
+
+      const localRecord = {
+        id: oldId || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : ('local-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8))),
+        ...updatedFields
+      };
+
+      if (itemsToSave.length > 0 && oldId) {
         cacheReceiptItemsForTx(oldId, desc, date, itemsToSave);
+      }
+      if (window.FinWiseAccountPicker && oldId) {
+        FinWiseAccountPicker.cacheTxAccount(oldId, desc, date, accountName, accountType);
+      }
+
+      // Immutable single-record state update strictly isolated by unique tx.id
+      if (oldId) {
+        allTransactions = allTransactions.map(t =>
+          t.id === oldId ? { ...t, ...updatedFields } : t
+        );
+        saveLocalTransactions(allTransactions);
+        filterAndRenderTransactions();
       }
 
       closeTransactionModal();
@@ -2164,16 +2337,25 @@
       // Cloud sync directly to Supabase (Primary Database for all accounts including Demo Accounts)
       if (supabaseClient) {
         try {
+          const matchedAcc = window.FinWiseAccountPicker && accountName
+            ? FinWiseAccountPicker.findAccountByName(accountName)
+            : null;
+          const accountId = matchedAcc ? matchedAcc.id : (accountName ? accountName.toLowerCase().replace(/[^a-z0-9]+/g, '-') : null);
+          const notesWithAccountMeta = (window.FinWiseAccountPicker && FinWiseAccountPicker.encodeAccountInNotes)
+            ? FinWiseAccountPicker.encodeAccountInNotes(detailsText, accountName, accountType, accountId)
+            : (detailsText || null);
+
           const payload = {
             user_id: userId,
             title: desc,
             amount: roundedAmount,
             type: type,
             category_id: categoryId,
+            account_id: accountId,
             account_type: accountType || null,
             account_name: accountName || null,
             transaction_date: isoDate,
-            notes: detailsText || null,
+            notes: notesWithAccountMeta,
             receipt_items: itemsToSave
           };
 
@@ -2205,7 +2387,7 @@
             error = res.error;
           }
 
-          // If schema cache doesn't have optional columns yet, strip only the missing optional columns:
+          // If schema cache doesn't have optional columns yet, strip only the missing optional columns while preserving account metadata in notes:
           if (error && (error.code === 'PGRST204' || (error.message && error.message.includes('column')))) {
             const errMsg = String(error.message || '');
             const fallbackPayload = {
@@ -2215,21 +2397,56 @@
               type: type,
               category_id: categoryId,
               transaction_date: isoDate,
-              notes: detailsText || null
+              notes: notesWithAccountMeta
             };
-            if (isUpdate) {
-              await supabaseClient
-                .from('transactions')
-                .update(fallbackPayload)
-                .eq('id', oldId)
-                .eq('user_id', userId);
+            if (!errMsg.includes('account_id')) fallbackPayload.account_id = accountId;
+            if (!errMsg.includes('account_type')) fallbackPayload.account_type = accountType || null;
+            if (!errMsg.includes('account_name')) fallbackPayload.account_name = accountName || null;
+            if (!errMsg.includes('receipt_items')) fallbackPayload.receipt_items = itemsToSave;
+            const res2 = isUpdate
+              ? await supabaseClient
+                  .from('transactions')
+                  .update(fallbackPayload)
+                  .eq('id', oldId)
+                  .eq('user_id', userId)
+                  .select()
+              : await supabaseClient
+                  .from('transactions')
+                  .insert(fallbackPayload)
+                  .select();
+            if (res2.error) {
+              delete fallbackPayload.account_id;
+              delete fallbackPayload.account_type;
+              delete fallbackPayload.account_name;
+              delete fallbackPayload.receipt_items;
+              const res3 = isUpdate
+                ? await supabaseClient
+                    .from('transactions')
+                    .update(fallbackPayload)
+                    .eq('id', oldId)
+                    .eq('user_id', userId)
+                    .select()
+                : await supabaseClient
+                    .from('transactions')
+                    .insert(fallbackPayload)
+                    .select();
+              data = res3.data;
+              error = res3.error;
             } else {
-              await supabaseClient
-                .from('transactions')
-                .insert(fallbackPayload);
+              data = res2.data;
+              error = res2.error;
             }
-          } else if (Array.isArray(data) && data[0] && itemsToSave.length > 0) {
-            cacheReceiptItemsForTx(data[0].id, desc, date, itemsToSave);
+          }
+
+          if (!error && Array.isArray(data) && data[0]) {
+            syncedRemotely = true;
+            const savedId = data[0].id;
+            if (itemsToSave.length > 0) {
+              cacheReceiptItemsForTx(savedId, desc, date, itemsToSave);
+            }
+            if (window.FinWiseAccountPicker) {
+              FinWiseAccountPicker.cacheTxAccount(savedId, desc, date, accountName, accountType);
+            }
           }
         } catch (e) {
           console.warn("Supabase transaction save error:", e);
@@ -2238,11 +2455,11 @@
 
       if (!syncedRemotely) {
         if (oldId) {
-          const idx = allTransactions.findIndex(t => t.id === oldId);
-          if (idx !== -1) allTransactions[idx] = localRecord;
-          else allTransactions.unshift(localRecord);
+          allTransactions = allTransactions.map(t =>
+            t.id === oldId ? { ...t, ...updatedFields } : t
+          );
         } else {
-          allTransactions.unshift(localRecord);
+          allTransactions = [localRecord, ...allTransactions];
         }
         saveLocalTransactions(allTransactions);
       }

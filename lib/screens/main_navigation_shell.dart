@@ -53,7 +53,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: AppColors.surface.withValues(alpha: 0.95),
-          border: const Border(top: BorderSide(color: AppColors.borderNeutral, width: 0.8)),
+          border: const Border(
+              top: BorderSide(color: AppColors.borderNeutral, width: 0.8)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.04),
@@ -68,7 +69,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             height: 64,
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
+                constraints:
+                    const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
                 child: Row(
                   children: [
                     // 1. Home Tab
@@ -97,10 +99,12 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                         child: Semantics(
                           button: true,
                           label: 'Add Transaction',
+                          excludeSemantics: true,
                           child: GestureDetector(
                             key: const Key('nav_add'),
                             onTap: () {
-                              Navigator.of(context).pushNamed('/add-transaction');
+                              Navigator.of(context)
+                                  .pushNamed('/add-transaction');
                             },
                             child: Container(
                               width: 48,
@@ -110,13 +114,15 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                                 shape: BoxShape.circle,
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppColors.primaryContainer.withValues(alpha: 0.35),
+                                    color: AppColors.primaryContainer
+                                        .withValues(alpha: 0.35),
                                     blurRadius: 10,
                                     offset: const Offset(0, 4),
                                   ),
                                 ],
                               ),
-                              child: const Icon(Icons.add, color: Colors.white, size: 26),
+                              child: const Icon(Icons.add,
+                                  color: Colors.white, size: 26),
                             ),
                           ),
                         ),
@@ -163,6 +169,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       button: true,
       selected: isSelected,
       label: label,
+      excludeSemantics: true,
       child: InkWell(
         key: key,
         onTap: () => setState(() => _currentIndex = index),

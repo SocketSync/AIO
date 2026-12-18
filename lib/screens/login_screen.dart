@@ -139,6 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       prefixIcon: const Icon(Icons.key, size: 20),
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
+                        tooltip: obscure ? 'Show password' : 'Hide password',
                         icon: Icon(
                             obscure ? Icons.visibility : Icons.visibility_off,
                             size: 20),
@@ -301,6 +302,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(width: 6),
                         IconButton(
+                          tooltip: 'Close Google account selector',
                           icon: const Icon(Icons.close, size: 20),
                           onPressed: () =>
                               Navigator.of(bottomSheetContext).pop(),
@@ -352,6 +354,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             controller: customEmailController,
                             keyboardType: TextInputType.emailAddress,
                             decoration: InputDecoration(
+                              labelText: 'Google email address',
                               hintText: 'e.g. your.email@gmail.com',
                               prefixIcon:
                                   const Icon(Icons.mail_outline, size: 20),
@@ -683,53 +686,57 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 32),
 
                   // 4. Sole Authentication Method: Sign in with Google
-                  InkWell(
-                    onTap: _isSigningIn ? null : _handleGoogleSignInTapped,
-                    borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      width: double.infinity,
-                      height: 54,
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLowest,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                            color: AppColors.borderNeutral, width: 1.5),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.06),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (_isSigningIn)
-                            const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2.2, color: AppColors.primary),
-                            )
-                          else ...[
-                            const GoogleLogo(size: 24),
-                            const SizedBox(width: 14),
-                            const Flexible(
-                              child: Text(
-                                'Sign in with Google',
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
-                                  letterSpacing: -0.2,
-                                ),
-                              ),
+                  Semantics(
+                    button: true,
+                    label: 'Sign in with Google',
+                    child: InkWell(
+                      onTap: _isSigningIn ? null : _handleGoogleSignInTapped,
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        width: double.infinity,
+                        height: 54,
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceContainerLowest,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                              color: AppColors.borderNeutral, width: 1.5),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.06),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
                             ),
                           ],
-                        ],
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (_isSigningIn)
+                              const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2.2, color: AppColors.primary),
+                              )
+                            else ...[
+                              const GoogleLogo(size: 24),
+                              const SizedBox(width: 14),
+                              const Flexible(
+                                child: Text(
+                                  'Sign in with Google',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimary,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
