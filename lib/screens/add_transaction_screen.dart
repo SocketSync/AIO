@@ -3,7 +3,9 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/category_item.dart';
 import '../models/transaction_record.dart';
+import '../providers/category_provider.dart';
 import '../providers/transaction_provider.dart';
+import 'custom_categories_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/account_selector_field.dart';
 import '../widgets/responsive_page_container.dart';
@@ -228,13 +230,21 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     });
   }
 
+  CategoryProvider? _maybeWatchCategoryProvider() {
+    try {
+      return Provider.of<CategoryProvider>(context);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final availableCategories = CategoryItem.defaultCategories
-        .where((c) => _selectedType == TransactionType.expense
-            ? c.isExpense
-            : !c.isExpense)
-        .toList();
+    final categoryProvider = _maybeWatchCategoryProvider();
+    final isExpenseType = _selectedType == TransactionType.expense;
+    final availableCategories = categoryProvider != null
+        ? categoryProvider.categoriesForType(isExpenseType)
+        : CategoryItem.allForType(isExpenseType);
 
     // Ensure selected category is valid for chosen type
     if (!availableCategories.any((c) => c.id == _selectedCategoryId)) {
@@ -646,13 +656,35 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // 4. Category Selector Chips
-                const Text(
-                  'Category',
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textMuted),
+                // 4. Category Selector Chips (with Manage link - AIO-163)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Category',
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textMuted),
+                    ),
+                    if (categoryProvider != null)
+                      TextButton.icon(
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const CustomCategoriesScreen(),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.tune, size: 14),
+                        label: const Text('Manage',
+                            style: TextStyle(fontSize: 12)),
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 Wrap(
