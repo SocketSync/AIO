@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../utils/account_labels.dart';
 
 /// Brand badge metadata for a Malaysian bank.
 class BankLogoStyle {
@@ -16,31 +17,38 @@ class BankLogoStyle {
 
 /// Lookup table mapping Malaysian bank names to their brand monogram badge.
 const Map<String, BankLogoStyle> malaysianBankLogos = {
-  'Maybank': BankLogoStyle(code: 'MBB', bgColor: Color(0xFFFFC400), fgColor: Color(0xFF111827)),
+  'Maybank': BankLogoStyle(
+      code: 'MBB', bgColor: Color(0xFFFFC400), fgColor: Color(0xFF111827)),
   'CIMB Bank': BankLogoStyle(code: 'CIMB', bgColor: Color(0xFFDC2626)),
   'Public Bank': BankLogoStyle(code: 'PBB', bgColor: Color(0xFFB91C1C)),
   'RHB Bank': BankLogoStyle(code: 'RHB', bgColor: Color(0xFF0284C7)),
   'Hong Leong Bank': BankLogoStyle(code: 'HLB', bgColor: Color(0xFF1D4ED8)),
   'AmBank': BankLogoStyle(code: 'AM', bgColor: Color(0xFFE11D48)),
-  'Bank Islam Malaysia': BankLogoStyle(code: 'BIMB', bgColor: Color(0xFF991B1B)),
+  'Bank Islam Malaysia':
+      BankLogoStyle(code: 'BIMB', bgColor: Color(0xFF991B1B)),
   'Bank Muamalat': BankLogoStyle(code: 'BMMB', bgColor: Color(0xFFEA580C)),
   'Bank Rakyat': BankLogoStyle(code: 'BR', bgColor: Color(0xFF0369A1)),
-  'BSN (Bank Simpanan Nasional)': BankLogoStyle(code: 'BSN', bgColor: Color(0xFF0284C7)),
+  'BSN (Bank Simpanan Nasional)':
+      BankLogoStyle(code: 'BSN', bgColor: Color(0xFF0284C7)),
   'OCBC Bank Malaysia': BankLogoStyle(code: 'OCBC', bgColor: Color(0xFFDC2626)),
   'UOB Malaysia': BankLogoStyle(code: 'UOB', bgColor: Color(0xFF1E3A8A)),
   'HSBC Malaysia': BankLogoStyle(code: 'HSBC', bgColor: Color(0xFFDB0011)),
-  'Standard Chartered Malaysia': BankLogoStyle(code: 'SCB', bgColor: Color(0xFF059669)),
+  'Standard Chartered Malaysia':
+      BankLogoStyle(code: 'SCB', bgColor: Color(0xFF059669)),
   'Alliance Bank': BankLogoStyle(code: 'ALB', bgColor: Color(0xFF0F766E)),
   'Affin Bank': BankLogoStyle(code: 'AB', bgColor: Color(0xFF1E40AF)),
   'MBSB Bank': BankLogoStyle(code: 'MBSB', bgColor: Color(0xFF0E7490)),
   'Agrobank': BankLogoStyle(code: 'AGRO', bgColor: Color(0xFF15803D)),
-  'Kuwait Finance House Malaysia': BankLogoStyle(code: 'KFH', bgColor: Color(0xFF047857)),
+  'Kuwait Finance House Malaysia':
+      BankLogoStyle(code: 'KFH', bgColor: Color(0xFF047857)),
   'Citibank Malaysia': BankLogoStyle(code: 'CITI', bgColor: Color(0xFF1D4ED8)),
   'GXBank': BankLogoStyle(code: 'GX', bgColor: Color(0xFF4F46E5)),
   'AEON Bank': BankLogoStyle(code: 'AEON', bgColor: Color(0xFF9333EA)),
   'Boost Bank': BankLogoStyle(code: 'BST', bgColor: Color(0xFFEA580C)),
-  'Al Rajhi Bank Malaysia': BankLogoStyle(code: 'ARB', bgColor: Color(0xFF1E3A8A)),
-  'Bank of China Malaysia': BankLogoStyle(code: 'BOC', bgColor: Color(0xFFB91C1C)),
+  'Al Rajhi Bank Malaysia':
+      BankLogoStyle(code: 'ARB', bgColor: Color(0xFF1E3A8A)),
+  'Bank of China Malaysia':
+      BankLogoStyle(code: 'BOC', bgColor: Color(0xFFB91C1C)),
 };
 
 Widget buildBankLogoBadge(String bankName) {
@@ -105,7 +113,7 @@ const List<String> malaysianBanks = [
 /// Reusable rounded Account selector field matching FinWise light-mode form styling.
 ///
 /// Supports selecting between **Cash**, **Bank** (with a searchable Malaysian
-/// bank list), and **E-Wallet** (**Touch 'n Go eWallet**).
+/// bank list), and **E-Wallet** providers.
 class AccountSelectorField extends StatelessWidget {
   final String? accountType;
   final String? accountName;
@@ -129,7 +137,7 @@ class AccountSelectorField extends StatelessWidget {
       accountName != null && accountName!.trim().isNotEmpty;
 
   IconData _leadingIcon() {
-    switch (accountType) {
+    switch (displayAccountType(accountType)) {
       case 'Cash':
         return Icons.payments_outlined;
       case 'Bank':
@@ -165,73 +173,88 @@ class AccountSelectorField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        InkWell(
-          onTap: () => _openPicker(context),
-          borderRadius: BorderRadius.circular(borderRadius),
-          child: Container(
-            padding: contentPadding,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(borderRadius),
-              border: Border.all(
-                color: errorText != null
-                    ? AppColors.error
-                    : AppColors.borderNeutral,
-                width: errorText != null ? 1.2 : 1.0,
+        Semantics(
+          button: true,
+          excludeSemantics: true,
+          label: _hasSelection
+              ? 'Account: ${displayAccountName(accountName)}, ${displayAccountType(accountType)}. Tap to change account'
+              : 'Select account',
+          child: InkWell(
+            onTap: () => _openPicker(context),
+            borderRadius: BorderRadius.circular(borderRadius),
+            child: Container(
+              padding: contentPadding,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(borderRadius),
+                border: Border.all(
+                  color: errorText != null
+                      ? AppColors.error
+                      : AppColors.borderNeutral,
+                  width: errorText != null ? 1.2 : 1.0,
+                ),
               ),
-            ),
-            child: Row(
-              children: [
-                if (accountType == 'Bank' && _hasSelection)
-                  buildBankLogoBadge(accountName!)
-                else
-                  Icon(
-                    _leadingIcon(),
-                    size: 20,
-                    color: _hasSelection ? AppColors.primary : AppColors.textMuted,
-                  ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    _hasSelection ? accountName! : 'Select Account',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight:
-                          _hasSelection ? FontWeight.w500 : FontWeight.normal,
+              child: Row(
+                children: [
+                  if (displayAccountType(accountType) == 'Bank' &&
+                      _hasSelection)
+                    buildBankLogoBadge(accountName!)
+                  else
+                    Icon(
+                      _leadingIcon(),
+                      size: 20,
                       color: _hasSelection
-                          ? AppColors.onSurface
+                          ? AppColors.primary
                           : AppColors.textMuted,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (_hasSelection && accountType != null) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                  const SizedBox(width: 12),
+                  Expanded(
                     child: Text(
-                      accountType!,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
+                      _hasSelection
+                          ? displayAccountName(accountName)
+                          : 'Select Account',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight:
+                            _hasSelection ? FontWeight.w500 : FontWeight.normal,
+                        color: _hasSelection
+                            ? AppColors.onSurface
+                            : AppColors.textMuted,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (_hasSelection &&
+                      accountType != null &&
+                      displayAccountType(accountType).toLowerCase() !=
+                          displayAccountName(accountName).toLowerCase()) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        displayAccountType(accountType),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary,
+                        ),
                       ),
                     ),
+                  ],
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.keyboard_arrow_down,
+                    size: 20,
+                    color: AppColors.textMuted,
                   ),
                 ],
-                const SizedBox(width: 6),
-                const Icon(
-                  Icons.keyboard_arrow_down,
-                  size: 20,
-                  color: AppColors.textMuted,
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -318,6 +341,7 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
               children: [
                 if (_step != _PickerStep.main)
                   IconButton(
+                    tooltip: 'Back to account types',
                     icon: const Icon(Icons.arrow_back,
                         size: 20, color: AppColors.onSurface),
                     onPressed: () {
@@ -339,6 +363,7 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Close account selector',
                   icon: const Icon(Icons.close,
                       size: 20, color: AppColors.textMuted),
                   onPressed: () => Navigator.of(context).pop(),
@@ -366,9 +391,9 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
               const SizedBox(height: 8),
               _buildAccountTypeTile(
                 icon: Icons.smartphone_outlined,
-                title: 'TNG',
-                subtitle: "TNG (Touch 'n Go eWallet)",
-                isSelected: widget.initialAccountType == 'E-Wallet',
+                title: 'E-Wallet',
+                subtitle: "Touch 'n Go, GrabPay, ShopeePay & more",
+                isSelected: isEWalletAccountType(widget.initialAccountType),
                 showChevron: true,
                 onTap: () => setState(() => _step = _PickerStep.eWallet),
               ),
@@ -377,13 +402,16 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
                 controller: _searchController,
                 autofocus: false,
                 onChanged: (val) => setState(() => _searchQuery = val.trim()),
-                style: const TextStyle(fontSize: 14, color: AppColors.onSurface),
+                style:
+                    const TextStyle(fontSize: 14, color: AppColors.onSurface),
                 decoration: InputDecoration(
+                  labelText: 'Search Malaysian banks',
                   hintText: 'Search Malaysian bank...',
                   prefixIcon:
                       const Icon(Icons.search, color: AppColors.textMuted),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
+                          tooltip: 'Clear bank search',
                           icon: const Icon(Icons.clear,
                               size: 18, color: AppColors.textMuted),
                           onPressed: () {
@@ -451,14 +479,34 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
                       ),
               ),
             ] else if (_step == _PickerStep.eWallet) ...[
-              _buildAccountTypeTile(
-                icon: Icons.account_balance_wallet_outlined,
-                title: "TNG (Touch 'n Go eWallet)",
-                subtitle: 'E-Wallet',
-                isSelected: widget.initialAccountType == 'E-Wallet' &&
-                    widget.initialAccountName == "Touch 'n Go eWallet",
-                onTap: () =>
-                    widget.onSelected('E-Wallet', "Touch 'n Go eWallet"),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.45,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      for (final provider in eWalletProviders)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: _buildAccountTypeTile(
+                            icon: Icons.account_balance_wallet_outlined,
+                            title: provider,
+                            subtitle: 'E-Wallet',
+                            isSelected: isEWalletAccountType(
+                                    widget.initialAccountType) &&
+                                displayAccountName(widget.initialAccountName)
+                                        .toLowerCase() ==
+                                    provider.toLowerCase(),
+                            onTap: () => widget.onSelected(
+                              'E-Wallet',
+                              provider,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ],
@@ -475,62 +523,68 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
     bool showChevron = false,
     required VoidCallback onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppTheme.inputBorderRadius),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primary.withValues(alpha: 0.05)
-              : AppColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(AppTheme.inputBorderRadius),
-          border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.borderNeutral,
-            width: isSelected ? 1.5 : 1.0,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: '$title. $subtitle${isSelected ? ', selected' : ''}',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTheme.inputBorderRadius),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? AppColors.primary.withValues(alpha: 0.05)
+                : AppColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(AppTheme.inputBorderRadius),
+            border: Border.all(
+              color: isSelected ? AppColors.primary : AppColors.borderNeutral,
+              width: isSelected ? 1.5 : 1.0,
+            ),
           ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(10),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 18, color: AppColors.primary),
               ),
-              child: Icon(icon, size: 18, color: AppColors.primary),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.onSurface,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onSurface,
+                      ),
                     ),
-                  ),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textMuted,
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            if (showChevron)
-              const Icon(Icons.chevron_right,
-                  size: 20, color: AppColors.textMuted)
-            else if (isSelected)
-              const Icon(Icons.check_circle,
-                  size: 18, color: AppColors.primary),
-          ],
+              if (showChevron)
+                const Icon(Icons.chevron_right,
+                    size: 20, color: AppColors.textMuted)
+              else if (isSelected)
+                const Icon(Icons.check_circle,
+                    size: 18, color: AppColors.primary),
+            ],
+          ),
         ),
       ),
     );

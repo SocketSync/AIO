@@ -14,12 +14,17 @@
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
     rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/finwise-ui-tokens.css">
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="currency-utils.js"></script>
   <script src="category-picker.js"></script>
   <script src="account-picker.js?v=20261216c"></script>
+  <link rel="stylesheet" href="css/finwise-theme.css">
+  <script src="theme-manager.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
+      darkMode: 'class',
       darkMode: "class",
       theme: {
         extend: {
@@ -202,7 +207,13 @@
           <span class="px-1.5 py-0.5 bg-growth-mint-subtle text-secondary text-[10px] rounded-full font-bold shrink-0 whitespace-nowrap">AI
             SMART</span>
         </div>
-        <div class="flex items-center gap-1 relative shrink-0">
+        <div class="flex items-center gap-1.5 relative shrink-0">
+          <!-- Eye-Friendly Soft Light / Dark Theme Toggle -->
+          <button type="button" data-theme-toggle onclick="FinWiseTheme.toggleTheme()" aria-label="Toggle light and dark theme"
+            class="fw-theme-toggle-btn shrink-0">
+            <span data-theme-icon class="material-symbols-outlined text-[19px]">dark_mode</span>
+          </button>
+
           <!-- Notification Bell -->
           <button aria-label="Notifications" onclick="showNotifModal()"
             class="w-10 h-10 flex items-center justify-center rounded-full text-text-muted hover:text-text-primary hover:bg-surface-container transition-colors">
@@ -278,13 +289,38 @@
         </label>
       </div>
 
-      <!-- Main Balance Bento Card -->
+      <!-- Dashboard Fetch Error / Retry Card (AIO-154) -->
+      <div id="dashboardErrorBanner" role="alert"
+        class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-3.5 shadow-xs">
+        <div class="flex items-start gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[18px]">cloud_off</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-bold text-rose-800">Unable to sync latest cloud data</p>
+            <p id="dashboardErrorMessage" class="text-[11px] text-rose-700/90 mt-0.5 leading-snug">Showing cached data. Check your connection and try again.</p>
+            <div class="flex items-center gap-2 mt-2">
+              <button id="dashboardRetryBtn" type="button" onclick="retryDashboardLoad()"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold hover:bg-rose-700 active:scale-95 transition-all">
+                <span class="material-symbols-outlined text-[14px]">refresh</span>
+                <span>Retry Sync</span>
+              </button>
+              <button type="button" onclick="hideDashboardErrorState()"
+                class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-rose-700 hover:bg-rose-100 transition-colors">
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Balance Bento Card (AIO-151 Enhanced Visual Hierarchy) -->
       <div
-        class="relative overflow-hidden rounded-2xl bg-gradient-to-b from-primary-container to-primary text-white p-4 shadow-md">
-        <div class="relative z-10 flex flex-col gap-2.5">
+        class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-container via-primary to-[#001a57] text-white p-4 sm:p-5 shadow-lg ring-1 ring-white/10">
+        <div class="relative z-10 flex flex-col gap-3">
           <!-- Card Top Row -->
           <div class="flex items-center justify-between gap-2 text-white/80">
-            <span class="text-[10px] sm:text-[11px] font-bold tracking-wider uppercase truncate min-w-0">Total Available Balance</span>
+            <span class="text-[10px] sm:text-[11px] font-bold tracking-widest uppercase truncate min-w-0">Total Available Balance</span>
             <div class="flex items-center gap-2 shrink-0">
               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-semibold whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]"></span>Active</span>
               <button aria-label="Toggle Balance Visibility"
@@ -295,10 +331,20 @@
             </div>
           </div>
 
-          <!-- Balance Metric Display -->
-          <div class="flex items-baseline gap-1.5 min-w-0">
-            <span id="balanceCurrency" class="text-base sm:text-lg font-bold text-white/90 shrink-0">RM</span>
-            <span class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white truncate" id="balanceValue">0.00</span>
+          <!-- Balance Metric Display + Live Savings Rate Pill + Pre-Spend Radar Pill -->
+          <div class="flex items-end justify-between gap-2 min-w-0">
+            <div class="flex items-baseline gap-1.5 min-w-0">
+              <span id="balanceCurrency" class="text-base sm:text-lg font-bold text-white/85 shrink-0">RM</span>
+              <span class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white truncate" id="balanceValue">0.00</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="heroSavingsRateBadge" class="hidden px-2 py-0.5 rounded-full bg-white/12 text-[10px] font-bold text-emerald-200 whitespace-nowrap shrink-0">0% saved</span>
+              <button type="button" onclick="openCanIBuyModal()"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11px] font-semibold backdrop-blur-xs transition-all active:scale-95 shrink-0 whitespace-nowrap">
+                <span class="material-symbols-outlined text-[14px]">radar</span>
+                <span>Can I buy...?</span>
+              </button>
+            </div>
           </div>
 
           <!-- Income vs Expenses Badges -->
@@ -374,23 +420,41 @@
               <span class="block text-[10px] text-text-muted leading-snug mt-0.5 truncate">Cash flow</span>
             </span>
           </button>
-          <button type="button" onclick="openSimulatorModal()"
+          <button type="button" onclick="openCanIBuyModal()"
             class="w-[112px] sm:w-auto flex-shrink-0 sm:flex-shrink min-w-0 snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-orange-50/80 hover:bg-orange-50 border border-orange-200/60 shadow-2xs transition-colors">
             <span class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-2xs">
               <span class="material-symbols-outlined text-orange-700 text-[18px]">science</span>
             </span>
             <span class="w-full min-w-0">
               <span class="block text-xs font-bold text-text-primary leading-tight truncate">Simulator</span>
-              <span class="block text-[10px] text-text-muted leading-snug mt-0.5 truncate">What-if test</span>
+              <span class="block text-[10px] text-text-muted leading-snug mt-0.5 truncate">Can I buy?</span>
             </span>
           </button>
           <div class="w-1 shrink-0 sm:hidden" aria-hidden="true"></div>
         </div>
       </section>
 
+      <!-- Search and category filters (Mobile dashboard parity) -->
+      <section class="rounded-2xl border border-border-neutral bg-white p-4 shadow-sm">
+        <div class="relative">
+          <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-text-muted" aria-hidden="true">search</span>
+          <input id="dashboardTransactionSearch" type="search" autocomplete="off"
+            aria-label="Search transactions by description"
+            oninput="setDashboardSearch(this.value)"
+            placeholder="Search transactions by description..."
+            class="h-11 w-full rounded-xl border border-border-neutral bg-surface-container-lowest pl-10 pr-10 text-sm text-text-primary outline-none focus:border-primary focus:ring-2 focus:ring-primary/10">
+          <button id="clearDashboardSearch" type="button" onclick="clearDashboardFilters()" class="absolute right-2 top-1/2 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-text-muted hover:bg-surface-container" aria-label="Clear search">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+        <div id="dashboardCategoryFilters" class="mt-2 flex gap-2 overflow-x-auto pb-1">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
       <!-- Compact AI Purchase Insights Banner -->
       <div id="aiPurchaseInsightCard"
-        class="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3 text-xs shadow-2xs">
+        class="rounded-xl bg-indigo-50/70 dark:bg-[#131C31] border border-indigo-100 dark:border-slate-700/80 p-3 text-xs shadow-2xs">
         <div class="flex items-start gap-2.5 min-w-0">
           <div
             class="w-7 h-7 rounded-lg bg-primary text-white flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
@@ -398,22 +462,37 @@
           </div>
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-primary flex items-center gap-1.5 min-w-0 truncate">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-primary dark:text-indigo-300 flex items-center gap-1.5 min-w-0 truncate">
                 <span class="truncate">✨ FinWise Purchase Insights</span>
                 <span id="aiInsightBadge"
-                  class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-bold shrink-0 whitespace-nowrap">Healthy</span>
+                  class="px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-[9px] font-bold shrink-0 whitespace-nowrap">Healthy</span>
               </span>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="showAiModal()"
-                  class="text-[10px] font-bold text-primary hover:underline whitespace-nowrap">Details →</button>
+                  class="text-[10px] font-bold text-primary dark:text-indigo-400 hover:underline whitespace-nowrap">Details →</button>
                 <button type="button" aria-label="Dismiss insight"
                   onclick="document.getElementById('aiPurchaseInsightCard').classList.add('hidden')"
-                  class="text-slate-400 hover:text-slate-700 leading-none px-0.5 text-sm font-bold">×</button>
+                  class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 leading-none px-0.5 text-sm font-bold">×</button>
               </div>
             </div>
-            <p id="aiPurchaseInsightText" class="text-[11px] text-slate-700 mt-1 leading-snug font-medium line-clamp-2 break-words">
+            <div id="aiPurchaseInsightLoading" class="hidden mt-1.5 space-y-1.5 animate-pulse" aria-live="polite">
+              <div class="flex items-center gap-1.5 text-[11px] font-semibold text-primary">
+                <span class="inline-block w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin"></span>
+                <span>Analyzing spending patterns...</span>
+              </div>
+              <div class="h-2.5 w-full rounded bg-indigo-200/70"></div>
+              <div class="h-2.5 w-3/4 rounded bg-indigo-200/50"></div>
+            </div>
+            <p id="aiPurchaseInsightText" class="text-[11px] text-slate-700 dark:text-slate-200 mt-1 leading-snug font-medium line-clamp-2 break-words">
               Analyzing your last 14 days of itemized receipts for smart savings tips...
             </p>
+            <div id="aiPurchaseInsightError" class="hidden mt-1.5 flex items-center justify-between gap-2 rounded-lg bg-red-50 border border-red-200 px-2.5 py-1.5 text-[11px] text-red-700">
+              <span id="aiPurchaseInsightErrorText" class="truncate">Unable to reach Gemini AI right now.</span>
+              <button type="button" onclick="retryDashboardAiInsight()"
+                class="shrink-0 px-2 py-0.5 rounded-md bg-red-600 text-white text-[10px] font-bold hover:bg-red-700 transition-colors">
+                Retry Analysis
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -422,11 +501,20 @@
       <section class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm font-bold text-text-primary truncate">Recent Transactions</h2>
-          <button class="text-[11px] font-semibold text-primary hover:underline flex items-center gap-0.5 shrink-0 whitespace-nowrap"
-            onclick="window.location.href='transactions.html'">
-            <span>View all</span>
-            <span class="material-symbols-outlined text-[14px]">chevron_right</span>
-          </button>
+          <div class="flex items-center gap-2 shrink-0">
+            <select id="dashboardSortSelect" aria-label="Sort transactions" onchange="renderDashboard()"
+              class="rounded-lg border border-slate-200 bg-surface-container-lowest px-2 py-1 text-[10px] font-bold text-text-primary outline-none focus:border-primary cursor-pointer">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="highest">Highest amount</option>
+              <option value="lowest">Lowest amount</option>
+            </select>
+            <button class="text-[11px] font-semibold text-primary hover:underline flex items-center gap-0.5 shrink-0 whitespace-nowrap"
+              onclick="window.location.href='transactions.html'">
+              <span>View all</span>
+              <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+            </button>
+          </div>
         </div>
 
         <div class="relative">
@@ -446,7 +534,39 @@
 
         <div id="recentRecords"
           class="divide-y divide-slate-100 border-t border-slate-100 -mx-4 px-1">
-          <div class="p-4 text-center text-xs text-text-muted">Loading transactions from Supabase...</div>
+          <!-- AIO-152: Initial Shimmer Skeleton Rows -->
+          <div class="p-3 space-y-3 animate-pulse" aria-label="Loading recent transactions">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-slate-200/80 shrink-0"></div>
+                <div class="space-y-1.5 flex-1">
+                  <div class="h-3 w-36 rounded bg-slate-200/80"></div>
+                  <div class="h-2.5 w-24 rounded bg-slate-100"></div>
+                </div>
+              </div>
+              <div class="h-3.5 w-16 rounded bg-slate-200/80 shrink-0"></div>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-slate-200/80 shrink-0"></div>
+                <div class="space-y-1.5 flex-1">
+                  <div class="h-3 w-40 rounded bg-slate-200/80"></div>
+                  <div class="h-2.5 w-28 rounded bg-slate-100"></div>
+                </div>
+              </div>
+              <div class="h-3.5 w-16 rounded bg-slate-200/80 shrink-0"></div>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-slate-200/80 shrink-0"></div>
+                <div class="space-y-1.5 flex-1">
+                  <div class="h-3 w-32 rounded bg-slate-200/80"></div>
+                  <div class="h-2.5 w-20 rounded bg-slate-100"></div>
+                </div>
+              </div>
+              <div class="h-3.5 w-14 rounded bg-slate-200/80 shrink-0"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -475,7 +595,17 @@
           <a href="summary.html" class="text-[11px] font-semibold text-primary hover:underline shrink-0 whitespace-nowrap">Full Analytics →</a>
         </div>
         <div id="categoryChart" class="mt-2 space-y-3">
-          <p class="text-xs text-text-muted">No expenses recorded for this month.</p>
+          <!-- AIO-152: Monthly Breakdown Shimmer Skeleton -->
+          <div class="space-y-2.5 animate-pulse" aria-label="Loading monthly breakdown">
+            <div class="space-y-1">
+              <div class="flex justify-between"><div class="h-2.5 w-24 rounded bg-slate-200/80"></div><div class="h-2.5 w-14 rounded bg-slate-200/80"></div></div>
+              <div class="h-1.5 w-full rounded-full bg-slate-100"></div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between"><div class="h-2.5 w-20 rounded bg-slate-200/80"></div><div class="h-2.5 w-12 rounded bg-slate-200/80"></div></div>
+              <div class="h-1.5 w-3/4 rounded-full bg-slate-100"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -583,9 +713,11 @@
 
         <!-- Hidden Camera Input (Scan button - camera only) -->
         <input type="file" id="receiptCameraInput" accept="image/*" capture="environment" class="hidden"
+          aria-label="Take a receipt photo"
           onchange="handleReceiptFileSelected(event)" />
         <!-- Hidden File Upload Input (Upload button - images + PDFs) -->
         <input type="file" id="receiptUploadInput" accept="image/*, application/pdf" class="hidden"
+          aria-label="Upload a receipt image or PDF"
           onchange="handleReceiptFileSelected(event)" />
 
         <!-- Smart Receipt AI Scanner Banner (supports drag & drop) -->
@@ -651,6 +783,51 @@
           </div>
         </div>
 
+        <!-- Receipt Image Preview & Controls Stage (AIO-167) -->
+        <div id="receiptPreviewStage" class="hidden mb-4 rounded-xl border border-indigo-200 bg-slate-900/95 p-3 text-white space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold tracking-wide uppercase text-indigo-200 flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[15px]">image_search</span>
+              <span>Receipt Preview</span>
+            </span>
+            <span id="receiptPreviewMeta" class="text-[10px] font-semibold text-slate-300">100% · 0°</span>
+          </div>
+          <div class="relative w-full h-48 rounded-lg bg-slate-950 overflow-hidden flex items-center justify-center border border-slate-700/80">
+            <img id="receiptPreviewImg" src="" alt="Receipt preview" class="max-w-full max-h-full object-contain transition-transform duration-200 select-none" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="adjustReceiptPreviewZoom(-0.25)" title="Zoom out"
+                class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold inline-flex items-center gap-0.5 transition-colors">
+                <span class="material-symbols-outlined text-[15px]">zoom_out</span>
+              </button>
+              <button type="button" onclick="adjustReceiptPreviewZoom(0.25)" title="Zoom in"
+                class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold inline-flex items-center gap-0.5 transition-colors">
+                <span class="material-symbols-outlined text-[15px]">zoom_in</span>
+              </button>
+              <button type="button" onclick="rotateReceiptPreview(-90)" title="Rotate left"
+                class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold inline-flex items-center gap-0.5 transition-colors">
+                <span class="material-symbols-outlined text-[15px]">rotate_left</span>
+              </button>
+              <button type="button" onclick="rotateReceiptPreview(90)" title="Rotate right"
+                class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold inline-flex items-center gap-0.5 transition-colors">
+                <span class="material-symbols-outlined text-[15px]">rotate_right</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="retakeReceiptPreview()"
+                class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold transition-colors">
+                Retake
+              </button>
+              <button type="button" id="confirmReceiptExtractBtn" onclick="confirmReceiptPreviewAndScan()"
+                class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-bold inline-flex items-center gap-1 shadow-sm transition-colors">
+                <span class="material-symbols-outlined text-[14px]">auto_awesome</span>
+                <span>Extract with AI</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- Receipt Scan Toast Notification -->
         <div id="receiptScanToast"
           class="hidden mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-medium flex items-center justify-between">
@@ -691,10 +868,10 @@
         <!-- Category -->
         <label class="block text-xs font-semibold text-text-muted mb-1" for="dashboardCategoryBtn">Category</label>
         <input type="hidden" id="transactionCategory" value="Food & Dining">
-        <button type="button" id="dashboardCategoryBtn" onclick="openDashboardCategoryPicker()"
+        <button type="button" id="dashboardCategoryBtn" aria-label="Select transaction category" onclick="openDashboardCategoryPicker()"
           class="w-full rounded-lg border border-slate-300 hover:border-primary/60 bg-white px-3 py-2.5 text-sm mb-3 text-left flex items-center justify-between gap-2 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all">
           <span id="dashboardCategoryDisplay" class="flex items-center gap-2 min-w-0 truncate"></span>
-          <span class="material-symbols-outlined text-slate-400 text-[18px] shrink-0">expand_more</span>
+          <span class="material-symbols-outlined text-slate-400 text-[18px] shrink-0" aria-hidden="true">expand_more</span>
         </button>
 
         <!-- Account (Interactive Custom Account Picker) -->
@@ -709,11 +886,18 @@
           <span class="material-symbols-outlined text-slate-400 text-[18px] shrink-0">expand_more</span>
         </button>
 
-        <!-- Note (Single-line merchant / title) -->
-        <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionDescription">Note</label>
+        <!-- Note (Single-line merchant / title) + Lightweight MY Smart Match Badge -->
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <label class="block text-xs font-semibold text-text-muted" for="transactionDescription">Note</label>
+          <span id="mySmartMatchBadge"
+            class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-700/60 text-[10px] font-bold text-primary dark:text-indigo-300 whitespace-nowrap">
+            🇲🇾 MY Smart Match
+          </span>
+        </div>
         <input id="transactionDescription"
+          oninput="detectMySmartMerchant(this.value)"
           class="w-full rounded-lg border border-slate-300 p-2.5 text-sm mb-3 outline-none focus:border-primary"
-          maxlength="140" placeholder="e.g. Aeon, Village Grocer, Starbucks">
+          maxlength="140" placeholder="e.g. Jaya Grocer, ZUS, Petronas, TNB">
 
         <!-- Description (Multi-line details / receipt items) -->
         <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionDetails">Description</label>
@@ -721,17 +905,28 @@
           class="w-full rounded-lg border border-slate-300 p-2.5 text-sm mb-3 outline-none focus:border-primary resize-y"
           placeholder="Enter transaction details or receipt items..."></textarea>
 
-        <!-- Extracted Itemized Receipt Items Preview -->
-        <div id="modalReceiptItemsPreview" class="hidden mb-4 rounded-xl border border-indigo-100 bg-indigo-50/40 p-3">
-          <div class="flex items-center justify-between mb-2">
+        <!-- Extracted Itemized Receipt Items Preview & Manual Correction (AIO-170) -->
+        <div id="modalReceiptItemsPreview" class="hidden mb-4 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-bold text-primary flex items-center gap-1">
               <span>🧾</span>
-              <span>Itemized Receipt Breakdown (<span id="modalReceiptItemsCount">0</span>)</span>
+              <span>Review &amp; Edit Scanned Items (<span id="modalReceiptItemsCount">0</span>)</span>
             </span>
-            <button type="button" onclick="clearPendingReceiptItems()"
-              class="text-[10px] font-semibold text-text-muted hover:text-alert-coral">Clear items</button>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="addManualReceiptItem()"
+                class="text-[10px] font-bold text-primary hover:underline">+ Add item</button>
+              <button type="button" onclick="clearPendingReceiptItems()"
+                class="text-[10px] font-semibold text-text-muted hover:text-alert-coral">Clear</button>
+            </div>
           </div>
-          <div id="modalReceiptItemsList" class="space-y-1.5 max-h-36 overflow-y-auto pr-1"></div>
+          <div id="modalReceiptItemsList" class="space-y-1.5 max-h-44 overflow-y-auto pr-1"></div>
+          <div class="flex items-center justify-between pt-1.5 border-t border-indigo-100">
+            <span id="modalReceiptItemsSumLabel" class="text-[11px] font-semibold text-slate-600">Items Subtotal: RM 0.00</span>
+            <button type="button" onclick="recalculateTotalFromReceiptItems()"
+              class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-[10px] font-bold text-primary hover:bg-indigo-50 transition-colors">
+              Sync to Total
+            </button>
+          </div>
         </div>
 
         <!-- Immediate AI Purchase Frequency Tip (when scanning) -->
@@ -749,6 +944,88 @@
       </form>
     </div>
 
+    <!-- Pre-Spend Decision Radar ("Can I Buy This?") Bottom Sheet / Modal -->
+    <div id="canIBuyModal"
+      class="hidden fixed inset-0 z-[78] items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-xs p-0 sm:p-4"
+      onclick="if(event.target===this)closeCanIBuyModal()">
+      <div class="w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white border border-slate-200 shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]">radar</span>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-sm font-bold text-text-primary truncate">Can I Buy This?</h2>
+              <p class="text-[11px] text-text-muted truncate">Instant pre-spend verdict from your live balance</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeCanIBuyModal()" aria-label="Close"
+            class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:bg-surface-container transition-colors shrink-0">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <!-- 1-Step Price Input + Optional Item Name -->
+        <div class="space-y-3">
+          <div>
+            <label for="canIBuyPrice" class="block text-xs font-bold text-text-primary mb-1">Item Price (<span id="canIBuyCurrLabel">RM</span>)</label>
+            <div class="relative flex items-center">
+              <span id="canIBuyCurrPrefix" class="absolute left-3.5 text-base font-extrabold text-text-muted">RM</span>
+              <input id="canIBuyPrice" type="number" min="0.01" step="0.01" placeholder="0.00" oninput="evaluateCanIBuyVerdict()"
+                class="w-full pl-12 pr-4 py-3 rounded-xl border border-slate-300 text-xl font-extrabold text-text-primary outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all">
+            </div>
+          </div>
+
+          <div>
+            <label for="canIBuyName" class="block text-[11px] font-semibold text-text-muted mb-1">Item Name <span class="font-normal opacity-75">(optional)</span></label>
+            <input id="canIBuyName" type="text" maxlength="80" placeholder="e.g. Noise-cancelling headphones, Dinner out"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-text-primary outline-none focus:border-primary transition-all">
+          </div>
+
+          <!-- Quick Category Chips -->
+          <div class="flex flex-wrap gap-1.5" id="canIBuyCategoryChips">
+            <button type="button" data-cat="Shopping" onclick="selectCanIBuyCategory('Shopping')" class="can-i-buy-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary text-white transition-all">Shopping</button>
+            <button type="button" data-cat="Food & Dining" onclick="selectCanIBuyCategory('Food & Dining')" class="can-i-buy-chip px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface-container text-text-muted hover:text-text-primary transition-all">Dining</button>
+            <button type="button" data-cat="Entertainment" onclick="selectCanIBuyCategory('Entertainment')" class="can-i-buy-chip px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface-container text-text-muted hover:text-text-primary transition-all">Entertainment</button>
+            <button type="button" data-cat="Transportation" onclick="selectCanIBuyCategory('Transportation')" class="can-i-buy-chip px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface-container text-text-muted hover:text-text-primary transition-all">Transport</button>
+            <button type="button" data-cat="Groceries" onclick="selectCanIBuyCategory('Groceries')" class="can-i-buy-chip px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface-container text-text-muted hover:text-text-primary transition-all">Groceries</button>
+          </div>
+        </div>
+
+        <!-- Traffic-Light Verdict Card -->
+        <div id="canIBuyVerdictCard" class="rounded-2xl border border-slate-200 bg-surface-container-low p-4 space-y-3 transition-all">
+          <div class="flex items-start gap-2.5">
+            <span id="canIBuyVerdictDot" class="text-lg leading-none shrink-0 mt-0.5">💡</span>
+            <div class="min-w-0 flex-1">
+              <p id="canIBuyVerdictTitle" class="text-sm font-extrabold text-text-primary">Enter a price to check affordability</p>
+              <p id="canIBuyVerdictText" class="text-xs text-text-muted mt-1 leading-relaxed">We'll check your live balance, remaining monthly budget, and active savings goals instantly.</p>
+            </div>
+          </div>
+          <div id="canIBuyMetricsRow" class="hidden grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/70 text-[11px]">
+            <div>
+              <span class="text-text-muted block">Balance After</span>
+              <span id="canIBuyBalanceAfter" class="font-bold text-text-primary">RM 0.00</span>
+            </div>
+            <div class="text-right">
+              <span class="text-text-muted block">Budget Remaining</span>
+              <span id="canIBuyBudgetAfter" class="font-bold text-text-primary">RM 0.00</span>
+            </div>
+          </div>
+          <button id="canIBuyLogBtn" type="button" onclick="logCanIBuyPurchase()"
+            class="hidden w-full py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-bold shadow-sm transition-all active:scale-[0.99] flex items-center justify-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px]">add_shopping_cart</span>
+            <span>Log This Purchase Now</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <span id="canIBuyContextNote" class="text-[10px] text-text-muted">Synced with live balance</span>
+          <button type="button" onclick="closeCanIBuyModal(); openSimulatorModal();"
+            class="text-[11px] font-bold text-primary hover:underline">Advanced Simulator →</button>
+        </div>
+      </div>
+    </div>
+
     <!-- AI Purchase Insights Interactive Modal -->
     <div id="aiPurchaseInsightsModal"
       class="hidden fixed inset-0 z-[75] items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3"
@@ -764,8 +1041,8 @@
               <p class="text-[10px] text-text-muted">14-Day Itemized Receipt Frequency Check</p>
             </div>
           </div>
-          <button type="button" onclick="closeAiModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-full">
-            <span class="material-symbols-outlined text-[20px]">close</span>
+          <button type="button" aria-label="Close AI insight" onclick="closeAiModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
           </button>
         </div>
         <div id="aiModalBody"
@@ -792,9 +1069,9 @@
               <p class="text-[11px] text-secondary font-semibold mt-0.5">Enable Dual Login (Google + Email)</p>
             </div>
           </div>
-          <button type="button" onclick="closeGooglePasswordModal()"
+          <button type="button" aria-label="Close password setup" onclick="closeGooglePasswordModal()"
             class="text-slate-400 hover:text-slate-600 p-1 rounded-full">
-            <span class="material-symbols-outlined text-[20px]">close</span>
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
           </button>
         </div>
 
@@ -872,19 +1149,19 @@
         <div class="mt-4 space-y-4">
           <label class="block">
             <div class="flex items-center justify-between text-xs"><span class="font-bold text-text-primary">Savings Allocation</span><span id="savingsPctValue" class="font-bold text-primary">25%</span></div>
-            <input id="savingsPct" type="range" min="10" max="40" step="1" value="25" oninput="renderSimulator()" class="mt-2 w-full accent-primary">
+            <input id="savingsPct" type="range" min="10" max="40" step="1" value="25" aria-label="Savings allocation percentage" oninput="renderSimulator()" class="mt-2 w-full accent-primary">
           </label>
           <label class="block">
             <div class="flex items-center justify-between text-xs"><span class="font-bold text-text-primary">Dining Budget Cut</span><span id="diningCutPctValue" class="font-bold text-primary">20%</span></div>
-            <input id="diningCutPct" type="range" min="0" max="50" step="5" value="20" oninput="renderSimulator()" class="mt-2 w-full accent-primary">
+            <input id="diningCutPct" type="range" min="0" max="50" step="5" value="20" aria-label="Dining budget reduction percentage" oninput="renderSimulator()" class="mt-2 w-full accent-primary">
           </label>
           <div class="grid grid-cols-2 gap-2">
-            <label class="flex items-center gap-2 rounded-xl border border-border-neutral p-3 text-xs font-semibold"><input id="gymActive" type="checkbox" checked onchange="renderSimulator()" class="accent-primary"> Gym RM89/mo</label>
-            <label class="flex items-center gap-2 rounded-xl border border-border-neutral p-3 text-xs font-semibold"><input id="netflixActive" type="checkbox" onchange="renderSimulator()" class="accent-primary"> Netflix RM29/mo</label>
+            <label class="flex items-center gap-2 rounded-xl border border-border-neutral p-3 text-xs font-semibold"><input id="gymActive" type="checkbox" checked aria-label="Include Gym subscription, RM 89 per month" onchange="renderSimulator()" class="accent-primary"> Gym RM89/mo</label>
+            <label class="flex items-center gap-2 rounded-xl border border-border-neutral p-3 text-xs font-semibold"><input id="netflixActive" type="checkbox" aria-label="Include Netflix subscription, RM 29 per month" onchange="renderSimulator()" class="accent-primary"> Netflix RM29/mo</label>
           </div>
           <label class="block">
             <span class="text-xs font-bold text-text-primary">Custom Monthly Expense</span>
-            <input id="customExpense" type="number" min="0" step="0.01" value="0" oninput="renderSimulator()" class="mt-1 h-10 w-full rounded-xl border border-border-neutral px-3 text-sm outline-none focus:border-primary">
+            <input id="customExpense" type="number" min="0" step="0.01" value="0" aria-label="Custom monthly expense amount in ringgit" oninput="renderSimulator()" class="mt-1 h-10 w-full rounded-xl border border-border-neutral px-3 text-sm outline-none focus:border-primary">
           </label>
         </div>
         <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -971,8 +1248,8 @@
         <div class="flex items-center gap-2">
           <!-- User avatar -->
           <div id="aiChatAvatar" class="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-[11px] font-bold overflow-hidden">U</div>
-          <button onclick="toggleAiAssistant()" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
-            <span class="material-symbols-outlined text-[20px]">close</span>
+          <button type="button" aria-label="Close AI Assistant" onclick="toggleAiAssistant()" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
           </button>
         </div>
       </div>
@@ -1177,18 +1454,18 @@
       <!-- ─── FIXED BOTTOM INPUT AREA ─── -->
       <div class="bg-white border-t border-slate-200 px-3 py-2.5 shrink-0 pb-safe">
         <div class="flex items-center gap-2">
-          <button onclick="triggerAiCameraCapture()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 hover:text-blue-900 transition-colors shrink-0">
-            <span class="material-symbols-outlined text-[20px]">photo_camera</span>
+          <button type="button" aria-label="Attach a receipt photo" onclick="triggerAiCameraCapture()" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 hover:text-blue-900 transition-colors shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_camera</span>
           </button>
           <div class="flex-1 relative flex items-center">
-            <input id="aiChatInput" type="text" placeholder="Speak or type..." onkeydown="if(event.key==='Enter')aiSendMessage()"
+            <input id="aiChatInput" type="text" aria-label="Ask FinWise AI" placeholder="Speak or type..." onkeydown="if(event.key==='Enter')aiSendMessage()"
               class="w-full pl-3 pr-10 py-2 rounded-full bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-900 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-slate-400">
-            <button onclick="aiStartVoice()" class="absolute right-2 w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:text-blue-900 transition-colors">
-              <span class="material-symbols-outlined text-[18px]">mic</span>
+            <button type="button" aria-label="Start voice input" onclick="aiStartVoice()" class="absolute right-2 w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:text-blue-900 transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">mic</span>
             </button>
           </div>
-          <button onclick="aiSendMessage()" class="w-9 h-9 rounded-full bg-blue-900 flex items-center justify-center text-white hover:bg-blue-800 active:scale-95 transition-all shadow-sm shrink-0">
-            <span class="material-symbols-outlined text-[18px]">send</span>
+          <button type="button" aria-label="Send message to FinWise AI" onclick="aiSendMessage()" class="w-9 h-9 rounded-full bg-blue-900 flex items-center justify-center text-white hover:bg-blue-800 active:scale-95 transition-all shadow-sm shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
           </button>
         </div>
         <p class="text-[9px] text-slate-400 text-center mt-1.5 font-medium">Multi-currency enabled • Powered by Google Gemini</p>
@@ -1288,14 +1565,16 @@
       const out = [];
       for (const entry of rawItems) {
         if (typeof entry === "string" && entry.trim()) {
+          const cleanName = sanitizeAccountTag(entry).replace(/[<>]/g, "").trim().slice(0, 120);
+          if (!cleanName) continue;
           out.push({
-            item_name: entry.replace(/[<>]/g, "").trim().slice(0, 120),
+            item_name: cleanName,
             price: 0,
             quantity: 1,
             category: fallbackCategory || "General"
           });
         } else if (entry && typeof entry === "object") {
-          const itemName = String(entry.item_name || entry.name || "").replace(/[<>]/g, "").trim().slice(0, 120);
+          const itemName = sanitizeAccountTag(entry.item_name || entry.name || "").replace(/[<>]/g, "").trim().slice(0, 120);
           if (!itemName) continue;
           const p = Number(entry.price);
           const q = parseInt(entry.quantity, 10);
@@ -1347,8 +1626,15 @@
         .join("\n");
     }
 
+    function sanitizeAccountTag(text) {
+      if (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.stripAccountTag === 'function') {
+        return FinWiseAccountPicker.stripAccountTag(text);
+      }
+      return String(text || '').replace(/\n?\[\[fw_acc:.*?\]\]/g, '').trim();
+    }
+
     function parseDetailsTextToReceiptItems(text, fallbackCategory = "General", existingItems = []) {
-      const raw = String(text || "").trim();
+      const raw = sanitizeAccountTag(text);
       if (!raw) return [];
       const existingByName = {};
       if (Array.isArray(existingItems)) {
@@ -1459,8 +1745,9 @@
       if (titleKey && dateKey && Array.isArray(cache["sig_" + titleKey + "_" + dateKey]) && cache["sig_" + titleKey + "_" + dateKey].length > 0) {
         return cache["sig_" + titleKey + "_" + dateKey];
       }
-      if (row.notes && String(row.notes).trim()) {
-        const fromNotes = parseDetailsTextToReceiptItems(row.notes, row.category || "General");
+      const cleanedRowNotes = sanitizeAccountTag(row.notes);
+      if (cleanedRowNotes) {
+        const fromNotes = parseDetailsTextToReceiptItems(cleanedRowNotes, row.category || "General");
         if (fromNotes.length > 0) return fromNotes;
       }
       return getBuiltinDemoReceiptItems(row.title || row.description, row.category);
@@ -1474,7 +1761,9 @@
     }
 
     function money(amount) {
-      return Number(amount || 0).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return window.FinWiseCurrency
+        ? FinWiseCurrency.formatNumber(amount)
+        : Number(amount || 0).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
     function currentMonth() {
@@ -1513,7 +1802,13 @@
         return String(transaction.description || '').toLowerCase().includes(query) ||
           String(transaction.notes || '').toLowerCase().includes(query) ||
           receiptMatch;
-      }).sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+      }).sort((a, b) => {
+        const sortMode = document.getElementById('dashboardSortSelect')?.value || 'newest';
+        if (sortMode === 'oldest') return (a.date + a.id).localeCompare(b.date + b.id);
+        if (sortMode === 'highest') return Number(b.amount || 0) - Number(a.amount || 0);
+        if (sortMode === 'lowest') return Number(a.amount || 0) - Number(b.amount || 0);
+        return (b.date + b.id).localeCompare(a.date + a.id);
+      });
     }
 
     function renderDashboardCategoryFilters() {
@@ -1524,8 +1819,8 @@
         return `
           <button type="button" onclick="setDashboardCategory(${category.id === null ? 'null' : `'${category.id}'`})"
             class="shrink-0 rounded-full border px-3 py-1.5 text-[10px] font-bold transition-colors ${selected
-              ? 'border-primary bg-primary text-white'
-              : 'border-border-neutral bg-surface-container-lowest text-on-surface hover:bg-surface-container'}">
+              ? 'border-primary bg-primary dark:bg-blue-600 dark:border-blue-500 text-white'
+              : 'border-border-neutral bg-surface-container-lowest text-on-surface hover:bg-surface-container dark:bg-slate-800/90 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}">
             ${escapeHtml(category.name)}
           </button>`;
       }).join('');
@@ -1653,54 +1948,16 @@
 
     const DEMO_DEFAULT_TRANSACTIONS = {
       "demo@finwise-app.xyz": [
-        { type: "income", amount: 5200.00, category: "Salary", description: "Monthly Tech Salary", dateOffset: -7, receipt_items: [] },
         {
-          type: "expense",
-          amount: 224.00,
-          category: "Shopping",
-          description: "AEON Mall Supermarket & Footwear",
-          dateOffset: -5,
-          receipt_items: [
-            { item_name: "Nike Sneakers", price: 199.00, quantity: 1, category: "Clothing" },
-            { item_name: "Colgate Toothpaste", price: 12.50, quantity: 2, category: "Groceries" }
-          ]
-        },
-        {
-          type: "expense",
-          amount: 68.40,
-          category: "Groceries",
-          description: "Village Grocer Weekly Essentials",
-          dateOffset: -3,
-          receipt_items: [
-            { item_name: "Organic Bananas", price: 14.50, quantity: 1, category: "Groceries" },
-            { item_name: "Farm Fresh Milk 2L", price: 18.90, quantity: 2, category: "Groceries" },
-            { item_name: "Artisan Sourdough Loaf", price: 16.10, quantity: 1, category: "Groceries" }
-          ]
-        },
-        {
-          type: "expense",
-          amount: 189.00,
-          category: "Shopping",
-          description: "JD Sports Mid Valley",
-          dateOffset: -2,
-          receipt_items: [
-            { item_name: "Casual Running Shoes", price: 169.00, quantity: 1, category: "Clothing" },
-            { item_name: "Athletic Crew Socks", price: 20.00, quantity: 1, category: "Clothing" }
-          ]
-        },
-        {
-          type: "expense",
-          amount: 24.50,
-          category: "Food & Dining",
-          description: "Artisan Coffee & Pastry",
-          dateOffset: -1,
-          receipt_items: [
-            { item_name: "Flat White Coffee", price: 13.00, quantity: 1, category: "Food & Dining" },
-            { item_name: "Almond Croissant", price: 11.50, quantity: 1, category: "Food & Dining" }
-          ]
-        },
-        { type: "expense", amount: 85.00, category: "Transportation", description: "RON95 Fuel Refill", dateOffset: -1, receipt_items: [] },
-        { type: "income", amount: 650.00, category: "Freelance", description: "UI/UX Architecture Advisory", dateOffset: 0, receipt_items: [] }
+          type: "income",
+          amount: 5230.00,
+          category: "Salary",
+          description: "Opening Balance",
+          account_type: "Bank",
+          account_name: "Maybank",
+          dateOffset: 0,
+          receipt_items: []
+        }
       ]
     };
 
@@ -2251,6 +2508,7 @@
           }
 
           if (!error && Array.isArray(data)) {
+            hideDashboardErrorState();
             // If Demo Account has 0 transactions in Supabase and hasn't been seeded yet, seed to Supabase
             if (data.length === 0 && email === 'demo@finwise-app.xyz') {
               const seeded = await seedDemoTransactionsIfNeeded(userId, email);
@@ -2260,17 +2518,24 @@
             const nextTransactions = data.map(row => {
               const resolvedAcc = window.FinWiseAccountPicker
                 ? FinWiseAccountPicker.resolveTxAccount(row)
-                : { account_name: row.account_name || "", account_type: row.account_type || "" };
+                : { account_id: row.account_id || row.accountId || "", account_name: row.account_name || row.accountName || "", account_type: row.account_type || row.accountType || "" };
+              const cleanNotes = window.FinWiseAccountPicker && FinWiseAccountPicker.stripAccountFromNotes
+                ? FinWiseAccountPicker.stripAccountFromNotes(row.notes || "")
+                : (row.notes || "");
               return {
                 id: row.id,
                 type: row.type,
                 amount: Number(row.amount),
                 category: row.category || idToCategoryMap[row.category_id] || "Other Expenses",
+                account_id: resolvedAcc.account_id || null,
+                accountId: resolvedAcc.account_id || null,
                 account_type: resolvedAcc.account_type,
+                accountType: resolvedAcc.account_type,
                 account_name: resolvedAcc.account_name,
+                accountName: resolvedAcc.account_name,
                 description: row.title || row.description || "",
                 date: (row.transaction_date || row.date || localDateString()).slice(0, 10),
-                notes: row.notes || "",
+                notes: cleanNotes,
                 receipt_items: resolveReceiptItemsForRow(row)
               };
             });
@@ -2321,12 +2586,41 @@
           return;
         } catch (e) {
           console.warn("Supabase load transactions notice:", e);
+          showDashboardErrorState(e && e.message ? `Cloud sync interrupted (${e.message}). Showing locally cached records.` : "Could not reach FinWise Cloud. Showing locally cached records.");
         }
       }
 
       // 2. Offline fallback to local cache if network is unreachable
       transactions = loadLocalTransactions();
       renderDashboard();
+    }
+
+    function showDashboardErrorState(message) {
+      const banner = document.getElementById("dashboardErrorBanner");
+      const msgEl = document.getElementById("dashboardErrorMessage");
+      if (msgEl && message) msgEl.textContent = message;
+      if (banner) banner.classList.remove("hidden");
+    }
+
+    function hideDashboardErrorState() {
+      const banner = document.getElementById("dashboardErrorBanner");
+      if (banner) banner.classList.add("hidden");
+    }
+
+    async function retryDashboardLoad() {
+      const btn = document.getElementById("dashboardRetryBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="material-symbols-outlined text-[14px] animate-spin">progress_activity</span><span>Retrying...</span>';
+      }
+      try {
+        await loadTransactions();
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span class="material-symbols-outlined text-[14px]">refresh</span><span>Retry Sync</span>';
+        }
+      }
     }
 
     function toggleBalance() {
@@ -2353,25 +2647,29 @@
         } catch (_) { }
       }
 
-      // 2. Preserve only accounts registry and user-specific transaction histories
-      const preservedAccounts = localStorage.getItem('finwise_user_accounts');
-      const preservedTx = {};
+      // 2. Preserve accounts registry, custom wallets, per-tx account cache, and user transaction caches
+      const preservedKeys = {};
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith('finwise_transactions_')) {
-          preservedTx[k] = localStorage.getItem(k);
+        if (k && (
+          k === 'finwise_theme' ||
+          k === 'finwise_user_accounts' ||
+          k === 'finwise_custom_accounts_v2' ||
+          k === 'finwise_accounts_migrated_v2' ||
+          k === 'finwise_tx_accounts_cache_v1' ||
+          k.startsWith('finwise_transactions_') ||
+          k.startsWith('finwise_receipt_items_cache_')
+        )) {
+          preservedKeys[k] = localStorage.getItem(k);
         }
       }
 
-      // 3. Clear ALL localStorage tokens
+      // 3. Clear auth session tokens from localStorage
       localStorage.clear();
 
-      // 4. Restore preserved data
-      if (preservedAccounts) {
-        localStorage.setItem('finwise_user_accounts', preservedAccounts);
-      }
-      for (const k in preservedTx) {
-        localStorage.setItem(k, preservedTx[k]);
+      // 4. Restore preserved non-session data
+      for (const k in preservedKeys) {
+        localStorage.setItem(k, preservedKeys[k]);
       }
 
       // 5. Clear sessionStorage
@@ -2602,16 +2900,21 @@
 
       aiInsightInFlight = true;
       lastAiInsightFetchAt = Date.now();
+      setDashboardAiInsightError(null);
+      setDashboardAiInsightLoading(true);
       try {
-        const res = await fetch('/api/ai-purchase-insights', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            recentTransactions: transactions.slice(0, 15),
-            currentReceipt: currentReceipt,
-            currency: curr
-          })
-        });
+        const res = await withTimeout(
+          fetch('/api/ai-purchase-insights', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              recentTransactions: transactions.slice(0, 15),
+              currentReceipt: currentReceipt,
+              currency: curr
+            })
+          }),
+          12000
+        );
         if (res.ok) {
           const apiData = await res.json();
           if (apiData && apiData.success && apiData.insight) {
@@ -2619,12 +2922,49 @@
             latestAiInsightResult = apiData;
             writeCachedAiInsight(fingerprint, apiData);
             updateDashboardAiInsightBanner(apiData);
+          } else if (force) {
+            setDashboardAiInsightError('Not enough recent transactions for deep AI analysis.');
           }
+        } else if (force) {
+          setDashboardAiInsightError('Gemini AI service returned an error. Tap Retry Analysis.');
         }
-      } catch (_) {
+      } catch (err) {
+        if (force) {
+          setDashboardAiInsightError('AI request timed out or failed. Tap Retry Analysis.');
+        }
       } finally {
         aiInsightInFlight = false;
+        setDashboardAiInsightLoading(false);
       }
+    }
+
+    function setDashboardAiInsightLoading(isLoading) {
+      const loadingEl = document.getElementById('aiPurchaseInsightLoading');
+      const textEl = document.getElementById('aiPurchaseInsightText');
+      const badgeEl = document.getElementById('aiInsightBadge');
+      if (loadingEl) loadingEl.classList.toggle('hidden', !isLoading);
+      if (textEl) textEl.classList.toggle('hidden', isLoading);
+      if (badgeEl && isLoading) {
+        badgeEl.textContent = 'Analyzing...';
+        badgeEl.className = 'px-1.5 py-0.5 rounded-full bg-indigo-100 text-primary text-[9px] font-bold shrink-0 whitespace-nowrap';
+      }
+    }
+
+    function setDashboardAiInsightError(message) {
+      const errBox = document.getElementById('aiPurchaseInsightError');
+      const errText = document.getElementById('aiPurchaseInsightErrorText');
+      if (!errBox) return;
+      if (message) {
+        if (errText) errText.textContent = message;
+        errBox.classList.remove('hidden');
+      } else {
+        errBox.classList.add('hidden');
+      }
+    }
+
+    function retryDashboardAiInsight() {
+      setDashboardAiInsightError(null);
+      refreshDashboardAiInsight(null, true);
     }
 
     function updateDashboardAiInsightBanner(result) {
@@ -2697,21 +3037,61 @@
       box.classList.remove('hidden');
       if (countEl) countEl.textContent = String(pendingReceiptItems.length);
       list.innerHTML = `
-        <p class="text-[11px] font-semibold text-text-muted">Details:</p>
+        <p class="text-[10px] font-semibold text-text-muted mb-1">Edit item name, qty, or price before saving:</p>
         ${pendingReceiptItems.map((it, idx) => {
+          const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
           const price = Number(it.price || 0);
-          const priceTag = price > 0 ? `<span class="text-[10px] font-semibold text-slate-500 shrink-0">${escapeHtml(curr)} ${price.toFixed(2)}</span>` : '';
           return `
-            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-700 leading-snug">
-              <span class="truncate">${parseInt(it.quantity, 10) || 1}x ${escapeHtml(it.item_name)}</span>
-              <span class="flex items-center gap-1.5 shrink-0">
-                ${priceTag}
-                <button type="button" onclick="removePendingReceiptItem(${idx})" class="text-slate-400 hover:text-alert-coral font-bold leading-none shrink-0" title="Remove item">×</button>
-              </span>
+            <div class="grid grid-cols-[1fr_48px_72px_20px] items-center gap-1.5 bg-white rounded-lg border border-slate-200 p-1.5">
+              <input type="text" value="${escapeHtml(it.item_name || '')}" aria-label="Item name"
+                onchange="updatePendingReceiptItem(${idx}, 'item_name', this.value)"
+                class="min-w-0 text-[11px] font-medium text-slate-800 bg-transparent outline-none focus:text-primary" placeholder="Item name" />
+              <input type="number" min="1" step="1" value="${qty}" aria-label="Quantity"
+                onchange="updatePendingReceiptItem(${idx}, 'quantity', this.value)"
+                class="w-full text-[11px] text-center font-semibold text-slate-700 bg-slate-50 rounded px-1 py-0.5 border border-slate-200 outline-none focus:border-primary" />
+              <input type="number" min="0" step="0.01" value="${price.toFixed(2)}" aria-label="Price"
+                onchange="updatePendingReceiptItem(${idx}, 'price', this.value)"
+                class="w-full text-[11px] text-right font-semibold text-slate-700 bg-slate-50 rounded px-1 py-0.5 border border-slate-200 outline-none focus:border-primary" />
+              <button type="button" onclick="removePendingReceiptItem(${idx})" class="text-slate-400 hover:text-alert-coral font-bold leading-none text-center" title="Remove item">×</button>
             </div>
           `;
         }).join('')}
       `;
+      const sumEl = document.getElementById("modalReceiptItemsSumLabel");
+      if (sumEl) {
+        const sum = pendingReceiptItems.reduce((acc, it) => acc + (Number(it.price || 0) * Math.max(1, parseInt(it.quantity, 10) || 1)), 0);
+        sumEl.textContent = `Items Subtotal: ${curr} ${sum.toFixed(2)}`;
+      }
+    }
+
+    function updatePendingReceiptItem(index, field, value) {
+      if (!pendingReceiptItems[index]) return;
+      if (field === 'quantity') {
+        pendingReceiptItems[index].quantity = Math.max(1, parseInt(value, 10) || 1);
+      } else if (field === 'price') {
+        pendingReceiptItems[index].price = Math.max(0, Number(value) || 0);
+      } else if (field === 'item_name') {
+        pendingReceiptItems[index].item_name = String(value || '').trim();
+      }
+      const detailsEl = document.getElementById("transactionDetails");
+      if (detailsEl) detailsEl.value = formatReceiptItemsToDetailsText(pendingReceiptItems);
+      renderModalReceiptItemsPreview();
+    }
+
+    function addManualReceiptItem() {
+      const cat = document.getElementById("transactionCategory")?.value || "General";
+      pendingReceiptItems.push({ item_name: "New Item", quantity: 1, price: 0, category: cat });
+      const detailsEl = document.getElementById("transactionDetails");
+      if (detailsEl) detailsEl.value = formatReceiptItemsToDetailsText(pendingReceiptItems);
+      renderModalReceiptItemsPreview();
+    }
+
+    function recalculateTotalFromReceiptItems() {
+      const sum = pendingReceiptItems.reduce((acc, it) => acc + (Number(it.price || 0) * Math.max(1, parseInt(it.quantity, 10) || 1)), 0);
+      const amtEl = document.getElementById("transactionAmount");
+      if (amtEl && sum > 0) {
+        amtEl.value = sum.toFixed(2);
+      }
     }
 
     function removePendingReceiptItem(index) {
@@ -2763,7 +3143,7 @@
         : [];
       const detailsEl = document.getElementById("transactionDetails");
       if (detailsEl) {
-        detailsEl.value = formatReceiptItemsToDetailsText(pendingReceiptItems) || (record && record.notes ? record.notes : "");
+        detailsEl.value = sanitizeAccountTag(formatReceiptItemsToDetailsText(pendingReceiptItems) || (record && record.notes ? record.notes : ""));
         if (!pendingReceiptItems.length && detailsEl.value.trim()) {
           pendingReceiptItems = parseDetailsTextToReceiptItems(detailsEl.value, (record && record.category) || "General");
         }
@@ -2783,7 +3163,7 @@
       }
       validateDashboardTxDate();
       document.getElementById("transactionAmount").value = record ? record.amount : "";
-      document.getElementById("transactionDescription").value = record ? record.description : "";
+      document.getElementById("transactionDescription").value = record ? sanitizeAccountTag(record.description) : "";
       populateDashboardBankOptions();
       if (window.FinWiseAccountPicker) {
         const resolvedEditAcc = record ? FinWiseAccountPicker.resolveTxAccount(record) : { account_name: '', account_type: '' };
@@ -2794,6 +3174,8 @@
         }, resolvedEditAcc.account_name, resolvedEditAcc.account_type);
       }
 
+      const smartBadge = document.getElementById("mySmartMatchBadge");
+      if (smartBadge) smartBadge.classList.add("hidden");
       const dialog = document.getElementById("transactionDialog");
       dialog.classList.remove("hidden");
       dialog.classList.add("flex");
@@ -3026,11 +3408,82 @@
       if (uploadInput) uploadInput.click();
     }
 
+    let pendingReceiptPreviewFile = null;
+    let receiptPreviewZoom = 1;
+    let receiptPreviewRotation = 0;
+
+    function openReceiptPreviewStage(file) {
+      pendingReceiptPreviewFile = file;
+      receiptPreviewZoom = 1;
+      receiptPreviewRotation = 0;
+      const stage = document.getElementById('receiptPreviewStage');
+      const img = document.getElementById('receiptPreviewImg');
+      if (!stage || !img) {
+        executeReceiptScan(file);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        img.src = reader.result;
+        updateReceiptPreviewTransform();
+        stage.classList.remove('hidden');
+      };
+      reader.onerror = () => executeReceiptScan(file);
+      reader.readAsDataURL(file);
+    }
+
+    function updateReceiptPreviewTransform() {
+      const img = document.getElementById('receiptPreviewImg');
+      const meta = document.getElementById('receiptPreviewMeta');
+      if (img) {
+        img.style.transform = `scale(${receiptPreviewZoom}) rotate(${receiptPreviewRotation}deg)`;
+      }
+      if (meta) {
+        meta.textContent = `${Math.round(receiptPreviewZoom * 100)}% · ${((receiptPreviewRotation % 360) + 360) % 360}°`;
+      }
+    }
+
+    function adjustReceiptPreviewZoom(delta) {
+      receiptPreviewZoom = Math.min(2.5, Math.max(0.75, Number((receiptPreviewZoom + delta).toFixed(2))));
+      updateReceiptPreviewTransform();
+    }
+
+    function rotateReceiptPreview(deg) {
+      receiptPreviewRotation = (receiptPreviewRotation + deg) % 360;
+      updateReceiptPreviewTransform();
+    }
+
+    function clearReceiptPreviewStage() {
+      pendingReceiptPreviewFile = null;
+      receiptPreviewZoom = 1;
+      receiptPreviewRotation = 0;
+      const stage = document.getElementById('receiptPreviewStage');
+      const img = document.getElementById('receiptPreviewImg');
+      if (stage) stage.classList.add('hidden');
+      if (img) { img.src = ''; img.style.transform = ''; }
+    }
+
+    function retakeReceiptPreview() {
+      clearReceiptPreviewStage();
+      triggerReceiptUploadFlow();
+    }
+
+    async function confirmReceiptPreviewAndScan() {
+      const file = pendingReceiptPreviewFile;
+      if (!file) return;
+      clearReceiptPreviewStage();
+      await executeReceiptScan(file);
+    }
+
     async function handleReceiptFileSelected(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
-      await executeReceiptScan(file);
       event.target.value = '';
+      if (file.type && file.type.startsWith('image/')) {
+        openReceiptPreviewStage(file);
+      } else {
+        await executeReceiptScan(file);
+      }
     }
 
     async function runReceiptDemoScan(event) {
@@ -3049,7 +3502,11 @@
       if (banner) banner.classList.remove('ring-2', 'ring-primary', 'bg-indigo-100/70');
       const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
       if (file) {
-        executeReceiptScan(file);
+        if (file.type && file.type.startsWith('image/')) {
+          openReceiptPreviewStage(file);
+        } else {
+          executeReceiptScan(file);
+        }
       }
     }
 
@@ -3078,6 +3535,7 @@
         uploadBtn.innerHTML = '<svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg> <span>Upload</span>';
       }
       if (toast) toast.classList.add('hidden');
+      clearReceiptPreviewStage();
       updateGeminiBadgeStatus();
     }
 
@@ -3430,10 +3888,21 @@
 
     function closeTransactionDialog() {
       closeLiveCameraModal();
+      const smartBadge = document.getElementById("mySmartMatchBadge");
+      if (smartBadge) smartBadge.classList.add("hidden");
       const dialog = document.getElementById("transactionDialog");
       dialog.classList.add("hidden");
       dialog.classList.remove("flex");
       editingTransactionId = null;
+      const form = document.getElementById("transactionForm");
+      if (form) form.reset();
+      if (window.FinWiseAccountPicker) {
+        FinWiseAccountPicker.renderDisplay({
+          typeInputId: 'transactionAccountType',
+          nameInputId: 'transactionBankName',
+          displayId: 'dashboardAccountDisplay'
+        }, '', '');
+      }
     }
 
     function showAddTransactionModal() {
@@ -3464,6 +3933,159 @@
       errEl.classList.add("hidden");
       dateEl.classList.remove("border-alert-coral");
       return true;
+    }
+
+    // Lightweight inline Malaysian Merchant Smart-Match (zero heavy bundle imports)
+    const MY_QUICK_MERCHANTS = [
+      { keys: ['jaya grocer', 'village grocer', '99 speedmart', 'speedmart', 'aeon', 'lotus', 'mydin', 'giant', 'nsk', 'mercato', 'heromarket', 'kk mart'], cat: 'Groceries' },
+      { keys: ['zus', 'tealive', 'chagee', 'starbucks', 'oriental kopi', 'oldtown', 'kopi', 'familymart', 'mcd', 'kfc', 'grabfood', 'foodpanda', 'mamak', 'pelita', 'secret recipe'], cat: 'Food & Dining' },
+      { keys: ['petronas', 'shell', 'petron', 'caltex', 'setel', 'ron95', 'ron97', 'grab', 'rfid', 'toll', 'rapidkl', 'lrt', 'mrt', 'airasia'], cat: 'Transportation' },
+      { keys: ['tnb', 'tenaga nasional', 'unifi', 'time fibre', 'maxis', 'hotlink', 'celcom', 'digi', 'u mobile', 'air selangor', 'indah water', 'syabas'], cat: 'Bills & Utilities' },
+      { keys: ['watsons', 'guardian', 'caring', 'pharmacy', 'klinik', 'clinic', 'hospital'], cat: 'Health & Wellness' },
+      { keys: ['shopee', 'lazada', 'mr diy', 'mr.diy', 'uniqlo', 'padini', 'ikea', 'jd sports', 'decathlon'], cat: 'Shopping' },
+      { keys: ['gsc', 'tgv', 'netflix', 'spotify', 'cinema', 'youtube premium'], cat: 'Entertainment' }
+    ];
+
+    function detectMySmartMerchant(rawText) {
+      const badge = document.getElementById('mySmartMatchBadge');
+      const typeEl = document.getElementById('transactionType');
+      const lower = String(rawText || '').trim().toLowerCase();
+      if (!lower || (typeEl && typeEl.value === 'income')) {
+        if (badge) badge.classList.add('hidden');
+        return;
+      }
+      const matched = MY_QUICK_MERCHANTS.find(group => group.keys.some(k => lower.includes(k)));
+      if (matched) {
+        updateCategoryOptions(matched.cat);
+        if (badge) {
+          badge.textContent = `🇲🇾 MY Smart Match · ${matched.cat}`;
+          badge.classList.remove('hidden');
+        }
+      } else if (badge) {
+        badge.classList.add('hidden');
+      }
+    }
+
+    // Pre-Spend Decision Radar ("Can I Buy This?") Logic
+    let canIBuySelectedCategory = "Shopping";
+
+    function openCanIBuyModal() {
+      const modal = document.getElementById("canIBuyModal");
+      if (!modal) return;
+      const curr = localStorage.getItem('finwise_currency') || 'RM';
+      const lbl = document.getElementById('canIBuyCurrLabel');
+      const pfx = document.getElementById('canIBuyCurrPrefix');
+      if (lbl) lbl.textContent = curr;
+      if (pfx) pfx.textContent = curr;
+      const priceInput = document.getElementById('canIBuyPrice');
+      const nameInput = document.getElementById('canIBuyName');
+      if (priceInput) priceInput.value = '';
+      if (nameInput) nameInput.value = '';
+      selectCanIBuyCategory('Shopping');
+      evaluateCanIBuyVerdict();
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      requestAnimationFrame(() => { if (priceInput) priceInput.focus(); });
+    }
+
+    function closeCanIBuyModal() {
+      const modal = document.getElementById("canIBuyModal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function selectCanIBuyCategory(cat) {
+      canIBuySelectedCategory = cat || "Shopping";
+      document.querySelectorAll('.can-i-buy-chip').forEach(btn => {
+        const active = btn.getAttribute('data-cat') === canIBuySelectedCategory;
+        btn.className = active
+          ? 'can-i-buy-chip px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary text-white transition-all'
+          : 'can-i-buy-chip px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface-container text-text-muted hover:text-text-primary transition-all';
+      });
+    }
+
+    function evaluateCanIBuyVerdict() {
+      const curr = localStorage.getItem('finwise_currency') || 'RM';
+      const price = parseFloat(document.getElementById('canIBuyPrice')?.value || '');
+      const card = document.getElementById('canIBuyVerdictCard');
+      const dot = document.getElementById('canIBuyVerdictDot');
+      const title = document.getElementById('canIBuyVerdictTitle');
+      const text = document.getElementById('canIBuyVerdictText');
+      const metricsRow = document.getElementById('canIBuyMetricsRow');
+      const balAfterEl = document.getElementById('canIBuyBalanceAfter');
+      const budAfterEl = document.getElementById('canIBuyBudgetAfter');
+      const logBtn = document.getElementById('canIBuyLogBtn');
+      const ctxNote = document.getElementById('canIBuyContextNote');
+
+      const totalIncome = transactions.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount || 0), 0);
+      const totalExpense = transactions.filter(t => t.type === "expense").reduce((s, t) => s + Number(t.amount || 0), 0);
+      const currentBalance = totalIncome - totalExpense;
+      const monthStr = currentMonth();
+      const monthExpense = transactions
+        .filter(t => t.type === "expense" && t.date && t.date.slice(0, 7) === monthStr)
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+      const monthlyBudget = Math.max(100, parseFloat(localStorage.getItem('finwise_monthly_budget') || '2500') || 2500);
+      const remainingBudget = monthlyBudget - monthExpense;
+
+      if (ctxNote) {
+        ctxNote.textContent = `Balance: ${curr} ${money(currentBalance)} · Budget left: ${curr} ${money(Math.max(0, remainingBudget))}`;
+      }
+
+      if (!Number.isFinite(price) || price <= 0) {
+        if (card) card.className = "rounded-2xl border border-slate-200 bg-surface-container-low p-4 space-y-3 transition-all";
+        if (dot) dot.textContent = "💡";
+        if (title) { title.textContent = "Enter a price to check affordability"; title.className = "text-sm font-extrabold text-text-primary"; }
+        if (text) text.textContent = "We'll check your live balance, remaining monthly budget, and active savings goals instantly.";
+        if (metricsRow) metricsRow.classList.add("hidden");
+        if (logBtn) logBtn.classList.add("hidden");
+        return;
+      }
+
+      const balanceAfter = currentBalance - price;
+      const budgetAfter = remainingBudget - price;
+      if (balAfterEl) balAfterEl.textContent = `${balanceAfter < 0 ? '-' : ''}${curr} ${money(Math.abs(balanceAfter))}`;
+      if (budAfterEl) budAfterEl.textContent = `${budgetAfter < 0 ? '-' : ''}${curr} ${money(Math.abs(budgetAfter))}`;
+      if (metricsRow) metricsRow.classList.remove("hidden");
+      if (logBtn) logBtn.classList.remove("hidden");
+
+      const safeBuffer = Math.max(monthlyBudget * 0.15, 250);
+      if (balanceAfter >= safeBuffer && budgetAfter >= monthlyBudget * 0.2) {
+        // Green: Safe to Buy
+        if (card) card.className = "rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-3 transition-all";
+        if (dot) dot.textContent = "🟢";
+        if (title) { title.textContent = "Safe to Buy"; title.className = "text-sm font-extrabold text-emerald-700"; }
+        if (text) text.textContent = `Go for it! You'll still have ${curr} ${money(budgetAfter)} left in this month's budget and stay on track for your goals.`;
+      } else if (balanceAfter >= 0 && (budgetAfter >= -monthlyBudget * 0.15)) {
+        // Amber: Buy with Adjustment
+        const delayDays = Math.max(2, Math.min(45, Math.round((price / Math.max(monthlyBudget * 0.25, 200)) * 30)));
+        const trimPerWeek = Math.max(10, Math.round((price / 4) / 5) * 5);
+        if (card) card.className = "rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-3 transition-all";
+        if (dot) dot.textContent = "🟡";
+        if (title) { title.textContent = "Buy with Adjustment"; title.className = "text-sm font-extrabold text-amber-700"; }
+        if (text) text.textContent = `Affordable, though it delays your goal by ~${delayDays} days. Trimming ${curr} ${trimPerWeek}/week from Dining keeps you on schedule.`;
+      } else {
+        // Red: Hold Off
+        if (card) card.className = "rounded-2xl border border-rose-200 bg-rose-50 p-4 space-y-3 transition-all";
+        if (dot) dot.textContent = "🔴";
+        if (title) { title.textContent = "Hold Off"; title.className = "text-sm font-extrabold text-rose-700"; }
+        if (text) text.textContent = `This exceeds your safe monthly buffer. Consider waiting until next payday.`;
+      }
+    }
+
+    function logCanIBuyPurchase() {
+      const price = parseFloat(document.getElementById('canIBuyPrice')?.value || '');
+      const itemName = (document.getElementById('canIBuyName')?.value || '').trim();
+      const cat = canIBuySelectedCategory || 'Shopping';
+      closeCanIBuyModal();
+      openTransactionDialog();
+      const typeEl = document.getElementById('transactionType');
+      const amtEl = document.getElementById('transactionAmount');
+      const descEl = document.getElementById('transactionDescription');
+      if (typeEl) typeEl.value = 'expense';
+      updateCategoryOptions(cat);
+      if (amtEl && Number.isFinite(price) && price > 0) amtEl.value = price.toFixed(2);
+      if (descEl) descEl.value = itemName || cat;
     }
 
     async function saveTransaction(event) {
@@ -3506,11 +4128,34 @@
         : normalizeReceiptItemsClient(pendingReceiptItems, category);
       const detailsText = formatReceiptItemsToDetailsText(itemsToSave) || detailsRaw;
 
-      if (itemsToSave.length > 0) {
+      const roundedAmount = Math.round(amount * 100) / 100;
+      if (itemsToSave.length > 0 && oldId) {
         cacheReceiptItemsForTx(oldId, description, dateStr, itemsToSave);
       }
-      if (window.FinWiseAccountPicker) {
+      if (window.FinWiseAccountPicker && oldId) {
         FinWiseAccountPicker.cacheTxAccount(oldId, description, dateStr, accountName, accountType);
+      }
+
+      // Immutable single-record state update strictly isolated by unique tx.id
+      if (oldId) {
+        transactions = transactions.map(tx =>
+          tx.id === oldId
+            ? {
+                ...tx,
+                type: type,
+                amount: roundedAmount,
+                category: category,
+                account_type: accountType,
+                account_name: accountName,
+                description: description,
+                date: dateStr.slice(0, 10),
+                notes: detailsText,
+                receipt_items: itemsToSave
+              }
+            : tx
+        );
+        persistLocalTransactions();
+        renderDashboard();
       }
 
       closeTransactionDialog();
@@ -3518,16 +4163,25 @@
       // Cloud Sync directly to Supabase (Primary Database for all users & Demo Accounts)
       if (supabaseClient) {
         try {
+          const matchedAcc = window.FinWiseAccountPicker && accountName
+            ? FinWiseAccountPicker.findAccountByName(accountName)
+            : null;
+          const accountId = matchedAcc ? matchedAcc.id : (accountName ? accountName.toLowerCase().replace(/[^a-z0-9]+/g, '-') : null);
+          const notesWithAccountMeta = (window.FinWiseAccountPicker && FinWiseAccountPicker.encodeAccountInNotes)
+            ? FinWiseAccountPicker.encodeAccountInNotes(detailsText, accountName, accountType, accountId)
+            : (detailsText || null);
+
           const payload = {
             user_id: userId,
             title: description,
-            amount: Math.round(amount * 100) / 100,
+            amount: roundedAmount,
             type: type,
             category_id: categoryId,
+            account_id: accountId,
             account_type: accountType || null,
             account_name: accountName || null,
             transaction_date: isoDate,
-            notes: detailsText || null,
+            notes: notesWithAccountMeta,
             receipt_items: itemsToSave
           };
 
@@ -3559,18 +4213,19 @@
             error = res.error;
           }
 
-          // If schema cache doesn't have optional columns yet, strip only the missing optional columns:
+          // If schema cache doesn't have optional columns yet, strip only the missing columns while keeping account metadata persisted in notes:
           if (error && (error.code === 'PGRST204' || (error.message && error.message.includes('column')))) {
             const errMsg = String(error.message || '');
             const fallbackPayload = {
               user_id: userId,
               title: description,
-              amount: Math.round(amount * 100) / 100,
+              amount: roundedAmount,
               type: type,
               category_id: categoryId,
               transaction_date: isoDate,
-              notes: detailsText || null
+              notes: notesWithAccountMeta
             };
+            if (!errMsg.includes('account_id')) fallbackPayload.account_id = accountId;
             if (!errMsg.includes('account_type')) fallbackPayload.account_type = accountType || null;
             if (!errMsg.includes('account_name')) fallbackPayload.account_name = accountName || null;
             if (!errMsg.includes('receipt_items')) fallbackPayload.receipt_items = itemsToSave;
@@ -3586,6 +4241,7 @@
                   .insert(fallbackPayload)
                   .select();
             if (res2.error) {
+              delete fallbackPayload.account_id;
               delete fallbackPayload.account_type;
               delete fallbackPayload.account_name;
               delete fallbackPayload.receipt_items;
@@ -3660,6 +4316,16 @@
       document.getElementById("balanceValue").textContent = balanceIsHidden ? "••••••••" : money(net);
       document.getElementById("incomeValue").textContent = "+" + curr + " " + money(income);
       document.getElementById("expenseValue").textContent = "-" + curr + " " + money(expenses);
+      const rateBadge = document.getElementById("heroSavingsRateBadge");
+      if (rateBadge) {
+        if (income > 0) {
+          const pct = Math.max(-99, Math.min(100, Math.round(((income - expenses) / income) * 100)));
+          rateBadge.textContent = `${pct}% saved`;
+          rateBadge.classList.remove("hidden");
+        } else {
+          rateBadge.classList.add("hidden");
+        }
+      }
 
       // Month specific stats
       const monthStr = currentMonth();
@@ -3710,15 +4376,15 @@
         const catEmoji = (catObj && catObj.emoji) ? catObj.emoji : (item.type === 'income' ? '💰' : '🧾');
         return `
         <div class="transition-colors">
-          <div ${hasItems ? `onclick="toggleReceiptAccordion('${escapeHtml(rowKey)}')" class="flex items-start justify-between gap-2.5 px-3 py-3 hover:bg-slate-50 cursor-pointer transition-colors"` : 'class="flex items-center justify-between gap-2.5 px-3 py-3 hover:bg-slate-50 transition-colors"'}>
-            <div class="flex items-start gap-2.5 min-w-0 flex-1">
-              <div class="w-9 h-9 rounded-xl ${item.type === 'income' ? 'bg-emerald-50' : 'bg-slate-100/90'} flex items-center justify-center shrink-0 text-base leading-none mt-0.5">
+          <div class="flex items-start justify-between gap-2.5 px-3 py-3 hover:bg-slate-50 transition-colors">
+            <div ${hasItems ? `id="trigger-${escapeHtml(rowKey)}" role="button" tabindex="0" aria-expanded="${isOpen}" aria-controls="acc-${escapeHtml(rowKey)}" aria-label="Transaction ${escapeHtml(item.description)}, ${escapeHtml(item.category)}, ${curr} ${money(item.amount)}. Receipt details" onclick="toggleReceiptAccordion('${escapeHtml(rowKey)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleReceiptAccordion('${escapeHtml(rowKey)}')}" class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer"` : 'class="flex items-start gap-2.5 min-w-0 flex-1"'}>
+              <div aria-hidden="true" class="w-9 h-9 rounded-xl ${item.type === 'income' ? 'bg-emerald-50' : 'bg-slate-100/90'} flex items-center justify-center shrink-0 text-base leading-none mt-0.5">
                 ${escapeHtml(catEmoji)}
               </div>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 min-w-0">
                   <p class="truncate min-w-0 text-xs font-bold text-text-primary">${escapeHtml(item.description)}</p>
-                  ${hasItems ? `<span class="text-[11px] shrink-0" title="Receipt contains ${rItems.length} items">🧾</span>` : ''}
+                  ${hasItems ? `<span class="text-[11px] shrink-0" title="Receipt contains ${rItems.length} items" aria-hidden="true">🧾</span>` : ''}
                 </div>
                 ${hasItems ? `
                   <div id="acc-${escapeHtml(rowKey)}" class="${isOpen ? '' : 'hidden'} mt-1 text-[11px] text-slate-600 leading-snug">
@@ -3730,8 +4396,8 @@
                 ` : ''}
                 <div class="flex items-center gap-1.5 text-[10px] text-text-muted mt-1 flex-wrap">
                   <span class="truncate">${escapeHtml(item.category)}</span>
-                  ${accPill ? `<span>•</span>${accPill}` : ''}
-                  <span>•</span>
+                  ${accPill ? `<span aria-hidden="true">•</span>${accPill}` : ''}
+                  <span aria-hidden="true">•</span>
                   <span class="whitespace-nowrap">${escapeHtml(item.date)}</span>
                 </div>
               </div>
@@ -3741,17 +4407,48 @@
                 ${item.type === "income" ? "+" : "−"}${curr} ${money(item.amount)}
               </span>
               <button type="button" aria-label="Edit transaction" title="Edit transaction"
-                onclick="event.stopPropagation(); openTransactionDialog('${escapeHtml(item.id)}')"
+                onclick="openTransactionDialog('${escapeHtml(item.id)}')"
                 class="p-1 rounded-lg text-text-muted hover:text-primary hover:bg-indigo-50 transition-colors">
-                <span class="material-symbols-outlined text-[15px]">edit</span>
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
               </button>
             </div>
           </div>
         </div>
       `}).join("") : (
         dashboardSearchQuery || dashboardCategoryFilter
-          ? '<p class="p-4 text-xs text-text-muted text-center">No transactions match the selected filters.</p>'
-          : '<p class="p-4 text-xs text-text-muted text-center">No transactions recorded. Tap + to record your daily income or expenses.</p>'
+          ? `
+            <div class="flex flex-col items-center justify-center py-8 px-4 text-center rounded-xl bg-slate-50/70 border border-dashed border-slate-200 my-2">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-primary flex items-center justify-center mb-3 shadow-2xs">
+                <span class="material-symbols-outlined text-[24px]">search_off</span>
+              </div>
+              <h4 class="text-sm font-bold text-text-primary mb-1">No matching transactions</h4>
+              <p class="text-xs text-text-muted max-w-[240px] mb-4 leading-relaxed">No records found for this filter or search query in the selected month.</p>
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <button type="button" onclick="clearDashboardFilters()"
+                  class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-text-primary hover:bg-slate-100 transition-all">
+                  Clear Filters
+                </button>
+                <button type="button" onclick="openTransactionDialog()"
+                  class="px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-container shadow-xs transition-all">
+                  + Record Transaction
+                </button>
+              </div>
+            </div>
+          `
+          : `
+            <div class="flex flex-col items-center justify-center py-8 px-4 text-center rounded-xl bg-slate-50/70 border border-dashed border-slate-200 my-2">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3 shadow-2xs">
+                <span class="material-symbols-outlined text-[24px]">receipt_long</span>
+              </div>
+              <h4 class="text-sm font-bold text-text-primary mb-1">No transactions this month</h4>
+              <p class="text-xs text-text-muted max-w-[240px] mb-4 leading-relaxed">Start tracking your income and expenses to unlock live analytics and AI insights.</p>
+              <button type="button" onclick="openTransactionDialog()"
+                class="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-container shadow-xs transition-all flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">add</span>
+                <span>Record First Transaction</span>
+              </button>
+            </div>
+          `
       );
 
       // Full history list (null-safe)
@@ -3806,7 +4503,13 @@
     function toggleReceiptAccordion(rowKey) {
       expandedReceiptRows[rowKey] = expandedReceiptRows[rowKey] === false;
       const el = document.getElementById('acc-' + rowKey);
-      if (el) el.classList.toggle('hidden', !expandedReceiptRows[rowKey]);
+      if (el) {
+        el.classList.toggle('hidden', !expandedReceiptRows[rowKey]);
+        const trigger = document.getElementById('trigger-' + rowKey);
+        if (trigger) {
+          trigger.setAttribute('aria-expanded', String(expandedReceiptRows[rowKey]));
+        }
+      }
     }
 
     function showHome() {
