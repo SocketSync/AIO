@@ -60,6 +60,16 @@
       --fw-text-primary: #0F172A;
       --fw-text-muted: #64748B;
       --fw-alert-coral: #EF4444;
+      --fw-transaction-income: #006c49;
+      --fw-transaction-income-soft: #D1FAE5;
+      --fw-transaction-expense: #B42318;
+      --fw-transaction-expense-soft: #FEF2F2;
+      --fw-transaction-neutral: #444651;
+      --fw-transaction-neutral-soft: #e9e7ef;
+      --fw-transaction-surface: #ffffff;
+      --fw-transaction-border: #E2E8F0;
+      --fw-transaction-text: #0F172A;
+      --fw-transaction-muted: #64748B;
       --fw-shell-max-width: 640px;
       --fw-card-radius: 16px;
       --fw-input-radius: 12px;
@@ -73,6 +83,92 @@
     .fw-month-input::-webkit-calendar-picker-indicator { cursor: pointer; margin-left: 6px; padding: 2px; opacity: 0.75; flex-shrink: 0; }
     .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
     .pt-safe { padding-top: env(safe-area-inset-top, 16px); }
+    .dark {
+      --fw-transaction-income: #6ffbbe;
+      --fw-transaction-income-soft: #064e3b;
+      --fw-transaction-expense: #fca5a5;
+      --fw-transaction-expense-soft: #7f1d1d;
+      --fw-transaction-neutral: #cbd5e1;
+      --fw-transaction-neutral-soft: #334155;
+      --fw-transaction-surface: #1e293b;
+      --fw-transaction-border: #475569;
+      --fw-transaction-text: #f8fafc;
+      --fw-transaction-muted: #cbd5e1;
+    }
+    .transaction-card {
+      color: var(--fw-transaction-text);
+      background: var(--fw-transaction-surface);
+      border: 1px solid var(--fw-transaction-border);
+      border-radius: 1rem;
+      overflow: hidden;
+      transition: box-shadow 150ms ease, border-color 150ms ease;
+    }
+    .transaction-card:hover { box-shadow: 0 5px 16px rgb(15 23 42 / 10%); }
+    .transaction-card:focus-within { border-color: var(--fw-primary); }
+    .transaction-card__content {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      padding: 0.875rem 0.875rem 0.5rem;
+      border: 0;
+      color: inherit;
+      background: transparent;
+      text-align: left;
+    }
+    .transaction-card__content:focus-visible,
+    .transaction-card__action:focus-visible {
+      outline: 3px solid var(--fw-primary);
+      outline-offset: 2px;
+      border-radius: 0.5rem;
+    }
+    .transaction-card__header,
+    .transaction-card__meta { display: flex; align-items: center; min-width: 0; }
+    .transaction-card__header { gap: 0.625rem; }
+    .transaction-card__title {
+      flex: 1 1 0%;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.8125rem;
+      font-weight: 700;
+    }
+    .transaction-card__amount {
+      flex: 0 1 auto;
+      max-width: 55%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.8125rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .transaction-card--income .transaction-card__amount,
+    .transaction-card--income .transaction-card__kind { color: var(--fw-transaction-income); }
+    .transaction-card--income .transaction-card__kind { background: var(--fw-transaction-income-soft); }
+    .transaction-card--expense .transaction-card__amount,
+    .transaction-card--expense .transaction-card__kind { color: var(--fw-transaction-expense); }
+    .transaction-card--expense .transaction-card__kind { background: var(--fw-transaction-expense-soft); }
+    .transaction-card--zero .transaction-card__amount,
+    .transaction-card--zero .transaction-card__kind { color: var(--fw-transaction-neutral); }
+    .transaction-card--zero .transaction-card__kind { background: var(--fw-transaction-neutral-soft); }
+    .transaction-card__meta { gap: 0.375rem; margin-top: 0.45rem; color: var(--fw-transaction-muted); font-size: 0.6875rem; }
+    .transaction-card__category-icon { flex: 0 0 auto; font-size: 1rem; }
+    .transaction-card__category {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .transaction-card__date { flex: 0 0 auto; white-space: nowrap; }
+    .transaction-card__kind { flex: 0 0 auto; padding: 0.2rem 0.375rem; border-radius: 0.375rem; font-size: 0.5625rem; font-weight: 800; letter-spacing: 0.025em; }
+    .transaction-card__details { margin-top: 0.5rem; color: var(--fw-transaction-muted); font-size: 0.6875rem; line-height: 1.4; }
+    .transaction-card__actions { display: flex; justify-content: flex-end; gap: 0.25rem; padding: 0 0.75rem 0.625rem; }
+    .transaction-card__action { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border: 0; border-radius: 0.5rem; background: transparent; color: var(--fw-transaction-muted); cursor: pointer; }
+    .transaction-card__action:hover { background: rgb(100 116 139 / 12%); color: var(--fw-primary); }
+    .transaction-card__action--delete:hover { color: var(--fw-transaction-expense); }
   </style>
 </head>
 <body class="bg-slate-100 flex flex-col items-center min-h-screen text-text-primary antialiased">
@@ -925,6 +1021,14 @@
       return Number(v).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
+    function formatTransactionDate(value) {
+      const dateValue = String(value || '').slice(0, 10);
+      const date = new Date(`${dateValue}T12:00:00`);
+      return Number.isNaN(date.getTime())
+        ? String(value || '')
+        : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
     function escapeHtml(str) {
       return String(str == null ? '' : str).replace(/[&<>"']/g, m => ({
         '&': '&amp;',
@@ -1063,7 +1167,7 @@
               id: row.id,
               type: row.type,
               amount: Number(row.amount),
-              category: row.category || idToCategoryMap[row.category_id] || "Other Expenses",
+              category: row.category || idToCategoryMap[row.category_id] || "Uncategorized",
               description: row.title || row.description || "",
               date: row.transaction_date ? row.transaction_date.slice(0, 10) : (row.date ? row.date.slice(0, 10) : new Date().toISOString().slice(0, 10)),
               user_id: row.user_id,
@@ -1217,60 +1321,65 @@
       emptyState.classList.remove('flex');
 
       listContainer.innerHTML = filtered.map(item => {
-        const catConfig = categoryIcons[item.category] || { icon: "receipt", color: "text-slate-600", bg: "bg-slate-50" };
+        const hasCategory = Object.prototype.hasOwnProperty.call(categoryIcons, item.category);
+        const category = hasCategory ? item.category : 'Uncategorized';
+        const catConfig = hasCategory
+          ? categoryIcons[category]
+          : { icon: "category", color: "text-slate-600", bg: "bg-slate-50" };
         const isIncome = item.type === 'income';
+        const amount = Number(item.amount) || 0;
+        const isZero = amount === 0;
+        const title = String(item.description || '').trim() || category;
         const rItems = Array.isArray(item.receipt_items) ? item.receipt_items : [];
         const hasItems = rItems.length > 0;
         const rowKey = 'txp_' + String(item.id);
         const isOpen = expandedReceiptRows[rowKey] !== false;
+        const displayDate = formatTransactionDate(item.date);
+        const semanticDate = item.date
+          ? new Date(`${String(item.date).slice(0, 10)}T12:00:00`).toLocaleDateString(
+              'en-US',
+              { month: 'long', day: 'numeric', year: 'numeric' }
+            )
+          : '';
+        const currencyLabel = `${isIncome ? 'Income' : 'Expense'}, ${title}, ${money(Math.abs(amount))} ${curr}, ${semanticDate}`;
         const accPill = window.FinWiseAccountPicker
           ? FinWiseAccountPicker.renderTxAccountPill(item.account_name, item.account_type)
           : '';
+        const contentTag = hasItems ? 'button' : 'div';
 
         return `
-          <div class="bg-white rounded-2xl shadow-sm border border-border-neutral overflow-hidden hover:shadow-md transition-all">
-            <div ${hasItems ? `onclick="toggleTxReceiptAccordion('${escapeHtml(rowKey)}')"` : ''} class="p-3.5 flex items-start justify-between gap-3 ${hasItems ? 'cursor-pointer' : ''}">
-              <div class="flex items-start gap-3 min-w-0 flex-1">
-                <div class="w-10 h-10 rounded-xl ${catConfig.bg} ${catConfig.color} flex items-center justify-center shrink-0 shadow-xs mt-0.5">
-                  <span class="material-symbols-outlined text-[20px]">${catConfig.icon}</span>
-                </div>
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <p class="font-bold text-xs text-text-primary truncate min-w-0">Description: ${escapeHtml(item.description)}</p>
-                    ${hasItems ? `<span class="text-[11px] shrink-0" title="Receipt contains ${rItems.length} items">🧾</span>` : ''}
-                  </div>
-                  ${hasItems ? `
-                    <div id="acc-${escapeHtml(rowKey)}" class="${isOpen ? '' : 'hidden'} mt-1 text-[11px] text-slate-600 leading-snug">
-                      <p class="font-semibold text-text-muted">Details:</p>
-                      <div class="space-y-0.5">
-                        ${rItems.map(it => `<p class="break-words">${parseInt(it.quantity, 10) || 1}x ${escapeHtml(it.item_name)}</p>`).join('')}
-                      </div>
-                    </div>
-                  ` : ''}
-                  <div class="flex items-center gap-1.5 text-[10px] text-text-muted mt-1 flex-wrap">
-                    <span class="font-medium bg-surface-container px-1.5 py-0.5 rounded max-w-full truncate">${escapeHtml(item.category)}</span>
-                    ${accPill ? `<span>·</span>${accPill}` : ''}
-                    <span>·</span>
-                    <span class="whitespace-nowrap">${escapeHtml(item.date)}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex flex-col items-end gap-1 shrink-0">
-                <span class="font-extrabold text-xs whitespace-nowrap ${isIncome ? 'text-secondary' : 'text-alert-coral'}">
-                  ${isIncome ? '+' : '−'}${curr} ${money(item.amount)}
+          <article class="transaction-card transaction-card--${isIncome ? 'income' : 'expense'} ${isZero ? 'transaction-card--zero' : ''}" aria-label="${escapeHtml(currencyLabel)}">
+            <${contentTag}
+              class="transaction-card__content"
+              ${hasItems ? `type="button" aria-label="${escapeHtml(currencyLabel)}. Toggle receipt details" aria-expanded="${isOpen}" onclick="toggleTxReceiptAccordion('${escapeHtml(rowKey)}')"` : ''}
+            >
+              <span class="transaction-card__header">
+                <span class="transaction-card__title">${escapeHtml(title)}</span>
+                <span class="transaction-card__amount">${isIncome ? '+' : '-'}${escapeHtml(curr)} ${money(Math.abs(amount))}</span>
+              </span>
+              <span class="transaction-card__meta">
+                <span class="material-symbols-outlined transaction-card__category-icon ${catConfig.color}" aria-hidden="true">${catConfig.icon}</span>
+                <span class="transaction-card__category">${escapeHtml(category)}</span>
+                ${accPill ? `<span aria-hidden="true">·</span>${accPill}` : ''}
+                <span class="transaction-card__date">${escapeHtml(displayDate)}</span>
+                <span class="transaction-card__kind">${isIncome ? 'INCOME' : 'EXPENSE'}</span>
+              </span>
+              ${hasItems ? `
+                <span id="acc-${escapeHtml(rowKey)}" class="transaction-card__details ${isOpen ? '' : 'hidden'}">
+                  <span class="block font-semibold">Details:</span>
+                  ${rItems.map(it => `<span class="block break-words">${parseInt(it.quantity, 10) || 1}x ${escapeHtml(it.item_name)}</span>`).join('')}
                 </span>
-                <div class="flex items-center gap-1" onclick="event.stopPropagation()">
-                  <button aria-label="Edit" onclick="openTransactionModal('${escapeHtml(item.id)}')" class="p-1 rounded text-text-muted hover:text-primary hover:bg-slate-100 transition-colors">
-                    <span class="material-symbols-outlined text-[16px]">edit</span>
-                  </button>
-                  <button aria-label="Delete" onclick="deleteTransaction('${escapeHtml(item.id)}')" class="p-1 rounded text-text-muted hover:text-alert-coral hover:bg-red-50 transition-colors">
-                    <span class="material-symbols-outlined text-[16px]">delete</span>
-                  </button>
-                </div>
-              </div>
+              ` : ''}
+            </${contentTag}>
+            <div class="transaction-card__actions">
+              <button type="button" aria-label="Edit transaction: ${escapeHtml(title)}" onclick="openTransactionModal('${escapeHtml(item.id)}')" class="transaction-card__action">
+                <span class="material-symbols-outlined text-[17px]" aria-hidden="true">edit</span>
+              </button>
+              <button type="button" aria-label="Delete transaction: ${escapeHtml(title)}" onclick="deleteTransaction('${escapeHtml(item.id)}')" class="transaction-card__action transaction-card__action--delete">
+                <span class="material-symbols-outlined text-[17px]" aria-hidden="true">delete</span>
+              </button>
             </div>
-          </div>
+          </article>
         `;
       }).join('');
 
