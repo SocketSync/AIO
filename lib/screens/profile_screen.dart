@@ -30,6 +30,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _phoneController = TextEditingController();
   final _budgetController = TextEditingController();
   bool _isExporting = false;
+  bool _profileLoadRequested = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_profileLoadRequested) return;
+    _profileLoadRequested = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<ProfileProvider>().load(context.read<AuthService>());
+    });
+  }
 
   @override
   void dispose() {
@@ -175,12 +187,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) {
-        final provider = ProfileProvider();
-        provider.load(context.read<AuthService>());
-        return provider;
-      },
+    return ChangeNotifierProvider<ProfileProvider>.value(
+      value: context.read<ProfileProvider>(),
       child: Consumer<ProfileProvider>(
         builder: (context, profile, _) {
           if (!profile.isLoading &&

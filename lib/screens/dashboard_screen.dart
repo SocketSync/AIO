@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/category_item.dart';
 import '../models/transaction_record.dart';
+import '../providers/profile_provider.dart';
 import '../providers/savings_goal_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
@@ -32,6 +33,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final auth = Provider.of<AuthService>(context, listen: false);
+      Provider.of<ProfileProvider>(context, listen: false).load(auth);
       final userId = auth.currentUser?.id;
       if (userId == null || userId.isEmpty) return;
       Provider.of<TransactionProvider>(context, listen: false)
@@ -103,6 +105,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _confirmDeleteTransaction(TransactionRecord transaction) {
+    final currency = context.read<ProfileProvider>().currency;
+    final currencyFormat =
+        NumberFormat.currency(symbol: '$currency ', decimalDigits: 2);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(

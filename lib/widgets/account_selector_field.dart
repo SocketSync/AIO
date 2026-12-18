@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../utils/account_labels.dart';
 
 /// Brand badge metadata for a Malaysian bank.
 class BankLogoStyle {
@@ -112,7 +113,7 @@ const List<String> malaysianBanks = [
 /// Reusable rounded Account selector field matching FinWise light-mode form styling.
 ///
 /// Supports selecting between **Cash**, **Bank** (with a searchable Malaysian
-/// bank list), and **E-Wallet** (**Touch 'n Go eWallet**).
+/// bank list), and **E-Wallet** providers.
 class AccountSelectorField extends StatelessWidget {
   final String? accountType;
   final String? accountName;
@@ -136,7 +137,7 @@ class AccountSelectorField extends StatelessWidget {
       accountName != null && accountName!.trim().isNotEmpty;
 
   IconData _leadingIcon() {
-    switch (accountType) {
+    switch (displayAccountType(accountType)) {
       case 'Cash':
         return Icons.payments_outlined;
       case 'Bank':
@@ -176,7 +177,7 @@ class AccountSelectorField extends StatelessWidget {
           button: true,
           excludeSemantics: true,
           label: _hasSelection
-              ? 'Account: $accountName, ${accountType ?? ''}. Tap to change account'
+              ? 'Account: ${displayAccountName(accountName)}, ${displayAccountType(accountType)}. Tap to change account'
               : 'Select account',
           child: InkWell(
             onTap: () => _openPicker(context),
@@ -195,7 +196,8 @@ class AccountSelectorField extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  if (accountType == 'Bank' && _hasSelection)
+                  if (displayAccountType(accountType) == 'Bank' &&
+                      _hasSelection)
                     buildBankLogoBadge(accountName!)
                   else
                     Icon(
@@ -208,7 +210,9 @@ class AccountSelectorField extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      _hasSelection ? accountName! : 'Select Account',
+                      _hasSelection
+                          ? displayAccountName(accountName)
+                          : 'Select Account',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight:
@@ -221,7 +225,10 @@ class AccountSelectorField extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (_hasSelection && accountType != null) ...[
+                  if (_hasSelection &&
+                      accountType != null &&
+                      displayAccountType(accountType).toLowerCase() !=
+                          displayAccountName(accountName).toLowerCase()) ...[
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -231,7 +238,7 @@ class AccountSelectorField extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        accountType!,
+                        displayAccountType(accountType),
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -384,9 +391,9 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
               const SizedBox(height: 8),
               _buildAccountTypeTile(
                 icon: Icons.smartphone_outlined,
-                title: 'TNG',
-                subtitle: "TNG (Touch 'n Go eWallet)",
-                isSelected: widget.initialAccountType == 'E-Wallet',
+                title: 'E-Wallet',
+                subtitle: "Touch 'n Go, GrabPay, ShopeePay & more",
+                isSelected: isEWalletAccountType(widget.initialAccountType),
                 showChevron: true,
                 onTap: () => setState(() => _step = _PickerStep.eWallet),
               ),
@@ -472,14 +479,34 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
                       ),
               ),
             ] else if (_step == _PickerStep.eWallet) ...[
-              _buildAccountTypeTile(
-                icon: Icons.account_balance_wallet_outlined,
-                title: "TNG (Touch 'n Go eWallet)",
-                subtitle: 'E-Wallet',
-                isSelected: widget.initialAccountType == 'E-Wallet' &&
-                    widget.initialAccountName == "Touch 'n Go eWallet",
-                onTap: () =>
-                    widget.onSelected('E-Wallet', "Touch 'n Go eWallet"),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.45,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      for (final provider in eWalletProviders)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: _buildAccountTypeTile(
+                            icon: Icons.account_balance_wallet_outlined,
+                            title: provider,
+                            subtitle: 'E-Wallet',
+                            isSelected: isEWalletAccountType(
+                                    widget.initialAccountType) &&
+                                displayAccountName(widget.initialAccountName)
+                                        .toLowerCase() ==
+                                    provider.toLowerCase(),
+                            onTap: () => widget.onSelected(
+                              'E-Wallet',
+                              provider,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ],
