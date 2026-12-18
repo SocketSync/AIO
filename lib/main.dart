@@ -9,6 +9,7 @@ import 'services/supabase_service.dart';
 import 'providers/transaction_provider.dart';
 import 'providers/savings_goal_provider.dart';
 import 'providers/theme_provider.dart';
+import 'providers/profile_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/web_portal_login_screen.dart';
 import 'screens/register_screen.dart';
@@ -299,6 +300,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
         ChangeNotifierProvider.value(value: _authService),
         ChangeNotifierProvider.value(value: _transactionProvider),
         ChangeNotifierProvider.value(value: _savingsGoalProvider),
+        ChangeNotifierProvider(create: (_) => ProfileProvider()),
       ],
       child: ChangeNotifierProvider.value(
         value: _themeProvider,
