@@ -45,13 +45,13 @@
   ];
 
   const EWALLETS = [
-    { name: 'TNG eWallet', code: 'TNG', bg: '#0284C7', fg: '#FFFFFF', domain: 'touchngo.com.my' },
-    { name: 'MAE by Maybank2u', code: 'MAE', bg: '#FFC400', fg: '#111827', domain: 'maybank2u.com.my' },
+    { name: "Touch 'n Go eWallet", code: 'TNG', bg: '#0284C7', fg: '#FFFFFF', domain: 'touchngo.com.my' },
     { name: 'GrabPay', code: 'GRAB', bg: '#059669', fg: '#FFFFFF', domain: 'grab.com' },
     { name: 'ShopeePay', code: 'SPAY', bg: '#EA580C', fg: '#FFFFFF', domain: 'shopee.com.my' },
     { name: 'Boost', code: 'BOOST', bg: '#DC2626', fg: '#FFFFFF', domain: 'myboost.co' },
-    { name: 'BigPay', code: 'BIG', bg: '#2563EB', fg: '#FFFFFF', domain: 'bigpayme.com' },
     { name: 'Setel', code: 'SETEL', bg: '#0EA5E9', fg: '#FFFFFF', domain: 'setel.com' },
+    { name: 'BigPay', code: 'BIG', bg: '#2563EB', fg: '#FFFFFF', domain: 'bigpayme.com' },
+    { name: 'MAE', code: 'MAE', bg: '#FFC400', fg: '#111827', domain: 'maybank2u.com.my' },
     { name: 'Wise', code: 'WISE', bg: '#16A34A', fg: '#FFFFFF', domain: 'wise.com' }
   ];
 
@@ -123,22 +123,47 @@
       .replace(/"/g, '&quot;');
   }
 
+  function displayAccountType(value) {
+    const label = String(value || '').trim();
+    const normalized = label.toLowerCase().replace(/[^a-z0-9]/g, '');
+    return ['tng', 'tngewallet', 'ewallet', 'touchngoewallet', 'tngtouchngoewallet'].includes(normalized)
+      ? 'E-Wallet'
+      : label;
+  }
+
+  function displayAccountName(value) {
+    const label = String(value || '').trim();
+    const normalized = label.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (normalized === 'maebymaybank2u') return 'MAE';
+    return ['tng', 'tngewallet', 'touchngoewallet', 'tngtouchngoewallet'].includes(normalized)
+      ? "Touch 'n Go eWallet"
+      : label;
+  }
+
+  function findPresetByName(name) {
+    const displayName = displayAccountName(name);
+    return DEFAULT_ACCOUNTS.find(account =>
+      account.name.toLowerCase() === displayName.toLowerCase()
+    );
+  }
+
   function normalizeAccount(item, idx) {
     if (typeof item === 'string') {
       const clean = item.trim();
       if (!clean) return null;
-      const preset = DEFAULT_ACCOUNTS.find(d => d.name.toLowerCase() === clean.toLowerCase());
+      const preset = findPresetByName(clean);
       if (preset) return { ...preset, badge: preset.badge ? { ...preset.badge } : undefined };
       return { id: 'acc_legacy_' + idx, name: clean, type: 'Other', emoji: '💳', logoUrl: '', balance: 0 };
     }
     if (!item || typeof item !== 'object') return null;
-    const name = String(item.name || '').trim();
+    const rawName = String(item.name || '').trim();
+    const name = displayAccountName(rawName);
     if (!name) return null;
-    const preset = DEFAULT_ACCOUNTS.find(d => d.name.toLowerCase() === name.toLowerCase());
+    const preset = findPresetByName(name);
     return {
       id: item.id || (preset ? preset.id : 'acc_' + idx),
-      name,
-      type: item.type || (preset ? preset.type : 'Other'),
+      name: preset ? preset.name : name,
+      type: displayAccountType(item.type || (preset ? preset.type : 'Other')),
       subType: item.subType || (preset ? preset.subType : undefined),
       emoji: item.emoji || (preset ? preset.emoji : '💳'),
       domain: item.domain || (preset ? preset.domain : undefined),
@@ -204,10 +229,16 @@
   function findAccountByName(name) {
     if (!name) return null;
     const list = loadAccounts();
+    const displayName = displayAccountName(name);
     return list.find(a => a.name === name) ||
-      list.find(a => a.name.toLowerCase() === String(name).trim().toLowerCase()) ||
-      DEFAULT_ACCOUNTS.find(a => a.name.toLowerCase() === String(name).trim().toLowerCase()) ||
+      list.find(a => a.name.toLowerCase() === displayName.toLowerCase()) ||
+      findPresetByName(displayName) ||
       null;
+  }
+
+  function getClearbitUrl(domain) {
+    if (!domain) return '';
+    return `https://logo.clearbit.com/${encodeURIComponent(domain)}`;
   }
 
   function getFaviconUrl(domain) {
@@ -215,35 +246,130 @@
     return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
   }
 
+  const CUSTOM_SVG_LOGOS = {
+    'tng ewallet': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#005EB8"/><path d="M5 9h30v4H5z" fill="#FACC15"/><text x="20" y="27" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="900" fill="#FFFFFF" letter-spacing="-0.3">TNG</text></svg>`,
+    'bigpay': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#0066FF"/><circle cx="31" cy="10" r="3.2" fill="#38BDF8"/><text x="19" y="25.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="900" fill="#FFFFFF" letter-spacing="-0.5">BP</text></svg>`,
+    'agrobank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#006837"/><path d="M13 15c4-5 11-5 14-2-3 4-9 6-14 2z" fill="#FBBF24"/><text x="20" y="29" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9" font-weight="900" fill="#FFFFFF">AGRO</text></svg>`,
+    'citibank malaysia': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#003B70"/><path d="M13 15.5c3.8-4 10.2-4 14 0" fill="none" stroke="#EE1818" stroke-width="2.8" stroke-linecap="round"/><text x="20" y="27.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="800" fill="#FFFFFF">citi</text></svg>`,
+    'citibank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#003B70"/><path d="M13 15.5c3.8-4 10.2-4 14 0" fill="none" stroke="#EE1818" stroke-width="2.8" stroke-linecap="round"/><text x="20" y="27.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="800" fill="#FFFFFF">citi</text></svg>`,
+    'kaf digital bank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#0F766E"/><path d="M27 6h7v7z" fill="#2DD4BF"/><text x="20" y="25" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="900" fill="#FFFFFF">KAF</text></svg>`,
+    'bank rakyat': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#0369A1"/><rect x="6" y="30" width="28" height="3.5" rx="1.5" fill="#F97316"/><text x="20" y="24" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="900" fill="#FFFFFF">BR</text></svg>`,
+    'bank muamalat': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#EA580C"/><path d="M6 10h28v3H6z" fill="#1E3A8A"/><text x="20" y="26.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9.5" font-weight="900" fill="#FFFFFF">BMMB</text></svg>`,
+    'mbsb bank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#1D4ED8"/><circle cx="31" cy="10" r="3" fill="#38BDF8"/><text x="20" y="25.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10" font-weight="900" fill="#FFFFFF">MBSB</text></svg>`,
+    'al rajhi bank malaysia': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#1E3A8A"/><path d="M8 29l12-4 12 4" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/><text x="20" y="22.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9.5" font-weight="900" fill="#FFFFFF">ARBM</text></svg>`,
+    'al rajhi bank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#1E3A8A"/><path d="M8 29l12-4 12 4" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/><text x="20" y="22.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="9.5" font-weight="900" fill="#FFFFFF">ARBM</text></svg>`,
+    'kuwait finance house (kfh)': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#047857"/><path d="M8 10h24v3H8z" fill="#A7F3D0"/><text x="20" y="26.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="900" fill="#FFFFFF">KFH</text></svg>`,
+    'aeon bank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#9333EA"/><circle cx="31" cy="10" r="3.2" fill="#EC4899"/><text x="20" y="25.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="10" font-weight="900" fill="#FFFFFF">AEON</text></svg>`,
+    'gxbank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#4F46E5"/><path d="M27 6l7 7h-7z" fill="#C084FC"/><text x="19.5" y="25.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="900" fill="#FFFFFF">GX</text></svg>`,
+    'boost bank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#EA580C"/><path d="M18 8l-4 10h6l-2 10 8-12h-6z" fill="#FDE047" opacity="0.35"/><text x="20" y="25.5" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11" font-weight="900" fill="#FFFFFF">BST</text></svg>`,
+    'ryt bank': `<svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" rx="8" fill="#0F172A"/><rect x="6" y="30" width="28" height="3.5" rx="1.5" fill="#38BDF8"/><text x="20" y="24" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="11.5" font-weight="900" fill="#FFFFFF">RYT</text></svg>`
+  };
+
+  function handleLogoImgError(img) {
+    if (!img) return;
+    const stage = img.getAttribute('data-stage') || 'clearbit';
+    const faviconUrl = img.getAttribute('data-favicon') || '';
+    if (stage === 'clearbit' && faviconUrl) {
+      img.setAttribute('data-stage', 'favicon');
+      img.src = faviconUrl;
+      return;
+    }
+    img.style.display = 'none';
+    if (img.nextElementSibling) {
+      img.nextElementSibling.style.display = 'inline-flex';
+    }
+  }
+
+  function handleLogoImgLoad(img) {
+    if (!img) return;
+    // Detect Google's generic 16x16 grey globe placeholder and swap to brand badge
+    if (img.getAttribute('data-stage') === 'favicon' && img.naturalWidth <= 16 && img.naturalHeight <= 16) {
+      img.style.display = 'none';
+      if (img.nextElementSibling) {
+        img.nextElementSibling.style.display = 'inline-flex';
+      }
+    }
+  }
+
+  const LOCAL_LOGO_MAP = {
+    'maybank': 'logos/maybank.png',
+    'cimb bank': 'logos/cimb.png',
+    'public bank': 'logos/public-bank.svg',
+    'rhb bank': 'logos/rhb.png',
+    'hong leong bank': 'logos/hong-leong.svg',
+    'ambank': 'logos/ambank.png',
+    'alliance bank': 'logos/alliance.png',
+    'affin bank': 'logos/affin.png',
+    'bsn (bank simpanan nasional)': 'logos/bsn.svg',
+    'bsn': 'logos/bsn.svg',
+    'agrobank': 'logos/agrobank.png',
+    'uob malaysia': 'logos/uob.svg',
+    'ocbc bank': 'logos/ocbc.png',
+    'ocbc bank malaysia': 'logos/ocbc.png',
+    'hsbc bank malaysia': 'logos/hsbc.png',
+    'standard chartered malaysia': 'logos/sc.png',
+    'standard chartered': 'logos/sc.png',
+    'citibank malaysia': 'logos/citibank.png',
+    'citibank': 'logos/citibank.png',
+    'bank of china (malaysia)': 'logos/boc.png',
+    'icbc malaysia': 'logos/icbc.png',
+    'bank islam': 'logos/bank-islam.png',
+    'bank rakyat': 'logos/bank-rakyat.png',
+    'bank muamalat': 'logos/muamalat.png',
+    'mbsb bank': 'logos/mbsb.svg',
+    'al rajhi bank malaysia': 'logos/alrajhi.png',
+    'al rajhi bank': 'logos/alrajhi.png',
+    'kuwait finance house (kfh)': 'logos/kfh.png',
+    'gxbank': 'logos/gxbank.png',
+    'boost bank': 'logos/boost-bank.png',
+    'aeon bank': 'logos/aeon-bank.png',
+    'ryt bank': 'logos/ryt.png',
+    'kaf digital bank': 'logos/kaf.png',
+    'tng ewallet': 'logos/tng.png',
+    'mae by maybank2u': 'logos/mae.png',
+    'grabpay': 'logos/grabpay.png',
+    'shopeepay': 'logos/shopeepay.png',
+    'boost': 'logos/boost.png',
+    'bigpay': 'logos/bigpay.png',
+    'setel': 'logos/setel.png',
+    'wise': 'logos/wise.png'
+  };
+
   function renderLogoHtml(acc, size = 'md') {
     const boxDim = size === 'sm' ? 'w-6 h-6' : 'w-8 h-8';
-    const badgeDim = size === 'sm' ? 'w-6 h-5 text-[8px]' : 'w-8 h-6 text-[9px]';
+    const badgeDim = size === 'sm' ? 'w-full h-full text-[8px]' : 'w-full h-full text-[9px]';
     const emojiSize = size === 'sm' ? 'text-base' : 'text-xl';
     const emoji = (acc && acc.emoji) ? acc.emoji : '💳';
+    const key = acc && acc.name ? String(acc.name).trim().toLowerCase() : '';
 
     const preset = acc && acc.name
-      ? DEFAULT_ACCOUNTS.find(d => d.name.toLowerCase() === String(acc.name).trim().toLowerCase())
+      ? DEFAULT_ACCOUNTS.find(d => d.name.toLowerCase() === key)
       : null;
     const domain = acc && !acc.customEmojiOnly ? (acc.domain || (preset && preset.domain)) : '';
-    const resolvedLogoUrl = acc && !acc.customEmojiOnly
-      ? (acc.logoUrl || (domain ? getFaviconUrl(domain) : ''))
+    const localLogo = acc && !acc.customEmojiOnly && key ? LOCAL_LOGO_MAP[key] : '';
+    const primaryUrl = acc && !acc.customEmojiOnly
+      ? (localLogo || acc.logoUrl || (domain ? getClearbitUrl(domain) : ''))
       : '';
+    const faviconUrl = domain ? getFaviconUrl(domain) : '';
 
-    const fallbackHtml = (acc && acc.badge && acc.badge.code)
-      ? `<span class="hidden items-center justify-center ${badgeDim} rounded font-extrabold tracking-tight shrink-0" style="background:${esc(acc.badge.bg)};color:${esc(acc.badge.fg)};">${esc(acc.badge.code)}</span>`
+    const badge = (acc && acc.badge) || (preset && preset.badge);
+    const fallbackHtml = (badge && badge.code)
+      ? `<span class="hidden items-center justify-center ${badgeDim} rounded font-extrabold tracking-tight shrink-0" style="background:${esc(badge.bg)};color:${esc(badge.fg)};">${esc(badge.code)}</span>`
       : `<span class="hidden items-center justify-center ${emojiSize} leading-none shrink-0">${esc(emoji)}</span>`;
 
-    if (resolvedLogoUrl) {
+    if (primaryUrl) {
       return `
-        <span class="inline-flex items-center justify-center ${boxDim} bg-white border border-slate-200 rounded-lg p-1 shrink-0 overflow-hidden">
-          <img src="${esc(resolvedLogoUrl)}" alt="${esc(acc.name || 'Account')}" class="w-full h-full object-contain"
-            onerror="this.style.display='none';if(this.nextElementSibling){this.nextElementSibling.style.display='inline-flex';}" />
+        <span class="inline-flex items-center justify-center ${boxDim} bg-white border border-slate-200 rounded-md p-0.5 shrink-0 overflow-hidden">
+          <img src="${esc(primaryUrl)}" alt="${esc(acc.name || 'Account')}" data-stage="${localLogo ? 'local' : 'clearbit'}" data-favicon="${esc(faviconUrl)}"
+            class="w-full h-full object-contain"
+            onload="window.FinWiseAccountPicker && window.FinWiseAccountPicker._onLogoLoad(this)"
+            onerror="window.FinWiseAccountPicker && window.FinWiseAccountPicker._onLogoError(this)" />
           ${fallbackHtml}
         </span>
       `;
     }
 
-    return `<span class="inline-flex items-center justify-center ${boxDim} bg-white border border-slate-200 rounded-lg ${emojiSize} leading-none shrink-0">${esc(emoji)}</span>`;
+    return `<span class="inline-flex items-center justify-center ${boxDim} bg-white border border-slate-200 rounded-md ${emojiSize} leading-none shrink-0">${esc(emoji)}</span>`;
   }
 
   let modalEl = null;
@@ -280,9 +406,9 @@
               <span class="material-symbols-outlined text-[16px]" id="fwAccEditIcon">edit</span>
               <span id="fwAccEditLabel">Manage</span>
             </button>
-            <button type="button" id="fwAccCloseBtn"
+            <button type="button" id="fwAccCloseBtn" aria-label="Close account selector"
               class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
-              <span class="material-symbols-outlined text-[18px]">close</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
             </button>
           </div>
         </div>
@@ -315,8 +441,10 @@
     const typeInput = document.getElementById(config.typeInputId);
     const nameInput = document.getElementById(config.nameInputId);
     const display = document.getElementById(config.displayId);
-    const resolvedName = accountName !== undefined ? accountName : (nameInput ? nameInput.value : '');
-    const resolvedType = accountType !== undefined ? accountType : (typeInput ? typeInput.value : '');
+    const rawName = accountName !== undefined ? accountName : (nameInput ? nameInput.value : '');
+    const rawType = accountType !== undefined ? accountType : (typeInput ? typeInput.value : '');
+    const resolvedName = displayAccountName(rawName);
+    const resolvedType = displayAccountType(rawType);
     const found = findAccountByName(resolvedName);
 
     if (typeInput) typeInput.value = found ? found.type : (resolvedType || '');
@@ -326,9 +454,10 @@
     if (found) {
       display.className = 'flex items-center gap-2.5 min-w-0 truncate text-slate-900 font-medium';
       display.innerHTML = `${renderLogoHtml(found, 'sm')}<span class="truncate">${esc(found.name)}</span><span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0">${esc(found.type)}</span>`;
-    } else if (resolvedName) {
+    } else if (resolvedName || resolvedType) {
+      const label = resolvedName || resolvedType;
       display.className = 'flex items-center gap-2.5 min-w-0 truncate text-slate-900 font-medium';
-      display.innerHTML = `<span class="text-base leading-none">💳</span><span class="truncate">${esc(resolvedName)}</span>`;
+      display.innerHTML = `<span class="text-base leading-none">💳</span><span class="truncate">${esc(label)}</span>${resolvedType ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0">${esc(resolvedType)}</span>` : ''}`;
     } else {
       display.className = 'flex items-center gap-2 min-w-0 truncate text-slate-500 font-normal';
       display.innerHTML = `<span>Select Account</span>`;
@@ -366,7 +495,7 @@
         </div>
         ${!existing ? `
         <div>
-          <select id="${prefix}AccPresetSelect"
+          <select id="${prefix}AccPresetSelect" aria-label="Choose an account preset"
             class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 outline-none focus:border-primary">
             <option value="">Choose Malaysian Bank / E-Wallet Preset...</option>
             ${DEFAULT_ACCOUNTS.map((d, di) => `<option value="${di}">${esc(d.emoji)} ${esc(d.name)} (${esc(d.type)})</option>`).join('')}
@@ -374,9 +503,9 @@
           </select>
         </div>` : ''}
         <div class="grid grid-cols-3 gap-2">
-          <input id="${prefix}AccName" type="text" maxlength="40" value="${esc(nameVal)}" placeholder="Name (e.g. Maybank, Wise)"
+          <input id="${prefix}AccName" type="text" aria-label="Account name" maxlength="40" value="${esc(nameVal)}" placeholder="Name (e.g. Maybank, Wise)"
             class="col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium outline-none focus:border-primary" />
-          <select id="${prefix}AccType"
+          <select id="${prefix}AccType" aria-label="Account type"
             class="rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs font-medium outline-none focus:border-primary">
             <option value="Cash" ${typeVal === 'Cash' ? 'selected' : ''}>Cash</option>
             <option value="Bank" ${typeVal === 'Bank' ? 'selected' : ''}>Bank</option>
@@ -387,15 +516,15 @@
           </select>
         </div>
         <div class="grid grid-cols-3 gap-2 items-center">
-          <input id="${prefix}AccEmoji" type="text" maxlength="4" value="${esc(emojiVal)}" placeholder="Emoji"
+          <input id="${prefix}AccEmoji" type="text" aria-label="Account emoji" maxlength="4" value="${esc(emojiVal)}" placeholder="Emoji"
             class="text-center rounded-lg border border-slate-300 bg-white py-1.5 text-base outline-none focus:border-primary" />
-          <input id="${prefix}AccBalance" type="number" step="0.01" value="${esc(balVal)}" placeholder="Initial Bal (RM)"
+          <input id="${prefix}AccBalance" type="number" aria-label="Initial account balance in ringgit" step="0.01" value="${esc(balVal)}" placeholder="Initial Bal (RM)"
             class="col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium outline-none focus:border-primary" />
         </div>
         <div class="space-y-1">
           <div class="text-[10px] font-semibold text-slate-500">Pick an Icon:</div>
           <div class="flex flex-wrap gap-1.5">
-            ${PRESET_EMOJIS.map(em => `<button type="button" data-pick-emoji="${em}" class="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:border-primary hover:bg-indigo-50/50 text-base flex items-center justify-center transition-colors">${em}</button>`).join('')}
+            ${PRESET_EMOJIS.map(em => `<button type="button" aria-label="Choose account icon ${em}" data-pick-emoji="${em}" class="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:border-primary hover:bg-indigo-50/50 text-base flex items-center justify-center transition-colors">${em}</button>`).join('')}
           </div>
         </div>
         <div class="flex justify-end gap-2 pt-1">
@@ -606,11 +735,11 @@
       body.innerHTML = `
         <div class="shrink-0 px-4 pt-3.5 pb-2.5 border-b border-slate-100 bg-white space-y-2.5">
           <div class="relative flex items-center">
-            <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[18px]">search</span>
-            <input id="fwAccSearchInput" type="text" value="${esc(searchQuery)}"
+            <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[18px]" aria-hidden="true">search</span>
+            <input id="fwAccSearchInput" type="text" aria-label="Search accounts" value="${esc(searchQuery)}"
               placeholder="Search banks, digital banks, e-wallets, cash..."
               class="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-8 py-2 text-xs font-medium text-slate-900 outline-none focus:border-primary" />
-            ${searchQuery ? `<button type="button" id="fwAccSearchClear" aria-label="Clear search" class="absolute right-2.5 text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined text-[16px]">close</span></button>` : ''}
+            ${searchQuery ? `<button type="button" id="fwAccSearchClear" aria-label="Clear account search" class="absolute right-2.5 text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span></button>` : ''}
           </div>
           <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">${tabsHtml}</div>
         </div>
@@ -623,7 +752,7 @@
         <div class="shrink-0 px-4 py-3 border-t border-slate-100 bg-slate-50/70">
           <button type="button" id="fwAccQuickAddBtn"
             class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 bg-white hover:border-primary hover:bg-indigo-50/50 text-xs font-bold text-primary flex items-center justify-center gap-1.5 transition-colors">
-            <span class="material-symbols-outlined text-[16px]">add_circle</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add_circle</span>
             <span>+ Add / Manage Accounts</span>
           </button>
         </div>
@@ -696,21 +825,21 @@
               </div>
             </div>
             <div class="flex items-center gap-0.5 shrink-0">
-              <button type="button" data-acc-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Move up"
+              <button type="button" data-acc-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Move ${esc(acc.name)} up" title="Move up"
                 class="p-1 rounded text-slate-400 hover:text-slate-700 disabled:opacity-25">
-                <span class="material-symbols-outlined text-[16px]">arrow_upward</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_upward</span>
               </button>
-              <button type="button" data-acc-down="${idx}" ${idx === list.length - 1 ? 'disabled' : ''} title="Move down"
+              <button type="button" data-acc-down="${idx}" ${idx === list.length - 1 ? 'disabled' : ''} aria-label="Move ${esc(acc.name)} down" title="Move down"
                 class="p-1 rounded text-slate-400 hover:text-slate-700 disabled:opacity-25">
-                <span class="material-symbols-outlined text-[16px]">arrow_downward</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_downward</span>
               </button>
-              <button type="button" data-acc-edit="${idx}" title="Edit account"
+              <button type="button" data-acc-edit="${idx}" aria-label="Edit ${esc(acc.name)}" title="Edit account"
                 class="p-1 rounded text-slate-500 hover:text-primary hover:bg-indigo-50">
-                <span class="material-symbols-outlined text-[16px]">edit</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
               </button>
-              <button type="button" data-acc-del="${idx}" ${list.length <= 1 ? 'disabled' : ''} title="Delete account"
+              <button type="button" data-acc-del="${idx}" ${list.length <= 1 ? 'disabled' : ''} aria-label="Delete ${esc(acc.name)}" title="Delete account"
                 class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-25">
-                <span class="material-symbols-outlined text-[16px]">delete</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
               </button>
             </div>
           </div>
@@ -835,8 +964,8 @@
   }
 
   function open(config) {
-    activeConfig = config;
-    isManageMode = false;
+    activeConfig = config || {};
+    isManageMode = Boolean(activeConfig.initialManageMode);
     editingIndex = null;
     showAddForm = false;
     draftBadge = null;
@@ -863,6 +992,9 @@
     modalEl.classList.add('hidden');
     modalEl.classList.remove('flex');
     modalEl.style.display = 'none';
+    if (activeConfig && typeof activeConfig.onClose === 'function') {
+      activeConfig.onClose();
+    }
   }
 
   function resetDefaultAccounts() {
@@ -892,48 +1024,126 @@
       const raw = localStorage.getItem(TX_ACCOUNT_CACHE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') return parsed;
+        if (parsed && typeof parsed === 'object') {
+          // Purge any legacy title+date 'sig:' keys so accounts are strictly isolated by unique tx.id
+          let cleaned = false;
+          const sanitized = {};
+          for (const key of Object.keys(parsed)) {
+            if (key.startsWith('id:')) {
+              sanitized[key] = parsed[key];
+            } else {
+              cleaned = true;
+            }
+          }
+          if (cleaned) {
+            try { localStorage.setItem(TX_ACCOUNT_CACHE_KEY, JSON.stringify(sanitized)); } catch (_) {}
+          }
+          return sanitized;
+        }
       }
     } catch (_) {}
     return {};
   }
 
   function cacheTxAccount(id, title, dateStr, accountName, accountType) {
+    // Strictly require a unique transaction primary key (id); never key by title/date
+    const cleanId = String(id || '').trim();
+    if (!cleanId) return;
     const cleanName = String(accountName || '').trim();
     const cleanType = String(accountType || '').trim();
     if (!cleanName && !cleanType) return;
     const cache = loadTxAccountCache();
-    const entry = { account_name: cleanName, account_type: cleanType };
-    if (id) cache['id:' + String(id)] = entry;
-    if (title && dateStr) {
-      const sig = 'sig:' + String(title).trim().toLowerCase() + '|' + String(dateStr).slice(0, 10);
-      cache[sig] = entry;
-    }
+    cache['id:' + cleanId] = { account_name: cleanName, account_type: cleanType };
     try {
       localStorage.setItem(TX_ACCOUNT_CACHE_KEY, JSON.stringify(cache));
     } catch (_) {}
   }
 
+  const FW_ACC_NOTES_REGEX = /\n?\[\[fw_acc:(\{[^\]]*\})\]\]\s*$/;
+  const FW_ACC_GLOBAL_REGEX = /\n?\[\[fw_acc:.*?\]\]/g;
+
+  function stripAccountTag(text) {
+    if (!text) return '';
+    return String(text).replace(FW_ACC_GLOBAL_REGEX, '').trim();
+  }
+
+  function stripAccountFromNotes(notes) {
+    return stripAccountTag(notes);
+  }
+
+  function encodeAccountInNotes(notes, accountName, accountType, accountId) {
+    const cleanNotes = stripAccountFromNotes(notes);
+    const cleanName = String(accountName || '').trim();
+    const cleanType = String(accountType || '').trim();
+    const cleanId = String(accountId || '').trim();
+    if (!cleanName && !cleanType && !cleanId) return cleanNotes || null;
+    const matched = cleanName ? findAccountByName(cleanName) : null;
+    const meta = {
+      id: cleanId || (matched ? matched.id : cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-')),
+      name: cleanName || (matched ? matched.name : ''),
+      type: cleanType || (matched ? matched.type : '')
+    };
+    const tag = `[[fw_acc:${JSON.stringify(meta)}]]`;
+    return cleanNotes ? `${cleanNotes}\n${tag}` : tag;
+  }
+
+  function decodeAccountFromNotes(notes) {
+    if (!notes) return null;
+    const match = String(notes).match(FW_ACC_NOTES_REGEX);
+    if (!match || !match[1]) return null;
+    try {
+      const parsed = JSON.parse(match[1]);
+      if (parsed && typeof parsed === 'object') {
+        return {
+          account_id: String(parsed.id || parsed.account_id || '').trim(),
+          account_name: String(parsed.name || parsed.account_name || '').trim(),
+          account_type: String(parsed.type || parsed.account_type || '').trim()
+        };
+      }
+    } catch (_) {}
+    return null;
+  }
+
   function resolveTxAccount(row) {
-    const dbName = String((row && row.account_name) || '').trim();
-    const dbType = String((row && row.account_type) || '').trim();
-    if (dbName || dbType) {
-      return { account_name: dbName, account_type: dbType };
+    if (!row || typeof row !== 'object') return { account_id: '', account_name: '', account_type: '' };
+    const dbId = String(row.account_id || row.accountId || '').trim();
+    const dbName = String(row.account_name || row.accountName || row.account || row.paymentMethod || '').trim();
+    const dbType = String(row.account_type || row.accountType || '').trim();
+    if (dbName || dbType || dbId) {
+      const matched = dbName ? findAccountByName(dbName) : null;
+      return {
+        account_id: dbId || (matched ? matched.id : ''),
+        account_name: displayAccountName(dbName || (matched ? matched.name : '')),
+        account_type: displayAccountType(dbType || (matched ? matched.type : ''))
+      };
     }
-    const cache = loadTxAccountCache();
-    if (row && row.id && cache['id:' + String(row.id)]) {
-      return cache['id:' + String(row.id)];
+    const fromNotes = decodeAccountFromNotes(row.notes);
+    if (fromNotes && (fromNotes.account_name || fromNotes.account_type || fromNotes.account_id)) {
+      const matched = fromNotes.account_name ? findAccountByName(fromNotes.account_name) : null;
+      return {
+        account_id: fromNotes.account_id || (matched ? matched.id : ''),
+        account_name: displayAccountName(fromNotes.account_name || (matched ? matched.name : '')),
+        account_type: displayAccountType(fromNotes.account_type || (matched ? matched.type : ''))
+      };
     }
-    const title = String((row && (row.title || row.description)) || '').trim().toLowerCase();
-    const date = String((row && (row.transaction_date || row.date)) || '').slice(0, 10);
-    if (title && date && cache['sig:' + title + '|' + date]) {
-      return cache['sig:' + title + '|' + date];
+    const cleanId = String(row.id || '').trim();
+    if (cleanId) {
+      const cache = loadTxAccountCache();
+      const cached = cache['id:' + cleanId];
+      if (cached) {
+        const matched = cached.account_name ? findAccountByName(cached.account_name) : null;
+        return {
+          account_id: String(cached.account_id || (matched ? matched.id : '')),
+          account_name: displayAccountName(cached.account_name || ''),
+          account_type: displayAccountType(cached.account_type || '')
+        };
+      }
     }
-    return { account_name: '', account_type: '' };
+    return { account_id: '', account_name: '', account_type: '' };
   }
 
   function renderTxAccountPill(accountName, accountType) {
-    const label = String(accountName || accountType || '').trim();
+    const label = displayAccountName(accountName) || displayAccountType(accountType);
     if (!label) return '';
     const found = findAccountByName(label);
     const iconHtml = found
@@ -942,6 +1152,7 @@
     return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50/80 border border-indigo-100 text-[10px] font-semibold text-primary max-w-[140px] shrink-0" title="Account: ${esc(label)}">${iconHtml}<span class="truncate">${esc(label)}</span></span>`;
   }
 
+  global.stripAccountTag = stripAccountTag;
   global.FinWiseAccountPicker = {
     getAccounts,
     getAccountNames,
@@ -953,7 +1164,13 @@
     renderDisplay,
     cacheTxAccount,
     resolveTxAccount,
+    encodeAccountInNotes,
+    decodeAccountFromNotes,
+    stripAccountFromNotes,
+    stripAccountTag,
     renderTxAccountPill,
+    _onLogoError: handleLogoImgError,
+    _onLogoLoad: handleLogoImgLoad,
     open,
     close
   };

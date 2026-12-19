@@ -1,0 +1,40 @@
+/**
+ * AIO-149: FinWise Global UI Consistency Audit & Design System Tokens
+ * Standardizes spacing, border radii, mobile 44px touch targets, color tokens,
+ * and clean light-mode styling across Home, Goals, Insights, Transactions, and Profile.
+ */
+:root {
+  --fw-color-primary: #00236f;
+  --fw-color-primary-container: #1e3a8a;
+  --fw-color-positive: #006c49;
+  --fw-color-negative: #ef4444;
+  --fw-color-surface: #faf8ff;
+  --fw-color-card: #ffffff;
+  --fw-color-border: #e2e8f0;
+  --fw-radius-card: 16px;
+  --fw-radius-control: 12px;
+  --fw-touch-target: 44px;
+}
+
+.fw-bottom-nav button,
+.profile-accordion-item > button {
+  min-height: var(--fw-touch-target);
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Standardized focus rings & light-mode crisp card elevation */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+  outline: 2px solid rgba(0, 35, 111, 0.28);
+  outline-offset: 1px;
+}

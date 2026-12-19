@@ -10,10 +10,15 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/finwise-ui-tokens.css">
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="account-picker.js?v=20261216c"></script>
+  <link rel="stylesheet" href="css/finwise-theme.css">
+  <script src="theme-manager.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
+      darkMode: 'class',
       darkMode: "class",
       theme: {
         extend: {
@@ -70,6 +75,7 @@
     .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
     .pt-safe { padding-top: env(safe-area-inset-top, 16px); }
 
+<<<<<<< HEAD
     @media (max-width: 480px) {
       .fw-shell,
       .fw-bottom-nav {
@@ -105,6 +111,35 @@
         border-t: 0;
         border-b: 1px;
       }
+=======
+    /* AIO-289: Profile Typography & Typesetting Hierarchy */
+    .fw-profile-eyebrow {
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--fw-text-muted);
+      padding-left: 0.25rem;
+      margin-bottom: -0.375rem;
+    }
+    .profile-accordion-item h3 {
+      font-size: 0.875rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+    }
+    .profile-accordion-item p[id^="preview-"] {
+      font-size: 0.725rem;
+      line-height: 1.35;
+      margin-top: 0.125rem;
+    }
+    .profile-accordion-item label {
+      letter-spacing: 0.005em;
+      line-height: 1.35;
+    }
+    .fw-tabular-nums {
+      font-variant-numeric: tabular-nums;
+>>>>>>> origin/main
     }
   </style>
 </head>
@@ -129,25 +164,46 @@
     <header class="sticky top-0 w-full z-40 bg-surface/90 backdrop-blur-xl border-b border-surface-container">
       <div class="h-16 px-4 sm:px-5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 shrink-0">
-          <button aria-label="Go Back" onclick="window.location.href='dashboard.html'" class="w-9 h-9 flex items-center justify-center rounded-full text-text-muted hover:text-text-primary hover:bg-surface-container transition-colors">
-            <span class="material-symbols-outlined text-[24px]">arrow_back</span>
+          <button aria-label="Back to Dashboard" onclick="window.location.href='dashboard.html'" class="w-9 h-9 flex items-center justify-center rounded-full text-text-muted hover:text-text-primary hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">arrow_back</span>
           </button>
           <img src="FinwiseBigLogo.jpeg" alt="FinWise Logo" class="w-8 h-8 rounded-lg object-contain shadow-xs border border-slate-200 bg-white p-0.5">
         </div>
         <h1 class="font-bold text-base text-text-primary tracking-tight text-center truncate px-2 min-w-0 flex-1">User Profile &amp; Account</h1>
-        <button onclick="saveAllProfileChanges()" class="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-container shadow-sm flex items-center gap-1 transition-all active:scale-95 shrink-0 whitespace-nowrap">
-          <span class="material-symbols-outlined text-[16px]">check</span>
-          <span>Save</span>
-        </button>
+        <div class="flex items-center justify-end gap-1.5 shrink-0">
+          <!-- Eye-Friendly Soft Light / Dark Theme Toggle -->
+          <button type="button" data-theme-toggle onclick="FinWiseTheme.toggleTheme()" aria-label="Toggle light and dark theme"
+            class="fw-theme-toggle-btn shrink-0">
+            <span data-theme-icon class="material-symbols-outlined text-[19px]" aria-hidden="true">dark_mode</span>
+          </button>
+          <!-- Shown dynamically only when user selects a new profile picture -->
+          <button id="save-photo-btn" type="button" onclick="saveAllProfileChanges('avatar')"
+            class="hidden px-3 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold shadow-sm items-center gap-1 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">check</span>
+            <span>Save Photo</span>
+          </button>
+          <!-- Subtle default header action: Export JSON data -->
+          <button id="header-export-btn" type="button" onclick="exportUserData()" aria-label="Export Financial Data" title="Export Financial Data (JSON)"
+            class="w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:text-primary hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[21px]" aria-hidden="true">download</span>
+          </button>
+        </div>
       </div>
     </header>
 
-    <!-- Notification / Alert Banner -->
-    <div id="status-alert" class="hidden mx-4 sm:mx-5 mt-3 p-3 rounded-xl border text-xs font-medium flex items-center gap-2 transition-all shadow-sm">
-      <span id="status-alert-icon" class="material-symbols-outlined text-[18px] shrink-0">info</span>
-      <span id="status-alert-text" class="flex-1 min-w-0 break-words"></span>
-      <button onclick="hideAlert()" class="text-slate-400 hover:text-slate-700 shrink-0">
-        <span class="material-symbols-outlined text-[16px]">close</span>
+    <!-- Calm Demo Mode Info Banner -->
+    <div id="demo-mode-banner" class="hidden mx-4 sm:mx-5 mt-3 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/60 text-amber-800 dark:text-amber-200 text-xs font-medium flex items-center gap-2 shadow-2xs">
+      <span class="material-symbols-outlined text-[17px] text-amber-600 dark:text-amber-300 shrink-0" aria-hidden="true">info</span>
+      <span class="flex-1 min-w-0 leading-snug"><strong>Demo Mode:</strong> Settings are read-only on the shared demo account.</span>
+    </div>
+
+    <!-- Floating Save Status Toast (Fixed Above Bottom Nav) -->
+    <div id="status-alert" role="status" aria-live="polite"
+      class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-[65] w-[90%] max-w-sm px-4 py-3 rounded-2xl border text-xs font-semibold flex items-center gap-2.5 shadow-xl transition-all">
+      <span id="status-alert-icon" class="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">check_circle</span>
+      <span id="status-alert-text" class="flex-1 min-w-0 break-words leading-snug"></span>
+      <button type="button" onclick="hideAlert()" aria-label="Dismiss notification" class="text-white/80 hover:text-white shrink-0 p-0.5 rounded-full transition-colors">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
       </button>
     </div>
 
@@ -159,14 +215,20 @@
         <div class="flex flex-col items-center text-center relative z-10 min-w-0">
           
           <!-- Avatar Container with Edit Badge -->
+<<<<<<< HEAD
           <div class="relative group cursor-pointer mb-3" onclick="openAvatarModal()">
             <div id="hero-avatar-display" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white text-primary flex items-center justify-center text-3xl font-extrabold shadow-xl border-4 border-white/30 overflow-hidden ring-4 ring-white/10 transition-transform group-hover:scale-105">
+=======
+          <button type="button" aria-label="Edit profile picture" onclick="openAvatarModal()"
+            class="relative group cursor-pointer mb-3 border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            <div id="hero-avatar-display" class="w-24 h-24 rounded-full bg-white text-primary flex items-center justify-center text-3xl font-extrabold shadow-xl border-4 border-white/30 overflow-hidden ring-4 ring-white/10 transition-transform group-hover:scale-105">
+>>>>>>> origin/main
               U
             </div>
-            <button type="button" aria-label="Edit Profile Picture" class="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-secondary-container text-secondary flex items-center justify-center shadow-lg border-2 border-white hover:bg-secondary-fixed transition-transform active:scale-90">
+            <span aria-hidden="true" class="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-secondary-container text-secondary flex items-center justify-center shadow-lg border-2 border-white hover:bg-secondary-fixed transition-transform active:scale-90">
               <span class="material-symbols-outlined text-[18px]">photo_camera</span>
-            </button>
-          </div>
+            </span>
+          </button>
 
           <h2 id="hero-user-name" class="text-xl font-bold tracking-tight text-white max-w-full truncate">Google User</h2>
           <p id="hero-user-email" class="text-xs text-white/80 font-medium mt-0.5 max-w-full break-all">user@gmail.com</p>
@@ -183,10 +245,26 @@
           </div>
 
           <!-- Quick Avatar Action Button -->
-          <button type="button" onclick="openAvatarModal()" class="mt-3 text-xs font-semibold text-white/90 underline hover:text-white flex items-center gap-1">
-            <span class="material-symbols-outlined text-[14px]">image</span>
+          <button type="button" aria-label="Change profile picture" onclick="openAvatarModal()" class="mt-3 text-xs font-semibold text-white/90 underline hover:text-white flex items-center gap-1">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">image</span>
             <span>Change Profile Picture</span>
           </button>
+
+          <!-- Compact 3-Column User Activity Stats Bar -->
+          <div class="w-full mt-4 bg-white/10 backdrop-blur-xs rounded-xl py-2.5 px-3 grid grid-cols-3 divide-x divide-white/15 text-center border border-white/10">
+            <div class="px-1 min-w-0">
+              <p id="hero-stat-tx" class="text-base font-extrabold tracking-tight text-white leading-tight fw-tabular-nums">0</p>
+              <p class="text-[10px] font-semibold tracking-wide uppercase text-white/75 mt-1 truncate">Transactions</p>
+            </div>
+            <div class="px-1 min-w-0">
+              <p id="hero-stat-accounts" class="text-base font-extrabold tracking-tight text-white leading-tight fw-tabular-nums">0</p>
+              <p class="text-[10px] font-semibold tracking-wide uppercase text-white/75 mt-1 truncate">Accounts</p>
+            </div>
+            <div class="px-1 min-w-0">
+              <p id="hero-stat-currency" class="text-base font-extrabold tracking-tight text-white leading-tight">MYR</p>
+              <p class="text-[10px] font-semibold tracking-wide uppercase text-white/75 mt-1 truncate">Currency</p>
+            </div>
+          </div>
         </div>
 
         <!-- Decorative background glow -->
@@ -194,282 +272,424 @@
         <div class="absolute -bottom-12 -left-12 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
       </div>
 
-      <!-- SECTION 1: Personal Details -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-border-neutral">
-        <div class="flex items-center gap-2 pb-3 mb-3 border-b border-slate-100">
-          <div class="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-            <span class="material-symbols-outlined text-[18px]">person</span>
-          </div>
-          <div>
-            <h3 class="text-sm font-bold text-text-primary">Personal Details</h3>
-            <p class="text-[11px] text-text-muted">Your identity and public contact information</p>
+      <!-- GROUP 1: Account & Security Settings (Default Collapsed) -->
+      <p class="fw-profile-eyebrow">Account &amp; Security</p>
+      <div class="bg-white rounded-2xl shadow-sm border border-border-neutral overflow-hidden divide-y divide-slate-100">
+        <!-- SECTION 1: Personal Details -->
+        <div class="profile-accordion-item" data-section="personal">
+          <button type="button" onclick="toggleProfileSection('personal')" aria-expanded="false" aria-controls="section-body-personal"
+            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition-colors">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                <span class="material-symbols-outlined text-[18px]">person</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-bold text-text-primary truncate">Personal Details</h3>
+                <p id="preview-personal" class="text-[11px] text-text-muted truncate">Your name and phone number</p>
+              </div>
+            </div>
+            <span id="chevron-personal" class="material-symbols-outlined text-[20px] text-slate-400 transition-transform duration-200 shrink-0">chevron_right</span>
+          </button>
+          <div id="section-body-personal" class="hidden px-4 pb-4 pt-1 border-t border-slate-100 bg-slate-50/30">
+            <div class="space-y-3 pt-2">
+              <!-- Full Name -->
+              <div>
+                <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-name">Full Name <span class="text-alert-coral">*</span></label>
+                <div class="relative flex items-center">
+                  <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">badge</span>
+                  <input id="prof-name" type="text" required placeholder="e.g. Demo Finwise" oninput="updateProfileSectionPreviews()" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+                </div>
+              </div>
+
+              <!-- Phone Number -->
+              <div>
+                <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-phone">Phone Number</label>
+                <div class="relative flex items-center">
+                  <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">call</span>
+                  <input id="prof-phone" type="tel" placeholder="+60 12-345 6789" oninput="updateProfileSectionPreviews()" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+                </div>
+              </div>
+
+              <!-- Bio / Occupation -->
+              <div>
+                <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-occupation">Occupation / Bio</label>
+                <div class="relative flex items-center">
+                  <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">work</span>
+                  <input id="prof-occupation" type="text" placeholder="e.g. Financial Consultant / Tech Lead" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+                </div>
+              </div>
+
+              <button type="button" data-inline-save="personal" onclick="saveAllProfileChanges('personal')"
+                class="fw-inline-save-btn w-full mt-1 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-bold shadow-xs transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">check</span>
+                <span>Save Details</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <div class="space-y-3">
-          <!-- Full Name -->
-          <div>
-            <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-name">Full Name <span class="text-alert-coral">*</span></label>
-            <div class="relative flex items-center">
-              <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">badge</span>
-              <input id="prof-name" type="text" required placeholder="e.g. Demo Finwise" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+        <!-- SECTION 2: Account Credentials -->
+        <div class="profile-accordion-item" data-section="credentials">
+          <button type="button" onclick="toggleProfileSection('credentials')" aria-expanded="false" aria-controls="section-body-credentials"
+            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition-colors">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                <span class="material-symbols-outlined text-[18px]">mail</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-bold text-text-primary truncate">Account Credentials</h3>
+                <p id="preview-credentials" class="text-[11px] text-text-muted truncate">user@gmail.com</p>
+              </div>
+            </div>
+            <span id="chevron-credentials" class="material-symbols-outlined text-[20px] text-slate-400 transition-transform duration-200 shrink-0">chevron_right</span>
+          </button>
+          <div id="section-body-credentials" class="hidden px-4 pb-4 pt-1 border-t border-slate-100 bg-slate-50/30">
+            <div class="space-y-3 pt-2">
+              <!-- Email Address -->
+              <div>
+                <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-email">Email Address <span class="text-alert-coral">*</span></label>
+                <div class="relative flex items-center">
+                  <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">alternate_email</span>
+                  <input id="prof-email" type="email" required placeholder="user@gmail.com" oninput="updateProfileSectionPreviews()" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+                </div>
+                <p class="text-[10px] text-text-muted mt-1.5 flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[12px] text-secondary">info</span>
+                  <span>All your financial transactions are safely retained when updating your email address.</span>
+                </p>
+              </div>
+
+              <button type="button" data-inline-save="credentials" onclick="saveAllProfileChanges('credentials')"
+                class="fw-inline-save-btn w-full mt-1 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-bold shadow-xs transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">check</span>
+                <span>Save Changes</span>
+              </button>
             </div>
           </div>
+        </div>
 
-          <!-- Phone Number -->
-          <div>
-            <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-phone">Phone Number</label>
-            <div class="relative flex items-center">
-              <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">call</span>
-              <input id="prof-phone" type="tel" placeholder="+60 12-345 6789" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+        <!-- SECTION 3: Security & Password -->
+        <div class="profile-accordion-item" data-section="security">
+          <button type="button" onclick="toggleProfileSection('security')" aria-expanded="false" aria-controls="section-body-security"
+            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition-colors">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                <span class="material-symbols-outlined text-[18px]">lock_reset</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-bold text-text-primary truncate">Security &amp; Password</h3>
+                <p class="text-[11px] text-text-muted truncate">SHA-256 · Change password</p>
+              </div>
             </div>
-          </div>
+            <span id="chevron-security" class="material-symbols-outlined text-[20px] text-slate-400 transition-transform duration-200 shrink-0">chevron_right</span>
+          </button>
+          <div id="section-body-security" class="hidden px-4 pb-4 pt-1 border-t border-slate-100 bg-slate-50/30">
+            <div class="space-y-3 pt-2">
+              <!-- Current Password -->
+              <div>
+                <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-current-pass">Current Password</label>
+                <div class="relative flex items-center">
+                  <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">key</span>
+                  <input id="prof-current-pass" type="password" placeholder="Required only if changing password" class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+                  <button type="button" aria-label="Show current password" onclick="togglePassVisibility('prof-current-pass', 'eye-curr')" class="absolute right-3 text-text-muted hover:text-text-primary">
+                    <span id="eye-curr" class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+                  </button>
+                </div>
+              </div>
 
-          <!-- Bio / Occupation -->
-          <div>
-            <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-occupation">Occupation / Bio</label>
-            <div class="relative flex items-center">
-              <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">work</span>
-              <input id="prof-occupation" type="text" placeholder="e.g. Financial Consultant / Tech Lead" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+              <!-- New Password -->
+              <div>
+                <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-new-pass">New Password</label>
+                <div class="relative flex items-center">
+                  <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">lock</span>
+                  <input id="prof-new-pass" type="password" placeholder="Min. 6 characters" class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+                  <button type="button" aria-label="Show new password" onclick="togglePassVisibility('prof-new-pass', 'eye-new')" class="absolute right-3 text-text-muted hover:text-text-primary">
+                    <span id="eye-new" class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Confirm New Password -->
+              <div>
+                <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-confirm-pass">Confirm New Password</label>
+                <div class="relative flex items-center">
+                  <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">check_circle</span>
+                  <input id="prof-confirm-pass" type="password" placeholder="Repeat new password" class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+                  <button type="button" aria-label="Show confirmation password" onclick="togglePassVisibility('prof-confirm-pass', 'eye-conf')" class="absolute right-3 text-text-muted hover:text-text-primary">
+                    <span id="eye-conf" class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+                  </button>
+                </div>
+              </div>
+
+              <p class="text-[10px] text-text-muted bg-white border border-slate-200/80 p-2 rounded-lg">
+                Tip: Leave the password fields blank if you are only editing your profile photo, name, or financial preferences.
+              </p>
+
+              <button type="button" data-inline-save="security" onclick="saveAllProfileChanges('security')"
+                class="fw-inline-save-btn w-full mt-1 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-bold shadow-xs transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">lock_reset</span>
+                <span>Update Password</span>
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- SECTION 2: Account & Login Email -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-border-neutral">
-        <div class="flex items-center gap-2 pb-3 mb-3 border-b border-slate-100">
-          <div class="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-            <span class="material-symbols-outlined text-[18px]">mail</span>
-          </div>
-          <div>
-            <h3 class="text-sm font-bold text-text-primary">Account Credentials</h3>
-            <p class="text-[11px] text-text-muted">Primary email address used for sign-in and recovery</p>
+      <!-- GROUP 2: Financial & AI Preferences (Default Collapsed) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-border-neutral overflow-hidden divide-y divide-slate-100">
+        <!-- SECTION 4: Financial Preferences -->
+        <div class="profile-accordion-item" data-section="financial">
+          <button type="button" onclick="toggleProfileSection('financial')" aria-expanded="false" aria-controls="section-body-financial"
+            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition-colors">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                <span class="material-symbols-outlined text-[18px]">payments</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-bold text-text-primary truncate">Financial Preferences</h3>
+                <p id="preview-financial" class="text-[11px] text-text-muted truncate">RM · Budget RM 2,500</p>
+              </div>
+            </div>
+            <span id="chevron-financial" class="material-symbols-outlined text-[20px] text-slate-400 transition-transform duration-200 shrink-0">chevron_right</span>
+          </button>
+          <div id="section-body-financial" class="hidden px-4 pb-4 pt-1 border-t border-slate-100 bg-slate-50/30">
+            <div class="space-y-3 pt-2">
+              <!-- Currency Selection -->
+              <div>
+                <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-currency">Default Currency</label>
+                <div class="relative flex items-center">
+                  <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">currency_exchange</span>
+                  <select id="prof-currency" onchange="updateProfileSectionPreviews()" class="w-full pl-10 pr-8 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary appearance-none bg-white">
+                    <option value="RM">RM - Malaysian Ringgit (MYR)</option>
+                    <option value="USD">$ - US Dollar (USD)</option>
+                    <option value="SGD">S$ - Singapore Dollar (SGD)</option>
+                    <option value="EUR">€ - Euro (EUR)</option>
+                    <option value="GBP">£ - British Pound (GBP)</option>
+                    <option value="JPY">¥ - Japanese Yen (JPY)</option>
+                    <option value="AUD">A$ - Australian Dollar (AUD)</option>
+                  </select>
+                  <span class="material-symbols-outlined absolute right-3 text-text-muted text-[18px] pointer-events-none">expand_more</span>
+                </div>
+              </div>
+
+              <!-- Monthly Budget Limit -->
+              <div>
+                <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-budget">Monthly Budget Limit</label>
+                <div class="relative flex items-center">
+                  <span id="budget-curr-symbol" class="absolute left-3 text-xs font-bold text-text-muted">RM</span>
+                  <input id="prof-budget" type="number" step="0.01" min="0" placeholder="2500.00" oninput="updateProfileSectionPreviews()" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+                </div>
+              </div>
+
+              <!-- Savings Goal -->
+              <div>
+                <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-goal">Annual Savings Target</label>
+                <div class="relative flex items-center">
+                  <span id="goal-curr-symbol" class="absolute left-3 text-xs font-bold text-text-muted">RM</span>
+                  <input id="prof-goal" type="number" step="0.01" min="0" placeholder="10000.00" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+                </div>
+              </div>
+
+              <button type="button" data-inline-save="financial" onclick="saveAllProfileChanges('financial')"
+                class="fw-inline-save-btn w-full mt-1 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-bold shadow-xs transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">check</span>
+                <span>Save Preferences</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <div class="space-y-3">
-          <!-- Email Address -->
-          <div>
-            <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-email">Email Address <span class="text-alert-coral">*</span></label>
-            <div class="relative flex items-center">
-              <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">alternate_email</span>
-              <input id="prof-email" type="email" required placeholder="user@gmail.com" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
+        <!-- SECTION 4B: Payment Accounts & Wallets -->
+        <div class="profile-accordion-item" data-section="wallets">
+          <button type="button" onclick="openManageAccountsFromProfile()"
+            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition-colors">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center text-secondary shrink-0">
+                <span class="material-symbols-outlined text-[18px]">account_balance_wallet</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-bold text-text-primary truncate">Payment Accounts &amp; Wallets</h3>
+                <p id="preview-accounts" class="text-[11px] text-text-muted truncate">Manage banks, e-wallets &amp; cash</p>
+              </div>
             </div>
-            <p class="text-[10px] text-text-muted mt-1.5 flex items-center gap-1">
-              <span class="material-symbols-outlined text-[12px] text-secondary">info</span>
-              <span>All your financial transactions are safely retained when updating your email address.</span>
+            <span class="material-symbols-outlined text-[20px] text-slate-400 shrink-0">chevron_right</span>
+          </button>
+        </div>
+
+        <!-- SECTION 4C: Eye-Friendly Appearance (Soft Light / Dark Mode) -->
+        <div class="profile-accordion-item" data-section="appearance">
+          <div class="w-full flex items-center justify-between gap-3 px-4 py-3.5">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center text-primary shrink-0">
+                <span class="material-symbols-outlined text-[18px]">contrast</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-bold text-text-primary truncate">Soft Dark Mode</h3>
+                <p class="text-[11px] text-text-muted truncate">Eye-friendly midnight-slate theme</p>
+              </div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="pref-dark-mode-toggle" type="checkbox" aria-label="Enable dark mode" onchange="FinWiseTheme.setTheme(this.checked ? 'dark' : 'light')" class="sr-only peer">
+              <div class="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+            </label>
+          </div>
+        </div>
+
+        <!-- SECTION 5: AI & Smart Preferences -->
+        <div class="profile-accordion-item" data-section="ai">
+          <button type="button" onclick="toggleProfileSection('ai')" aria-expanded="false" aria-controls="section-body-ai"
+            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition-colors">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                <span class="material-symbols-outlined text-[18px]">psychology</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-bold text-text-primary truncate">AI &amp; Smart Preferences</h3>
+                <p id="preview-ai" class="text-[11px] text-text-muted truncate">Insights &amp; Alerts active</p>
+              </div>
+            </div>
+            <span id="chevron-ai" class="material-symbols-outlined text-[20px] text-slate-400 transition-transform duration-200 shrink-0">chevron_right</span>
+          </button>
+          <div id="section-body-ai" class="hidden px-4 pb-4 pt-1 border-t border-slate-100 bg-slate-50/30">
+            <div class="space-y-3 pt-2">
+              <div class="flex items-center justify-between gap-3 py-1">
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-bold text-text-primary truncate">AI Spending Insights</p>
+                  <p class="text-[11px] text-text-muted break-words">Get smart automated categorization and weekly tips</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input type="checkbox" id="pref-ai-insights" aria-label="Enable AI Spending Insights" checked onchange="updateProfileSectionPreviews()" class="sr-only peer">
+                  <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
+                </label>
+              </div>
+
+              <div class="flex items-center justify-between gap-3 py-1 border-t border-slate-100">
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-bold text-text-primary truncate">Overspending Alerts</p>
+                  <p class="text-[11px] text-text-muted break-words">Notify when budget reaches 85% threshold</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input type="checkbox" id="pref-alerts" aria-label="Enable Overspending Alerts" checked onchange="updateProfileSectionPreviews()" class="sr-only peer">
+                  <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
+                </label>
+              </div>
+
+              <!-- AI Engine & Future Roadmap Summary Card (Lightweight, Light & Dark Mode ready) -->
+              <div class="rounded-xl border border-indigo-100 dark:border-slate-700/80 bg-indigo-50/50 dark:bg-[#131C31] p-3.5 space-y-3 mt-1">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="material-symbols-outlined text-[16px] text-primary dark:text-indigo-300 shrink-0">auto_awesome</span>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-primary dark:text-indigo-300 truncate">AI Engine &amp; Roadmap</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-indigo-200 dark:border-slate-700 text-[9px] font-bold text-primary dark:text-indigo-300 shrink-0">v3.0 Core</span>
+                </div>
+
+                <!-- Engine Scale Badges -->
+                <div class="flex flex-wrap gap-1.5">
+                  <span class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-text-primary">🇲🇾 3,500+ MY Merchant Rules</span>
+                  <span class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-text-primary">🧾 1,800+ Receipt OCR Fixtures</span>
+                  <span class="px-2 py-1 rounded-lg bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-text-primary">📈 3,000+ Forecast Vectors</span>
+                </div>
+
+                <!-- Future Product Vision (Roadmap) -->
+                <div class="pt-2 border-t border-indigo-100 dark:border-slate-700/80 space-y-1.5">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-text-muted">Future Roadmap</p>
+                  <div class="flex items-center justify-between gap-2 text-[11px]">
+                    <span class="font-medium text-text-primary truncate">DuitNow &amp; Bank Notification Auto-Capture</span>
+                    <span class="px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[9px] font-bold shrink-0">Planned</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 text-[11px]">
+                    <span class="font-medium text-text-primary truncate">Automated Payday Goal-Sweep Rules</span>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[9px] font-bold shrink-0">In Research</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 text-[11px]">
+                    <span class="font-medium text-text-primary truncate">Item-Level Price Inflation Tracker</span>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[9px] font-bold shrink-0">Beta</span>
+                  </div>
+                </div>
+              </div>
+
+              <button type="button" data-inline-save="ai" onclick="saveAllProfileChanges('ai')"
+                class="fw-inline-save-btn w-full mt-1 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-bold shadow-xs transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">check</span>
+                <span>Save Preferences</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GROUP 3: Account Actions & Danger Zone (Default Collapsed) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-border-neutral overflow-hidden divide-y divide-slate-100">
+        <!-- SECTION 6: Account Actions -->
+        <div class="profile-accordion-item" data-section="actions">
+          <button type="button" onclick="toggleProfileSection('actions')" aria-expanded="false" aria-controls="section-body-actions"
+            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-slate-50 active:bg-slate-100 transition-colors">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-xl bg-alert-coral-subtle flex items-center justify-center text-alert-coral shrink-0">
+                <span class="material-symbols-outlined text-[18px]">manage_accounts</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-bold text-text-primary truncate">Account Actions</h3>
+                <p class="text-[11px] text-text-muted truncate">Export data &amp; sign out</p>
+              </div>
+            </div>
+            <span id="chevron-actions" class="material-symbols-outlined text-[20px] text-slate-400 transition-transform duration-200 shrink-0">chevron_right</span>
+          </button>
+          <div id="section-body-actions" class="hidden px-4 pb-4 pt-1 border-t border-slate-100 bg-slate-50/30">
+            <div class="space-y-2 pt-2">
+              <!-- Export Data Button -->
+              <button type="button" onclick="exportUserData()" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
+                <span class="flex items-center gap-2 min-w-0 flex-1">
+                  <span class="material-symbols-outlined text-[18px] text-primary shrink-0">download</span>
+                  <span class="truncate">Export All Financial Data (JSON)</span>
+                </span>
+                <span class="material-symbols-outlined text-[16px] text-slate-400 shrink-0">chevron_right</span>
+              </button>
+
+              <!-- Sign Out Button -->
+              <button type="button" onclick="confirmSignOut()" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/50 text-xs font-semibold text-alert-coral hover:bg-red-50 transition-colors">
+                <span class="flex items-center gap-2 min-w-0 flex-1">
+                  <span class="material-symbols-outlined text-[18px] shrink-0">logout</span>
+                  <span class="truncate">Sign Out of Account</span>
+                </span>
+                <span class="material-symbols-outlined text-[16px] shrink-0">chevron_right</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 7: Danger Zone -->
+        <div class="profile-accordion-item bg-red-50/35" data-section="danger">
+          <button type="button" onclick="toggleProfileSection('danger')" aria-expanded="false" aria-controls="section-body-danger"
+            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-red-50/70 active:bg-red-100/70 transition-colors">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-xl bg-red-100 flex items-center justify-center text-alert-coral shrink-0">
+                <span class="material-symbols-outlined text-[18px]">warning</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-bold text-red-800 truncate">Danger Zone</h3>
+                <p class="text-[11px] text-red-600 truncate">Delete profile &amp; cloud data</p>
+              </div>
+            </div>
+            <span id="chevron-danger" class="material-symbols-outlined text-[20px] text-red-400 transition-transform duration-200 shrink-0">chevron_right</span>
+          </button>
+          <div id="section-body-danger" class="hidden px-4 pb-4 pt-2 border-t border-red-100 bg-red-50/50">
+            <p class="text-xs text-slate-600 leading-relaxed mb-3">
+              Permanently delete your user profile, all recorded transactions, and cloud credentials from Supabase. This action is irreversible.
             </p>
+            <button type="button" onclick="handleDeleteProfileClick()" class="w-full py-2.5 px-3.5 rounded-xl border border-red-300 bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-sm hover:shadow transition-all flex items-center justify-center gap-2">
+              <span class="material-symbols-outlined text-[18px]">delete_forever</span>
+              <span>Delete Profile &amp; Account</span>
+            </button>
           </div>
         </div>
       </div>
 
-      <!-- SECTION 3: Security & Password -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-border-neutral">
-        <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
-          <div class="flex items-center gap-2 min-w-0 flex-1">
-            <div class="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
-              <span class="material-symbols-outlined text-[18px]">lock_reset</span>
-            </div>
-            <div class="min-w-0">
-              <h3 class="text-sm font-bold text-text-primary truncate">Security & Password</h3>
-              <p class="text-[11px] text-text-muted truncate">Update your database access password</p>
-            </div>
-          </div>
-          <span class="px-2 py-0.5 rounded-md bg-surface-container-high text-[10px] font-bold text-text-muted shrink-0 whitespace-nowrap">SHA-256</span>
-        </div>
-
-        <div class="space-y-3">
-          <!-- Current Password -->
-          <div>
-            <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-current-pass">Current Password</label>
-            <div class="relative flex items-center">
-              <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">key</span>
-              <input id="prof-current-pass" type="password" placeholder="Required only if changing password" class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
-              <button type="button" onclick="togglePassVisibility('prof-current-pass', 'eye-curr')" class="absolute right-3 text-text-muted hover:text-text-primary">
-                <span id="eye-curr" class="material-symbols-outlined text-[18px]">visibility</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- New Password -->
-          <div>
-            <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-new-pass">New Password</label>
-            <div class="relative flex items-center">
-              <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">lock</span>
-              <input id="prof-new-pass" type="password" placeholder="Min. 6 characters" class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
-              <button type="button" onclick="togglePassVisibility('prof-new-pass', 'eye-new')" class="absolute right-3 text-text-muted hover:text-text-primary">
-                <span id="eye-new" class="material-symbols-outlined text-[18px]">visibility</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Confirm New Password -->
-          <div>
-            <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-confirm-pass">Confirm New Password</label>
-            <div class="relative flex items-center">
-              <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">check_circle</span>
-              <input id="prof-confirm-pass" type="password" placeholder="Repeat new password" class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
-              <button type="button" onclick="togglePassVisibility('prof-confirm-pass', 'eye-conf')" class="absolute right-3 text-text-muted hover:text-text-primary">
-                <span id="eye-conf" class="material-symbols-outlined text-[18px]">visibility</span>
-              </button>
-            </div>
-          </div>
-
-          <p class="text-[10px] text-text-muted bg-surface-container-low p-2 rounded-lg">
-            Tip: Leave the password fields blank if you are only editing your profile photo, name, or financial preferences.
-          </p>
-        </div>
-      </div>
-
-      <!-- SECTION 4: Financial Preferences -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-border-neutral">
-        <div class="flex items-center gap-2 pb-3 mb-3 border-b border-slate-100">
-          <div class="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-            <span class="material-symbols-outlined text-[18px]">payments</span>
-          </div>
-          <div>
-            <h3 class="text-sm font-bold text-text-primary">Financial Preferences</h3>
-            <p class="text-[11px] text-text-muted">Currency, monthly budget, and savings targets</p>
-          </div>
-        </div>
-
-        <div class="space-y-3">
-          <!-- Currency Selection -->
-          <div>
-            <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-currency">Default Currency</label>
-            <div class="relative flex items-center">
-              <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">currency_exchange</span>
-              <select id="prof-currency" class="w-full pl-10 pr-8 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary appearance-none bg-white">
-                <option value="RM">RM - Malaysian Ringgit (MYR)</option>
-                <option value="USD">$ - US Dollar (USD)</option>
-                <option value="SGD">S$ - Singapore Dollar (SGD)</option>
-                <option value="EUR">€ - Euro (EUR)</option>
-                <option value="GBP">£ - British Pound (GBP)</option>
-                <option value="JPY">¥ - Japanese Yen (JPY)</option>
-                <option value="AUD">A$ - Australian Dollar (AUD)</option>
-              </select>
-              <span class="material-symbols-outlined absolute right-3 text-text-muted text-[18px] pointer-events-none">expand_more</span>
-            </div>
-          </div>
-
-          <!-- Monthly Budget Limit -->
-          <div>
-            <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-budget">Monthly Budget Limit</label>
-            <div class="relative flex items-center">
-              <span id="budget-curr-symbol" class="absolute left-3 text-xs font-bold text-text-muted">RM</span>
-              <input id="prof-budget" type="number" step="0.01" min="0" placeholder="2500.00" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
-            </div>
-          </div>
-
-          <!-- Savings Goal -->
-          <div>
-            <label class="block text-xs font-semibold text-text-muted mb-1" for="prof-goal">Annual Savings Target</label>
-            <div class="relative flex items-center">
-              <span id="goal-curr-symbol" class="absolute left-3 text-xs font-bold text-text-muted">RM</span>
-              <input id="prof-goal" type="number" step="0.01" min="0" placeholder="10000.00" class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-text-primary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- SECTION 5: AI & Smart Notifications -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-border-neutral">
-        <div class="flex items-center gap-2 pb-3 mb-3 border-b border-slate-100">
-          <div class="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-            <span class="material-symbols-outlined text-[18px]">psychology</span>
-          </div>
-          <div>
-            <h3 class="text-sm font-bold text-text-primary">AI & Smart Preferences</h3>
-            <p class="text-[11px] text-text-muted">Customize proactive financial alerts</p>
-          </div>
-        </div>
-
-        <div class="space-y-3">
-          <div class="flex items-center justify-between gap-3 py-1">
-            <div class="min-w-0 flex-1">
-              <p class="text-xs font-bold text-text-primary truncate">AI Spending Insights</p>
-              <p class="text-[11px] text-text-muted break-words">Get smart automated categorization and weekly tips</p>
-            </div>
-            <label class="relative inline-flex items-center cursor-pointer shrink-0">
-              <input type="checkbox" id="pref-ai-insights" checked class="sr-only peer">
-              <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
-            </label>
-          </div>
-
-          <div class="flex items-center justify-between gap-3 py-1 border-t border-slate-100">
-            <div class="min-w-0 flex-1">
-              <p class="text-xs font-bold text-text-primary truncate">Overspending Alerts</p>
-              <p class="text-[11px] text-text-muted break-words">Notify when budget reaches 85% threshold</p>
-            </div>
-            <label class="relative inline-flex items-center cursor-pointer shrink-0">
-              <input type="checkbox" id="pref-alerts" checked class="sr-only peer">
-              <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <!-- SECTION 6: Account Actions & Data -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-border-neutral">
-        <div class="flex items-center gap-2 pb-3 mb-3 border-b border-slate-100">
-          <div class="w-7 h-7 rounded-lg bg-alert-coral-subtle flex items-center justify-center text-alert-coral shrink-0">
-            <span class="material-symbols-outlined text-[18px]">manage_accounts</span>
-          </div>
-          <div class="min-w-0 flex-1">
-            <h3 class="text-sm font-bold text-text-primary truncate">Account Actions</h3>
-            <p class="text-[11px] text-text-muted truncate">Manage your data export and active session</p>
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <!-- Export Data Button -->
-          <button type="button" onclick="exportUserData()" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
-            <span class="flex items-center gap-2 min-w-0 flex-1">
-              <span class="material-symbols-outlined text-[18px] text-primary shrink-0">download</span>
-              <span class="truncate">Export All Financial Data (JSON)</span>
-            </span>
-            <span class="material-symbols-outlined text-[16px] text-slate-400 shrink-0">chevron_right</span>
-          </button>
-
-          <!-- Sign Out Button -->
-          <button type="button" onclick="confirmSignOut()" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/50 text-xs font-semibold text-alert-coral hover:bg-red-50 transition-colors">
-            <span class="flex items-center gap-2 min-w-0 flex-1">
-              <span class="material-symbols-outlined text-[18px] shrink-0">logout</span>
-              <span class="truncate">Sign Out of Account</span>
-            </span>
-            <span class="material-symbols-outlined text-[16px] shrink-0">chevron_right</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- SECTION 7: Danger Zone (Delete Account) -->
-      <div class="bg-red-50/40 rounded-2xl p-4 shadow-sm border border-red-200">
-        <div class="flex items-center gap-2 pb-3 mb-2 border-b border-red-100">
-          <div class="w-7 h-7 rounded-lg bg-red-100 flex items-center justify-center text-alert-coral">
-            <span class="material-symbols-outlined text-[18px]">warning</span>
-          </div>
-          <div>
-            <h3 class="text-sm font-bold text-red-800">Danger Zone</h3>
-            <p class="text-[11px] text-red-600">Permanently delete your profile and cloud data</p>
-          </div>
-        </div>
-
-        <p class="text-xs text-slate-600 leading-relaxed mb-3">
-          Permanently delete your user profile, all recorded transactions, and cloud credentials from Supabase. This action is irreversible.
-        </p>
-
-        <button type="button" onclick="handleDeleteProfileClick()" class="w-full py-2.5 px-3.5 rounded-xl border border-red-300 bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-sm hover:shadow transition-all flex items-center justify-center gap-2">
-          <span class="material-symbols-outlined text-[18px]">delete_forever</span>
-          <span>Delete Profile & Account</span>
-        </button>
-      </div>
-
-      <!-- Prominent Save Changes Button -->
-      <div class="pt-2">
-        <button id="save-profile-btn" onclick="saveAllProfileChanges()" class="w-full py-3.5 px-4 rounded-xl bg-primary hover:bg-primary-container text-white font-bold text-sm shadow-md hover:shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2">
-          <span class="material-symbols-outlined text-[20px]">save</span>
-          <span>Save Profile Changes</span>
+      <!-- Prominent Standalone Log Out Button -->
+      <div class="pt-1">
+        <button type="button" onclick="confirmSignOut()" class="w-full py-3 px-4 rounded-xl border border-red-200 bg-red-50/50 text-red-600 hover:bg-red-100 font-bold text-sm shadow-2xs transition-all active:scale-[0.99] flex items-center justify-center gap-2">
+          <span class="material-symbols-outlined text-[19px]">logout</span>
+          <span>Log Out</span>
         </button>
       </div>
 
@@ -512,8 +732,8 @@
           <span class="material-symbols-outlined text-primary text-[20px]">account_circle</span>
           <h3 class="text-sm font-bold text-text-primary">Update Profile Picture</h3>
         </div>
-        <button onclick="closeAvatarModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-slate-100">
-          <span class="material-symbols-outlined text-[20px]">close</span>
+        <button type="button" aria-label="Close avatar selector" onclick="closeAvatarModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-slate-100">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
         </button>
       </div>
 
@@ -531,7 +751,7 @@
         <label class="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-lg border-2 border-dashed border-primary/30 hover:border-primary bg-white text-xs font-semibold text-primary cursor-pointer transition-all">
           <span class="material-symbols-outlined text-[18px]">upload_file</span>
           <span>Choose Image File (JPG, PNG)</span>
-          <input type="file" id="avatarFileInput" accept="image/*" class="hidden" onchange="handleFileUpload(event)">
+          <input type="file" id="avatarFileInput" accept="image/*" aria-label="Upload a profile image" class="hidden" onchange="handleFileUpload(event)">
         </label>
       </div>
 
@@ -558,7 +778,7 @@
       <div class="p-3 rounded-xl bg-surface-container-low border border-slate-200">
         <p class="text-xs font-bold text-text-primary mb-1">Option 3: Paste Image Web Link</p>
         <div class="flex gap-2 min-w-0">
-          <input id="avatarUrlInput" type="url" placeholder="https://example.com/photo.jpg" class="min-w-0 flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs outline-none focus:border-primary">
+          <input id="avatarUrlInput" type="url" aria-label="Profile image URL" placeholder="https://example.com/photo.jpg" class="min-w-0 flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs outline-none focus:border-primary">
           <button type="button" onclick="applyAvatarUrl()" class="px-3 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-container shrink-0">Apply</button>
         </div>
       </div>
@@ -605,8 +825,8 @@
           <span class="material-symbols-outlined text-alert-coral text-[22px]">delete_forever</span>
           <h3 class="text-sm font-bold text-text-primary">Permanently Delete Account?</h3>
         </div>
-        <button onclick="closeDeleteProfileModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-slate-100">
-          <span class="material-symbols-outlined text-[20px]">close</span>
+        <button type="button" aria-label="Close delete profile confirmation" onclick="closeDeleteProfileModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-slate-100">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
         </button>
       </div>
 
@@ -731,26 +951,56 @@
     // State for avatar preview & pending changes
     let currentAvatarData = "";
     let originalEmail = "";
+    let hasUnsavedAvatar = false;
+    let alertDismissTimer = null;
+
+    function setUnsavedAvatarState(isDirty) {
+      hasUnsavedAvatar = Boolean(isDirty) && !isDemoUser();
+      const savePhotoBtn = document.getElementById('save-photo-btn');
+      const exportBtn = document.getElementById('header-export-btn');
+      if (savePhotoBtn) {
+        savePhotoBtn.classList.toggle('hidden', !hasUnsavedAvatar);
+        savePhotoBtn.classList.toggle('flex', hasUnsavedAvatar);
+      }
+      if (exportBtn) {
+        exportBtn.classList.toggle('hidden', hasUnsavedAvatar);
+      }
+    }
 
     function showAlert(type, message) {
       const box = document.getElementById('status-alert');
       const icon = document.getElementById('status-alert-icon');
       const text = document.getElementById('status-alert-text');
-      box.classList.remove('hidden', 'bg-red-50', 'text-red-700', 'border-red-200', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+      if (!box) return;
+      if (alertDismissTimer) {
+        clearTimeout(alertDismissTimer);
+        alertDismissTimer = null;
+      }
+      box.classList.remove(
+        'hidden',
+        'bg-red-600', 'border-red-500', 'bg-emerald-600', 'border-emerald-500',
+        'bg-red-50', 'text-red-700', 'border-red-200', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'text-white'
+      );
       if (type === 'error') {
-        box.classList.add('bg-red-50', 'text-red-700', 'border', 'border-red-200');
+        box.classList.add('bg-red-600', 'text-white', 'border-red-500');
         icon.textContent = 'error';
-        icon.className = 'material-symbols-outlined text-[18px] text-red-600 shrink-0';
+        icon.className = 'material-symbols-outlined text-[19px] text-white shrink-0';
       } else {
-        box.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200');
+        box.classList.add('bg-emerald-600', 'text-white', 'border-emerald-500');
         icon.textContent = 'check_circle';
-        icon.className = 'material-symbols-outlined text-[18px] text-emerald-600 shrink-0';
+        icon.className = 'material-symbols-outlined text-[19px] text-white shrink-0';
+        alertDismissTimer = setTimeout(() => {
+          hideAlert();
+        }, 3500);
       }
       text.textContent = message;
-      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     function hideAlert() {
+      if (alertDismissTimer) {
+        clearTimeout(alertDismissTimer);
+        alertDismissTimer = null;
+      }
       const box = document.getElementById('status-alert');
       if (box) box.classList.add('hidden');
     }
@@ -758,12 +1008,20 @@
     function togglePassVisibility(inputId, iconId) {
       const input = document.getElementById(inputId);
       const icon = document.getElementById(iconId);
+      const toggle = icon?.closest('button');
+      const passwordName = {
+        'prof-current-pass': 'current password',
+        'prof-new-pass': 'new password',
+        'prof-confirm-pass': 'confirmation password'
+      }[inputId] || 'password';
       if (input.type === 'password') {
         input.type = 'text';
         icon.textContent = 'visibility_off';
+        if (toggle) toggle.setAttribute('aria-label', `Hide ${passwordName}`);
       } else {
         input.type = 'password';
         icon.textContent = 'visibility';
+        if (toggle) toggle.setAttribute('aria-label', `Show ${passwordName}`);
       }
     }
 
@@ -907,6 +1165,7 @@
       const name = document.getElementById('prof-name').value;
       renderAvatarElement(document.getElementById('modal-avatar-preview'), currentAvatarData, name);
       renderAvatarElement(document.getElementById('hero-avatar-display'), currentAvatarData, name);
+      setUnsavedAvatarState(true);
     }
 
     function applyAvatarUrl() {
@@ -916,6 +1175,7 @@
       const name = document.getElementById('prof-name').value;
       renderAvatarElement(document.getElementById('modal-avatar-preview'), currentAvatarData, name);
       renderAvatarElement(document.getElementById('hero-avatar-display'), currentAvatarData, name);
+      setUnsavedAvatarState(true);
     }
 
     function resetToInitialAvatar() {
@@ -923,6 +1183,7 @@
       const name = document.getElementById('prof-name').value;
       renderAvatarElement(document.getElementById('modal-avatar-preview'), '', name);
       renderAvatarElement(document.getElementById('hero-avatar-display'), '', name);
+      setUnsavedAvatarState(true);
     }
 
     function handleFileUpload(event) {
@@ -940,6 +1201,7 @@
         const name = document.getElementById('prof-name').value;
         renderAvatarElement(document.getElementById('modal-avatar-preview'), currentAvatarData, name);
         renderAvatarElement(document.getElementById('hero-avatar-display'), currentAvatarData, name);
+        setUnsavedAvatarState(true);
       };
       reader.readAsDataURL(file);
     }
@@ -1005,6 +1267,7 @@
       document.getElementById('hero-currency-badge').textContent = currency + ' (Default)';
 
       renderAvatarElement(document.getElementById('hero-avatar-display'), avatar, name);
+      updateProfileSectionPreviews();
 
       // Update Current Password placeholder if Google user hasn't set a standard password yet
       const hasPasswordSet = localStorage.getItem('finwise_has_password_' + email) === 'true' || Boolean(account && account.passwordHash);
@@ -1079,13 +1342,155 @@
           }
         } catch (_) {}
       }
+      updateProfileSectionPreviews();
+      applyDemoModeBannerState();
+      refreshProfileHeroStats();
+    }
+
+    function openManageAccountsFromProfile() {
+      if (!window.FinWiseAccountPicker) return;
+      FinWiseAccountPicker.open({
+        initialManageMode: true,
+        onClose: () => {
+          refreshProfileHeroStats();
+        }
+      });
+    }
+
+    function applyDemoModeBannerState() {
+      const demo = isDemoUser();
+      const banner = document.getElementById('demo-mode-banner');
+      if (banner) {
+        banner.classList.toggle('hidden', !demo);
+      }
+      if (demo) {
+        setUnsavedAvatarState(false);
+        document.querySelectorAll('.fw-inline-save-btn').forEach(btn => {
+          btn.disabled = true;
+          btn.title = 'Profile editing is disabled on the shared demo account';
+        });
+      }
+    }
+
+    function collapseAllProfileSections() {
+      ['personal', 'credentials', 'security', 'financial', 'ai', 'actions', 'danger'].forEach(key => {
+        const body = document.getElementById('section-body-' + key);
+        const chevron = document.getElementById('chevron-' + key);
+        const btn = document.querySelector(`[aria-controls="section-body-${key}"]`);
+        if (body) body.classList.add('hidden');
+        if (chevron) chevron.classList.remove('rotate-90');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    function openProfileSection(sectionKey) {
+      const body = document.getElementById('section-body-' + sectionKey);
+      const chevron = document.getElementById('chevron-' + sectionKey);
+      const btn = document.querySelector(`[aria-controls="section-body-${sectionKey}"]`);
+      if (body) body.classList.remove('hidden');
+      if (chevron) chevron.classList.add('rotate-90');
+      if (btn) btn.setAttribute('aria-expanded', 'true');
+    }
+
+    async function refreshProfileHeroStats() {
+      const currency = (document.getElementById('prof-currency')?.value || localStorage.getItem('finwise_currency') || 'RM').trim();
+      const currCode = currency === 'RM' ? 'MYR' : currency;
+      const currStatEl = document.getElementById('hero-stat-currency');
+      if (currStatEl) currStatEl.textContent = currCode;
+
+      const accCount = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.getAccounts === 'function')
+        ? FinWiseAccountPicker.getAccounts().length
+        : 0;
+      const accStatEl = document.getElementById('hero-stat-accounts');
+      if (accStatEl) accStatEl.textContent = String(accCount);
+      const previewAccEl = document.getElementById('preview-accounts');
+      if (previewAccEl) {
+        previewAccEl.textContent = accCount > 0
+          ? `${accCount} active · Manage banks, e-wallets & cash`
+          : 'Manage banks, e-wallets & cash';
+      }
+
+      // Count transactions from local cache first, then live Supabase count
+      let txCount = 0;
+      try {
+        const localRaw = localStorage.getItem('finwise_transactions_v1');
+        if (localRaw) {
+          const parsed = JSON.parse(localRaw);
+          if (Array.isArray(parsed)) txCount = parsed.length;
+        }
+      } catch (_) {}
+      const txStatEl = document.getElementById('hero-stat-tx');
+      if (txStatEl) txStatEl.textContent = String(txCount);
+
+      if (supabaseClient) {
+        try {
+          const userId = localStorage.getItem('finwise_user_id') || '';
+          if (userId) {
+            const { count, error } = await supabaseClient
+              .from('transactions')
+              .select('id', { count: 'exact', head: true })
+              .eq('user_id', userId);
+            if (!error && typeof count === 'number' && txStatEl) {
+              txStatEl.textContent = String(count);
+            }
+          }
+        } catch (_) {}
+      }
+    }
+
+    function toggleProfileSection(sectionKey) {
+      const body = document.getElementById('section-body-' + sectionKey);
+      const chevron = document.getElementById('chevron-' + sectionKey);
+      const btn = document.querySelector(`[aria-controls="section-body-${sectionKey}"]`);
+      if (!body) return;
+      const willOpen = body.classList.contains('hidden');
+      body.classList.toggle('hidden', !willOpen);
+      if (chevron) chevron.classList.toggle('rotate-90', willOpen);
+      if (btn) btn.setAttribute('aria-expanded', String(willOpen));
+    }
+
+    function updateProfileSectionPreviews() {
+      const name = (document.getElementById('prof-name')?.value || '').trim();
+      const phone = (document.getElementById('prof-phone')?.value || '').trim();
+      const email = (document.getElementById('prof-email')?.value || '').trim();
+      const currency = (document.getElementById('prof-currency')?.value || 'RM').trim();
+      const budgetRaw = parseFloat(document.getElementById('prof-budget')?.value || '2500');
+      const budgetFormatted = Number.isFinite(budgetRaw)
+        ? budgetRaw.toLocaleString('en-US', { maximumFractionDigits: 0 })
+        : '2,500';
+      const aiOn = document.getElementById('pref-ai-insights')?.checked !== false;
+      const alertsOn = document.getElementById('pref-alerts')?.checked !== false;
+
+      const personalEl = document.getElementById('preview-personal');
+      if (personalEl) {
+        const parts = [name || 'Set your name', phone || null].filter(Boolean);
+        personalEl.textContent = parts.join(' · ');
+      }
+      const credEl = document.getElementById('preview-credentials');
+      if (credEl) {
+        credEl.textContent = email || 'No email set';
+      }
+      const finEl = document.getElementById('preview-financial');
+      if (finEl) {
+        const currLabel = currency === 'RM' ? 'MYR (RM)' : currency;
+        finEl.textContent = `${currLabel} · Budget ${currency} ${budgetFormatted}`;
+      }
+      const aiEl = document.getElementById('preview-ai');
+      if (aiEl) {
+        if (aiOn && alertsOn) aiEl.textContent = 'Insights & Alerts active';
+        else if (aiOn) aiEl.textContent = 'AI Insights active · Alerts off';
+        else if (alertsOn) aiEl.textContent = 'Overspending Alerts active';
+        else aiEl.textContent = 'Smart preferences paused';
+      }
     }
 
     // Save All Profile Changes
-    async function saveAllProfileChanges() {
+    async function saveAllProfileChanges(sourceSection = null) {
       hideAlert();
-      const saveBtn = document.getElementById('save-profile-btn');
-      const originalBtnHtml = saveBtn.innerHTML;
+      const saveBtn = sourceSection === 'avatar' ? document.getElementById('save-photo-btn') : null;
+      const inlineBtn = sourceSection ? document.querySelector(`[data-inline-save="${sourceSection}"]`) : null;
+      const originalBtnHtml = saveBtn ? saveBtn.innerHTML : '';
+      const originalInlineHtml = inlineBtn ? inlineBtn.innerHTML : '';
 
       // DEMO ACCOUNT RESTRICTION: Demo account profile cannot be altered or deleted
       if (isDemoUser()) {
@@ -1094,11 +1499,20 @@
         return;
       }
 
-      saveBtn.disabled = true;
-      saveBtn.innerHTML = `
-        <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-        <span>Saving Changes to Supabase...</span>
-      `;
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = `
+          <span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+          <span>Saving...</span>
+        `;
+      }
+      if (inlineBtn) {
+        inlineBtn.disabled = true;
+        inlineBtn.innerHTML = `
+          <span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+          <span>Saving...</span>
+        `;
+      }
 
       try {
         const newName = (document.getElementById('prof-name').value || '').replace(/[<>]/g, '').trim();
@@ -1116,18 +1530,16 @@
         const confirmPass = document.getElementById('prof-confirm-pass').value;
 
         if (!newName) {
-          showAlert('error', 'Full Name cannot be empty.');
+          openProfileSection('personal');
+          showAlert('error', '✕ Full Name cannot be empty.');
           document.getElementById('prof-name').focus();
-          saveBtn.disabled = false;
-          saveBtn.innerHTML = originalBtnHtml;
           return;
         }
 
         if (!newEmail || !newEmail.includes('@') || !newEmail.includes('.')) {
-          showAlert('error', 'Please enter a valid email address.');
+          openProfileSection('credentials');
+          showAlert('error', '✕ Please enter a valid email address.');
           document.getElementById('prof-email').focus();
-          saveBtn.disabled = false;
-          saveBtn.innerHTML = originalBtnHtml;
           return;
         }
 
@@ -1135,14 +1547,14 @@
         let account = accounts[originalEmail];
         const provider = localStorage.getItem('finwise_auth_provider') || 'email';
         const isFirstGooglePassSetup = (provider === 'google' && localStorage.getItem('finwise_has_password_' + originalEmail) !== 'true');
+        let passwordUpdated = false;
 
-        // 1. Password Verification & Update (if user entered password fields)
-        if (newPass || currentPass || confirmPass) {
+        // 1. Password Verification & Update (if user entered password fields or clicked Update Password)
+        if (newPass || currentPass || confirmPass || sourceSection === 'security') {
           if (!currentPass && !isFirstGooglePassSetup) {
-            showAlert('error', 'Please enter your Current Password to set a new password.');
+            openProfileSection('security');
+            showAlert('error', '✕ Failed to update password: Enter your current password first.');
             document.getElementById('prof-current-pass').focus();
-            saveBtn.disabled = false;
-            saveBtn.innerHTML = originalBtnHtml;
             return;
           }
 
@@ -1161,28 +1573,25 @@
                 } catch (_) {}
               }
               if (!sbVerified) {
-                showAlert('error', 'Current password is incorrect. Please verify and try again.');
+                openProfileSection('security');
+                showAlert('error', '✕ Failed to update password: Current password is incorrect.');
                 document.getElementById('prof-current-pass').focus();
-                saveBtn.disabled = false;
-                saveBtn.innerHTML = originalBtnHtml;
                 return;
               }
             }
           }
 
           if (newPass.length < 6) {
-            showAlert('error', 'New password must be at least 6 characters long.');
+            openProfileSection('security');
+            showAlert('error', '✕ Failed to update password: New password must be at least 6 characters.');
             document.getElementById('prof-new-pass').focus();
-            saveBtn.disabled = false;
-            saveBtn.innerHTML = originalBtnHtml;
             return;
           }
 
           if (newPass !== confirmPass) {
-            showAlert('error', 'New password and confirmation password do not match.');
+            openProfileSection('security');
+            showAlert('error', '✕ Failed to update password: New passwords do not match.');
             document.getElementById('prof-confirm-pass').focus();
-            saveBtn.disabled = false;
-            saveBtn.innerHTML = originalBtnHtml;
             return;
           }
 
@@ -1195,13 +1604,17 @@
 
           // Update password in Supabase Auth for Dual Login (Google + Email/Password)
           if (supabaseClient) {
-            try {
-              await supabaseClient.auth.updateUser({
-                password: newPass,
-                data: { has_password_set: true }
-              });
-            } catch (_) {}
+            const { error: passErr } = await supabaseClient.auth.updateUser({
+              password: newPass,
+              data: { has_password_set: true }
+            });
+            if (passErr) {
+              openProfileSection('security');
+              showAlert('error', '✕ Failed to update password: ' + (passErr.message || 'Please try again.'));
+              return;
+            }
           }
+          passwordUpdated = true;
         }
 
         // 2. Email Address Migration (if email was changed)
@@ -1314,13 +1727,36 @@
         document.getElementById('prof-new-pass').value = '';
         document.getElementById('prof-confirm-pass').value = '';
 
-        showAlert('success', 'Profile and account details synced to Supabase Cloud!');
+        // Refresh live previews, hero stats, and auto-collapse all sections
+        updateProfileSectionPreviews();
+        refreshProfileHeroStats();
+        collapseAllProfileSections();
+
+        const successMessages = {
+          personal: '✓ Personal details saved successfully',
+          credentials: '✓ Account credentials updated successfully',
+          security: '✓ Password updated successfully',
+          financial: '✓ Financial preferences saved successfully',
+          ai: '✓ AI & smart preferences saved successfully',
+          avatar: '✓ Profile picture updated successfully'
+        };
+        setUnsavedAvatarState(false);
+        const msg = passwordUpdated
+          ? '✓ Password updated successfully'
+          : (successMessages[sourceSection] || '✓ Profile details saved successfully');
+        showAlert('success', msg);
 
       } catch (err) {
-        showAlert('error', 'Error saving profile: ' + (err.message || err));
+        showAlert('error', '✕ Failed to save profile: ' + (err.message || err));
       } finally {
-        saveBtn.disabled = false;
-        saveBtn.innerHTML = originalBtnHtml;
+        if (saveBtn) {
+          saveBtn.disabled = isDemoUser();
+          saveBtn.innerHTML = originalBtnHtml;
+        }
+        if (inlineBtn) {
+          inlineBtn.disabled = isDemoUser();
+          inlineBtn.innerHTML = originalInlineHtml;
+        }
       }
     }
 
@@ -1461,18 +1897,24 @@
         try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
       }
 
-      const preservedAccounts = localStorage.getItem('finwise_user_accounts');
-      const preservedTx = {};
+      const preservedKeys = {};
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith('finwise_transactions_')) {
-          preservedTx[k] = localStorage.getItem(k);
+        if (k && (
+          k === 'finwise_theme' ||
+          k === 'finwise_user_accounts' ||
+          k === 'finwise_custom_accounts_v2' ||
+          k === 'finwise_accounts_migrated_v2' ||
+          k === 'finwise_tx_accounts_cache_v1' ||
+          k.startsWith('finwise_transactions_') ||
+          k.startsWith('finwise_receipt_items_cache_')
+        )) {
+          preservedKeys[k] = localStorage.getItem(k);
         }
       }
 
       localStorage.clear();
-      if (preservedAccounts) localStorage.setItem('finwise_user_accounts', preservedAccounts);
-      for (const k in preservedTx) localStorage.setItem(k, preservedTx[k]);
+      for (const k in preservedKeys) localStorage.setItem(k, preservedKeys[k]);
       try { sessionStorage.clear(); } catch (_) {}
 
       window.location.replace('login.html?logout=true');
@@ -1491,6 +1933,9 @@
             .subscribe();
         } catch (_) {}
       }
+      updateProfileSectionPreviews();
+      applyDemoModeBannerState();
+      refreshProfileHeroStats();
     });
   </script>
 </body>

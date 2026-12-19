@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/transaction_provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/date_time_formatter.dart';
+import 'insight_disclaimer_banner.dart';
 
 class AiPurchaseInsightCard extends StatelessWidget {
   const AiPurchaseInsightCard({super.key});
@@ -106,7 +107,7 @@ class AiPurchaseInsightCard extends StatelessWidget {
                 if (generatedAt != null) ...[
                   const SizedBox(height: 8),
                   Text(
-                    'Generated ${DateFormat('MMM d, h:mm a').format(generatedAt)}',
+                    'Generated ${AppDateTimeFormatter.formatDateTime(generatedAt)}',
                     style: const TextStyle(
                       fontSize: 11,
                       color: AppColors.textMuted,
@@ -177,6 +178,8 @@ class AiPurchaseInsightCard extends StatelessWidget {
                   ),
                 ),
               ],
+              const SizedBox(height: 8),
+              const InsightDisclaimerBanner(compact: true),
             ],
           ),
         );
