@@ -78,6 +78,7 @@
   let isManageMode = false;
   let editingIndex = null;
   let showAddForm = false;
+  let searchQuery = '';
 
   function ensureModal() {
     if (modalEl) return modalEl;
@@ -171,41 +172,70 @@
 
     const body = document.getElementById('fwCatModalBody');
     if (!isManageMode) {
-      const tiles = list.map(cat => {
-        const isSel = cat.name === currentSelected;
-        return `
-          <button type="button" data-cat-name="${esc(cat.name)}"
-            class="fw-cat-tile rounded-xl border p-2.5 flex flex-col items-center justify-center gap-1 text-center transition-all ${
-              isSel
-                ? 'border-primary bg-indigo-50/80 ring-1 ring-primary shadow-xs'
-                : 'border-slate-200 bg-white hover:border-primary/60 hover:bg-slate-50'
-            }">
-            <span class="text-2xl leading-none">${esc(cat.emoji)}</span>
-            <span class="text-[11px] font-semibold text-slate-800 line-clamp-2 leading-tight">${esc(cat.name)}</span>
-          </button>
-        `;
-      }).join('');
+      const renderGrid = () => {
+        const q = searchQuery.trim().toLowerCase();
+        const filteredList = q
+          ? list.filter(cat => cat.name.toLowerCase().includes(q))
+          : list;
+        const tiles = filteredList.map(cat => {
+          const isSel = cat.name === currentSelected;
+          return `
+            <button type="button" data-cat-name="${esc(cat.name)}"
+              class="fw-cat-tile rounded-xl border p-2.5 flex flex-col items-center justify-center gap-1 text-center transition-all ${
+                isSel
+                  ? 'border-primary bg-indigo-50/80 ring-1 ring-primary shadow-xs'
+                  : 'border-slate-200 bg-white hover:border-primary/60 hover:bg-slate-50'
+              }">
+              <span class="text-2xl leading-none">${esc(cat.emoji)}</span>
+              <span class="text-[11px] font-semibold text-slate-800 line-clamp-2 leading-tight">${esc(cat.name)}</span>
+            </button>
+          `;
+        }).join('');
 
-      body.innerHTML = `
-        <div class="grid grid-cols-3 gap-2">
+        const emptyMsg = filteredList.length === 0
+          ? `<div class="col-span-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-center text-xs text-slate-500">No categories match "${esc(searchQuery.trim())}"</div>`
+          : '';
+
+        const gridEl = document.getElementById('fwCatGrid');
+        if (!gridEl) return;
+        gridEl.innerHTML = `
           ${tiles}
+          ${emptyMsg}
           <button type="button" id="fwCatQuickAddTile"
             class="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 hover:border-primary hover:bg-indigo-50/50 p-2.5 flex flex-col items-center justify-center gap-1 text-center transition-all">
             <span class="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-base" aria-hidden="true">+</span>
             <span class="text-[11px] font-semibold text-primary">Add</span>
           </button>
+        `;
+        gridEl.querySelectorAll('.fw-cat-tile').forEach(btn => {
+          btn.addEventListener('click', () => selectAndClose(btn.getAttribute('data-cat-name')));
+        });
+        document.getElementById('fwCatQuickAddTile').addEventListener('click', () => {
+          isManageMode = true;
+          showAddForm = true;
+          editingIndex = null;
+          renderModal();
+        });
+      };
+
+      body.innerHTML = `
+        <div class="relative">
+          <span class="material-symbols-outlined text-[16px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+          <input id="fwCatSearchInput" type="search" value="${esc(searchQuery)}" placeholder="Search categories..."
+            aria-label="Search categories"
+            class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80 text-xs font-medium text-slate-800 outline-none focus:border-primary focus:bg-white transition-all" />
         </div>
+        <div id="fwCatGrid" class="grid grid-cols-3 gap-2"></div>
       `;
 
-      body.querySelectorAll('.fw-cat-tile').forEach(btn => {
-        btn.addEventListener('click', () => selectAndClose(btn.getAttribute('data-cat-name')));
-      });
-      document.getElementById('fwCatQuickAddTile').addEventListener('click', () => {
-        isManageMode = true;
-        showAddForm = true;
-        editingIndex = null;
-        renderModal();
-      });
+      renderGrid();
+      const searchInput = document.getElementById('fwCatSearchInput');
+      if (searchInput) {
+        searchInput.addEventListener('input', function (e) {
+          searchQuery = e.target.value || '';
+          renderGrid();
+        });
+      }
     } else {
       const addFormHtml = showAddForm ? `
         <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2.5">
@@ -397,6 +427,7 @@
     isManageMode = false;
     editingIndex = null;
     showAddForm = false;
+    searchQuery = '';
     const modal = ensureModal();
     renderModal();
     modal.classList.remove('hidden');
@@ -404,6 +435,7 @@
   }
 
   function close() {
+    searchQuery = '';
     if (!modalEl) return;
     modalEl.classList.add('hidden');
     modalEl.classList.remove('flex');
