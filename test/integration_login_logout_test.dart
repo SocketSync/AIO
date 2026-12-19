@@ -16,6 +16,12 @@ void main() {
     testWidgets('user can enter demo session from login screen and sign out cleanly',
         (WidgetTester tester) async {
       final auth = AuthService();
+      tester.view.physicalSize = const Size(1280, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
       final events = <AuthSessionEvent>[];
       final sub = auth.sessionEvents.listen(events.add);
       addTearDown(sub.cancel);
@@ -50,6 +56,7 @@ void main() {
       expect(find.text('Explore the demo'), findsOneWidget);
 
       // 2. Tap demo entry -> navigates to dashboard and populates session
+      await tester.ensureVisible(find.text('Explore the demo'));
       await tester.tap(find.text('Explore the demo'));
       await tester.pumpAndSettle();
 
