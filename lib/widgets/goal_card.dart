@@ -93,8 +93,11 @@ class GoalCard extends StatelessWidget {
           bgColor: accent.withValues(alpha: isDark ? 0.2 : 0.14),
         );
       case GoalStatus.overdue:
+        final d = goal.daysOverdue;
         return _Badge(
-          label: '⚠ Overdue',
+          label: d > 0
+              ? '⚠ Overdue by $d ${d == 1 ? 'day' : 'days'}'
+              : '⚠ Overdue',
           textColor: AppColors.alertCoral,
           bgColor: AppColors.alertCoral.withValues(alpha: isDark ? 0.2 : 0.12),
         );
@@ -557,28 +560,74 @@ class GoalCard extends StatelessWidget {
                 Container(
                   width: double.infinity,
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
                     color: isDark
                         ? AppColors.alertCoral.withValues(alpha: 0.16)
                         : AppColors.alertCoralSubtle,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.warning_amber_rounded,
-                          size: 14, color: AppColors.alertCoral),
-                      SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'Past target date – consider updating your goal.',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.alertCoral,
-                            fontWeight: FontWeight.w500,
+                      Row(
+                        children: [
+                          const Icon(Icons.warning_amber_rounded,
+                              size: 15, color: AppColors.alertCoral),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Overdue by ${goal.daysOverdue} ${goal.daysOverdue == 1 ? 'day' : 'days'} • ${currencyFmt.format(goal.remainingAmount)} still needed.',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.alertCoral,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
+                      if (onEdit != null || onDeposit != null) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            if (onDeposit != null)
+                              FilledButton.icon(
+                                key: Key('goal_overdue_topup_${goal.id}'),
+                                onPressed: onDeposit,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.alertCoral,
+                                  foregroundColor: Colors.white,
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 6),
+                                ),
+                                icon: const Icon(Icons.add_circle_outline,
+                                    size: 14),
+                                label: const Text('Top Up Now',
+                                    style: TextStyle(fontSize: 11)),
+                              ),
+                            if (onEdit != null)
+                              OutlinedButton.icon(
+                                key: Key('goal_overdue_extend_${goal.id}'),
+                                onPressed: onEdit,
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColors.alertCoral,
+                                  side: const BorderSide(
+                                      color: AppColors.alertCoral),
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 6),
+                                ),
+                                icon: const Icon(Icons.event, size: 14),
+                                label: const Text('Extend Date',
+                                    style: TextStyle(fontSize: 11)),
+                              ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),

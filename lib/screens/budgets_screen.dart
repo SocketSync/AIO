@@ -631,6 +631,24 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                 ),
                               ),
                             ],
+                            if (provider.overdueGoals.isNotEmpty) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.alertCoralSubtle,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  '${provider.overdueGoals.length} Overdue',
+                                  style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.alertCoral),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                         const SizedBox(height: 10),

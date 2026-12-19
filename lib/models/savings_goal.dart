@@ -57,6 +57,28 @@ class SavingsGoal {
   double get overfundedAmount =>
       isOverfunded ? (currentSavedAmount - targetAmount) : 0.0;
 
+  /// Returns whether this goal is overdue relative to [referenceDate] (date-only).
+  bool isOverdueAt(DateTime referenceDate) {
+    if (currentSavedAmount >= targetAmount) return false;
+    final ref = DateTime(
+        referenceDate.year, referenceDate.month, referenceDate.day);
+    final target =
+        DateTime(targetDate.year, targetDate.month, targetDate.day);
+    return ref.isAfter(target);
+  }
+
+  /// Number of calendar days past [targetDate] relative to [referenceDate], or 0.
+  int daysOverdueAt(DateTime referenceDate) {
+    if (!isOverdueAt(referenceDate)) return 0;
+    final ref = DateTime(
+        referenceDate.year, referenceDate.month, referenceDate.day);
+    final target =
+        DateTime(targetDate.year, targetDate.month, targetDate.day);
+    return ref.difference(target).inDays;
+  }
+
+  int get daysOverdue => daysOverdueAt(DateTime.now());
+
   // ---- Serialization -------------------------------------------------------
 
   factory SavingsGoal.fromJson(Map<String, dynamic> json) {
