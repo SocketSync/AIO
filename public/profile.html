@@ -69,6 +69,43 @@
     .fw-bottom-nav { left: 50%; transform: translateX(-50%); width: 100%; max-width: var(--fw-shell-max-width); touch-action: pan-y; }
     .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
     .pt-safe { padding-top: env(safe-area-inset-top, 16px); }
+
+    @media (max-width: 480px) {
+      .fw-shell,
+      .fw-bottom-nav {
+        max-width: 100%;
+      }
+    }
+
+    @media (min-width: 768px) {
+      :root {
+        --fw-shell-max-width: 880px;
+      }
+
+      .fw-shell,
+      .fw-bottom-nav {
+        max-width: 880px;
+      }
+    }
+
+    @media (min-width: 1280px) {
+      :root {
+        --fw-shell-max-width: 1100px;
+      }
+
+      .fw-shell,
+      .fw-bottom-nav {
+        max-width: 1100px;
+      }
+
+      .fw-bottom-nav {
+        position: static;
+        transform: none;
+        left: auto;
+        border-t: 0;
+        border-b: 1px;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-100 flex flex-col items-center min-h-screen text-text-primary antialiased">
@@ -123,7 +160,7 @@
           
           <!-- Avatar Container with Edit Badge -->
           <div class="relative group cursor-pointer mb-3" onclick="openAvatarModal()">
-            <div id="hero-avatar-display" class="w-24 h-24 rounded-full bg-white text-primary flex items-center justify-center text-3xl font-extrabold shadow-xl border-4 border-white/30 overflow-hidden ring-4 ring-white/10 transition-transform group-hover:scale-105">
+            <div id="hero-avatar-display" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white text-primary flex items-center justify-center text-3xl font-extrabold shadow-xl border-4 border-white/30 overflow-hidden ring-4 ring-white/10 transition-transform group-hover:scale-105">
               U
             </div>
             <button type="button" aria-label="Edit Profile Picture" class="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-secondary-container text-secondary flex items-center justify-center shadow-lg border-2 border-white hover:bg-secondary-fixed transition-transform active:scale-90">
@@ -499,9 +536,9 @@
       </div>
 
       <!-- 2. Choose Preset Avatar -->
-      <div class="p-3 rounded-xl bg-surface-container-low border border-slate-200">
-        <p class="text-xs font-bold text-text-primary mb-2">Option 2: Choose Fun Avatar Badge</p>
-        <div class="grid grid-cols-6 gap-2">
+        <div class="p-3 rounded-xl bg-surface-container-low border border-slate-200">
+          <p class="text-xs font-bold text-text-primary mb-2">Option 2: Choose Fun Avatar Badge</p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
           <button type="button" onclick="selectPresetAvatar('🦊')" class="h-10 rounded-xl bg-white border border-slate-200 text-lg hover:border-primary hover:scale-105 transition-all flex items-center justify-center shadow-xs">🦊</button>
           <button type="button" onclick="selectPresetAvatar('🦉')" class="h-10 rounded-xl bg-white border border-slate-200 text-lg hover:border-primary hover:scale-105 transition-all flex items-center justify-center shadow-xs">🦉</button>
           <button type="button" onclick="selectPresetAvatar('🦁')" class="h-10 rounded-xl bg-white border border-slate-200 text-lg hover:border-primary hover:scale-105 transition-all flex items-center justify-center shadow-xs">🦁</button>

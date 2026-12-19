@@ -138,6 +138,48 @@
       }
     }
 
+    @media (max-width: 480px) {
+      .fw-month-input {
+        min-width: 110px;
+        padding-right: 2px;
+      }
+
+      .fw-shell,
+      .fw-bottom-nav {
+        max-width: 100%;
+      }
+    }
+
+    @media (min-width: 768px) {
+      :root {
+        --fw-shell-max-width: 880px;
+      }
+
+      .fw-shell,
+      .fw-bottom-nav {
+        max-width: 880px;
+      }
+    }
+
+    @media (min-width: 1280px) {
+      :root {
+        --fw-shell-max-width: 1100px;
+      }
+
+      .fw-shell,
+      .fw-bottom-nav {
+        max-width: 1100px;
+      }
+
+      .fw-bottom-nav {
+        position: static;
+        transform: none;
+        left: auto;
+        border-t: 0;
+        border-b: 1px;
+      }
+    }
+
     .fw-service-card {
       box-sizing: border-box;
       min-width: 0;

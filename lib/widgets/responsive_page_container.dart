@@ -19,13 +19,27 @@ class ResponsivePageContainer extends StatelessWidget {
     this.physics,
   });
 
+  /// Returns the effective max width based on screen size, falling back to
+  /// [maxWidth] on narrow screens. Expands at 768px and 1280px+ for
+  /// dual-platform layout parity with the Web Portal.
+  static double effectiveMaxWidth(BuildContext context, double defaultMaxWidth) {
+    final width = MediaQuery.of(context).size.width;
+    if (width >= 1280) return 1100.0;
+    if (width >= 768) return 880.0;
+    return defaultMaxWidth;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final effectiveMaxWidth = ResponsivePageContainer.effectiveMaxWidth(
+      context,
+      maxWidth,
+    );
     final content = SizedBox(
       width: double.infinity,
       child: Center(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxWidth),
+          constraints: BoxConstraints(maxWidth: effectiveMaxWidth),
           child: Padding(
             padding: padding ??
                 const EdgeInsets.symmetric(

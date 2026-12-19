@@ -555,7 +555,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                   LayoutBuilder(
                     builder: (context, constraints) {
-                      final columns = constraints.maxWidth >= 480 ? 3 : 2;
+                      final columns = constraints.maxWidth >= 768
+                          ? 4
+                          : constraints.maxWidth >= 480
+                              ? 3
+                              : 2;
                       return GridView(
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: columns,
@@ -702,7 +706,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         onPressed: provider.nextMonth,
                         icon: const Icon(Icons.chevron_right, size: 20, color: AppColors.primary),
                       ),
-                      if (provider.selectedMonth != null)
+                      if (provider.selectedMonth != null &&
+                          MediaQuery.of(context).size.width > 480)
                         TextButton(
                           onPressed: () => provider.setMonthFilter(null),
                           child: const Text('All', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
