@@ -5,6 +5,8 @@ import '../models/receipt_extraction_confidence.dart';
 import '../models/transaction_record.dart';
 import '../providers/transaction_provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/receipt_total_validator.dart';
+import '../widgets/receipt_total_validation_banner.dart';
 import '../widgets/receipt_scan_retry_panel.dart';
 import '../widgets/receipt_confidence_banner.dart';
 import '../widgets/scanner_permission_guidance.dart';
@@ -572,6 +574,18 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ReceiptConfidenceBanner(report: confidenceReport),
+        ReceiptTotalValidationBanner(
+          result: ReceiptTotalValidator.validate(
+            declaredTotal:
+                double.tryParse(_amountController.text.trim()) ?? 0.0,
+            items: _extractedItems,
+          ),
+          onUseItemsSubtotal: (subtotal) {
+            setState(() {
+              _amountController.text = subtotal.toStringAsFixed(2);
+            });
+          },
+        ),
         ReceiptScanReviewContent(
           merchantController: _merchantController,
           amountController: _amountController,
