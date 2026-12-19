@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import '../models/transaction_record.dart';
 import '../models/user_profile.dart';
+import 'offline_cache_service.dart';
 import 'supabase_service.dart';
 
 /// Data access layer coordinating Supabase PostgreSQL queries and a per-user
@@ -22,10 +23,131 @@ class DatabaseService {
 
   final _uuid = const Uuid();
   final SupabaseService _supabaseService = SupabaseService();
+  final OfflineCacheService _offlineCache = OfflineCacheService();
 
   // In-memory cache storage for local testing, fallback, and high-speed responsiveness
   final Map<String, List<TransactionRecord>> _userTransactions = {};
   final Map<String, UserProfile> _userProfiles = {};
+
+  /// Returns the latest offline cache sync timestamp for [userId], if any.
+  Future<DateTime?> lastSyncedAt(String userId) =>
+      _offlineCache.getLastSyncedAt(userId);
+
+  /// Flushes queued offline transaction mutations to Supabase when online.
+  Future<int> syncPendingOperations(String userId) async {
+    final client = _supabaseService.client;
+    if (client == null || userId.isEmpty) return 0;
+
+    final pending = await _offlineCache.loadPendingOperations(userId);
+    if (pending.isEmpty) return 0;
+
+    final remaining = <PendingOfflineOperation>[];
+    int syncedCount = 0;
+
+    for (final op in pending) {
+      try {
+        switch (op.type) {
+          case OfflineMutationType.create:
+            if (op.transactionJson != null) {
+              final tx = validateAndSanitizeTransaction(
+                TransactionRecord.fromJson(op.transactionJson!),
+              );
+              final payload = tx.toSupabaseMap()..remove('id');
+              await _insertWithColumnFallback(client, payload);
+            }
+            syncedCount++;
+          case OfflineMutationType.update:
+            if (op.transactionJson != null) {
+              final tx = validateAndSanitizeTransaction(
+                TransactionRecord.fromJson(op.transactionJson!),
+              );
+              final payload = tx.toSupabaseMap()..remove('id');
+              await _updateWithColumnFallback(client, payload, tx.id, userId);
+            }
+            syncedCount++;
+          case OfflineMutationType.delete:
+            await client
+                .from('transactions')
+                .delete()
+                .eq('id', op.transactionId)
+                .eq('user_id', userId)
+                .timeout(const Duration(seconds: 10));
+            syncedCount++;
+        }
+      } catch (e) {
+        debugPrint('[DatabaseService] Pending sync deferred (${op.id}): $e');
+        remaining.add(op);
+      }
+    }
+
+    await _offlineCache.savePendingOperations(userId, remaining);
+    return syncedCount;
+  }
+
+  Future<Map<String, dynamic>> _insertWithColumnFallback(
+    dynamic client,
+    Map<String, dynamic> payload,
+  ) async {
+    try {
+      return await client
+          .from('transactions')
+          .insert(payload)
+          .select()
+          .single()
+          .timeout(const Duration(seconds: 10));
+    } catch (colErr) {
+      final errStr = colErr.toString();
+      if (errStr.contains('receipt_items') ||
+          errStr.contains('account_type') ||
+          errStr.contains('account_name') ||
+          errStr.contains('PGRST204')) {
+        payload.remove('receipt_items');
+        payload.remove('account_type');
+        payload.remove('account_name');
+        return await client
+            .from('transactions')
+            .insert(payload)
+            .select()
+            .single()
+            .timeout(const Duration(seconds: 10));
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> _updateWithColumnFallback(
+    dynamic client,
+    Map<String, dynamic> payload,
+    String txId,
+    String userId,
+  ) async {
+    try {
+      await client
+          .from('transactions')
+          .update(payload)
+          .eq('id', txId)
+          .eq('user_id', userId)
+          .timeout(const Duration(seconds: 10));
+    } catch (colErr) {
+      final errStr = colErr.toString();
+      if (errStr.contains('receipt_items') ||
+          errStr.contains('account_type') ||
+          errStr.contains('account_name') ||
+          errStr.contains('PGRST204')) {
+        payload.remove('receipt_items');
+        payload.remove('account_type');
+        payload.remove('account_name');
+        await client
+            .from('transactions')
+            .update(payload)
+            .eq('id', txId)
+            .eq('user_id', userId)
+            .timeout(const Duration(seconds: 10));
+      } else {
+        rethrow;
+      }
+    }
+  }
 
   String? get supabaseUrl => SupabaseService.supabaseUrl;
   String? get supabaseAnonKey => SupabaseService.supabaseAnonKey;
@@ -267,6 +389,7 @@ class DatabaseService {
         if (data != null) {
           final profile = UserProfile.fromJson(data);
           _userProfiles[userId] = profile;
+          await _offlineCache.saveProfile(userId, profile);
           return profile;
         } else {
           // Create profile in Supabase
@@ -291,6 +414,7 @@ class DatabaseService {
             'monthly_budget': 2500.00,
           }).timeout(const Duration(seconds: 10));
           _userProfiles[userId] = newProfile;
+          await _offlineCache.saveProfile(userId, newProfile);
           return newProfile;
         }
       } catch (e) {
@@ -300,9 +424,14 @@ class DatabaseService {
 
     await Future.delayed(const Duration(milliseconds: 150));
     if (!_userProfiles.containsKey(userId)) {
+      final cachedProfile = await _offlineCache.loadProfile(userId);
+      if (cachedProfile != null) {
+        _userProfiles[userId] = cachedProfile;
+        return cachedProfile;
+      }
       final defaultPhone = phone ?? '';
       final defaultOccupation = occupation ?? '';
-      _userProfiles[userId] = UserProfile(
+      final profile = UserProfile(
         id: userId,
         email: email,
         displayName: displayName,
@@ -312,6 +441,8 @@ class DatabaseService {
         currency: 'RM',
         monthlyBudget: 2500.00,
       );
+      _userProfiles[userId] = profile;
+      await _offlineCache.saveProfile(userId, profile);
     }
     return _userProfiles[userId]!;
   }
@@ -392,6 +523,7 @@ class DatabaseService {
             overspendingAlertsEnabled: overspendingAlertsEnabled ?? true,
           );
     _userProfiles[userId] = updated;
+    await _offlineCache.saveProfile(userId, updated);
     return updated;
   }
 
@@ -416,16 +548,19 @@ class DatabaseService {
       _userProfiles[userId] = _userProfiles[userId]!.copyWith(
         monthlyBudget: newBudget,
       );
+      await _offlineCache.saveProfile(userId, _userProfiles[userId]!);
       return _userProfiles[userId]!;
     }
     throw Exception('User profile not found');
   }
 
-  /// AIO-134: READ — Fetch transactions from Supabase with automatic local in-memory cache fallback for offline access.
+  /// AIO-134 / AIO-52: READ — Fetch transactions from Supabase, reconciling
+  /// offline edits and persisting to [OfflineCacheService] for offline access.
   Future<List<TransactionRecord>> getTransactions(String userId) async {
     final client = _supabaseService.client;
     if (client != null) {
       try {
+        await syncPendingOperations(userId);
         final List<dynamic> response = await client
             .from('transactions')
             .select()
@@ -434,12 +569,33 @@ class DatabaseService {
             .timeout(const Duration(seconds: 10));
 
         if (response.isNotEmpty) {
-          final items = response
+          final remoteItems = response
               .map((item) =>
                   TransactionRecord.fromJson(item as Map<String, dynamic>))
               .toList();
-          _userTransactions[userId] = items;
-          return items;
+          final pendingOps = await _offlineCache.loadPendingOperations(userId);
+          final pendingDeletedIds = pendingOps
+              .where((o) => o.type == OfflineMutationType.delete)
+              .map((o) => o.transactionId)
+              .toSet();
+          final localCached =
+              _userTransactions[userId] ?? await _offlineCache.loadTransactions(userId) ?? const [];
+          final pendingLocalWrites = pendingOps
+              .where((o) => o.type != OfflineMutationType.delete)
+              .map((o) => o.transactionId)
+              .toSet();
+          final localCandidates = localCached
+              .where((t) => pendingLocalWrites.contains(t.id))
+              .toList();
+
+          final merged = OfflineCacheService.reconcileTransactions(
+            remote: remoteItems,
+            local: localCandidates,
+            pendingDeletedIds: pendingDeletedIds,
+          );
+          _userTransactions[userId] = merged;
+          await _offlineCache.saveTransactions(userId, merged);
+          return List.from(merged);
         }
       } catch (e) {
         debugPrint('[DatabaseService] Supabase query notice: $e');
@@ -447,10 +603,19 @@ class DatabaseService {
     }
 
     await Future.delayed(const Duration(milliseconds: 200));
-    _seedDefaultTransactionsIfEmpty(userId);
+    if (!_userTransactions.containsKey(userId) ||
+        _userTransactions[userId]!.isEmpty) {
+      final cached = await _offlineCache.loadTransactions(userId);
+      if (cached != null && cached.isNotEmpty) {
+        _userTransactions[userId] = cached;
+      } else {
+        _seedDefaultTransactionsIfEmpty(userId);
+      }
+    }
 
     final list = _userTransactions[userId] ?? [];
     list.sort((a, b) => b.date.compareTo(a.date));
+    await _offlineCache.saveTransactions(userId, list);
     return List.from(list);
   }
 
@@ -490,33 +655,7 @@ class DatabaseService {
         final payload = transaction.toSupabaseMap();
         // Remove local ID so Supabase generates UUID automatically on INSERT!
         payload.remove('id');
-        Map<String, dynamic> inserted;
-        try {
-          inserted = await client
-              .from('transactions')
-              .insert(payload)
-              .select()
-              .single()
-              .timeout(const Duration(seconds: 10));
-        } catch (colErr) {
-          final errStr = colErr.toString();
-          if (errStr.contains('receipt_items') ||
-              errStr.contains('account_type') ||
-              errStr.contains('account_name') ||
-              errStr.contains('PGRST204')) {
-            payload.remove('receipt_items');
-            payload.remove('account_type');
-            payload.remove('account_name');
-            inserted = await client
-                .from('transactions')
-                .insert(payload)
-                .select()
-                .single()
-                .timeout(const Duration(seconds: 10));
-          } else {
-            rethrow;
-          }
-        }
+        final inserted = await _insertWithColumnFallback(client, payload);
 
         final created = TransactionRecord.fromJson(inserted);
         // Force Cloud Refresh immediately to confirm database state
@@ -540,6 +679,18 @@ class DatabaseService {
     }
 
     _userTransactions[userId]!.insert(0, newRecord);
+    await _offlineCache.saveTransactions(userId, _userTransactions[userId]!);
+    if (client != null) {
+      await _offlineCache.enqueueOperation(
+        PendingOfflineOperation(
+          id: _uuid.v4(),
+          userId: userId,
+          type: OfflineMutationType.create,
+          transactionId: newRecord.id,
+          transactionJson: newRecord.toJson(),
+        ),
+      );
+    }
     debugPrint(
         '[DatabaseService:Local] Created transaction: ${newRecord.title} - RM ${newRecord.amount}');
     return newRecord;
@@ -552,38 +703,15 @@ class DatabaseService {
     final client = _supabaseService.client;
     final userId = updatedRecord.userId;
 
+    bool syncedRemote = false;
     if (client != null) {
       try {
         final payload = updatedRecord.toSupabaseMap();
         payload.remove('id');
-        try {
-          await client
-              .from('transactions')
-              .update(payload)
-              .eq('id', updatedRecord.id)
-              .eq('user_id', userId)
-              .timeout(const Duration(seconds: 10));
-        } catch (colErr) {
-          final errStr = colErr.toString();
-          if (errStr.contains('receipt_items') ||
-              errStr.contains('account_type') ||
-              errStr.contains('account_name') ||
-              errStr.contains('PGRST204')) {
-            payload.remove('receipt_items');
-            payload.remove('account_type');
-            payload.remove('account_name');
-            await client
-                .from('transactions')
-                .update(payload)
-                .eq('id', updatedRecord.id)
-                .eq('user_id', userId)
-                .timeout(const Duration(seconds: 10));
-          } else {
-            rethrow;
-          }
-        }
+        await _updateWithColumnFallback(client, payload, updatedRecord.id, userId);
         debugPrint(
             '[DatabaseService:Supabase] Updated transaction: ${updatedRecord.title}');
+        syncedRemote = true;
         // Force Cloud Refresh immediately
         await getTransactions(userId);
       } catch (e) {
@@ -601,6 +729,18 @@ class DatabaseService {
       list.insert(0, savedRecord);
     }
     list.sort((a, b) => b.date.compareTo(a.date));
+    await _offlineCache.saveTransactions(userId, list);
+    if (client != null && !syncedRemote) {
+      await _offlineCache.enqueueOperation(
+        PendingOfflineOperation(
+          id: _uuid.v4(),
+          userId: userId,
+          type: OfflineMutationType.update,
+          transactionId: savedRecord.id,
+          transactionJson: savedRecord.toJson(),
+        ),
+      );
+    }
     debugPrint(
         '[DatabaseService:Local] Updated transaction: ${updatedRecord.title}');
     return savedRecord;
@@ -609,6 +749,7 @@ class DatabaseService {
   /// DELETE: Remove transaction
   Future<bool> deleteTransaction(String transactionId, String userId) async {
     final client = _supabaseService.client;
+    bool syncedRemote = false;
     if (client != null) {
       try {
         await client
@@ -619,6 +760,7 @@ class DatabaseService {
             .timeout(const Duration(seconds: 10));
         debugPrint(
             '[DatabaseService:Supabase] Deleted transaction: $transactionId');
+        syncedRemote = true;
         // Force Cloud Refresh immediately
         await getTransactions(userId);
       } catch (e) {
@@ -633,6 +775,17 @@ class DatabaseService {
       final initialCount = list.length;
       list.removeWhere((t) => t.id == transactionId);
       final removed = list.length < initialCount;
+      await _offlineCache.saveTransactions(userId, list);
+      if (removed && client != null && !syncedRemote) {
+        await _offlineCache.enqueueOperation(
+          PendingOfflineOperation(
+            id: _uuid.v4(),
+            userId: userId,
+            type: OfflineMutationType.delete,
+            transactionId: transactionId,
+          ),
+        );
+      }
       debugPrint(
           '[DatabaseService:Local] Deleted transaction ($transactionId): $removed');
       return removed;
@@ -644,11 +797,13 @@ class DatabaseService {
   Future<void> deleteUserRecords(String userId) async {
     _userTransactions.remove(userId);
     _userProfiles.remove(userId);
+    await _offlineCache.clearUserCache(userId);
   }
 
   /// Clear all in-memory user caches upon sign-out (AIO-88).
   void clearAllLocalCaches() {
     _userTransactions.clear();
     _userProfiles.clear();
+    unawaited(_offlineCache.clearAllCaches());
   }
 }
