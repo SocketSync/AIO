@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/category_item.dart';
+import '../models/recurring_transaction.dart';
 import '../models/transaction_record.dart';
 import '../providers/category_provider.dart';
+import '../providers/recurring_transaction_provider.dart';
 import '../providers/transaction_provider.dart';
 import 'custom_categories_screen.dart';
+import 'recurring_transactions_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/account_selector_field.dart';
 import '../widgets/responsive_page_container.dart';
+import '../widgets/searchable_category_selector.dart';
 import 'receipt_scanner_screen.dart';
 
 /// Full-screen transaction entry UI for recording a new income or expense.
@@ -40,6 +44,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   String? _accountError;
   DateTime _selectedDate = DateTime.now();
   bool _isSubmitting = false;
+  bool _isRecurring = false;
+  RecurrenceFrequency _recurrenceFrequency = RecurrenceFrequency.monthly;
 
   @override
   void initState() {
@@ -172,6 +178,21 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     setState(() => _isSubmitting = false);
 
     if (mounted && success) {
+      if (existing == null && _isRecurring) {
+        final recProvider = _maybeReadRecurringProvider();
+        if (recProvider != null) {
+          await recProvider.addRule(
+            title: effectiveTitle,
+            amount: amount,
+            type: _selectedType,
+            categoryId: _selectedCategoryId,
+            frequency: _recurrenceFrequency,
+            startDate: _selectedDate,
+            notes: rawDetails.isEmpty ? null : rawDetails,
+          );
+        }
+      }
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Transaction "$effectiveTitle" saved!'),
@@ -233,6 +254,14 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   CategoryProvider? _maybeWatchCategoryProvider() {
     try {
       return Provider.of<CategoryProvider>(context);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  RecurringTransactionProvider? _maybeReadRecurringProvider() {
+    try {
+      return Provider.of<RecurringTransactionProvider>(context, listen: false);
     } on ProviderNotFoundException {
       return null;
     }
@@ -656,7 +685,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // 4. Category Selector Chips (with Manage link - AIO-163)
+                // 4. Category Selector Chips (with search - AIO-162 & Manage link - AIO-163)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -687,63 +716,11 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: availableCategories.map((cat) {
-                    final isSelected = cat.id == _selectedCategoryId;
-                    return Semantics(
-                      button: true,
-                      selected: isSelected,
-                      label:
-                          '${cat.name} category${isSelected ? ', selected' : ''}',
-                      excludeSemantics: true,
-                      child: GestureDetector(
-                        onTap: () =>
-                            setState(() => _selectedCategoryId = cat.id),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? cat.color.withValues(alpha: 0.16)
-                                : AppColors.surfaceContainerLowest,
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(
-                              color: isSelected
-                                  ? cat.color
-                                  : AppColors.borderNeutral,
-                              width: isSelected ? 1.5 : 1,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(cat.icon,
-                                  size: 16,
-                                  color: isSelected
-                                      ? cat.color
-                                      : AppColors.textMuted),
-                              const SizedBox(width: 6),
-                              Text(
-                                cat.name,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: isSelected
-                                      ? FontWeight.bold
-                                      : FontWeight.w500,
-                                  color: isSelected
-                                      ? cat.color
-                                      : AppColors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                SearchableCategorySelector(
+                  categories: availableCategories,
+                  selectedCategoryId: _selectedCategoryId,
+                  onSelected: (id) =>
+                      setState(() => _selectedCategoryId = id),
                 ),
                 const SizedBox(height: 20),
 
@@ -832,7 +809,79 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 16),
+
+                // Optional Recurring Schedule Toggle (AIO-164)
+                if (widget.existingTransaction == null) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceContainerLowest,
+                      borderRadius:
+                          BorderRadius.circular(AppTheme.inputBorderRadius),
+                      border: Border.all(color: AppColors.borderNeutral),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.repeat,
+                                size: 18, color: AppColors.primary),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'Repeat as recurring transaction',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.onSurface,
+                                ),
+                              ),
+                            ),
+                            if (_maybeReadRecurringProvider() != null)
+                              TextButton(
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const RecurringTransactionsScreen(),
+                                  ),
+                                ),
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                child: const Text('Schedules',
+                                    style: TextStyle(fontSize: 12)),
+                              ),
+                            Switch(
+                              key: const Key('repeat_recurring_switch'),
+                              value: _isRecurring,
+                              onChanged: (val) =>
+                                  setState(() => _isRecurring = val),
+                            ),
+                          ],
+                        ),
+                        if (_isRecurring) ...[
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            children: RecurrenceFrequency.values.map((freq) {
+                              return ChoiceChip(
+                                label: Text(freq.label),
+                                selected: _recurrenceFrequency == freq,
+                                onSelected: (_) => setState(
+                                    () => _recurrenceFrequency = freq),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                ] else
+                  const SizedBox(height: 32),
 
                 // 7. Save Transaction Button
                 SizedBox(
