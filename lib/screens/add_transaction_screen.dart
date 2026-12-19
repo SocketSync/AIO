@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/category_item.dart';
+import '../models/recurring_transaction.dart';
 import '../models/transaction_record.dart';
+import '../providers/recurring_transaction_provider.dart';
 import '../providers/transaction_provider.dart';
+import 'recurring_transactions_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/account_selector_field.dart';
 import '../widgets/responsive_page_container.dart';
@@ -39,6 +42,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   String? _accountError;
   DateTime _selectedDate = DateTime.now();
   bool _isSubmitting = false;
+  bool _isRecurring = false;
+  RecurrenceFrequency _recurrenceFrequency = RecurrenceFrequency.monthly;
 
   @override
   void initState() {
@@ -171,6 +176,21 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     setState(() => _isSubmitting = false);
 
     if (mounted && success) {
+      if (existing == null && _isRecurring) {
+        final recProvider = _maybeReadRecurringProvider();
+        if (recProvider != null) {
+          await recProvider.addRule(
+            title: effectiveTitle,
+            amount: amount,
+            type: _selectedType,
+            categoryId: _selectedCategoryId,
+            frequency: _recurrenceFrequency,
+            startDate: _selectedDate,
+            notes: rawDetails.isEmpty ? null : rawDetails,
+          );
+        }
+      }
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Transaction "$effectiveTitle" saved!'),
@@ -227,6 +247,14 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       }
       // Account intentionally left untouched for manual user selection.
     });
+  }
+
+  RecurringTransactionProvider? _maybeReadRecurringProvider() {
+    try {
+      return Provider.of<RecurringTransactionProvider>(context, listen: false);
+    } on ProviderNotFoundException {
+      return null;
+    }
   }
 
   @override
@@ -749,7 +777,79 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 16),
+
+                // Optional Recurring Schedule Toggle (AIO-164)
+                if (widget.existingTransaction == null) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceContainerLowest,
+                      borderRadius:
+                          BorderRadius.circular(AppTheme.inputBorderRadius),
+                      border: Border.all(color: AppColors.borderNeutral),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.repeat,
+                                size: 18, color: AppColors.primary),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'Repeat as recurring transaction',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.onSurface,
+                                ),
+                              ),
+                            ),
+                            if (_maybeReadRecurringProvider() != null)
+                              TextButton(
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const RecurringTransactionsScreen(),
+                                  ),
+                                ),
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                child: const Text('Schedules',
+                                    style: TextStyle(fontSize: 12)),
+                              ),
+                            Switch(
+                              key: const Key('repeat_recurring_switch'),
+                              value: _isRecurring,
+                              onChanged: (val) =>
+                                  setState(() => _isRecurring = val),
+                            ),
+                          ],
+                        ),
+                        if (_isRecurring) ...[
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            children: RecurrenceFrequency.values.map((freq) {
+                              return ChoiceChip(
+                                label: Text(freq.label),
+                                selected: _recurrenceFrequency == freq,
+                                onSelected: (_) => setState(
+                                    () => _recurrenceFrequency = freq),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                ] else
+                  const SizedBox(height: 32),
 
                 // 7. Save Transaction Button
                 SizedBox(
