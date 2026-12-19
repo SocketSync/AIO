@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/category_item.dart';
 import '../models/recurring_transaction.dart';
@@ -10,6 +9,7 @@ import '../providers/transaction_provider.dart';
 import 'custom_categories_screen.dart';
 import 'recurring_transactions_screen.dart';
 import '../theme/app_theme.dart';
+import '../utils/date_time_formatter.dart';
 import '../widgets/account_selector_field.dart';
 import '../widgets/responsive_page_container.dart';
 import '../widgets/searchable_category_selector.dart';
@@ -574,7 +574,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 Semantics(
                   button: true,
                   label:
-                      'Transaction date ${DateFormat('MM/dd/yyyy').format(_selectedDate)}. Tap to change date',
+                      'Transaction date ${AppDateTimeFormatter.formatMediumDate(_selectedDate)}. Tap to change date',
                   child: InkWell(
                     onTap: _pickDate,
                     borderRadius:
@@ -595,7 +595,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              DateFormat('MM/dd/yyyy').format(_selectedDate),
+                              AppDateTimeFormatter.formatMediumDate(
+                                  _selectedDate),
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,

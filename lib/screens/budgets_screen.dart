@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/date_time_formatter.dart';
 import '../models/savings_goal.dart';
 import '../providers/savings_goal_provider.dart';
 import '../services/auth_service.dart';
@@ -118,18 +118,19 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                               BorderRadius.circular(AppTheme.pillBorderRadius),
                           border: Border.all(color: AppColors.borderNeutral),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.calendar_month,
+                            const Icon(Icons.calendar_month,
                                 color: AppColors.primary, size: 16),
-                            SizedBox(width: 6),
+                            const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                'November 2024',
+                                AppDateTimeFormatter.formatMonthYear(
+                                    DateTime.now()),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
+                                style: const TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.onSurface),
@@ -1125,7 +1126,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                   Semantics(
                     button: true,
                     label:
-                        'Target date ${DateFormat('d MMM yyyy').format(selectedDate)}. Tap to change date',
+                        'Target date ${AppDateTimeFormatter.formatMediumDate(selectedDate)}. Tap to change date',
                     child: InkWell(
                       onTap: () async {
                         final picked = await showDatePicker(
@@ -1154,7 +1155,8 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                DateFormat('d MMM yyyy').format(selectedDate),
+                                AppDateTimeFormatter.formatMediumDate(
+                                    selectedDate),
                                 style: const TextStyle(
                                     fontSize: 13, color: AppColors.onSurface),
                                 maxLines: 1,

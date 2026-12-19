@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/savings_goal.dart';
 import '../theme/app_theme.dart';
+import '../utils/date_time_formatter.dart';
 
 class GoalCard extends StatelessWidget {
   final SavingsGoal goal;
@@ -121,7 +122,6 @@ class GoalCard extends StatelessWidget {
     final accent = _accentColor(isDark);
 
     final currencyFmt = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
-    final dateFmt = DateFormat('d MMM yyyy');
 
     final isOverfunded = goal.currentSavedAmount > goal.targetAmount;
     final daysLeft = _daysUntilTarget();
@@ -196,7 +196,7 @@ class GoalCard extends StatelessWidget {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
-                              'Target: ${dateFmt.format(goal.targetDate)}',
+                              'Target: ${AppDateTimeFormatter.formatMediumDate(goal.targetDate)}',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: goal.isOverdue

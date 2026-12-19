@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../models/category_item.dart';
 import '../models/transaction_record.dart';
 import '../theme/app_theme.dart';
+import '../utils/date_time_formatter.dart';
 import 'account_selector_field.dart';
 import 'searchable_category_selector.dart';
 
@@ -374,7 +374,7 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                 Semantics(
                   button: true,
                   label:
-                      'Transaction date ${DateFormat('MM/dd/yyyy').format(_selectedDate)}. Tap to change date',
+                      'Transaction date ${AppDateTimeFormatter.formatMediumDate(_selectedDate)}. Tap to change date',
                   child: InkWell(
                     onTap: _pickDate,
                     borderRadius: BorderRadius.circular(12),
@@ -395,7 +395,8 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                                   size: 18, color: AppColors.textMuted),
                               const SizedBox(width: 10),
                               Text(
-                                DateFormat('MM/dd/yyyy').format(_selectedDate),
+                                AppDateTimeFormatter.formatMediumDate(
+                                    _selectedDate),
                                 style: const TextStyle(
                                     fontSize: 13,
                                     color: AppColors.onSurface,
