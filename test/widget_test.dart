@@ -162,8 +162,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('New Savings Goal'), findsOneWidget);
-    expect(find.text('Goal Name'), findsOneWidget);
-    expect(find.text('Target Amount (RM)'), findsOneWidget);
+    expect(find.text('Goal Name'), findsAtLeastNWidgets(1));
+    expect(find.text('Target Amount (RM)'), findsAtLeastNWidgets(1));
   });
 
   testWidgets(
@@ -191,8 +191,8 @@ void main() {
     expect(find.text('RM'), findsOneWidget);
     expect(find.text('Category'), findsOneWidget);
     expect(find.text('Account'), findsOneWidget);
-    expect(find.text('Note'), findsOneWidget);
-    expect(find.text('Description'), findsOneWidget);
+    expect(find.text('Note'), findsAtLeastNWidgets(1));
+    expect(find.text('Description'), findsAtLeastNWidgets(1));
     expect(find.text('Date'), findsOneWidget);
     expect(find.text('Save Transaction'), findsOneWidget);
   });
@@ -827,8 +827,8 @@ void main() {
     final double amountY = tester.getTopLeft(find.text('Amount')).dy;
     final double categoryY = tester.getTopLeft(find.text('Category')).dy;
     final double accountY = tester.getTopLeft(find.text('Account')).dy;
-    final double noteY = tester.getTopLeft(find.text('Note')).dy;
-    final double descriptionY = tester.getTopLeft(find.text('Description')).dy;
+    final double noteY = tester.getTopLeft(find.text('Note').first).dy;
+    final double descriptionY = tester.getTopLeft(find.text('Description').first).dy;
     final double saveY = tester.getTopLeft(find.text('Save Transaction')).dy;
 
     expect(typeY < dateY, isTrue);

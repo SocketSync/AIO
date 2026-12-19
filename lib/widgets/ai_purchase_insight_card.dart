@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/transaction_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/date_time_formatter.dart';
+import 'insight_disclaimer_banner.dart';
 
 class AiPurchaseInsightCard extends StatelessWidget {
   const AiPurchaseInsightCard({super.key});
@@ -177,6 +178,8 @@ class AiPurchaseInsightCard extends StatelessWidget {
                   ),
                 ),
               ],
+              const SizedBox(height: 8),
+              const InsightDisclaimerBanner(compact: true),
             ],
           ),
         );

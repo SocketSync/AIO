@@ -4,6 +4,7 @@ import '../models/transaction_record.dart';
 import '../theme/app_theme.dart';
 import '../utils/date_time_formatter.dart';
 import 'account_selector_field.dart';
+import 'searchable_category_selector.dart';
 
 /// Modal dialog UI for creating or editing a transaction record.
 ///
@@ -472,7 +473,7 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                 ),
                 const SizedBox(height: 14),
 
-                // Category Chips Selector
+                // Category Chips Selector (with search - AIO-162)
                 const Text(
                   'Category',
                   style: TextStyle(
@@ -481,63 +482,12 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                       color: AppColors.textMuted),
                 ),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: availableCategories.map((cat) {
-                    final isSelected = cat.id == _selectedCategoryId;
-                    return Semantics(
-                      button: true,
-                      selected: isSelected,
-                      label:
-                          '${cat.name} category${isSelected ? ', selected' : ''}',
-                      excludeSemantics: true,
-                      child: GestureDetector(
-                        onTap: () =>
-                            setState(() => _selectedCategoryId = cat.id),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? cat.color.withValues(alpha: 0.15)
-                                : AppColors.surfaceContainerLowest,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: isSelected
-                                  ? cat.color
-                                  : AppColors.borderNeutral,
-                              width: isSelected ? 1.5 : 1,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(cat.icon,
-                                  size: 14,
-                                  color: isSelected
-                                      ? cat.color
-                                      : AppColors.textMuted),
-                              const SizedBox(width: 6),
-                              Text(
-                                cat.name,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: isSelected
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
-                                  color: isSelected
-                                      ? cat.color
-                                      : AppColors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                SearchableCategorySelector(
+                  categories: availableCategories,
+                  selectedCategoryId: _selectedCategoryId,
+                  compact: true,
+                  onSelected: (id) =>
+                      setState(() => _selectedCategoryId = id),
                 ),
                 const SizedBox(height: 14),
 

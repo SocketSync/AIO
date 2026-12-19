@@ -348,8 +348,15 @@
       </div>
 
       <!-- TRANSACTIONS LIST CONTAINER -->
-      <div id="tx-list-container" class="space-y-2 pb-6 transition-opacity duration-200">
+      <div id="tx-list-container" class="space-y-2 pb-4 transition-opacity duration-200">
         <!-- Rendered dynamically -->
+      </div>
+      <div id="tx-pagination-controls" class="hidden flex-col items-center gap-2 pb-6">
+        <p id="tx-pagination-status" class="text-[11px] font-medium text-text-muted"></p>
+        <button id="tx-load-more-btn" type="button" onclick="loadMoreWebTransactions()"
+          class="hidden w-full py-2.5 px-4 rounded-xl border border-slate-200 bg-white text-xs font-bold text-primary hover:bg-slate-50 transition-all shadow-2xs">
+          Load More
+        </button>
       </div>
 
       <!-- EMPTY STATE (AIO-156) -->
@@ -1390,8 +1397,41 @@
       }
     }
 
+    const TX_PAGE_SIZE = 20;
+    let visibleTxLimit = TX_PAGE_SIZE;
+
+    function loadMoreWebTransactions() {
+      visibleTxLimit += TX_PAGE_SIZE;
+      filterAndRenderTransactions({ preservePage: true });
+    }
+
+    function renderTxPaginationControls(totalCount, shownCount) {
+      const container = document.getElementById('tx-pagination-controls');
+      const statusEl = document.getElementById('tx-pagination-status');
+      const btn = document.getElementById('tx-load-more-btn');
+      if (!container || !statusEl || !btn) return;
+      if (totalCount <= TX_PAGE_SIZE) {
+        container.classList.add('hidden');
+        container.classList.remove('flex');
+        return;
+      }
+      container.classList.remove('hidden');
+      container.classList.add('flex');
+      statusEl.textContent = `Showing ${shownCount} of ${totalCount} transactions`;
+      const remaining = totalCount - shownCount;
+      if (remaining > 0) {
+        btn.textContent = `Load More (${remaining} remaining)`;
+        btn.classList.remove('hidden');
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+
     // Filter, Sort, and Render
-    function filterAndRenderTransactions() {
+    function filterAndRenderTransactions(options = {}) {
+      if (!options.preservePage) {
+        visibleTxLimit = TX_PAGE_SIZE;
+      }
       const query = document.getElementById('tx-search-input').value.trim().toLowerCase();
       const catFilter = document.getElementById('tx-category-filter').value;
       const accFilter = (document.getElementById('tx-account-filter')?.value || 'all').toLowerCase();
@@ -1468,6 +1508,7 @@
 
       if (filtered.length === 0) {
         listContainer.innerHTML = '';
+        renderTxPaginationControls(0, 0);
         const hasAnyRecords = allTransactions.length > 0;
         const emptyTitle = document.getElementById('empty-state-title');
         const emptySub = document.getElementById('empty-state-subtitle');
@@ -1494,7 +1535,8 @@
       emptyState.classList.add('hidden');
       emptyState.classList.remove('flex');
 
-      listContainer.innerHTML = filtered.map(item => {
+      const paged = filtered.slice(0, visibleTxLimit);
+      listContainer.innerHTML = paged.map(item => {
         const hasCategory = Object.prototype.hasOwnProperty.call(categoryIcons, item.category);
         const category = hasCategory ? item.category : 'Uncategorized';
         const catConfig = hasCategory
@@ -1573,6 +1615,7 @@
         `;
       }).join('');
 
+      renderTxPaginationControls(filtered.length, paged.length);
       refreshTxPageAiInsight();
     }
 
