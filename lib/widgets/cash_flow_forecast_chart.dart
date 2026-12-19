@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import '../models/transaction_record.dart';
+import '../services/cash_flow_forecasting_engine.dart';
 import '../theme/app_theme.dart';
 
 /// Represents one point in the 6-month cash-flow trajectory (`M-2` .. `M+3`).
@@ -115,6 +116,7 @@ class InteractiveCashFlowForecastChart extends StatefulWidget {
   final double predictedSurplus;
   final String surplusLabel;
   final String currency;
+  final List<RecurringCashFlow> recurringItems;
 
   const InteractiveCashFlowForecastChart({
     super.key,
@@ -123,6 +125,7 @@ class InteractiveCashFlowForecastChart extends StatefulWidget {
     required this.predictedSurplus,
     required this.surplusLabel,
     this.currency = 'RM',
+    this.recurringItems = const [],
   });
 
   @override
@@ -180,6 +183,10 @@ class _InteractiveCashFlowForecastChartState
       widget.transactions,
       monthDates: widget.monthDates,
       predictedSurplus: widget.predictedSurplus,
+    );
+    final dailyForecast = const CashFlowForecastingEngine().forecast(
+      widget.transactions,
+      recurringItems: widget.recurringItems,
     );
 
     final hasValidSeries = series.points.length == 6 &&
@@ -267,6 +274,8 @@ class _InteractiveCashFlowForecastChartState
                 ),
               ),
             ),
+            _DailyCashFlowForecastChart(points: dailyForecast),
+            const SizedBox(height: 14),
             Padding(
               padding: const EdgeInsets.only(left: 2, bottom: 4),
               child: Text(
@@ -516,6 +525,445 @@ class _InteractiveCashFlowForecastChartState
           ],
         ));
   }
+}
+
+class _DailyCashFlowForecastChart extends StatefulWidget {
+  final List<ForecastDataPoint> points;
+
+  const _DailyCashFlowForecastChart({required this.points});
+
+  @override
+  State<_DailyCashFlowForecastChart> createState() =>
+      _DailyCashFlowForecastChartState();
+}
+
+class _DailyCashFlowForecastChartState
+    extends State<_DailyCashFlowForecastChart> {
+  int _selectedIndex = 0;
+
+  @override
+  void didUpdateWidget(covariant _DailyCashFlowForecastChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.points.isEmpty) {
+      _selectedIndex = 0;
+    } else if (_selectedIndex >= widget.points.length) {
+      _selectedIndex = widget.points.length - 1;
+    }
+  }
+
+  void _selectAt(double dx, double width) {
+    if (widget.points.isEmpty || width <= 32) return;
+    const horizontalPadding = 16.0;
+    final ratio = ((dx - horizontalPadding) / (width - horizontalPadding * 2))
+        .clamp(0.0, 1.0);
+    setState(() {
+      _selectedIndex = (ratio * (widget.points.length - 1)).round().clamp(
+            0,
+            widget.points.length - 1,
+          );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryColor = isDark ? const Color(0xFF93C5FD) : AppColors.primary;
+    final forecastColor =
+        isDark ? const Color(0xFF34D399) : AppColors.secondary;
+    final surfaceColor = isDark
+        ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45)
+        : AppColors.surfaceContainerLow.withValues(alpha: 0.65);
+    final mutedColor =
+        isDark ? theme.colorScheme.onSurfaceVariant : AppColors.textMuted;
+    final dividerColor = isDark
+        ? theme.colorScheme.outlineVariant
+        : AppColors.surfaceContainerHigh;
+    final selectedPoint = widget.points.isEmpty
+        ? null
+        : widget.points[_selectedIndex.clamp(0, widget.points.length - 1)];
+    final moneyFormat = NumberFormat.currency(
+      locale: 'en_MY',
+      symbol: 'RM ',
+      decimalDigits: 2,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Daily cash balance forecast',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: isDark ? theme.colorScheme.onSurface : AppColors.onSurface,
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (widget.points.isEmpty)
+          Container(
+            height: 164,
+            width: double.infinity,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: surfaceColor,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              'Add transactions to see your daily balance forecast.',
+              style: TextStyle(color: mutedColor, fontSize: 12),
+            ),
+          )
+        else
+          LayoutBuilder(
+            builder: (context, constraints) {
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (details) =>
+                    _selectAt(details.localPosition.dx, constraints.maxWidth),
+                onHorizontalDragUpdate: (details) =>
+                    _selectAt(details.localPosition.dx, constraints.maxWidth),
+                child: RepaintBoundary(
+                  key: const Key('dailyForecastRepaintBoundary'),
+                  child: Container(
+                    height: 164,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: surfaceColor,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: CustomPaint(
+                      painter: _ForecastChartPainter(
+                        points: widget.points,
+                        selectedIndex: _selectedIndex,
+                        actualColor: primaryColor,
+                        forecastColor: forecastColor,
+                        gridColor: dividerColor,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        if (selectedPoint != null) ...[
+          const SizedBox(height: 8),
+          Container(
+            key: const Key('dailyForecastSelectedReadout'),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: surfaceColor,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: dividerColor),
+            ),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Text(
+                  DateFormat('EEE, MMM d').format(selectedPoint.date),
+                  style: TextStyle(fontSize: 11, color: mutedColor),
+                ),
+                Text(
+                  '${selectedPoint.isForecast ? 'Projected' : 'Balance'}: ${moneyFormat.format(selectedPoint.balance)}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color:
+                        selectedPoint.isForecast ? forecastColor : primaryColor,
+                  ),
+                ),
+                if (selectedPoint.isForecast)
+                  Text(
+                    '80% CI: ${moneyFormat.format(selectedPoint.lowerBound)} – ${moneyFormat.format(selectedPoint.upperBound)}',
+                    style: TextStyle(fontSize: 11, color: mutedColor),
+                  ),
+                if (selectedPoint.hasRecurring)
+                  Text(
+                    'Scheduled recurring item(s) affect this balance',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.alertCoral,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ForecastChartPainter extends CustomPainter {
+  final List<ForecastDataPoint> points;
+  final int selectedIndex;
+  final Color actualColor;
+  final Color forecastColor;
+  final Color gridColor;
+
+  const _ForecastChartPainter({
+    required this.points,
+    required this.selectedIndex,
+    required this.actualColor,
+    required this.forecastColor,
+    required this.gridColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.isEmpty || !size.width.isFinite || !size.height.isFinite) return;
+    const leftPad = 16.0;
+    const rightPad = 16.0;
+    const topPad = 18.0;
+    const bottomPad = 16.0;
+    final chartWidth = math.max(1.0, size.width - leftPad - rightPad);
+    final chartHeight = math.max(1.0, size.height - topPad - bottomPad);
+
+    var minValue = double.infinity;
+    var maxValue = double.negativeInfinity;
+    for (final point in points) {
+      for (final value in [
+        point.balance,
+        point.upperBound,
+        point.lowerBound,
+      ]) {
+        if (value.isFinite) {
+          minValue = math.min(minValue, value);
+          maxValue = math.max(maxValue, value);
+        }
+      }
+    }
+    if (!minValue.isFinite || !maxValue.isFinite) return;
+    var valueRange = maxValue - minValue;
+    if (!valueRange.isFinite || valueRange < 1) {
+      minValue -= 1;
+      maxValue += 1;
+      valueRange = maxValue - minValue;
+    } else {
+      final padding = valueRange * 0.12;
+      minValue -= padding;
+      maxValue += padding;
+      valueRange = maxValue - minValue;
+    }
+
+    double xFor(int index) {
+      final fraction = points.length < 2 ? 0.5 : index / (points.length - 1);
+      return leftPad + fraction * chartWidth;
+    }
+
+    double yFor(double value) {
+      final fraction = ((value - minValue) / valueRange).clamp(0.0, 1.0);
+      return topPad + chartHeight * (1 - fraction);
+    }
+
+    final gridPaint = Paint()
+      ..color = gridColor
+      ..strokeWidth = 1;
+    for (var row = 0; row < 4; row++) {
+      final y = topPad + chartHeight * row / 3;
+      canvas.drawLine(
+        Offset(leftPad, y),
+        Offset(size.width - rightPad, y),
+        gridPaint,
+      );
+    }
+
+    var actualEnd = -1;
+    for (var index = 0; index < points.length; index++) {
+      if (!points[index].isForecast) actualEnd = index;
+    }
+
+    final forecastIndices = <int>[
+      for (var i = 0; i < points.length; i++)
+        if (points[i].isForecast) i,
+    ];
+    if (forecastIndices.isNotEmpty) {
+      final bandIndices = <int>[
+        if (actualEnd >= 0) actualEnd,
+        ...forecastIndices,
+      ];
+      final upper = bandIndices
+          .map((index) => Offset(xFor(index), yFor(points[index].upperBound)))
+          .toList();
+      final lower = bandIndices.reversed
+          .map((index) => Offset(xFor(index), yFor(points[index].lowerBound)))
+          .toList();
+      final bandPath = _smoothPath(upper);
+      if (lower.isNotEmpty) {
+        bandPath.lineTo(lower.first.dx, lower.first.dy);
+        _appendSmoothPath(bandPath, lower);
+        bandPath.close();
+        final startX = xFor(bandIndices.first);
+        final endX = xFor(bandIndices.last);
+        canvas.drawPath(
+          bandPath,
+          Paint()
+            ..shader = LinearGradient(
+              colors: [
+                forecastColor.withValues(alpha: 0.22),
+                forecastColor.withValues(alpha: 0.015),
+              ],
+            ).createShader(
+              Rect.fromLTRB(
+                startX,
+                topPad,
+                math.max(startX + 1, endX),
+                size.height - bottomPad,
+              ),
+            ),
+        );
+      }
+    }
+
+    final actualPoints = <Offset>[
+      for (var i = 0; i <= actualEnd; i++)
+        Offset(xFor(i), yFor(points[i].balance)),
+    ];
+    if (actualPoints.isNotEmpty) {
+      final actualPath = _smoothPath(actualPoints);
+      if (actualPoints.length > 1) {
+        final areaPath = Path()
+          ..addPath(actualPath, Offset.zero)
+          ..lineTo(actualPoints.last.dx, size.height - bottomPad)
+          ..lineTo(actualPoints.first.dx, size.height - bottomPad)
+          ..close();
+        canvas.drawPath(
+          areaPath,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                actualColor.withValues(alpha: 0.20),
+                actualColor.withValues(alpha: 0.005),
+              ],
+            ).createShader(
+              Rect.fromLTRB(
+                leftPad,
+                topPad,
+                size.width - rightPad,
+                size.height - bottomPad,
+              ),
+            ),
+        );
+      }
+      canvas.drawPath(
+        actualPath,
+        Paint()
+          ..color = actualColor
+          ..strokeWidth = 2.5
+          ..strokeCap = StrokeCap.round
+          ..style = PaintingStyle.stroke,
+      );
+    }
+
+    if (actualEnd >= 0 && forecastIndices.isNotEmpty) {
+      final forecastPoints = <Offset>[
+        Offset(xFor(actualEnd), yFor(points[actualEnd].balance)),
+        for (final index in forecastIndices)
+          Offset(xFor(index), yFor(points[index].balance)),
+      ];
+      final forecastPath = _smoothPath(forecastPoints);
+      final forecastPaint = Paint()
+        ..color = forecastColor
+        ..strokeWidth = 2.5
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke;
+      for (final metric in forecastPath.computeMetrics()) {
+        var distance = 0.0;
+        while (distance < metric.length) {
+          final next = math.min(distance + 6, metric.length);
+          canvas.drawPath(metric.extractPath(distance, next), forecastPaint);
+          distance += 10;
+        }
+      }
+    }
+
+    if (actualEnd >= 0) {
+      final todayX = xFor(actualEnd);
+      final todayPaint = Paint()
+        ..color = actualColor.withValues(alpha: 0.45)
+        ..strokeWidth = 1.2;
+      for (var y = topPad; y < size.height - bottomPad; y += 8) {
+        canvas.drawLine(
+          Offset(todayX, y),
+          Offset(todayX, math.min(y + 4, size.height - bottomPad)),
+          todayPaint,
+        );
+      }
+    }
+
+    final safeSelectedIndex = selectedIndex.clamp(0, points.length - 1);
+    final selectedX = xFor(safeSelectedIndex);
+    canvas.drawLine(
+      Offset(selectedX, topPad),
+      Offset(selectedX, size.height - bottomPad),
+      Paint()
+        ..color = forecastColor.withValues(alpha: 0.3)
+        ..strokeWidth = 1,
+    );
+    for (var i = 0; i < points.length; i++) {
+      final point = points[i];
+      final center = Offset(xFor(i), yFor(point.balance));
+      final color = point.isForecast ? forecastColor : actualColor;
+      if (point.hasRecurring) {
+        canvas.drawCircle(
+          center,
+          7,
+          Paint()..color = AppColors.alertCoral.withValues(alpha: 0.22),
+        );
+        canvas.drawCircle(
+          center,
+          4.5,
+          Paint()..color = AppColors.alertCoral,
+        );
+      } else if (i == safeSelectedIndex) {
+        canvas.drawCircle(
+          center,
+          6.5,
+          Paint()..color = color.withValues(alpha: 0.25),
+        );
+        canvas.drawCircle(center, 3.5, Paint()..color = color);
+      }
+    }
+  }
+
+  static Path _smoothPath(List<Offset> points) {
+    if (points.isEmpty) return Path();
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    _appendSmoothPath(path, points.skip(1).toList(), from: points.first);
+    return path;
+  }
+
+  static void _appendSmoothPath(
+    Path path,
+    List<Offset> points, {
+    Offset? from,
+  }) {
+    if (points.isEmpty) return;
+    var previous = from ?? points.first;
+    final start = from == null ? 1 : 0;
+    for (var index = start; index < points.length; index++) {
+      final current = points[index];
+      final controlX = (previous.dx + current.dx) / 2;
+      path.cubicTo(
+          controlX, previous.dy, controlX, current.dy, current.dx, current.dy);
+      previous = current;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ForecastChartPainter oldDelegate) =>
+      oldDelegate.points != points ||
+      oldDelegate.selectedIndex != selectedIndex ||
+      oldDelegate.actualColor != actualColor ||
+      oldDelegate.forecastColor != forecastColor ||
+      oldDelegate.gridColor != gridColor;
 }
 
 class _DynamicForecastChartPainter extends CustomPainter {

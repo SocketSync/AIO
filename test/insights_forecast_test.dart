@@ -100,7 +100,10 @@ void main() {
       expect(find.byKey(const Key('forecastSelectedReadout')), findsOneWidget);
       expect(find.textContaining('Sample Projection'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('forecast_month_0')));
+      final firstForecastMonth = find.byKey(const Key('forecast_month_0'));
+      await tester.ensureVisible(firstForecastMonth);
+      await tester.pumpAndSettle();
+      await tester.tap(firstForecastMonth);
       await tester.pumpAndSettle();
       expect(find.text('$m0Label (Actual)'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -213,6 +216,63 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('NaN'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('daily cash-flow chart safely scrubs flat transaction balances',
+      (tester) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final transactions = [
+      TransactionRecord(
+        id: 'income',
+        userId: 'u1',
+        title: 'Income',
+        amount: 100,
+        type: TransactionType.income,
+        categoryId: 'salary',
+        date: today,
+      ),
+      TransactionRecord(
+        id: 'expense',
+        userId: 'u1',
+        title: 'Expense',
+        amount: 100,
+        type: TransactionType.expense,
+        categoryId: 'other',
+        date: today,
+      ),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: InteractiveCashFlowForecastChart(
+                transactions: transactions,
+                monthDates: List<DateTime>.generate(
+                  6,
+                  (index) => DateTime(now.year, now.month - 2 + index, 1),
+                ),
+                predictedSurplus: 100,
+                surplusLabel: '+RM 100',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+        find.byKey(const Key('dailyForecastSelectedReadout')), findsOneWidget);
+    final forecastBoundary =
+        find.byKey(const Key('dailyForecastRepaintBoundary'));
+    expect(forecastBoundary, findsOneWidget);
+    await tester.tapAt(tester.getCenter(forecastBoundary));
+    await tester.pump();
     expect(tester.takeException(), isNull);
   });
 }
