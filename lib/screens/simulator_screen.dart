@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/subscription_sandbox.dart';
 import '../theme/app_theme.dart';
+import '../widgets/insight_disclaimer_banner.dart';
 import '../widgets/responsive_page_container.dart';
 
 class SimulatorScreen extends StatefulWidget {
@@ -913,7 +914,9 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
+              const InsightDisclaimerBanner(compact: true),
+              const SizedBox(height: 16),
 
               // Action Buttons
               SizedBox(

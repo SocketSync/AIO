@@ -10,13 +10,18 @@ import 'providers/transaction_provider.dart';
 import 'providers/savings_goal_provider.dart';
 import 'providers/theme_provider.dart';
 import 'providers/profile_provider.dart';
+import 'providers/category_provider.dart';
+import 'providers/recurring_transaction_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/web_portal_login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/forgot_password_screen.dart';
 import 'screens/main_navigation_shell.dart';
 import 'screens/add_transaction_screen.dart';
+import 'screens/custom_categories_screen.dart';
+import 'screens/recurring_transactions_screen.dart';
 import 'screens/receipt_scanner_screen.dart';
+import 'screens/receipt_scan_review_screen.dart';
 import 'screens/profile_screen.dart';
 
 /// Application entry point (AIO-67, AIO-79).
@@ -73,7 +78,10 @@ class FinWiseApp extends StatefulWidget {
     '/simulator',
     '/profile',
     '/add-transaction',
+    '/categories',
+    '/recurring-transactions',
     '/receipt-scanner',
+    '/receipt-review',
     '/scanner',
   };
 
@@ -130,6 +138,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
   late final AuthService _authService;
   late final TransactionProvider _transactionProvider;
   late final SavingsGoalProvider _savingsGoalProvider;
+  late final RecurringTransactionProvider _recurringTransactionProvider;
   late final ThemeProvider _themeProvider;
   late final bool _ownsTransactionProvider;
   late final bool _ownsSavingsGoalProvider;
@@ -143,6 +152,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
     _transactionProvider = widget.transactionProvider ?? TransactionProvider();
     _ownsSavingsGoalProvider = widget.savingsGoalProvider == null;
     _savingsGoalProvider = widget.savingsGoalProvider ?? SavingsGoalProvider();
+    _recurringTransactionProvider = RecurringTransactionProvider();
     _themeProvider = ThemeProvider();
     _themeProvider.load();
 
@@ -161,6 +171,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
     if (_ownsSavingsGoalProvider) {
       _savingsGoalProvider.dispose();
     }
+    _recurringTransactionProvider.dispose();
     _themeProvider.dispose();
     super.dispose();
   }
@@ -168,6 +179,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
   void _resetProviderCaches() {
     _transactionProvider.clear();
     _savingsGoalProvider.clear();
+    _recurringTransactionProvider.clear();
   }
 
   /// AIO-93: Handles session lifecycle transitions (sign-in, sign-out, expiry) and resets caches.
@@ -274,11 +286,34 @@ class _FinWiseAppState extends State<FinWiseApp> {
           settings: settings,
           builder: (_) => const AddTransactionScreen(),
         );
+      case '/categories':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const CustomCategoriesScreen(),
+        );
+      case '/recurring-transactions':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const RecurringTransactionsScreen(),
+        );
       case '/receipt-scanner':
       case '/scanner':
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => const ReceiptScannerScreen(),
+        );
+      case '/receipt-review':
+        final reviewData = settings.arguments is ReceiptScanReviewData
+            ? settings.arguments as ReceiptScanReviewData
+            : ReceiptScanReviewData(
+                merchant: '',
+                amount: 0,
+                date: DateTime.now(),
+                categoryId: 'food_dining',
+              );
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => ReceiptScanReviewScreen(initialData: reviewData),
         );
       default:
         return MaterialPageRoute<void>(
@@ -300,7 +335,10 @@ class _FinWiseAppState extends State<FinWiseApp> {
         ChangeNotifierProvider.value(value: _authService),
         ChangeNotifierProvider.value(value: _transactionProvider),
         ChangeNotifierProvider.value(value: _savingsGoalProvider),
+        ChangeNotifierProvider.value(value: _recurringTransactionProvider),
         ChangeNotifierProvider(create: (_) => ProfileProvider()),
+        ChangeNotifierProvider(
+            create: (_) => CategoryProvider()..loadCategories()),
       ],
       child: ChangeNotifierProvider.value(
         value: _themeProvider,
