@@ -10,6 +10,7 @@ import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ai_purchase_insight_card.dart';
+import '../widgets/insight_disclaimer_banner.dart';
 import '../widgets/responsive_page_container.dart';
 
 class InsightsScreen extends StatefulWidget {
@@ -1023,6 +1024,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 ),
               ),
 
+              const SizedBox(height: 14),
+              const InsightDisclaimerBanner(),
               const SizedBox(height: 96),
             ],
           ),
