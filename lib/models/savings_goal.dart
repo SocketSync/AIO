@@ -52,6 +52,10 @@ class SavingsGoal {
 
   bool get isCompleted => status == GoalStatus.completed;
   bool get isOverdue => status == GoalStatus.overdue;
+  bool get isOverfunded =>
+      currentSavedAmount > targetAmount && targetAmount > 0;
+  double get overfundedAmount =>
+      isOverfunded ? (currentSavedAmount - targetAmount) : 0.0;
 
   // ---- Serialization -------------------------------------------------------
 
