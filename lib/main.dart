@@ -10,6 +10,7 @@ import 'providers/transaction_provider.dart';
 import 'providers/savings_goal_provider.dart';
 import 'providers/theme_provider.dart';
 import 'providers/profile_provider.dart';
+import 'providers/category_provider.dart';
 import 'providers/recurring_transaction_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/web_portal_login_screen.dart';
@@ -17,6 +18,7 @@ import 'screens/register_screen.dart';
 import 'screens/forgot_password_screen.dart';
 import 'screens/main_navigation_shell.dart';
 import 'screens/add_transaction_screen.dart';
+import 'screens/custom_categories_screen.dart';
 import 'screens/recurring_transactions_screen.dart';
 import 'screens/receipt_scanner_screen.dart';
 import 'screens/receipt_scan_review_screen.dart';
@@ -76,6 +78,7 @@ class FinWiseApp extends StatefulWidget {
     '/simulator',
     '/profile',
     '/add-transaction',
+    '/categories',
     '/recurring-transactions',
     '/receipt-scanner',
     '/receipt-review',
@@ -283,6 +286,11 @@ class _FinWiseAppState extends State<FinWiseApp> {
           settings: settings,
           builder: (_) => const AddTransactionScreen(),
         );
+      case '/categories':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const CustomCategoriesScreen(),
+        );
       case '/recurring-transactions':
         return MaterialPageRoute<void>(
           settings: settings,
@@ -329,6 +337,8 @@ class _FinWiseAppState extends State<FinWiseApp> {
         ChangeNotifierProvider.value(value: _savingsGoalProvider),
         ChangeNotifierProvider.value(value: _recurringTransactionProvider),
         ChangeNotifierProvider(create: (_) => ProfileProvider()),
+        ChangeNotifierProvider(
+            create: (_) => CategoryProvider()..loadCategories()),
       ],
       child: ChangeNotifierProvider.value(
         value: _themeProvider,
