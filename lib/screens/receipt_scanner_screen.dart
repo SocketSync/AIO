@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/category_item.dart';
 import '../models/transaction_record.dart';
 import '../providers/transaction_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/scanner_permission_guidance.dart';
+import 'receipt_scan_review_screen.dart';
 
 enum ReceiptScanState {
   idle,
@@ -187,73 +187,24 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     });
   }
 
-  Future<void> _showAddItemDialog() async {
-    final nameCtrl = TextEditingController();
-    final qtyCtrl = TextEditingController(text: '1');
-    final priceCtrl = TextEditingController(text: '0.00');
+  Future<void> _showAddItemDialog({int? editIndex}) async {
+    final existing = editIndex != null ? _extractedItems[editIndex] : null;
     final added = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Add Receipt Line Item'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(labelText: 'Item Name'),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: qtyCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Qty'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: priceCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'Price (RM)'),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () {
-              final name = nameCtrl.text.trim();
-              if (name.isEmpty) return;
-              final qty =
-                  (int.tryParse(qtyCtrl.text.trim()) ?? 1).clamp(1, 999);
-              final price = (double.tryParse(priceCtrl.text.trim()) ?? 0.0)
-                  .clamp(0.0, 1000000.0);
-              Navigator.pop(ctx, {
-                'item_name': name,
-                'quantity': qty,
-                'price': price,
-                'category': CategoryItem.getById(_selectedCategoryId).name,
-              });
-            },
-            child: const Text('Add Item'),
-          ),
-        ],
+      builder: (_) => ReceiptLineItemDialog(
+        categoryName: CategoryItem.getById(_selectedCategoryId).name,
+        existingItem: existing,
       ),
     );
-    nameCtrl.dispose();
-    qtyCtrl.dispose();
-    priceCtrl.dispose();
     if (added != null && mounted) {
       setState(() {
-        _extractedItems = [..._extractedItems, added];
+        if (editIndex != null) {
+          final copy = List<Map<String, dynamic>>.from(_extractedItems);
+          copy[editIndex] = added;
+          _extractedItems = copy;
+        } else {
+          _extractedItems = [..._extractedItems, added];
+        }
       });
     }
   }
@@ -608,251 +559,20 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   }
 
   Widget _buildPreviewSheet() {
-    final expenseCategories =
-        CategoryItem.defaultCategories.where((c) => c.isExpense).toList();
-    if (!expenseCategories.any((c) => c.id == _selectedCategoryId)) {
-      _selectedCategoryId = expenseCategories.first.id;
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.borderNeutral),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Review & Edit Extracted Details',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.onSurface),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: AppColors.growthMintSubtle,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Text('Parsed',
-                        style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.secondary)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _merchantController,
-                decoration: const InputDecoration(
-                  labelText: 'Merchant / Description',
-                  prefixIcon: Icon(Icons.storefront, size: 18),
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _amountController,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                        labelText: 'Total Amount (RM)',
-                        prefixText: 'RM ',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Semantics(
-                      button: true,
-                      label:
-                          'Transaction date ${DateFormat('yyyy-MM-dd').format(_selectedDate)}. Tap to change date',
-                      child: InkWell(
-                        onTap: _pickDate,
-                        borderRadius: BorderRadius.circular(8),
-                        child: InputDecorator(
-                          decoration: const InputDecoration(
-                            labelText: 'Date',
-                            border: OutlineInputBorder(),
-                          ),
-                          child: Text(
-                              DateFormat('yyyy-MM-dd').format(_selectedDate)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                initialValue: _selectedCategoryId,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Category',
-                  border: OutlineInputBorder(),
-                ),
-                items: expenseCategories
-                    .map((c) => DropdownMenuItem(
-                        value: c.id,
-                        child: Text(c.name, overflow: TextOverflow.ellipsis)))
-                    .toList(),
-                onChanged: (val) {
-                  if (val != null) setState(() => _selectedCategoryId = val);
-                },
-              ),
-              const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Extracted Line Items (${_extractedItems.length})',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textMuted),
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: _showAddItemDialog,
-                    icon: const Icon(Icons.add, size: 16),
-                    label: const Text('Add Item'),
-                  ),
-                ],
-              ),
-              if (_extractedItems.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text(
-                    'No line items extracted. Tap "Add Item" if you want itemized tracking.',
-                    style: TextStyle(fontSize: 11, color: AppColors.textMuted),
-                  ),
-                )
-              else
-                ...List.generate(_extractedItems.length, (idx) {
-                  final item = _extractedItems[idx];
-                  final name = (item['item_name'] ?? 'Item').toString();
-                  final qty = (item['quantity'] as num?)?.toInt() ?? 1;
-                  final price = (item['price'] as num?)?.toDouble() ?? 0.0;
-                  return ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('${qty}x $name',
-                        style: const TextStyle(fontSize: 13)),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'RM ${price.toStringAsFixed(2)}',
-                          style: const TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.bold),
-                        ),
-                        IconButton(
-                          tooltip: 'Remove item',
-                          icon: const Icon(Icons.close,
-                              size: 16, color: AppColors.alertCoral),
-                          onPressed: () => _removeItemAt(idx),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-              const SizedBox(height: 12),
-              Consumer<TransactionProvider>(
-                builder: (context, txProv, _) => Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.alertCoralSubtle,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.auto_awesome,
-                          size: 16, color: AppColors.primary),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          txProv.aiPurchaseInsight,
-                          style: const TextStyle(
-                              fontSize: 11,
-                              color: AppColors.onSurface,
-                              height: 1.3),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        SizedBox(
-          width: double.infinity,
-          height: 50,
-          child: ElevatedButton(
-            onPressed: _isConfirming ? null : _confirmAndLogExpense,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-            ),
-            child: _isConfirming
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white))
-                : const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.check_circle, size: 18),
-                      SizedBox(width: 8),
-                      Text('Confirm & Log Expense',
-                          style: TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          width: double.infinity,
-          height: 44,
-          child: TextButton.icon(
-            onPressed: _resetToCapture,
-            icon:
-                const Icon(Icons.refresh, size: 16, color: AppColors.textMuted),
-            label: const Text('Retake / Scan Another Receipt',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-          ),
-        ),
-      ],
+    return ReceiptScanReviewContent(
+      merchantController: _merchantController,
+      amountController: _amountController,
+      selectedDate: _selectedDate,
+      selectedCategoryId: _selectedCategoryId,
+      extractedItems: _extractedItems,
+      isConfirming: _isConfirming,
+      onPickDate: _pickDate,
+      onCategoryChanged: (val) => setState(() => _selectedCategoryId = val),
+      onAddItem: () => _showAddItemDialog(),
+      onEditItem: (idx) => _showAddItemDialog(editIndex: idx),
+      onRemoveItem: _removeItemAt,
+      onConfirm: _confirmAndLogExpense,
+      onRetake: _resetToCapture,
     );
   }
 
