@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="utf-8">
-  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     name="viewport">
   <title>FinWise - AI Financial Assistant &amp; Insights</title>
   <link rel="icon" type="image/jpeg" href="FinwiseBigLogo.jpeg">
@@ -140,8 +140,77 @@
       color: #e2e8f0;
     }
 
+    .forecast-accessible-text,
+    .forecast-grid-axis-label {
+      color: #475569;
+    }
+
+    .forecast-grid-axis-label {
+      fill: #475569;
+      font-size: 9px;
+      font-weight: 600;
+    }
+
+    .forecast-grid-line {
+      stroke: #64748b;
+    }
+
+    #chartConfidenceBand {
+      stroke: #006c49;
+      stroke-width: 1.5;
+      stroke-dasharray: 4 3;
+    }
+
+    #forecastMonthLabels button:focus-visible,
+    #forecastDataDetails summary:focus-visible {
+      outline: 3px solid #1e3a8a;
+      outline-offset: 2px;
+    }
+
+    html.dark .forecast-accessible-text,
+    html.dark .forecast-grid-axis-label {
+      color: #cbd5e1;
+      fill: #cbd5e1;
+    }
+
     html.dark .forecast-grid-line {
-      stroke: #334155;
+      stroke: #94a3b8;
+    }
+
+    html.dark #chartActualPath,
+    html.dark #nodeM2,
+    html.dark #nodeM1,
+    html.dark #nodeM0 {
+      stroke: #93c5fd;
+      fill: #93c5fd;
+    }
+
+    html.dark #chartForecastPath,
+    html.dark #nodeP1,
+    html.dark #nodeP2,
+    html.dark #nodeP3 {
+      stroke: #34d399;
+      fill: #34d399;
+    }
+
+    html.dark #chartConfidenceBand {
+      stroke: #6ee7b7;
+    }
+
+    html.dark #forecastNowLine {
+      stroke: #93c5fd;
+    }
+
+    html.dark #forecastNowPill {
+      fill: #1d4ed8;
+    }
+
+    html.dark #rangeFillGrad stop {
+      stop-color: #34d399;
+    }
+
+    html.dark #chartEndPillRect {
+      fill: #047857;
     }
   </style>
 </head>
@@ -266,6 +335,10 @@
           </span>
         </div>
 
+        <p id="forecastAccessibleSummary" class="forecast-accessible-text text-xs leading-relaxed break-words" aria-live="polite" aria-atomic="true">
+          Loading forecast values.
+        </p>
+
           <span id="forecastSampleBadge"
             class="hidden px-2.5 py-0.5 rounded-full bg-growth-mint-subtle text-secondary text-[10px] font-bold">
             Sample Projection
@@ -274,18 +347,25 @@
           <!-- Responsive SVG Trajectory Line Chart (bounded cleanly inside viewBox so nothing clips) -->
         <div class="w-full min-w-0 pt-1">
           <div id="forecastSvgWrap" class="relative w-full overflow-hidden rounded-xl bg-surface-container-low/60 border border-slate-100 p-2">
-            <!-- Interactive Floating Tooltip -->
             <div id="forecastFloatingTooltip"
               class="hidden pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full px-2.5 py-1.5 rounded-lg bg-slate-900/95 text-white text-[10px] font-semibold shadow-lg whitespace-nowrap transition-all duration-150">
             </div>
             <svg id="forecastSvgChart" viewBox="0 0 560 190" class="w-full h-auto block" role="img"
-              aria-label="3-Month Cash Flow Trajectory Chart">
+              aria-labelledby="forecastSvgTitle" aria-describedby="forecastAccessibleSummary">
+              <title id="forecastSvgTitle">Cash flow forecast chart</title>
               <defs>
                 <linearGradient id="rangeFillGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stop-color="#006c49" stop-opacity="0.22"></stop>
                   <stop offset="100%" stop-color="#006c49" stop-opacity="0.04"></stop>
                 </linearGradient>
               </defs>
+
+              <g id="forecastYAxisLabels" aria-hidden="true">
+                <text class="forecast-grid-axis-label" x="4" y="39">RM 1.0K</text>
+                <text class="forecast-grid-axis-label" x="4" y="81">RM 500</text>
+                <text class="forecast-grid-axis-label" x="4" y="123">RM 0</text>
+                <text class="forecast-grid-axis-label" x="4" y="163">RM -500</text>
+              </g>
 
               <!-- Horizontal dashed gridlines -->
               <line class="forecast-grid-line" x1="20" y1="36" x2="540" y2="36" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4 4"></line>
@@ -295,37 +375,37 @@
 
               <!-- 95% Range Confidence Band -->
               <polygon id="chartConfidenceBand"
-                points="248,108 338,76 428,60 518,46 518,92 428,106 338,118 248,108"
+                points="272,108 364,76 456,60 548,46 548,92 456,106 364,118 272,108"
                 fill="url(#rangeFillGrad)"></polygon>
 
               <!-- Vertical Dashed NOW Split Marker -->
-              <line x1="248" y1="26" x2="248" y2="160" stroke="#00236f" stroke-width="1.5" stroke-dasharray="4 4" stroke-opacity="0.65"></line>
-              <rect x="226" y="8" width="44" height="18" rx="9" fill="#00236f"></rect>
-              <text x="248" y="20" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700" font-family="Inter, sans-serif">NOW</text>
+              <line id="forecastNowLine" x1="272" y1="26" x2="272" y2="160" stroke="#00236f" stroke-width="2" stroke-dasharray="4 4" stroke-opacity="0.9"></line>
+              <rect id="forecastNowPill" x="250" y="8" width="44" height="18" rx="9" fill="#00236f"></rect>
+              <text x="272" y="20" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700" font-family="Inter, sans-serif">NOW</text>
 
               <!-- Solid Blue Path: Actual Spent (M-2 to NOW) -->
               <path id="chartActualPath"
-                d="M 42 132 C 108 140, 178 124, 248 108"
+                d="M 88 132 C 150 140, 210 124, 272 108"
                 fill="none" stroke="#00236f" stroke-width="3" stroke-linecap="round"></path>
 
               <!-- Dashed Green Path: AI Forecast (NOW to M+3) -->
               <path id="chartForecastPath"
-                d="M 248 108 C 338 94, 428 80, 518 68"
+                d="M 272 108 C 364 94, 456 80, 548 68"
                 fill="none" stroke="#006c49" stroke-width="3" stroke-dasharray="6 4" stroke-linecap="round"></path>
 
               <!-- Endpoint Value Pill (safely inside x <= 536) -->
               <g id="chartEndPillGroup">
-                <rect id="chartEndPillRect" x="430" y="26" width="98" height="22" rx="11" fill="#006c49"></rect>
-                <text id="chartEndPillText" x="479" y="40" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="Inter, sans-serif">+RM 640</text>
+                <rect id="chartEndPillRect" x="456" y="26" width="112" height="22" rx="11" fill="#006c49"></rect>
+                <text id="chartEndPillText" x="512" y="40" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="Inter, sans-serif">+RM 640</text>
               </g>
 
               <!-- Interactive Nodes -->
-              <circle id="nodeM2" class="cursor-pointer" cx="42" cy="132" r="5" fill="#00236f" onclick="selectForecastMonth(0, true)" onmouseenter="showForecastTooltip(0)" onmouseleave="hideForecastTooltip()"></circle>
-              <circle id="nodeM1" class="cursor-pointer" cx="145" cy="128" r="5" fill="#00236f" onclick="selectForecastMonth(1, true)" onmouseenter="showForecastTooltip(1)" onmouseleave="hideForecastTooltip()"></circle>
-              <circle id="nodeM0" class="cursor-pointer" cx="248" cy="108" r="6" fill="#00236f" stroke="#ffffff" stroke-width="2" onclick="selectForecastMonth(2, true)" onmouseenter="showForecastTooltip(2)" onmouseleave="hideForecastTooltip()"></circle>
-              <circle id="nodeP1" class="cursor-pointer" cx="338" cy="94" r="5" fill="#006c49" onclick="selectForecastMonth(3, true)" onmouseenter="showForecastTooltip(3)" onmouseleave="hideForecastTooltip()"></circle>
-              <circle id="nodeP2" class="cursor-pointer" cx="428" cy="80" r="5" fill="#006c49" onclick="selectForecastMonth(4, true)" onmouseenter="showForecastTooltip(4)" onmouseleave="hideForecastTooltip()"></circle>
-              <circle id="nodeP3" class="cursor-pointer" cx="518" cy="68" r="6" fill="#006c49" stroke="#ffffff" stroke-width="2" onclick="selectForecastMonth(5, true)" onmouseenter="showForecastTooltip(5)" onmouseleave="hideForecastTooltip()"></circle>
+              <circle id="nodeM2" class="cursor-pointer" cx="88" cy="132" r="5" fill="#00236f" onclick="selectForecastMonth(0, true)" onmouseenter="showForecastTooltip(0)" onmouseleave="hideForecastTooltip()"></circle>
+              <circle id="nodeM1" class="cursor-pointer" cx="180" cy="128" r="5" fill="#00236f" onclick="selectForecastMonth(1, true)" onmouseenter="showForecastTooltip(1)" onmouseleave="hideForecastTooltip()"></circle>
+              <circle id="nodeM0" class="cursor-pointer" cx="272" cy="108" r="6" fill="#00236f" stroke="#ffffff" stroke-width="2" onclick="selectForecastMonth(2, true)" onmouseenter="showForecastTooltip(2)" onmouseleave="hideForecastTooltip()"></circle>
+              <circle id="nodeP1" class="cursor-pointer" cx="364" cy="94" r="5" fill="#006c49" onclick="selectForecastMonth(3, true)" onmouseenter="showForecastTooltip(3)" onmouseleave="hideForecastTooltip()"></circle>
+              <circle id="nodeP2" class="cursor-pointer" cx="456" cy="80" r="5" fill="#006c49" onclick="selectForecastMonth(4, true)" onmouseenter="showForecastTooltip(4)" onmouseleave="hideForecastTooltip()"></circle>
+              <circle id="nodeP3" class="cursor-pointer" cx="548" cy="68" r="6" fill="#006c49" stroke="#ffffff" stroke-width="2" onclick="selectForecastMonth(5, true)" onmouseenter="showForecastTooltip(5)" onmouseleave="hideForecastTooltip()"></circle>
             </svg>
           </div>
 
@@ -348,20 +428,38 @@
         </div>
 
         <!-- Chart Legend -->
-        <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 pt-2 border-t border-slate-100 text-[11px] font-medium text-text-muted">
-          <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
-            <span class="w-4 h-[3px] rounded-full bg-primary inline-block"></span>
-            <span>Actual Surplus</span>
-          </span>
-          <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
-            <span class="w-4 border-t-[3px] border-dashed border-secondary inline-block"></span>
-            <span>AI Forecast</span>
-          </span>
-          <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
-            <span class="w-3.5 h-2.5 rounded-sm bg-secondary/20 border border-secondary/30 inline-block"></span>
-            <span>95% Range</span>
-          </span>
-        </div>
+        <ul aria-label="Cash flow chart legend" class="forecast-accessible-text list-none flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-2 border-t border-slate-100 text-[11px] font-medium">
+          <li class="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" class="w-4 h-[3px] rounded-full bg-primary inline-block"></span>
+            <span>Actual net cash flow (solid)</span>
+          </li>
+          <li class="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" class="w-4 border-t-[3px] border-dashed border-secondary inline-block"></span>
+            <span>Forecast net cash flow (dashed)</span>
+          </li>
+          <li class="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" class="w-3.5 h-2.5 rounded-sm bg-secondary/20 border border-dashed border-secondary inline-block"></span>
+            <span>Forecast uncertainty range (shaded)</span>
+          </li>
+        </ul>
+
+        <details id="forecastDataDetails" class="border-t border-slate-100 pt-2">
+          <summary class="forecast-accessible-text cursor-pointer rounded py-1 text-xs font-semibold">View forecast values</summary>
+          <div class="mt-2 overflow-x-auto">
+            <table class="forecast-accessible-text w-full text-left text-xs">
+              <caption class="sr-only">Monthly net cash flow and forecast uncertainty range</caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="py-1 pr-3">Month</th>
+                  <th scope="col" class="py-1 pr-3">Type</th>
+                  <th scope="col" class="py-1 pr-3">Net cash flow (<span id="forecastTableCurrency">RM</span>)</th>
+                  <th scope="col" class="py-1">Forecast range</th>
+                </tr>
+              </thead>
+              <tbody id="forecastAccessibleData"></tbody>
+            </table>
+          </div>
+        </details>
       </section>
 
       <!-- 3. Behavioral Diagnostic Section -->
@@ -904,6 +1002,21 @@
     let lastForecastModel = null;
     let selectedForecastIndex = 5;
 
+    function formatSignedCashFlow(value, currency) {
+      const amount = Number(value);
+      if (!Number.isFinite(amount)) return "Unavailable";
+      const sign = amount > 0 ? "+" : amount < 0 ? "-" : "";
+      return `${sign}${currency} ${money(Math.abs(amount))}`;
+    }
+
+    function formatCompactCashFlow(value) {
+      const amount = Math.abs(Number(value));
+      if (amount >= 1000000000) return `${(amount / 1000000000).toFixed(1)}B`;
+      if (amount >= 1000000) return `${(amount / 1000000).toFixed(1)}M`;
+      if (amount >= 1000) return `${(amount / 1000).toFixed(1)}K`;
+      return Math.round(amount).toLocaleString("en-MY");
+    }
+
     function selectForecastMonth(index, showTip = false) {
       if (!lastForecastModel || !Array.isArray(lastForecastModel.series)) return;
       selectedForecastIndex = Math.max(0, Math.min(lastForecastModel.series.length - 1, index));
@@ -948,11 +1061,12 @@
       const forecastPathEl = document.getElementById("chartForecastPath");
       const bandEl = document.getElementById("chartConfidenceBand");
       const readoutEl = document.getElementById("forecastSelectedReadout");
+      const summaryEl = document.getElementById("forecastAccessibleSummary");
+      const axisLabels = document.querySelectorAll("#forecastYAxisLabels text");
+      const tableBody = document.getElementById("forecastAccessibleData");
+      const tableCurrency = document.getElementById("forecastTableCurrency");
 
       if (rangeEl) rangeEl.textContent = model.rangeLabel;
-      const sign = model.predictedSurplus >= 0 ? "+" : "-";
-      const formattedSurplus = `${sign}${model.curr} ${money(Math.abs(model.predictedSurplus))}`;
-      if (surplusEl) surplusEl.textContent = formattedSurplus;
       if (sampleBadgeEl) {
         sampleBadgeEl.classList.toggle("hidden", !!model.hasData);
       }
@@ -964,7 +1078,52 @@
       }
 
       const pts = Array.isArray(model.series) ? model.series : [];
-      const xs = [42, 145, 248, 338, 428, 518];
+      const hasValidPoints = pts.length === 6 &&
+        Number.isFinite(model.predictedSurplus) &&
+        pts.every(point => [point.net, point.lower, point.upper].every(Number.isFinite));
+      if (!hasValidPoints) {
+        const unavailable = "Forecast data is unavailable because valid values are not available.";
+        if (summaryEl) summaryEl.textContent = unavailable;
+        if (surplusEl) surplusEl.textContent = unavailable;
+        if (confEl) confEl.textContent = "Unavailable";
+        if (pillTextEl) pillTextEl.textContent = "Unavailable";
+        if (labelsEl) labelsEl.textContent = unavailable;
+        if (actualPathEl) actualPathEl.setAttribute("d", "");
+        if (forecastPathEl) forecastPathEl.setAttribute("d", "");
+        if (bandEl) bandEl.setAttribute("points", "");
+        axisLabels.forEach(label => label.textContent = "—");
+        if (readoutEl) readoutEl.textContent = unavailable;
+        if (tableBody) {
+          tableBody.replaceChildren();
+          const row = tableBody.insertRow();
+          const cell = row.insertCell();
+          cell.colSpan = 4;
+          cell.textContent = unavailable;
+        }
+        return;
+      }
+
+      const formatSigned = value => formatSignedCashFlow(value, model.curr);
+      const current = pts[2];
+      const ending = pts[5];
+      const minimum = pts.reduce((min, point) => point.net < min.net ? point : min);
+      const maximum = pts.reduce((max, point) => point.net > max.net ? point : max);
+      const change = ending.net - current.net;
+      const trend = change > 0 ? "increasing" : change < 0 ? "decreasing" : "steady";
+      const warning = minimum.net < 0
+        ? ` Warning: net cash flow falls below zero in ${minimum.label}.`
+        : "";
+      const sampleNotice = model.hasData
+        ? ""
+        : " This is a sample projection because there is not enough transaction history.";
+      const summary = `Cash flow forecast from ${model.rangeLabel}. Current month net flow: ${formatSigned(current.net)}. Forecast end: ${formatSigned(ending.net)}; trend is ${trend}. Minimum: ${formatSigned(minimum.net)} in ${minimum.label}. Maximum: ${formatSigned(maximum.net)} in ${maximum.label}.${warning} The shaded band shows forecast uncertainty.${sampleNotice}`;
+      if (summaryEl) summaryEl.textContent = summary;
+      if (tableCurrency) tableCurrency.textContent = model.curr;
+      const sign = model.predictedSurplus > 0 ? "+" : model.predictedSurplus < 0 ? "-" : "";
+      const formattedSurplus = formatSigned(model.predictedSurplus);
+      if (surplusEl) surplusEl.textContent = formattedSurplus;
+
+      const xs = [88, 180, 272, 364, 456, 548];
       if (pts.length === 6) {
         let minV = Infinity, maxV = -Infinity;
         for (const p of pts) {
@@ -979,6 +1138,10 @@
           minV -= pad;
           maxV += pad;
         }
+        axisLabels.forEach((label, index) => {
+          const value = maxV - ((maxV - minV) / 3) * index;
+          label.textContent = `${model.curr} ${value < 0 ? "-" : ""}${formatCompactCashFlow(value)}`;
+        });
         const mapY = (v) => 152 - ((v - minV) / (maxV - minV)) * 116;
 
         const actualY = pts.slice(0, 3).map(p => mapY(p.net));
@@ -1007,28 +1170,45 @@
       if (labelsEl) {
         labelsEl.innerHTML = model.monthNames.map((name, idx) => {
           const isSel = idx === selectedForecastIndex;
+          const point = pts[idx];
           const baseCls = idx === 2
             ? "text-[10px] font-bold text-primary truncate rounded py-1"
             : idx > 2
               ? "text-[10px] font-bold text-secondary truncate rounded py-1"
               : "text-[10px] text-text-muted truncate rounded py-1";
           const selCls = isSel ? " bg-primary/10 ring-1 ring-primary/30" : "";
-          return `<button type="button" onclick="selectForecastMonth(${idx})" class="${baseCls}${selCls}">${escapeHtml(name)}</button>`;
+          return `<button type="button" aria-pressed="${isSel}" aria-label="${escapeHtml(point.label)}, ${point.isActual ? "actual" : "forecast"}, net cash flow ${escapeHtml(formatSigned(point.net))}" onclick="selectForecastMonth(${idx})" class="${baseCls}${selCls}">${escapeHtml(name)}</button>`;
         }).join("");
       }
 
       if (readoutEl && pts[selectedForecastIndex]) {
         const pt = pts[selectedForecastIndex];
-        const ptSign = pt.net >= 0 ? "+" : "-";
         const modeLabel = pt.isActual ? "Actual" : "Projected";
-        readoutEl.innerHTML = `<span class="font-semibold">${escapeHtml(pt.label)} (${modeLabel})</span><span class="font-bold ${pt.isActual ? "text-primary" : "text-secondary"}">${ptSign}${escapeHtml(model.curr)} ${money(Math.abs(pt.net))}</span>`;
+        readoutEl.innerHTML = `<span class="font-semibold">${escapeHtml(pt.label)} (${modeLabel})</span><span class="font-bold ${pt.isActual ? "text-primary" : "text-secondary"}">${escapeHtml(formatSigned(pt.net))}</span>`;
       }
 
-      const shortPill = `${sign}${model.curr} ${Math.round(Math.abs(model.predictedSurplus)).toLocaleString("en-MY")}`;
+      if (tableBody) {
+        tableBody.replaceChildren();
+        pts.forEach(point => {
+          const row = tableBody.insertRow();
+          const monthCell = row.insertCell();
+          const typeCell = row.insertCell();
+          const valueCell = row.insertCell();
+          const rangeCell = row.insertCell();
+          monthCell.textContent = point.label;
+          typeCell.textContent = point.isActual ? "Actual" : "Forecast";
+          valueCell.textContent = formatSigned(point.net);
+          rangeCell.textContent = point.isActual
+            ? "Not applicable"
+            : `${formatSigned(point.lower)} to ${formatSigned(point.upper)}`;
+        });
+      }
+
+      const shortPill = `${sign}${model.curr} ${formatCompactCashFlow(model.predictedSurplus)}`;
       if (pillTextEl && pillRectEl) {
         pillTextEl.textContent = shortPill;
-        const w = Math.min(118, Math.max(76, shortPill.length * 7.5 + 22));
-        const x = 532 - w;
+        const w = Math.min(154, Math.max(76, shortPill.length * 7.5 + 22));
+        const x = 580 - w;
         pillRectEl.setAttribute("x", String(x));
         pillRectEl.setAttribute("width", String(w));
         pillTextEl.setAttribute("x", String(x + w / 2));
