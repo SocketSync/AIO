@@ -462,8 +462,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Progress Header
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -473,17 +476,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.person_add_alt_1,
                                 size: 14, color: AppColors.onSecondaryFixed),
                             SizedBox(width: 4),
-                            Text(
-                              'SMART ONBOARDING',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.onSecondaryFixed,
-                                letterSpacing: 0.5,
+                            Flexible(
+                              child: Text(
+                                'SMART ONBOARDING',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.onSecondaryFixed,
+                                  letterSpacing: 0.5,
+                                ),
                               ),
                             ),
                           ],
@@ -646,21 +653,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     child: Row(
                       children: [
                         const Expanded(
+                            flex: 1,
                             child: Divider(
                                 color: AppColors.surfaceContainerHighest)),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            'Or create manual profile',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.textMuted,
-                              letterSpacing: 0.5,
+                        Flexible(
+                          flex: 8,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Or create manual profile',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.textMuted,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
                             ),
                           ),
                         ),
                         const Expanded(
+                            flex: 1,
                             child: Divider(
                                 color: AppColors.surfaceContainerHighest)),
                       ],
@@ -727,6 +742,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(Icons.bolt,
                                     size: 10, color: AppColors.secondary),
@@ -976,12 +992,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            _isSigningUp
-                                ? 'Setting up Vault...'
-                                : 'Continue to Dashboard',
-                            style: const TextStyle(
-                                fontSize: 15, fontWeight: FontWeight.bold),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                _isSigningUp
+                                    ? 'Setting up Vault...'
+                                    : 'Continue to Dashboard',
+                                style: const TextStyle(
+                                    fontSize: 15, fontWeight: FontWeight.bold),
+                              ),
+                            ),
                           ),
                           const SizedBox(width: 8),
                           const Icon(Icons.arrow_forward, size: 18),
@@ -1061,8 +1082,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 24),
                     child: Center(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           const Text(
                             'Already have an account?',
