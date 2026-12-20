@@ -140,6 +140,7 @@
       stroke: #334155;
     }
   </style>
+  <link rel="stylesheet" href="css/global-feedback.css">
 </head>
 
 <body class="bg-slate-100 flex flex-col items-center min-h-screen text-text-primary antialiased">
@@ -196,6 +197,8 @@
           <span class="material-symbols-outlined text-[16px]">close</span>
         </button>
       </div>
+
+      <div id="insights-error-banner" class="mb-1"></div>
 
       <!-- 1. Header Section -->
       <section class="space-y-2.5 min-w-0">
@@ -688,6 +691,13 @@
           }
         } catch (e) {
           console.warn("Insights transactions load notice:", e);
+          var banner = document.getElementById('insights-error-banner');
+          if (banner) {
+            FWFeedback.showBanner(banner, {
+              message: (FWFeedback.mapErrorMessage(e).message || 'Unable to load transactions. Please try again.'),
+              onRetry: loadTransactions
+            });
+          }
         }
       }
 
@@ -718,6 +728,13 @@
         }
       } catch (e) {
         console.warn("Insights goals load notice:", e);
+        var banner = document.getElementById('insights-error-banner');
+        if (banner) {
+          FWFeedback.showBanner(banner, {
+            message: (FWFeedback.mapErrorMessage(e).message || 'Unable to load savings goals. Please try again.'),
+            onRetry: loadSavingsGoals
+          });
+        }
       }
       renderInsightsPage();
     }
@@ -1159,6 +1176,7 @@
       }
     })();
   </script>
+<script src="global-feedback.js"></script>
 </body>
 
 </html>

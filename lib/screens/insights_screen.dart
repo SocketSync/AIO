@@ -10,6 +10,7 @@ import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ai_purchase_insight_card.dart';
+import '../widgets/global_feedback.dart';
 import '../widgets/responsive_page_container.dart';
 
 class InsightsScreen extends StatefulWidget {
@@ -58,15 +59,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
     } catch (_) {}
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          nextValue
-              ? 'Weekend RM60 cap applied to your budget!'
-              : 'Weekend RM60 cap removed.',
-        ),
-        backgroundColor: nextValue ? AppColors.secondary : AppColors.primary,
-      ),
+    AppToast.show(
+      context,
+      nextValue
+          ? 'Weekend RM60 cap applied to your budget!'
+          : 'Weekend RM60 cap removed.',
+      isSuccess: nextValue,
     );
   }
 
@@ -875,10 +873,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
                           height: 40,
                           child: Center(
                             child: _isAnalyzing
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                ? AppLoadingInline(
+                                    size: 18,
+                                    color: Colors.white,
                                   )
                                 : const Icon(Icons.auto_awesome, color: Colors.white, size: 19),
                           ),

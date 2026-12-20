@@ -5,6 +5,7 @@ import '../models/category_item.dart';
 import '../models/transaction_record.dart';
 import '../providers/transaction_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/global_feedback.dart';
 
 enum ReceiptScanState {
   idle,
@@ -453,12 +454,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
       ),
       child: Column(
         children: [
-          const CircularProgressIndicator(color: AppColors.primary),
-          const SizedBox(height: 16),
-          const Text(
-            'Extracting merchant & line items...',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.onSurface),
-          ),
+          AppLoadingInline(message: 'Extracting merchant & line items...'),
           const SizedBox(height: 6),
           const Text(
             'Gemini Vision AI is reading totals, tax, and individual receipt items.',
@@ -710,7 +706,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: _isConfirming
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                ? AppLoadingInline(size: 20, color: Colors.white)
                 : const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [

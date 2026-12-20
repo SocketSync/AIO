@@ -6,7 +6,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/auth_service.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/error_mapper.dart';
 import '../widgets/google_logo.dart';
+import '../widgets/global_feedback.dart';
 
 class WebPortalLoginScreen extends StatefulWidget {
   const WebPortalLoginScreen({super.key});
@@ -246,7 +248,9 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
           ),
           const SizedBox(height: 24),
           if (_errorMessage != null)
-            _buildMessage(_errorMessage!, isError: true),
+            AppErrorBanner.fromError(
+              info: ErrorMapper.mapError(_errorMessage!),
+            ),
           if (_infoMessage != null) _buildMessage(_infoMessage!),
           OutlinedButton.icon(
             onPressed: _isBusy ? null : _signInWithGoogle,
@@ -348,13 +352,9 @@ class _WebPortalLoginScreenState extends State<WebPortalLoginScreen> {
                     textStyle: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   child: _isBusy
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
+                      ? AppLoadingInline(
+                          size: 20,
+                          color: Colors.white,
                         )
                       : const Text('Log in with email'),
                 ),

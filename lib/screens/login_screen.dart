@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
+import '../utils/error_mapper.dart';
 import '../widgets/google_logo.dart';
+import '../widgets/global_feedback.dart';
 import 'register_screen.dart';
 
 /// LoginScreen – authentication entry point.
@@ -45,27 +47,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isSigningIn = false);
 
     if (user != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: AppColors.secondary,
-          behavior: SnackBarBehavior.floating,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          content: Row(
-            children: [
-              const Icon(Icons.check_circle, color: Colors.white, size: 20),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Signed in with Google: ${user.email}',
-                  style: const TextStyle(fontWeight: FontWeight.w500),
-                ),
-              ),
-            ],
-          ),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+      AppToast.success(context, 'Signed in with Google: ${user.email}');
       Navigator.of(context)
           .pushNamedAndRemoveUntil('/dashboard', (route) => false);
       return;
@@ -77,12 +59,9 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     if (auth.errorMessage != null && auth.errorMessage!.isNotEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(auth.errorMessage!),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppToast.error(
+        context,
+        ErrorMapper.mapError(auth.errorMessage!).message,
       );
     }
 
@@ -210,12 +189,9 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => _isSigningIn = false);
 
       if (user != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: AppColors.secondary,
-            content: Text(
-                'Welcome back, ${user.displayName}! Verified with database.'),
-          ),
+        AppToast.success(
+          context,
+          'Welcome back, ${user.displayName}! Verified with database.',
         );
         Navigator.of(context)
             .pushNamedAndRemoveUntil('/dashboard', (route) => false);
@@ -223,12 +199,9 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSigningIn = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: AppColors.error,
-          content: Text(
-              'Login failed: ${e.toString().replaceAll("Exception: ", "")}'),
-        ),
+      AppToast.error(
+        context,
+        ErrorMapper.mapError(e).message,
       );
     }
   }
@@ -707,11 +680,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           if (_isSigningIn)
-                            const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2.2, color: AppColors.primary),
+                            AppLoadingInline(
+                              size: 20,
+                              color: AppColors.primary,
                             )
                           else ...[
                             const GoogleLogo(size: 24),

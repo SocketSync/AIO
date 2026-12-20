@@ -70,6 +70,7 @@
     .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
     .pt-safe { padding-top: env(safe-area-inset-top, 16px); }
   </style>
+  <link rel="stylesheet" href="css/global-feedback.css">
 </head>
 <body class="bg-slate-100 flex flex-col items-center min-h-screen text-text-primary antialiased">
 
@@ -1059,7 +1060,7 @@
 
       saveBtn.disabled = true;
       saveBtn.innerHTML = `
-        <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+        <span class="fw-spinner fw-spinner--sm inline-block align-middle mr-1" role="status" aria-live="polite"></span>
         <span>Saving Changes to Supabase...</span>
       `;
 
@@ -1332,7 +1333,7 @@
 
       const btn = document.getElementById('confirmDeleteProfileBtn');
       btn.disabled = true;
-      btn.innerHTML = '<span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span><span>Purging from Supabase...</span>';
+      btn.innerHTML = '<span class="fw-spinner fw-spinner--sm inline-block align-middle mr-1" role="status" aria-live="polite"></span><span>Purging from Supabase...</span>';
 
       const email = (localStorage.getItem('finwise_user_email') || '').toLowerCase().trim();
       const userId = localStorage.getItem('finwise_user_id');
@@ -1456,6 +1457,7 @@
       }
     });
   </script>
+<script src="global-feedback.js"></script>
 </body>
 </html>
 

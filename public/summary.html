@@ -72,6 +72,7 @@
     .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
     .pt-safe { padding-top: env(safe-area-inset-top, 16px); }
   </style>
+  <link rel="stylesheet" href="css/global-feedback.css">
 </head>
 <body class="bg-slate-100 flex flex-col items-center min-h-screen text-text-primary antialiased">
 
@@ -203,7 +204,7 @@
             </div>
             <div class="min-w-0">
               <h3 class="text-xs font-bold text-text-primary truncate">Savings Goals</h3>
-              <p id="active-goals-count" class="text-[10px] text-text-muted truncate">Loading goals...</p>
+              <p id="active-goals-count" class="text-[10px] text-text-muted truncate"><span class="fw-loading-inline"><span class="fw-spinner fw-spinner--sm" role="status" aria-live="polite"></span> Loading goals...</span></p>
             </div>
           </div>
           <button type="button" onclick="openGoalModal('create')" class="h-9 px-3 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary-container transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap">
@@ -212,7 +213,7 @@
           </button>
         </div>
         <div id="savings-goals-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
-          <p class="col-span-full text-xs text-text-muted text-center py-6">Loading savings goals...</p>
+          <div class="col-span-full text-center"><span class="fw-loading-inline"><span class="fw-spinner fw-spinner--sm" role="status" aria-live="polite"></span> Loading savings goals...</span></div>
         </div>
       </section>
 
@@ -530,6 +531,10 @@
       goalsLoading = true;
       const userId = await getAuthenticatedUserId();
       const container = document.getElementById('savings-goals-container');
+      if (container) {
+        const stale = container.querySelector('.fw-error-banner');
+        if (stale) stale.remove();
+      }
 
       if (!supabaseClient || !isValidUUID(userId)) {
         savingsGoals = [];
@@ -552,7 +557,10 @@
       } catch (error) {
         console.warn('Savings goals load notice:', error);
         if (container) {
-          container.innerHTML = '<p class="col-span-full text-xs text-alert-coral text-center py-6">Failed to load savings goals. Please try again.</p>';
+          FWFeedback.showBanner(container, {
+            message: (FWFeedback.mapErrorMessage(error).message || 'Failed to load savings goals. Please try again.'),
+            onRetry: loadSavingsGoals
+          });
         }
         document.getElementById('active-goals-count').textContent = 'Unable to sync';
         goalsLoading = false;
@@ -842,7 +850,10 @@
       if (!window.confirm(`Delete "${goal.goal_name}"? This cannot be undone.`)) return;
       const userId = await getAuthenticatedUserId();
       if (!supabaseClient || !isValidUUID(userId)) {
-        alert('Savings goals require a configured Supabase backend.');
+        FWFeedback.showToast({
+          message: 'Savings goals require a configured Supabase backend.',
+          type: 'error'
+        });
         return;
       }
       try {
@@ -858,7 +869,10 @@
         await loadSavingsGoals();
       } catch (error) {
         console.warn('Savings goal delete notice:', error);
-        alert('Failed to delete goal. Please try again.');
+        FWFeedback.showToast({
+          message: 'Failed to delete goal. Please try again.',
+          type: 'error'
+        });
       }
     }
 
@@ -1279,7 +1293,10 @@
       const monthTx = allTransactions.filter(t => t.date && t.date.startsWith(monthStr));
 
       if (monthTx.length === 0) {
-        alert("No transaction records found for " + monthStr + " to export.");
+        FWFeedback.showToast({
+          message: "No transaction records found for " + monthStr + " to export.",
+          type: 'info'
+        });
         return;
       }
 
@@ -1324,6 +1341,7 @@
       }
     })();
   </script>
+<script src="global-feedback.js"></script>
 </body>
 </html>
 

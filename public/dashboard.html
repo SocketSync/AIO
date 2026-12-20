@@ -163,6 +163,7 @@
       padding-top: env(safe-area-inset-top, 16px);
     }
   </style>
+  <link rel="stylesheet" href="css/global-feedback.css">
 </head>
 
 <body class="bg-slate-100 flex flex-col items-center min-h-screen text-text-primary antialiased">
@@ -426,9 +427,10 @@
           </button>
         </div>
 
+        <div id="dashboard-error-banner" class="mb-2"></div>
         <div id="recentRecords"
           class="rounded-2xl bg-white shadow-sm border border-border-neutral overflow-hidden divide-y divide-surface-container">
-          <div class="p-4 text-center text-xs text-text-muted">Loading transactions from Supabase...</div>
+          <div class="p-4 text-center text-xs text-text-muted"><span class="fw-loading-inline"><span class="fw-spinner fw-spinner--sm" role="status" aria-live="polite"></span> Loading transactions from Supabase...</span></div>
         </div>
       </div>
 
@@ -507,8 +509,7 @@
           <!-- Loading state -->
           <div id="liveCameraLoading"
             class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900 text-white gap-2 p-4 text-center">
-            <span
-              class="inline-block w-8 h-8 border-3 border-emerald-400 border-t-transparent rounded-full animate-spin"></span>
+            <span class="fw-spinner fw-spinner--lg" role="status" aria-live="polite"></span>
             <p class="text-xs text-slate-300 font-medium">Opening device camera...</p>
           </div>
         </div>
@@ -1597,7 +1598,10 @@
       await new Promise(resolve => setTimeout(resolve, 700));
       button.disabled = false;
       button.textContent = 'Apply Changes to My Budget';
-      alert('Simulated plan successfully applied to your active budget!');
+      FWFeedback.showToast({
+        message: 'Simulated plan successfully applied to your active budget!',
+        type: 'success'
+      });
     }
 
     async function refreshSavingsGoalsBadge() {
@@ -1994,7 +1998,7 @@
 
       if (saveBtn) {
         saveBtn.disabled = true;
-        saveBtn.innerHTML = '<span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span><span>Saving Password...</span>';
+        saveBtn.innerHTML = '<span class="fw-spinner fw-spinner--sm inline-block align-middle mr-1" role="status" aria-live="polite"></span><span>Saving Password...</span>';
       }
 
       try {
@@ -2202,6 +2206,8 @@
 
     // Synchronize transactions across all devices in real time via Supabase
     async function loadTransactions() {
+      var banner = document.getElementById('dashboard-error-banner');
+      if (banner) banner.innerHTML = '';
       const userId = await getAuthenticatedUserId();
       const email = (localStorage.getItem("finwise_user_email") || "").toLowerCase().trim();
 
@@ -2295,6 +2301,12 @@
           return;
         } catch (e) {
           console.warn("Supabase load transactions notice:", e);
+          if (banner) {
+            FWFeedback.showBanner(banner, {
+              message: (FWFeedback.mapErrorMessage(e).message || 'Unable to load transactions. Please try again.'),
+              onRetry: loadTransactions
+            });
+          }
         }
       }
 
@@ -2315,7 +2327,7 @@
 
     async function logoutFromMenu() {
       const btn = event?.currentTarget;
-      if (btn) btn.innerHTML = '<span class="inline-block w-3.5 h-3.5 border-2 border-red-500 border-t-transparent rounded-full animate-spin"></span> Signing out...';
+      if (btn) btn.innerHTML = '<span class="fw-spinner fw-spinner--sm inline-block align-middle mr-1" role="status" aria-live="polite"></span> Signing out...';
 
       // 1. Sign out completely from Supabase Auth
       if (supabaseClient) {
@@ -2363,7 +2375,10 @@
     }
 
     function showNotifModal() {
-      alert("FinWise Notifications:\n\n1. Supabase Cloud Sync active.\n2. Gmail Authentication verified.\n3. Smart Spend Alert: 20% savings on food this week.");
+      FWFeedback.showToast({
+        message: 'FinWise Notifications:\n\n1. Supabase Cloud Sync active.\n2. Gmail Authentication verified.\n3. Smart Spend Alert: 20% savings on food this week.',
+        type: 'info'
+      });
     }
 
     function getOrdinalDayDash(dateStr) {
@@ -3134,11 +3149,11 @@
       }
       if (bannerTitle) bannerTitle.textContent = "Reading receipt with Gemini Vision AI...";
       if (bannerSub) bannerSub.innerHTML = file
-        ? `<span class="inline-block w-3 h-3 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin mr-1 align-middle"></span>Processing ${escapeHtml(file.name || 'image')}...`
-        : '<span class="inline-block w-3 h-3 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin mr-1 align-middle"></span>Reading merchant, total & items...';
+        ? `<span class="fw-spinner fw-spinner--sm inline-block align-middle mr-1" role="status" aria-live="polite"></span>Processing ${escapeHtml(file.name || 'image')}...`
+        : '<span class="fw-spinner fw-spinner--sm inline-block align-middle mr-1" role="status" aria-live="polite"></span>Reading merchant, total & items...';
       if (scanBtn) {
         scanBtn.disabled = true;
-        scanBtn.innerHTML = '<span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span> <span>Scanning...</span>';
+        scanBtn.innerHTML = '<span class="fw-spinner fw-spinner--sm inline-block align-middle mr-1" role="status" aria-live="polite"></span> <span>Scanning...</span>';
       }
       if (uploadBtn) {
         uploadBtn.disabled = true;
@@ -3411,7 +3426,10 @@
       if (event && event.preventDefault) event.preventDefault();
       const amount = Number(document.getElementById("transactionAmount").value);
       if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000) {
-        alert("Please enter a valid positive numeric amount (greater than 0).");
+        FWFeedback.showToast({
+          message: 'Please enter a valid positive numeric amount (greater than 0).',
+          type: 'error'
+        });
         return;
       }
 
@@ -3421,7 +3439,10 @@
       const accountType = (document.getElementById("transactionAccountType")?.value || "").trim();
       const accountName = (document.getElementById("transactionBankName")?.value || "").trim();
       if (!accountType && !accountName) {
-        alert("Please select an Account.");
+        FWFeedback.showToast({
+          message: 'Please select an Account.',
+          type: 'error'
+        });
         return;
       }
       const rawNote = (document.getElementById("transactionDescription").value || "").replace(/[<>]/g, "").trim().slice(0, 150);
@@ -3832,7 +3853,7 @@
       typingEl.className = 'flex gap-2 items-start ai-typing-indicator';
       typingEl.innerHTML = `
         <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center shrink-0 shadow-sm mt-0.5">
-          <svg class="w-4 h-4 text-white animate-spin" viewBox="0 0 24 24" fill="currentColor"><use href="#gemini-sparkle"/></svg>
+          <span class="fw-spinner fw-spinner--sm text-white" role="status" aria-live="polite"></span>
         </div>
         <div class="bg-white rounded-2xl rounded-bl-md px-3.5 py-2.5 shadow-sm border border-slate-100">
           <div class="flex items-center gap-1">
@@ -4042,7 +4063,10 @@
 
     function aiStartVoice() {
       if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-        alert('Voice input is not supported on this browser. Try Chrome or Edge.');
+        FWFeedback.showToast({
+          message: 'Voice input is not supported on this browser. Try Chrome or Edge.',
+          type: 'error'
+        });
         return;
       }
 
@@ -4075,6 +4099,7 @@
       recognition.start();
     }
   </script>
+<script src="global-feedback.js"></script>
 </body>
 
 </html>

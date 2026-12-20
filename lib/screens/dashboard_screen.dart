@@ -7,7 +7,9 @@ import '../providers/savings_goal_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/error_mapper.dart';
 import '../widgets/add_edit_transaction_dialog.dart';
+import '../widgets/global_feedback.dart';
 import '../widgets/monthly_category_breakdown_card.dart';
 import '../widgets/responsive_page_container.dart';
 import '../widgets/transaction_card.dart';
@@ -78,19 +80,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           final success = await provider.updateTransaction(updated);
           if (mounted) {
             if (success) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Transaction "$title" updated!'),
-                  backgroundColor: AppColors.primary,
-                  duration: const Duration(seconds: 2),
-                ),
-              );
+              AppToast.success(context, 'Transaction "$title" updated!');
             } else {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(provider.errorMessage ?? 'Failed to update transaction.'),
-                  backgroundColor: AppColors.error,
-                ),
+              AppToast.error(
+                context,
+                provider.errorMessage ?? 'Failed to update transaction.',
               );
             }
           }
@@ -118,13 +112,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               final provider = Provider.of<TransactionProvider>(context, listen: false);
               final success = await provider.deleteTransaction(transaction.id);
               if (mounted && success) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Transaction deleted from database.'),
-                    backgroundColor: AppColors.error,
-                    duration: Duration(seconds: 2),
-                  ),
-                );
+                AppToast.success(context, 'Transaction deleted from database.');
               }
             },
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
@@ -804,8 +792,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 40),
                       child: Center(
-                        child: CircularProgressIndicator(color: AppColors.primary),
+                        child: AppLoadingInline(
+                          message: 'Loading transactions...',
+                        ),
                       ),
+                    )
+                  else if (provider.errorMessage != null)
+                    AppErrorBanner.fromError(
+                      info: ErrorMapper.mapError(provider.errorMessage!),
+                      onRetry: user == null
+                          ? null
+                          : () => provider.fetchTransactions(user.id),
                     )
                   else if (transactions.isEmpty)
                     Container(

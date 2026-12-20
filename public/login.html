@@ -69,6 +69,7 @@
     .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
     .pt-safe { padding-top: env(safe-area-inset-top, 16px); }
   </style>
+  <link rel="stylesheet" href="css/global-feedback.css">
 </head>
 <body class="bg-slate-100 flex flex-col items-center min-h-screen text-text-primary antialiased">
 
@@ -313,7 +314,7 @@
 
       <!-- Authorizing status spinner (hidden by default) -->
       <div id="google-auth-status" class="hidden flex-col items-center justify-center py-4 text-center">
-        <div class="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mb-2"></div>
+        <div class="fw-spinner fw-spinner--lg mb-2" role="status" aria-live="polite"></div>
         <p class="text-xs font-bold text-slate-800" id="google-status-text">Fetching Google Account...</p>
         <p class="text-[11px] text-slate-500">Creating session &amp; synchronizing with Supabase</p>
       </div>
@@ -414,7 +415,10 @@
       const input = document.getElementById('custom-gmail-input');
       const email = input.value.trim();
       if (!email || !email.includes('@')) {
-        alert('Please enter a valid Gmail address (e.g. your.name@gmail.com).');
+        FWFeedback.showToast({
+          message: 'Please enter a valid Gmail address (e.g. your.name@gmail.com).',
+          type: 'error'
+        });
         input.focus();
         return;
       }
@@ -655,7 +659,7 @@
       const originalBtnHtml = loginBtn.innerHTML;
       loginBtn.disabled = true;
       loginBtn.innerHTML = `
-        <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+        <span class="fw-spinner fw-spinner--sm inline-block align-middle mr-1" role="status" aria-live="polite"></span>
         <span>Authenticating with Supabase...</span>
       `;
 
@@ -894,5 +898,6 @@
       }
     })();
   </script>
+<script src="global-feedback.js"></script>
 </body>
 </html>
