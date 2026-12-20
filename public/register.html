@@ -175,8 +175,8 @@
           <div class="relative flex items-center bg-surface-container-lowest rounded-lg shadow-sm border border-border-neutral focus-within:border-primary">
             <span class="material-symbols-outlined text-[18px] text-text-muted pl-3 pointer-events-none">lock</span>
             <input class="w-full bg-transparent pl-3 pr-10 py-2.5 text-sm outline-none tracking-wider" id="signup-password" type="password" required oninput="evaluatePasswordStrength(this.value)" placeholder="At least 6 characters">
-            <button type="button" onclick="toggleRegPassword()" class="absolute right-2.5 text-text-muted hover:text-text-primary p-1">
-              <span class="material-symbols-outlined text-[18px]" id="reg-eye-icon">visibility</span>
+            <button type="button" aria-label="Show password" onclick="toggleRegPassword()" class="absolute right-2.5 text-text-muted hover:text-text-primary p-1">
+              <span class="material-symbols-outlined text-[18px]" id="reg-eye-icon" aria-hidden="true">visibility</span>
             </button>
           </div>
 
@@ -233,8 +233,8 @@
           </svg>
           <span class="font-bold text-sm text-slate-800">Google Accounts</span>
         </div>
-        <button onclick="closeGoogleModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-full">
-          <span class="material-symbols-outlined text-[20px]">close</span>
+        <button type="button" aria-label="Close Google account selector" onclick="closeGoogleModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-full">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
         </button>
       </div>
 
@@ -290,6 +290,10 @@
         input.type = 'password';
         icon.textContent = 'visibility';
       }
+      icon.closest('button')?.setAttribute(
+        'aria-label',
+        input.type === 'password' ? 'Show password' : 'Hide password'
+      );
     }
 
     function formatNameFromEmail(email) {

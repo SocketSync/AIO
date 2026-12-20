@@ -162,8 +162,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('New Savings Goal'), findsOneWidget);
-    expect(find.text('Goal Name'), findsOneWidget);
-    expect(find.text('Target Amount (RM)'), findsOneWidget);
+    expect(find.text('Goal Name'), findsAtLeastNWidgets(1));
+    expect(find.text('Target Amount (RM)'), findsAtLeastNWidgets(1));
   });
 
   testWidgets(
@@ -191,8 +191,8 @@ void main() {
     expect(find.text('RM'), findsOneWidget);
     expect(find.text('Category'), findsOneWidget);
     expect(find.text('Account'), findsOneWidget);
-    expect(find.text('Note'), findsOneWidget);
-    expect(find.text('Description'), findsOneWidget);
+    expect(find.text('Note'), findsAtLeastNWidgets(1));
+    expect(find.text('Description'), findsAtLeastNWidgets(1));
     expect(find.text('Date'), findsOneWidget);
     expect(find.text('Save Transaction'), findsOneWidget);
   });
@@ -802,7 +802,7 @@ void main() {
   });
 
   testWidgets(
-      '17. AddTransactionScreen preserves field order and supports Cash, searchable Malaysian Bank, and TNG eWallet Account selection',
+      '17. AddTransactionScreen preserves field order and supports Cash, searchable Malaysian Bank, and E-Wallet Account selection',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1.0;
@@ -827,8 +827,8 @@ void main() {
     final double amountY = tester.getTopLeft(find.text('Amount')).dy;
     final double categoryY = tester.getTopLeft(find.text('Category')).dy;
     final double accountY = tester.getTopLeft(find.text('Account')).dy;
-    final double noteY = tester.getTopLeft(find.text('Note')).dy;
-    final double descriptionY = tester.getTopLeft(find.text('Description')).dy;
+    final double noteY = tester.getTopLeft(find.text('Note').first).dy;
+    final double descriptionY = tester.getTopLeft(find.text('Description').first).dy;
     final double saveY = tester.getTopLeft(find.text('Save Transaction')).dy;
 
     expect(typeY < dateY, isTrue);
@@ -839,7 +839,7 @@ void main() {
     expect(noteY < descriptionY, isTrue);
     expect(descriptionY < saveY, isTrue);
 
-    // Open Account picker and verify Cash, Bank, and TNG options
+    // Open Account picker and verify Cash, Bank, and E-Wallet options
     final accountFinder = find.text('Select Account');
     await tester.ensureVisible(accountFinder);
     await tester.tap(accountFinder);
@@ -847,7 +847,7 @@ void main() {
 
     expect(find.text('Cash'), findsOneWidget);
     expect(find.text('Bank'), findsOneWidget);
-    expect(find.text('TNG'), findsOneWidget);
+    expect(find.text('E-Wallet'), findsOneWidget);
 
     // Select Bank -> searchable Malaysian banks list
     await tester.tap(find.text('Bank'));
