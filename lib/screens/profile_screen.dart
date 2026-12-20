@@ -11,6 +11,7 @@ import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
 import '../services/profile_export_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/global_feedback.dart';
 import '../widgets/profile/danger_zone_modal.dart';
 import '../widgets/profile/data_privacy_section.dart';
 import '../widgets/responsive_page_container.dart';
@@ -62,12 +63,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showMessage(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? AppColors.alertCoral : AppColors.secondary,
-      ),
-    );
+    AppToast.show(context, message, isError: isError);
   }
 
   Future<void> _save(ProfileProvider profile) async {
@@ -222,17 +218,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ? () => _save(profile)
                       : null,
                   child: profile.isSaving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
+                      ? AppLoadingInline(size: 18, color: AppColors.primary)
                       : const Text('Save'),
                 ),
               ],
             ),
             body: profile.isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: AppLoadingInline(message: 'Loading profile...'))
                 : SafeArea(
                     child: ResponsivePageContainer(
                       child: Form(

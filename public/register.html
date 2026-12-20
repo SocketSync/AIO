@@ -68,6 +68,7 @@
     .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
     .pt-safe { padding-top: env(safe-area-inset-top, 16px); }
   </style>
+  <link rel="stylesheet" href="css/global-feedback.css">
 </head>
 <body class="bg-slate-100 flex flex-col items-center min-h-screen text-text-primary antialiased">
 
@@ -267,7 +268,7 @@
 
       <!-- Spinner -->
       <div id="google-auth-status" class="hidden flex-col items-center justify-center py-4 text-center">
-        <div class="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mb-2"></div>
+        <div class="fw-spinner fw-spinner--lg mb-2" role="status" aria-live="polite"></div>
         <p class="text-xs font-bold text-slate-800" id="google-status-text">Creating account...</p>
       </div>
 
@@ -415,7 +416,10 @@
       const input = document.getElementById('custom-gmail-reg-input');
       const email = input.value.trim();
       if (!email || !email.includes('@')) {
-        alert('Please enter a valid Gmail address.');
+        FWFeedback.showToast({
+          message: 'Please enter a valid Gmail address.',
+          type: 'error'
+        });
         input.focus();
         return;
       }
@@ -578,7 +582,7 @@
       const originalBtnHtml = btn.innerHTML;
       btn.disabled = true;
       btn.innerHTML = `
-        <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+        <span class="fw-spinner fw-spinner--sm inline-block align-middle mr-1" role="status" aria-live="polite"></span>
         <span>Registering in Supabase...</span>
       `;
 
@@ -793,5 +797,6 @@
       }
     })();
   </script>
+<script src="global-feedback.js"></script>
 </body>
 </html>

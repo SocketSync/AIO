@@ -11,6 +11,7 @@ import 'recurring_transactions_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/date_time_formatter.dart';
 import '../widgets/account_selector_field.dart';
+import '../widgets/global_feedback.dart';
 import '../widgets/responsive_page_container.dart';
 import '../widgets/searchable_category_selector.dart';
 import 'receipt_scanner_screen.dart';
@@ -193,14 +194,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         }
       }
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Transaction "$effectiveTitle" saved!'),
-          backgroundColor: AppColors.secondary,
-          duration: const Duration(seconds: 2),
-        ),
-      );
+      AppToast.success(context, 'Transaction "$effectiveTitle" saved!');
       Navigator.of(context).pop();
+    } else if (mounted) {
+      AppToast.error(context, 'Failed to save transaction. Please try again.');
     }
   }
 
@@ -900,11 +897,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       ),
                     ),
                     child: _isSubmitting
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white),
+                        ? AppLoadingInline(
+                            size: 20,
+                            color: Colors.white,
                           )
                         : const Row(
                             mainAxisAlignment: MainAxisAlignment.center,

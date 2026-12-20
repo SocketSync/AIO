@@ -6,6 +6,7 @@ import '../models/transaction_record.dart';
 import '../providers/transaction_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/receipt_total_validator.dart';
+import '../widgets/global_feedback.dart';
 import '../widgets/receipt_total_validation_banner.dart';
 import '../widgets/receipt_scan_retry_panel.dart';
 import '../widgets/receipt_confidence_banner.dart';
@@ -522,7 +523,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
       ),
       child: Column(
         children: [
-          const CircularProgressIndicator(color: AppColors.primary),
+          AppLoadingInline(message: 'Extracting merchant & line items...'),
           const SizedBox(height: 16),
           const Text(
             'Extracting merchant & line items...',
