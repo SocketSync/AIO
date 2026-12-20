@@ -14,6 +14,31 @@
   --fw-radius-card: 16px;
   --fw-radius-control: 12px;
   --fw-touch-target: 44px;
+
+  --fw-primary: #00236f;
+  --fw-text-primary: #0f172a;
+  --fw-text-muted: #4b5563;
+  --fw-border: #e2e8f0;
+  --fw-card-bg: #ffffff;
+  --fw-font-family: 'Inter', sans-serif;
+  --fw-surface: #faf8ff;
+  --fw-input-radius: 12px;
+  --fw-card-radius: 16px;
+  --fw-alert-coral: #ef4444;
+  --fw-error-icon: #b91c1c;
+}
+
+.dark {
+  --fw-primary: #b6c4ff;
+  --fw-text-primary: #f8fafc;
+  --fw-text-muted: #94a3b8;
+  --fw-border: #334155;
+  --fw-card-bg: #1e293b;
+  --fw-surface: #0f172a;
+  --fw-alert-coral: #fca5a5;
+  --fw-error-subtle: #450a0a;
+  --fw-loading-backdrop: rgba(0, 0, 0, 0.65);
+  --fw-error-icon: #ffffff;
 }
 
 .fw-bottom-nav button,

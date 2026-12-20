@@ -28,11 +28,11 @@ class AppColors {
   static const Color growthMintSubtle = Color(0xFFD1FAE5);
   static const Color primaryFixedDim = Color(0xFFB6C4FF);
   static const Color outline = Color(0xFF757682);
-  static const Color outlineVariant = Color(0xFFC5C5D3);
+  static const Color outlineVariant = Color(0xFF6B7280);
   static const Color alertCoral = Color(0xFFEF4444);
   static const Color alertCoralSubtle = Color(0xFFFEE2E2);
   static const Color textPrimary = Color(0xFF0F172A);
-  static const Color textMuted = Color(0xFF64748B);
+  static const Color textMuted = Color(0xFF4B5563);
   static const Color onSurface = Color(0xFF1A1B21);
   static const Color onSurfaceVariant = Color(0xFF444651);
   static const Color borderNeutral = Color(0xFFE2E8F0);
@@ -188,7 +188,7 @@ class AppTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(cardBorderRadius),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.38)),
         ),
       ),
       textTheme: GoogleFonts.interTextTheme(

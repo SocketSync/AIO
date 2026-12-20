@@ -175,7 +175,7 @@
   align-items: center;
   justify-content: center;
   background-color: var(--fw-error-subtle);
-  color: var(--fw-error);
+  color: var(--fw-error-icon, var(--fw-error));
   font-size: 32px;
   font-family: var(--fw-font-family, 'Inter', sans-serif);
   font-variant-ligatures: no-common-ligatures;
@@ -232,7 +232,7 @@
 }
 .fw-error-banner .fw-icon {
   flex-shrink: 0;
-  color: var(--fw-error);
+  color: var(--fw-error-icon, var(--fw-error));
   font-size: 16px;
   font-family: var(--fw-font-family, 'Inter', sans-serif);
   font-variant-ligatures: no-common-ligatures;
@@ -268,7 +268,7 @@
 }
 .fw-error-banner .fw-dismiss:hover {
   background-color: rgba(239, 68, 68, 0.2);
-  color: var(--fw-error);
+  color: var(--fw-error-icon, var(--fw-error));
 }
 
 /* ------------------------------------------------------------------ */
@@ -300,7 +300,7 @@
   max-width: 420px;
   animation: fw-toast-slide 0.25s ease-out;
 }
-.fw-toast--error { background-color: var(--fw-error); }
+.fw-toast--error { background-color: #c0392b; }
 .fw-toast--success { background-color: var(--fw-secondary, #006c49); }
 .fw-toast--info { background-color: var(--fw-primary, #00236f); }
 .fw-toast .fw-icon { flex-shrink: 0; font-size: 16px; font-family: var(--fw-font-family, 'Inter', sans-serif); }

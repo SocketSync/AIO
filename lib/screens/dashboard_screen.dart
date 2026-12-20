@@ -567,7 +567,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                         shape: BoxShape.circle,
                                       ),
                                       child: const Icon(Icons.arrow_upward,
-                                          color: Color(0xFFFF8A80), size: 14),
+                                          color: Color(0xFFB91C1C), size: 14),
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(
