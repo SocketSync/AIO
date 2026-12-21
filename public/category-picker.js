@@ -84,30 +84,30 @@
     if (modalEl) return modalEl;
     modalEl = document.createElement('div');
     modalEl.id = 'finwiseCategoryPickerModal';
-    modalEl.className = 'hidden fixed inset-0 z-[90] items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-xs p-3';
+    modalEl.className = 'hidden fixed inset-0 z-[90] items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-sm p-3';
     modalEl.addEventListener('click', function (e) {
       if (e.target === modalEl) close();
     });
     modalEl.innerHTML = `
-      <div class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
-        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/70">
+      <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
+        <div class="fw-modal-header flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A]">
           <div class="flex items-center gap-2">
-            <span id="fwCatModalTitle" class="text-sm font-bold text-slate-900">Select Category</span>
-            <span id="fwCatTypeBadge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-50 text-primary"></span>
+            <span id="fwCatModalTitle" class="text-sm font-bold text-slate-900 dark:text-slate-100">Select Category</span>
+            <span id="fwCatTypeBadge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-slate-800 text-primary dark:text-indigo-300"></span>
           </div>
-          <div class="flex items-center gap-1">
+          <div class="flex items-center gap-1.5">
             <button type="button" id="fwCatEditToggleBtn" title="Manage Categories"
-              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-primary hover:bg-indigo-50 transition-colors">
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-primary hover:bg-indigo-50 dark:text-blue-400 dark:hover:bg-slate-800 transition-colors">
               <span class="material-symbols-outlined text-[16px]" id="fwCatEditIcon">edit</span>
               <span id="fwCatEditLabel">Edit</span>
             </button>
             <button type="button" id="fwCatCloseBtn" aria-label="Close category selector"
-              class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+              class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 transition-colors">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
             </button>
           </div>
         </div>
-        <div id="fwCatModalBody" class="p-4 overflow-y-auto space-y-3"></div>
+        <div id="fwCatModalBody" class="fw-modal-scroll p-4 overflow-y-auto space-y-3 bg-white dark:bg-[#0F172A]"></div>
       </div>
     `;
     document.body.appendChild(modalEl);

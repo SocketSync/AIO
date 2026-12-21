@@ -386,7 +386,7 @@
     if (modalEl && document.body.contains(modalEl)) return modalEl;
     modalEl = document.createElement('div');
     modalEl.id = 'finwiseAccountPickerModal';
-    modalEl.className = 'hidden fixed inset-0 z-[9999] items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3';
+    modalEl.className = 'hidden fixed inset-0 z-[9999] items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-sm p-3';
     modalEl.style.zIndex = '9999';
     modalEl.addEventListener('click', function (e) {
       if (e.target === modalEl) {
@@ -395,24 +395,24 @@
       }
     });
     modalEl.innerHTML = `
-      <div class="w-full max-w-md h-[75vh] max-h-[560px] sm:h-[540px] rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden flex flex-col">
-        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/70 shrink-0">
+      <div class="w-full max-w-md h-[75vh] max-h-[560px] sm:h-[540px] rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden flex flex-col">
+        <div class="fw-modal-header flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A] shrink-0">
           <div class="flex items-center gap-2">
-            <span id="fwAccModalTitle" class="text-sm font-bold text-slate-900">Select Account</span>
+            <span id="fwAccModalTitle" class="text-sm font-bold text-slate-900 dark:text-slate-100">Select Account</span>
           </div>
-          <div class="flex items-center gap-1">
+          <div class="flex items-center gap-1.5">
             <button type="button" id="fwAccEditToggleBtn" title="Manage Accounts"
-              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-primary hover:bg-indigo-50 transition-colors">
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-primary hover:bg-indigo-50 dark:text-blue-400 dark:hover:bg-slate-800 transition-colors">
               <span class="material-symbols-outlined text-[16px]" id="fwAccEditIcon">edit</span>
               <span id="fwAccEditLabel">Manage</span>
             </button>
             <button type="button" id="fwAccCloseBtn" aria-label="Close account selector"
-              class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+              class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 transition-colors">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
             </button>
           </div>
         </div>
-        <div id="fwAccModalBody" class="flex-1 min-h-0 flex flex-col overflow-hidden"></div>
+        <div id="fwAccModalBody" class="flex-1 min-h-0 flex flex-col overflow-hidden bg-white dark:bg-[#0F172A]"></div>
       </div>
     `;
     document.body.appendChild(modalEl);
@@ -635,6 +635,12 @@
     document.getElementById('fwAccModalTitle').textContent = isManageMode ? 'Manage Accounts' : 'Select Account';
     document.getElementById('fwAccEditIcon').textContent = isManageMode ? 'check' : 'edit';
     document.getElementById('fwAccEditLabel').textContent = isManageMode ? 'Done' : 'Manage';
+    const toggleBtn = document.getElementById('fwAccEditToggleBtn');
+    if (toggleBtn) {
+      toggleBtn.className = isManageMode
+        ? 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0B2559] text-white hover:bg-[#133375] dark:bg-blue-600 dark:text-white dark:hover:bg-blue-500 shadow-xs transition-colors'
+        : 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-primary hover:bg-indigo-50 dark:text-blue-400 dark:hover:bg-slate-800 transition-colors';
+    }
 
     const body = document.getElementById('fwAccModalBody');
 
@@ -733,25 +739,25 @@
       }).join('');
 
       body.innerHTML = `
-        <div class="shrink-0 px-4 pt-3.5 pb-2.5 border-b border-slate-100 bg-white space-y-2.5">
+        <div class="shrink-0 px-4 pt-3.5 pb-2.5 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-[#0F172A] space-y-2.5">
           <div class="relative flex items-center">
             <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[18px]" aria-hidden="true">search</span>
             <input id="fwAccSearchInput" type="text" aria-label="Search accounts" value="${esc(searchQuery)}"
               placeholder="Search banks, digital banks, e-wallets, cash..."
-              class="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-8 py-2 text-xs font-medium text-slate-900 outline-none focus:border-primary" />
-            ${searchQuery ? `<button type="button" id="fwAccSearchClear" aria-label="Clear account search" class="absolute right-2.5 text-slate-400 hover:text-slate-700"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span></button>` : ''}
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-8 py-2 text-xs font-medium text-slate-900 dark:text-slate-100 outline-none focus:border-primary" />
+            ${searchQuery ? `<button type="button" id="fwAccSearchClear" aria-label="Clear account search" class="absolute right-2.5 text-slate-400 hover:text-slate-700 dark:hover:text-white"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span></button>` : ''}
           </div>
           <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">${tabsHtml}</div>
         </div>
-        <div class="flex-1 min-h-0 overflow-y-auto p-4 content-start">
+        <div class="fw-modal-scroll flex-1 min-h-0 overflow-y-auto p-4 content-start bg-white dark:bg-[#0F172A]">
           ${filtered.length === 0
-            ? '<div class="py-10 text-center text-xs text-slate-500">No matching accounts found</div>'
+            ? '<div class="py-10 text-center text-xs text-slate-500 dark:text-slate-400">No matching accounts found</div>'
             : `<div class="space-y-3 content-start">${sectionsHtml}</div>`
           }
         </div>
-        <div class="shrink-0 px-4 py-3 border-t border-slate-100 bg-slate-50/70">
+        <div class="fw-modal-footer shrink-0 px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A]">
           <button type="button" id="fwAccQuickAddBtn"
-            class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 bg-white hover:border-primary hover:bg-indigo-50/50 text-xs font-bold text-primary flex items-center justify-center gap-1.5 transition-colors">
+            class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800/40 hover:border-primary hover:bg-indigo-50/50 dark:hover:bg-slate-800/80 text-xs font-bold text-primary dark:text-slate-100 flex items-center justify-center gap-1.5 transition-colors">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add_circle</span>
             <span>+ Add / Manage Accounts</span>
           </button>
@@ -806,7 +812,7 @@
       const addSection = showAddForm
         ? renderAccountForm('fwNew', null)
         : `<button type="button" id="fwAccOpenAddBtn"
-            class="w-full py-2.5 rounded-xl border border-dashed border-primary/50 bg-indigo-50/40 hover:bg-indigo-50 text-primary text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
+            class="w-full py-2.5 rounded-xl border border-dashed border-primary/50 dark:border-slate-600 bg-indigo-50/40 dark:bg-slate-800/40 hover:bg-indigo-50 dark:hover:bg-slate-800/80 text-primary dark:text-slate-100 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
             <span class="material-symbols-outlined text-[16px]">add</span>
             <span>Add Custom Account</span>
           </button>`;
@@ -816,29 +822,29 @@
           return renderAccountForm('fwEdit', acc);
         }
         return `
-          <div class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 flex items-center justify-between gap-2">
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131C31] px-3 py-2.5 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
               ${renderLogoHtml(acc, 'sm')}
               <div class="min-w-0">
-                <div class="text-xs font-semibold text-slate-900 truncate">${esc(acc.name)}</div>
-                <div class="text-[10px] text-slate-500">${esc(acc.subType || acc.type)}${acc.balance ? ` · RM ${Number(acc.balance).toFixed(2)}` : ''}</div>
+                <div class="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">${esc(acc.name)}</div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400">${esc(acc.subType || acc.type)}${acc.balance ? ` · RM ${Number(acc.balance).toFixed(2)}` : ''}</div>
               </div>
             </div>
             <div class="flex items-center gap-0.5 shrink-0">
               <button type="button" data-acc-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Move ${esc(acc.name)} up" title="Move up"
-                class="p-1 rounded text-slate-400 hover:text-slate-700 disabled:opacity-25">
+                class="p-1 rounded text-slate-400 hover:text-slate-700 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 disabled:opacity-25 transition-colors">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_upward</span>
               </button>
               <button type="button" data-acc-down="${idx}" ${idx === list.length - 1 ? 'disabled' : ''} aria-label="Move ${esc(acc.name)} down" title="Move down"
-                class="p-1 rounded text-slate-400 hover:text-slate-700 disabled:opacity-25">
+                class="p-1 rounded text-slate-400 hover:text-slate-700 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 disabled:opacity-25 transition-colors">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_downward</span>
               </button>
               <button type="button" data-acc-edit="${idx}" aria-label="Edit ${esc(acc.name)}" title="Edit account"
-                class="p-1 rounded text-slate-500 hover:text-primary hover:bg-indigo-50">
+                class="p-1 rounded text-slate-500 hover:text-primary hover:bg-indigo-50 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 transition-colors">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
               </button>
               <button type="button" data-acc-del="${idx}" ${list.length <= 1 ? 'disabled' : ''} aria-label="Delete ${esc(acc.name)}" title="Delete account"
-                class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-25">
+                class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-300 dark:hover:text-rose-400 dark:hover:bg-rose-950/50 disabled:opacity-25 transition-colors">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
               </button>
             </div>
@@ -846,7 +852,7 @@
         `;
       }).join('');
 
-      body.innerHTML = `<div class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">${addSection}<div class="space-y-2">${rows}</div></div>`;
+      body.innerHTML = `<div class="fw-modal-scroll flex-1 min-h-0 overflow-y-auto p-4 space-y-3 bg-white dark:bg-[#0F172A]">${addSection}<div class="space-y-2">${rows}</div></div>`;
 
       if (showAddForm) {
         wireFormEvents('fwNew', (data) => {

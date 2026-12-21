@@ -742,10 +742,10 @@
 
     <!-- Add / Edit Transaction Modal Dialog -->
     <div id="transactionDialog"
-      class="hidden fixed inset-0 z-[70] items-end sm:items-center justify-center bg-slate-900/50 p-3"
+      class="hidden fixed inset-0 z-[70] items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-sm p-3"
       onclick="if(event.target===this)closeTransactionDialog()">
       <form id="transactionForm"
-        class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl border border-slate-200"
+        class="fw-modal-scroll w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0F172A] p-5 shadow-2xl border border-slate-200 dark:border-slate-700/80"
         onsubmit="saveTransaction(event)">
         <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
           <h2 id="transactionDialogTitle" class="text-base font-bold text-text-primary">Add Transaction</h2>
@@ -992,9 +992,9 @@
 
     <!-- Pre-Spend Decision Radar ("Can I Buy This?") Bottom Sheet / Modal -->
     <div id="canIBuyModal"
-      class="hidden fixed inset-0 z-[78] items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-xs p-0 sm:p-4"
+      class="hidden fixed inset-0 z-[78] items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-sm p-0 sm:p-4"
       onclick="if(event.target===this)closeCanIBuyModal()">
-      <div class="w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white border border-slate-200 shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="fw-modal-scroll w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700/80 shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
