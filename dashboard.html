@@ -374,20 +374,22 @@
             </div>
           </div>
 
-          <!-- Balance Metric Display + Live Savings Rate Pill + Pre-Spend Radar Pill -->
-          <div class="flex items-end justify-between gap-2 min-w-0">
-            <div class="flex items-baseline gap-1.5 min-w-0">
-              <span id="balanceCurrency" class="text-base sm:text-lg font-bold text-white/85 shrink-0">RM</span>
-              <span class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white truncate" id="balanceValue">0.00</span>
+          <!-- Balance Metric Display (Dedicated full-width row — never truncated on mobile) -->
+          <div class="flex items-baseline gap-1.5">
+            <span id="balanceCurrency" class="text-lg sm:text-xl font-bold text-white/85 shrink-0">RM</span>
+            <span class="text-[2rem] sm:text-4xl font-bold tracking-tight text-white whitespace-nowrap tabular-nums" id="balanceValue">0.00</span>
+          </div>
+
+          <!-- Dedicated Secondary Row: Live Savings Rate Pill + Pre-Spend Radar Pill -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span id="heroSavingsRateBadge" class="hidden px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold text-emerald-200 whitespace-nowrap shrink-0">0% saved</span>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <span id="heroSavingsRateBadge" class="hidden px-2 py-0.5 rounded-full bg-white/12 text-[10px] font-bold text-emerald-200 whitespace-nowrap shrink-0">0% saved</span>
-              <button type="button" onclick="openCanIBuyModal()"
-                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11px] font-semibold backdrop-blur-xs transition-all active:scale-95 shrink-0 whitespace-nowrap">
-                <span class="material-symbols-outlined text-[14px]">radar</span>
-                <span>Can I buy...?</span>
-              </button>
-            </div>
+            <button type="button" onclick="openCanIBuyModal()"
+              class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11px] font-semibold backdrop-blur-xs transition-all active:scale-95 shrink-0 whitespace-nowrap">
+              <span class="material-symbols-outlined text-[14px]">radar</span>
+              <span>Can I buy...?</span>
+            </button>
           </div>
 
           <!-- Income vs Expenses Badges -->
@@ -416,15 +418,21 @@
         </div>
       </div>
 
-      <!-- Quick Services (5-column grid on sm+, smooth horizontal scroll with full trailing padding on mobile) -->
+      <!-- Quick Services (5-column grid on sm+, peek-and-swipe horizontal scroll with visual cue on mobile) -->
       <section class="space-y-2 overflow-x-hidden">
         <div class="flex items-center justify-between gap-2 px-0.5">
           <h2 class="text-sm font-bold text-text-primary truncate">Quick Services</h2>
-          <span class="text-[11px] font-medium text-text-muted shrink-0 whitespace-nowrap">5 Core Modules</span>
+          <div class="flex items-center gap-2 shrink-0 whitespace-nowrap">
+            <span class="text-[11px] font-medium text-text-muted">5 Core Modules</span>
+            <span class="sm:hidden inline-flex items-center gap-0.5 text-[10px] font-bold text-primary dark:text-indigo-300">
+              <span>Swipe</span>
+              <span aria-hidden="true">→</span>
+            </span>
+          </div>
         </div>
-        <div class="flex overflow-x-auto scrollbar-none snap-x snap-mandatory gap-2.5 py-1 pl-0.5 pr-4 sm:grid sm:grid-cols-5 sm:gap-2.5 sm:overflow-visible sm:px-0">
+        <div class="flex overflow-x-auto scrollbar-none snap-x snap-mandatory gap-2.5 pt-1 pb-2 pl-0.5 pr-4 sm:grid sm:grid-cols-5 sm:gap-2.5 sm:overflow-visible sm:px-0 sm:pb-1">
           <button type="button" onclick="window.location.href='summary.html'"
-            class="w-[112px] sm:w-auto flex-shrink-0 sm:flex-shrink min-w-0 snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-emerald-50/80 hover:bg-emerald-50 border border-emerald-200/60 shadow-2xs transition-colors">
+            class="w-[104px] min-w-[104px] sm:w-auto sm:min-w-0 shrink-0 sm:shrink snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-emerald-50/80 hover:bg-emerald-50 border border-emerald-200/60 shadow-2xs transition-colors">
             <span class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-2xs">
               <span class="material-symbols-outlined text-secondary text-[18px]">tune</span>
             </span>
@@ -434,7 +442,7 @@
             </span>
           </button>
           <button type="button" onclick="window.location.href='summary.html#goals'"
-            class="w-[112px] sm:w-auto flex-shrink-0 sm:flex-shrink min-w-0 snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-indigo-50/75 hover:bg-indigo-50 border border-indigo-200/60 shadow-2xs transition-colors">
+            class="w-[104px] min-w-[104px] sm:w-auto sm:min-w-0 shrink-0 sm:shrink snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-indigo-50/75 hover:bg-indigo-50 border border-indigo-200/60 shadow-2xs transition-colors">
             <span class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-2xs">
               <span class="material-symbols-outlined text-primary text-[18px]">savings</span>
             </span>
@@ -444,7 +452,7 @@
             </span>
           </button>
           <button type="button" onclick="window.location.href='insights.html'"
-            class="w-[112px] sm:w-auto flex-shrink-0 sm:flex-shrink min-w-0 snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-sky-50/80 hover:bg-sky-50 border border-sky-200/60 shadow-2xs transition-colors">
+            class="w-[104px] min-w-[104px] sm:w-auto sm:min-w-0 shrink-0 sm:shrink snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-sky-50/80 hover:bg-sky-50 border border-sky-200/60 shadow-2xs transition-colors">
             <span class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-2xs">
               <span class="material-symbols-outlined text-primary text-[18px]">auto_awesome</span>
             </span>
@@ -454,7 +462,7 @@
             </span>
           </button>
           <button type="button" onclick="window.location.href='insights.html#forecast'"
-            class="w-[112px] sm:w-auto flex-shrink-0 sm:flex-shrink min-w-0 snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-violet-50/80 hover:bg-violet-50 border border-violet-200/60 shadow-2xs transition-colors">
+            class="w-[104px] min-w-[104px] sm:w-auto sm:min-w-0 shrink-0 sm:shrink snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-violet-50/80 hover:bg-violet-50 border border-violet-200/60 shadow-2xs transition-colors">
             <span class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-2xs">
               <span class="material-symbols-outlined text-violet-700 text-[18px]">trending_up</span>
             </span>
@@ -464,7 +472,7 @@
             </span>
           </button>
           <button type="button" onclick="openCanIBuyModal()"
-            class="w-[112px] sm:w-auto flex-shrink-0 sm:flex-shrink min-w-0 snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-orange-50/80 hover:bg-orange-50 border border-orange-200/60 shadow-2xs transition-colors">
+            class="w-[104px] min-w-[104px] sm:w-auto sm:min-w-0 shrink-0 sm:shrink snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-orange-50/80 hover:bg-orange-50 border border-orange-200/60 shadow-2xs transition-colors">
             <span class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-2xs">
               <span class="material-symbols-outlined text-orange-700 text-[18px]">science</span>
             </span>
@@ -473,7 +481,12 @@
               <span class="block text-[10px] text-text-muted leading-snug mt-0.5 truncate">Can I buy?</span>
             </span>
           </button>
-          <div class="w-1 shrink-0 sm:hidden" aria-hidden="true"></div>
+          <div class="w-2 shrink-0 sm:hidden" aria-hidden="true"></div>
+        </div>
+        <!-- Subtle Mobile Swipe Dots Indicator -->
+        <div class="flex sm:hidden items-center justify-center gap-1.5 pt-0.5" aria-hidden="true">
+          <span class="w-4 h-1 rounded-full bg-primary/60 dark:bg-indigo-400/70"></span>
+          <span class="w-1.5 h-1 rounded-full bg-slate-300 dark:bg-slate-600"></span>
         </div>
       </section>
 
@@ -490,7 +503,7 @@
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
           </button>
         </div>
-        <div id="dashboardCategoryFilters" class="mt-2 flex gap-2 overflow-x-auto pb-1">
+        <div id="dashboardCategoryFilters" class="mt-2 flex gap-2 overflow-x-auto scrollbar-none pb-1 pr-6">
           <!-- Populated dynamically -->
         </div>
       </section>

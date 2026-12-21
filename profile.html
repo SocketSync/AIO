@@ -655,25 +655,25 @@
         </div>
 
         <!-- SECTION 7: Danger Zone -->
-        <div class="profile-accordion-item bg-red-50/35" data-section="danger">
+        <div class="profile-accordion-item rounded-b-2xl border-t border-slate-100 dark:border-slate-800 bg-red-50/60 dark:bg-rose-950/25 overflow-hidden" data-section="danger">
           <button type="button" onclick="toggleProfileSection('danger')" aria-expanded="false" aria-controls="section-body-danger"
-            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-red-50/70 active:bg-red-100/70 transition-colors">
+            class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-red-50 active:bg-red-100/70 dark:hover:bg-rose-950/45 dark:active:bg-rose-950/60 transition-colors">
             <div class="flex items-center gap-3 min-w-0 flex-1">
-              <div class="w-8 h-8 rounded-xl bg-red-100 flex items-center justify-center text-alert-coral shrink-0">
+              <div class="w-8 h-8 rounded-xl bg-red-100 text-red-600 dark:bg-rose-900/40 dark:text-rose-400 flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-[18px]">warning</span>
               </div>
               <div class="min-w-0 flex-1">
-                <h3 class="text-sm font-bold text-red-800 truncate">Danger Zone</h3>
-                <p class="text-[11px] text-red-600 truncate">Delete profile &amp; cloud data</p>
+                <h3 class="text-sm font-semibold text-red-600 dark:text-rose-400 truncate">Danger Zone</h3>
+                <p class="text-[11px] text-red-500/80 dark:text-rose-300/75 truncate">Delete profile &amp; cloud data</p>
               </div>
             </div>
-            <span id="chevron-danger" class="material-symbols-outlined text-[20px] text-red-400 transition-transform duration-200 shrink-0">chevron_right</span>
+            <span id="chevron-danger" class="material-symbols-outlined text-[20px] text-red-400 dark:text-rose-400/80 transition-transform duration-200 shrink-0">chevron_right</span>
           </button>
-          <div id="section-body-danger" class="hidden px-4 pb-4 pt-2 border-t border-red-100 bg-red-50/50">
-            <p class="text-xs text-slate-600 leading-relaxed mb-3">
+          <div id="section-body-danger" class="hidden px-4 pb-4 pt-2.5 border-t border-red-100 dark:border-rose-900/60 bg-red-50/40 dark:bg-[#0F172A]">
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-3">
               Permanently delete your user profile, all recorded transactions, and cloud credentials from Supabase. This action is irreversible.
             </p>
-            <button type="button" onclick="handleDeleteProfileClick()" class="w-full py-2.5 px-3.5 rounded-xl border border-red-300 bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-sm hover:shadow transition-all flex items-center justify-center gap-2">
+            <button type="button" onclick="handleDeleteProfileClick()" class="w-full py-2.5 px-3.5 rounded-xl border border-red-300 dark:border-rose-700/80 bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-sm hover:shadow transition-all flex items-center justify-center gap-2">
               <span class="material-symbols-outlined text-[18px]">delete_forever</span>
               <span>Delete Profile &amp; Account</span>
             </button>
@@ -814,30 +814,30 @@
   </div>
 
   <!-- SECURE DELETE PROFILE CONFIRMATION MODAL -->
-  <div id="deleteProfileModal" class="hidden fixed inset-0 z-[80] items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 transition-opacity">
-    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-red-200 space-y-4">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+  <div id="deleteProfileModal" class="hidden fixed inset-0 z-[80] items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4 transition-opacity">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#0F172A] p-6 shadow-2xl border border-red-200 dark:border-rose-900/60 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
         <div class="flex items-center gap-2">
-          <span class="material-symbols-outlined text-alert-coral text-[22px]">delete_forever</span>
-          <h3 class="text-sm font-bold text-text-primary">Permanently Delete Account?</h3>
+          <span class="material-symbols-outlined text-alert-coral dark:text-rose-400 text-[22px]">delete_forever</span>
+          <h3 class="text-sm font-bold text-text-primary dark:text-slate-100">Permanently Delete Account?</h3>
         </div>
-        <button type="button" aria-label="Close delete profile confirmation" onclick="closeDeleteProfileModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-slate-100">
+        <button type="button" aria-label="Close delete profile confirmation" onclick="closeDeleteProfileModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800">
           <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
         </button>
       </div>
 
-      <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 leading-relaxed space-y-1">
-        <p class="font-bold flex items-center gap-1.5 text-red-700">
+      <div class="p-3.5 rounded-xl bg-red-50 dark:bg-rose-950/35 border border-red-200 dark:border-rose-900/60 text-xs text-red-800 dark:text-rose-200 leading-relaxed space-y-1">
+        <p class="font-bold flex items-center gap-1.5 text-red-700 dark:text-rose-300">
           <span class="material-symbols-outlined text-[16px]">warning</span>
           <span>Super Secure Cloud Purge</span>
         </p>
         <p>This will permanently erase all data associated with <strong id="deleteModalEmailText">your account</strong> from Supabase:</p>
-        <ul class="list-disc list-inside space-y-0.5 pt-1 text-[11px] text-red-700">
+        <ul class="list-disc list-inside space-y-0.5 pt-1 text-[11px] text-red-700 dark:text-rose-300/90">
           <li>All cloud transaction history in Supabase PostgreSQL</li>
-          <li>User profile, avatar, occupation & monthly budgets</li>
-          <li>Supabase Authentication credentials & session tokens</li>
+          <li>User profile, avatar, occupation &amp; monthly budgets</li>
+          <li>Supabase Authentication credentials &amp; session tokens</li>
         </ul>
-        <p class="pt-1 font-semibold text-red-900">This action is irreversible and cannot be undone.</p>
+        <p class="pt-1 font-semibold text-red-900 dark:text-rose-200">This action is irreversible and cannot be undone.</p>
       </div>
 
       <div class="space-y-1.5">
