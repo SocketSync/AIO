@@ -32,13 +32,13 @@ class AppSnackbarStyle {
         );
       case FeedbackVariant.error:
         return const AppSnackbarStyle(
-          backgroundColor: AppColors.alertCoral,
+          backgroundColor: Color(0xFFC0392B),
           foregroundColor: Colors.white,
           icon: Icons.error_outline,
         );
       case FeedbackVariant.warning:
         return const AppSnackbarStyle(
-          backgroundColor: Color(0xFFD97706),
+          backgroundColor: Color(0xFFB45309),
           foregroundColor: Colors.white,
           icon: Icons.warning_amber_rounded,
         );

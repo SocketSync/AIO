@@ -5,7 +5,9 @@ import '../utils/date_time_formatter.dart';
 import '../models/savings_goal.dart';
 import '../providers/savings_goal_provider.dart';
 import '../services/auth_service.dart';
+import '../utils/error_mapper.dart';
 import '../widgets/goal_card.dart';
+import '../widgets/global_feedback.dart';
 import '../widgets/responsive_page_container.dart';
 
 class BudgetsScreen extends StatefulWidget {
@@ -685,36 +687,22 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                           const Center(
                             child: Padding(
                               padding: EdgeInsets.all(32),
-                              child: CircularProgressIndicator(
-                                  color: AppColors.primary),
+                              child: AppLoadingInline(
+                                message: 'Loading goals...',
+                              ),
                             ),
                           ),
                         ]
 
                         // Error state
                         else if (provider.errorMessage != null) ...[
-                          Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: AppColors.alertCoralSubtle,
-                              borderRadius: BorderRadius.circular(
-                                  AppTheme.inputBorderRadius),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.error_outline,
-                                    color: AppColors.alertCoral, size: 18),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    provider.errorMessage!,
-                                    style: const TextStyle(
-                                        fontSize: 12,
-                                        color: AppColors.alertCoral),
-                                  ),
-                                ),
-                              ],
-                            ),
+                          AppErrorBanner.fromError(
+                            info: ErrorMapper.mapError(provider.errorMessage!),
+                            onRetry: () {
+                              final uid =
+                                  context.read<AuthService>().currentUser?.id;
+                              if (uid != null) provider.fetchGoals(uid);
+                            },
                           ),
                         ]
 

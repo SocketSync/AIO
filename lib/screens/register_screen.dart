@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
+import '../utils/error_mapper.dart';
+import '../widgets/global_feedback.dart';
 import '../widgets/google_logo.dart';
 import 'login_screen.dart';
 
@@ -309,19 +311,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _isSigningUp = false);
 
     if (user != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: AppColors.secondary,
-          content: Row(
-            children: [
-              const Icon(Icons.check_circle, color: Colors.white, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text('Google Registration verified: ${user.email}'),
-              ),
-            ],
-          ),
-        ),
+      AppToast.success(
+        context,
+        'Google Registration verified: ${user.email}',
       );
 
       Navigator.of(context)
@@ -332,11 +324,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   /// AIO-89: Validates registration inputs and creates an email/password account via [AuthService].
   void _handleFormSubmit() async {
     if (!_termsAccepted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please accept the Terms of Service to continue.'),
-          backgroundColor: AppColors.error,
-        ),
+      AppToast.error(
+        context,
+        'Please accept the Terms of Service to continue.',
       );
       return;
     }
@@ -346,21 +336,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final password = _passwordController.text;
 
     if (email.isEmpty || name.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please fill out all registration fields.'),
-          backgroundColor: AppColors.error,
-        ),
+      AppToast.error(
+        context,
+        'Please fill out all registration fields.',
       );
       return;
     }
 
     if (password.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Password must be at least 6 characters long.'),
-          backgroundColor: AppColors.error,
-        ),
+      AppToast.error(
+        context,
+        'Password must be at least 6 characters long.',
       );
       return;
     }
@@ -378,21 +364,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       setState(() => _isSigningUp = false);
 
       if (user != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: AppColors.secondary,
-            content: Row(
-              children: [
-                const Icon(Icons.check_circle, color: Colors.white, size: 20),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                      'Account created for ${user.displayName}! Welcome to FinWise.'),
-                ),
-              ],
-            ),
-          ),
-        );
+        AppToast.success(
+        context,
+        'Account created for ${user.displayName}! Welcome to FinWise.',
+      );
 
         Navigator.of(context)
             .pushNamedAndRemoveUntil('/dashboard', (route) => false);
@@ -400,11 +375,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSigningUp = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Registration error: $e'),
-          backgroundColor: AppColors.error,
-        ),
+      AppToast.error(
+        context,
+        ErrorMapper.mapError(e).message,
       );
     }
   }
@@ -620,11 +593,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             if (_isSigningUp)
-                              const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: AppColors.primary),
+                              AppLoadingInline(
+                                size: 20,
+                                color: AppColors.primary,
                               )
                             else ...[
                               const GoogleLogo(size: 22),

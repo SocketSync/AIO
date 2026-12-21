@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/error_mapper.dart';
+import '../widgets/global_feedback.dart';
 
 /// Provides the password-reset request, confirmation, and resend flow.
 class ForgotPasswordScreen extends StatefulWidget {
@@ -86,14 +88,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (success) {
       _startCooldown();
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: AppColors.error,
-          content: Text(
-            AuthService().errorMessage ??
-                'Unable to send reset email. Please try again.',
-          ),
-        ),
+      AppToast.error(
+        context,
+        ErrorMapper.mapError(
+          AuthService().errorMessage ??
+              'Unable to send reset email. Please try again.',
+        ).message,
       );
     }
   }
@@ -243,11 +243,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             elevation: 1,
                           ),
                           child: _isLoading
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: Colors.white),
+                              ? AppLoadingInline(
+                                  size: 20,
+                                  color: Colors.white,
                                 )
                               : const Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
@@ -317,11 +315,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                 color: AppColors.borderNeutral),
                           ),
                           child: _isLoading
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child:
-                                      CircularProgressIndicator(strokeWidth: 2),
+                              ? AppLoadingInline(
+                                  size: 16,
+                                  color: AppColors.primary,
                                 )
                               : Text(
                                   _resendCooldown > 0

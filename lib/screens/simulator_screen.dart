@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/subscription_sandbox.dart';
 import '../theme/app_theme.dart';
+import '../widgets/global_feedback.dart';
 import '../widgets/insight_disclaimer_banner.dart';
 import '../widgets/responsive_page_container.dart';
 
@@ -929,12 +930,9 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                     await Future.delayed(const Duration(milliseconds: 700));
                     if (!mounted) return;
                     setState(() => _isSavingPlan = false);
-                    messenger.showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                            'Simulated plan successfully applied to your active budget!'),
-                        backgroundColor: AppColors.secondary,
-                      ),
+                    AppToast.showMessenger(
+                      messenger,
+                      'Simulated plan successfully applied to your active budget!',
                     );
                   },
                   style: ElevatedButton.styleFrom(
@@ -945,13 +943,9 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                         borderRadius:
                             BorderRadius.circular(AppTheme.inputBorderRadius)),
                   ),
-                  child: _isSavingPlan
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white))
-                      : const Row(
+                    child: _isSavingPlan
+                        ? AppLoadingInline(size: 20, color: Colors.white)
+                        : const Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(Icons.check_circle, size: 18),

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../utils/account_labels.dart';
@@ -11,8 +13,23 @@ class BankLogoStyle {
   const BankLogoStyle({
     required this.code,
     required this.bgColor,
-    this.fgColor = Colors.white,
+    this.fgColor,
   });
+
+  /// Returns a foreground color that passes WCAG 4.5:1 against [bg] for the
+  /// small chip code text (normal text, < 18px).
+  static Color _contrastingFgColor(Color bg) {
+    double lin(double c) {
+      c = c / 255.0;
+      return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
+    }
+
+    final l =
+        0.2126 * lin(bg.red) + 0.7152 * lin(bg.green) + 0.0722 * lin(bg.blue);
+    // White text passes 4.5:1 when bg luminance <= ~0.183; black text passes
+    // when bg luminance >= ~0.175. Threshold 0.18 covers both ranges.
+    return l > 0.18 ? Colors.black : Colors.white;
+  }
 }
 
 /// Lookup table mapping Malaysian bank names to their brand monogram badge.
@@ -72,7 +89,7 @@ Widget buildBankLogoBadge(String bankName) {
       style: TextStyle(
         fontSize: 9,
         fontWeight: FontWeight.w800,
-        color: style.fgColor,
+        color: style.fgColor ?? _contrastingFgColor(style.bgColor),
         letterSpacing: -0.2,
       ),
       maxLines: 1,
