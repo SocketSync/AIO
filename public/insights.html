@@ -177,7 +177,11 @@
       stroke: #94a3b8;
     }
 
-    html.dark #chartActualPath,
+    html.dark #chartActualPath {
+      stroke: #93c5fd;
+      fill: none !important;
+    }
+
     html.dark #nodeM2,
     html.dark #nodeM1,
     html.dark #nodeM0 {
@@ -185,7 +189,11 @@
       fill: #93c5fd;
     }
 
-    html.dark #chartForecastPath,
+    html.dark #chartForecastPath {
+      stroke: #34d399;
+      fill: none !important;
+    }
+
     html.dark #nodeP1,
     html.dark #nodeP2,
     html.dark #nodeP3 {
@@ -338,7 +346,8 @@
           </span>
         </div>
 
-        <p id="forecastAccessibleSummary" class="forecast-accessible-text text-xs leading-relaxed break-words" aria-live="polite" aria-atomic="true">
+        <!-- Strictly screen-reader-only dynamic forecast summary (never rendered visibly inside card body) -->
+        <p id="forecastAccessibleSummary" class="sr-only" aria-live="polite" aria-atomic="true">
           Loading forecast values.
         </p>
 
@@ -386,20 +395,20 @@
               <rect id="forecastNowPill" x="250" y="8" width="44" height="18" rx="9" fill="#00236f"></rect>
               <text x="272" y="20" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700" font-family="Inter, sans-serif">NOW</text>
 
-              <!-- Solid Blue Path: Actual Spent (M-2 to NOW) -->
+              <!-- Solid Blue Path: Actual Surplus (M-2 to NOW) — strictly unfilled stroke -->
               <path id="chartActualPath"
-                d="M 88 132 C 150 140, 210 124, 272 108"
-                fill="none" stroke="#00236f" stroke-width="3" stroke-linecap="round"></path>
+                d="M 88 132 L 180 128 L 272 108"
+                fill="none" stroke="#00236f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
 
-              <!-- Dashed Green Path: AI Forecast (NOW to M+3) -->
+              <!-- Dashed Green Path: AI Forecast (NOW to M+3) — strictly unfilled stroke -->
               <path id="chartForecastPath"
-                d="M 272 108 C 364 94, 456 80, 548 68"
-                fill="none" stroke="#006c49" stroke-width="3" stroke-dasharray="6 4" stroke-linecap="round"></path>
+                d="M 272 108 L 360 94 L 448 80 L 532 68"
+                fill="none" stroke="#006c49" stroke-width="3" stroke-dasharray="6 4" stroke-linecap="round" stroke-linejoin="round"></path>
 
-              <!-- Endpoint Value Pill (safely inside x <= 536) -->
+              <!-- Endpoint Value Pill (clamped dynamically inside viewBox 0..560) -->
               <g id="chartEndPillGroup">
-                <rect id="chartEndPillRect" x="456" y="26" width="112" height="22" rx="11" fill="#006c49"></rect>
-                <text id="chartEndPillText" x="512" y="40" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="Inter, sans-serif">+RM 640</text>
+                <rect id="chartEndPillRect" x="436" y="26" width="112" height="22" rx="11" fill="#006c49"></rect>
+                <text id="chartEndPillText" x="492" y="40" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="Inter, sans-serif">+RM 640</text>
               </g>
 
               <!-- Interactive Nodes -->
@@ -1135,12 +1144,16 @@
         : " This is a sample projection because there is not enough transaction history.";
       const summary = `Cash flow forecast from ${model.rangeLabel}. Current month net flow: ${formatSigned(current.net)}. Forecast end: ${formatSigned(ending.net)}; trend is ${trend}. Minimum: ${formatSigned(minimum.net)} in ${minimum.label}. Maximum: ${formatSigned(maximum.net)} in ${maximum.label}.${warning} The shaded band shows forecast uncertainty.${sampleNotice}`;
       if (summaryEl) summaryEl.textContent = summary;
+      const svgEl = document.getElementById("forecastSvgChart");
+      if (svgEl) svgEl.setAttribute("aria-label", summary);
       if (tableCurrency) tableCurrency.textContent = model.curr;
       const sign = model.predictedSurplus > 0 ? "+" : model.predictedSurplus < 0 ? "-" : "";
       const formattedSurplus = formatSigned(model.predictedSurplus);
       if (surplusEl) surplusEl.textContent = formattedSurplus;
 
-      const xs = [88, 180, 272, 364, 456, 548];
+      const chartWidth = 560;
+      const rightPadding = 12;
+      const xs = [88, 180, 272, 360, 448, 532];
       if (pts.length === 6) {
         let minV = Infinity, maxV = -Infinity;
         for (const p of pts) {
@@ -1163,10 +1176,16 @@
 
         const actualY = pts.slice(0, 3).map(p => mapY(p.net));
         if (actualPathEl) {
+          actualPathEl.setAttribute("fill", "none");
+          actualPathEl.setAttribute("stroke-linecap", "round");
+          actualPathEl.setAttribute("stroke-linejoin", "round");
           actualPathEl.setAttribute("d", `M ${xs[0]} ${actualY[0].toFixed(1)} L ${xs[1]} ${actualY[1].toFixed(1)} L ${xs[2]} ${actualY[2].toFixed(1)}`);
         }
         const forecastY = pts.slice(2).map(p => mapY(p.net));
         if (forecastPathEl) {
+          forecastPathEl.setAttribute("fill", "none");
+          forecastPathEl.setAttribute("stroke-linecap", "round");
+          forecastPathEl.setAttribute("stroke-linejoin", "round");
           forecastPathEl.setAttribute("d", `M ${xs[2]} ${forecastY[0].toFixed(1)} L ${xs[3]} ${forecastY[1].toFixed(1)} L ${xs[4]} ${forecastY[2].toFixed(1)} L ${xs[5]} ${forecastY[3].toFixed(1)}`);
         }
         if (bandEl) {
@@ -1224,11 +1243,12 @@
       const shortPill = `${sign}${model.curr} ${formatCompactCashFlow(model.predictedSurplus)}`;
       if (pillTextEl && pillRectEl) {
         pillTextEl.textContent = shortPill;
-        const w = Math.min(154, Math.max(76, shortPill.length * 7.5 + 22));
-        const x = 580 - w;
-        pillRectEl.setAttribute("x", String(x));
-        pillRectEl.setAttribute("width", String(w));
-        pillTextEl.setAttribute("x", String(x + w / 2));
+        const w = Math.min(168, Math.max(76, shortPill.length * 7.5 + 22));
+        const lastPointX = xs[xs.length - 1];
+        const pillX = Math.max(8, Math.min(lastPointX - w / 2, chartWidth - rightPadding - w));
+        pillRectEl.setAttribute("x", String(Math.round(pillX)));
+        pillRectEl.setAttribute("width", String(Math.round(w)));
+        pillTextEl.setAttribute("x", String(Math.round(pillX + w / 2)));
       }
     }
 
