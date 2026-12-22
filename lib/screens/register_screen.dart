@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
+import '../utils/error_mapper.dart';
+import '../widgets/global_feedback.dart';
 import '../widgets/google_logo.dart';
 import 'login_screen.dart';
 
@@ -122,6 +124,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const Spacer(),
                     IconButton(
+                      tooltip: 'Close Google account selector',
                       icon: const Icon(Icons.close, size: 20),
                       onPressed: () => Navigator.of(bottomSheetContext).pop(),
                       padding: EdgeInsets.zero,
@@ -308,19 +311,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _isSigningUp = false);
 
     if (user != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: AppColors.secondary,
-          content: Row(
-            children: [
-              const Icon(Icons.check_circle, color: Colors.white, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text('Google Registration verified: ${user.email}'),
-              ),
-            ],
-          ),
-        ),
+      AppToast.success(
+        context,
+        'Google Registration verified: ${user.email}',
       );
 
       Navigator.of(context)
@@ -331,11 +324,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   /// AIO-89: Validates registration inputs and creates an email/password account via [AuthService].
   void _handleFormSubmit() async {
     if (!_termsAccepted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please accept the Terms of Service to continue.'),
-          backgroundColor: AppColors.error,
-        ),
+      AppToast.error(
+        context,
+        'Please accept the Terms of Service to continue.',
       );
       return;
     }
@@ -345,21 +336,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final password = _passwordController.text;
 
     if (email.isEmpty || name.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please fill out all registration fields.'),
-          backgroundColor: AppColors.error,
-        ),
+      AppToast.error(
+        context,
+        'Please fill out all registration fields.',
       );
       return;
     }
 
     if (password.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Password must be at least 6 characters long.'),
-          backgroundColor: AppColors.error,
-        ),
+      AppToast.error(
+        context,
+        'Password must be at least 6 characters long.',
       );
       return;
     }
@@ -377,21 +364,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       setState(() => _isSigningUp = false);
 
       if (user != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: AppColors.secondary,
-            content: Row(
-              children: [
-                const Icon(Icons.check_circle, color: Colors.white, size: 20),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                      'Account created for ${user.displayName}! Welcome to FinWise.'),
-                ),
-              ],
-            ),
-          ),
-        );
+        AppToast.success(
+        context,
+        'Account created for ${user.displayName}! Welcome to FinWise.',
+      );
 
         Navigator.of(context)
             .pushNamedAndRemoveUntil('/dashboard', (route) => false);
@@ -399,11 +375,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSigningUp = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Registration error: $e'),
-          backgroundColor: AppColors.error,
-        ),
+      AppToast.error(
+        context,
+        ErrorMapper.mapError(e).message,
       );
     }
   }
@@ -417,6 +391,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
+          tooltip: 'Back to sign in',
           icon: const Icon(Icons.arrow_back, color: AppColors.onSurface),
           onPressed: () {
             Navigator.of(context).pushReplacement(
@@ -460,8 +435,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Progress Header
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -471,17 +449,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.person_add_alt_1,
                                 size: 14, color: AppColors.onSecondaryFixed),
                             SizedBox(width: 4),
-                            Text(
-                              'SMART ONBOARDING',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.onSecondaryFixed,
-                                letterSpacing: 0.5,
+                            Flexible(
+                              child: Text(
+                                'SMART ONBOARDING',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.onSecondaryFixed,
+                                  letterSpacing: 0.5,
+                                ),
                               ),
                             ),
                           ],
@@ -584,52 +566,54 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const SizedBox(height: 20),
 
                   // Google Sign-Up Primary CTA Button
-                  InkWell(
-                    onTap: _isSigningUp ? null : _showGoogleAccountPicker,
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      width: double.infinity,
-                      height: 52,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLowest,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: AppColors.borderNeutral, width: 1.5),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (_isSigningUp)
-                            const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: AppColors.primary),
-                            )
-                          else ...[
-                            const GoogleLogo(size: 22),
-                            const SizedBox(width: 12),
-                            const Flexible(
-                              child: Text(
-                                'Sign Up with Google (Gmail)',
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
+                  Semantics(
+                    button: true,
+                    label: 'Sign up with Google',
+                    child: InkWell(
+                      onTap: _isSigningUp ? null : _showGoogleAccountPicker,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        width: double.infinity,
+                        height: 52,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceContainerLowest,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                              color: AppColors.borderNeutral, width: 1.5),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.04),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
                             ),
                           ],
-                        ],
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (_isSigningUp)
+                              AppLoadingInline(
+                                size: 20,
+                                color: AppColors.primary,
+                              )
+                            else ...[
+                              const GoogleLogo(size: 22),
+                              const SizedBox(width: 12),
+                              const Flexible(
+                                child: Text(
+                                  'Sign Up with Google (Gmail)',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -640,21 +624,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     child: Row(
                       children: [
                         const Expanded(
+                            flex: 1,
                             child: Divider(
                                 color: AppColors.surfaceContainerHighest)),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            'Or create manual profile',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.textMuted,
-                              letterSpacing: 0.5,
+                        Flexible(
+                          flex: 8,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Or create manual profile',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.textMuted,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
                             ),
                           ),
                         ),
                         const Expanded(
+                            flex: 1,
                             child: Divider(
                                 color: AppColors.surfaceContainerHighest)),
                       ],
@@ -684,6 +676,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           style: const TextStyle(
                               fontSize: 14, color: AppColors.onSurface),
                           decoration: const InputDecoration(
+                            labelText: 'Full name',
                             hintText: 'e.g. Demo Finwise',
                             prefixIcon: Icon(Icons.person_outline,
                                 size: 20, color: AppColors.textMuted),
@@ -720,6 +713,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(Icons.bolt,
                                     size: 10, color: AppColors.secondary),
@@ -749,6 +743,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           style: const TextStyle(
                               fontSize: 14, color: AppColors.onSurface),
                           decoration: const InputDecoration(
+                            labelText: 'Google / Gmail address',
                             hintText: 'demo@finwise-app.xyz',
                             prefixIcon: Icon(Icons.mail_outline,
                                 size: 20, color: AppColors.textMuted),
@@ -787,10 +782,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               color: AppColors.onSurface,
                               letterSpacing: 1.5),
                           decoration: InputDecoration(
+                            labelText: 'Create password',
                             hintText: '••••••••••••',
                             prefixIcon: const Icon(Icons.lock_outline,
                                 size: 20, color: AppColors.textMuted),
                             suffixIcon: IconButton(
+                              tooltip: _obscurePassword
+                                  ? 'Show password'
+                                  : 'Hide password',
                               icon: Icon(
                                 _obscurePassword
                                     ? Icons.visibility_off
@@ -964,12 +963,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            _isSigningUp
-                                ? 'Setting up Vault...'
-                                : 'Continue to Dashboard',
-                            style: const TextStyle(
-                                fontSize: 15, fontWeight: FontWeight.bold),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                _isSigningUp
+                                    ? 'Setting up Vault...'
+                                    : 'Continue to Dashboard',
+                                style: const TextStyle(
+                                    fontSize: 15, fontWeight: FontWeight.bold),
+                              ),
+                            ),
                           ),
                           const SizedBox(width: 8),
                           const Icon(Icons.arrow_forward, size: 18),
@@ -1049,27 +1053,32 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 24),
                     child: Center(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           const Text(
                             'Already have an account?',
                             style: TextStyle(
                                 fontSize: 13, color: AppColors.textMuted),
                           ),
-                          GestureDetector(
-                            onTap: () {
-                              Navigator.of(context).pushReplacement(
-                                MaterialPageRoute(
-                                    builder: (_) => const LoginScreen()),
-                              );
-                            },
-                            child: const Text(
-                              ' Log In',
-                              style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.primary),
+                          Semantics(
+                            button: true,
+                            label: 'Log in to your account',
+                            child: GestureDetector(
+                              onTap: () {
+                                Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute(
+                                      builder: (_) => const LoginScreen()),
+                                );
+                              },
+                              child: const Text(
+                                ' Log In',
+                                style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primary),
+                              ),
                             ),
                           ),
                         ],

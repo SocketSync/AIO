@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
+import '../utils/error_mapper.dart';
 import '../widgets/google_logo.dart';
+import '../widgets/global_feedback.dart';
 import 'register_screen.dart';
 
 /// LoginScreen – authentication entry point.
@@ -45,27 +47,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isSigningIn = false);
 
     if (user != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: AppColors.secondary,
-          behavior: SnackBarBehavior.floating,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          content: Row(
-            children: [
-              const Icon(Icons.check_circle, color: Colors.white, size: 20),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Signed in with Google: ${user.email}',
-                  style: const TextStyle(fontWeight: FontWeight.w500),
-                ),
-              ),
-            ],
-          ),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+      AppToast.success(context, 'Signed in with Google: ${user.email}');
       Navigator.of(context)
           .pushNamedAndRemoveUntil('/dashboard', (route) => false);
       return;
@@ -77,12 +59,9 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     if (auth.errorMessage != null && auth.errorMessage!.isNotEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(auth.errorMessage!),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppToast.error(
+        context,
+        ErrorMapper.mapError(auth.errorMessage!).message,
       );
     }
 
@@ -139,6 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       prefixIcon: const Icon(Icons.key, size: 20),
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
+                        tooltip: obscure ? 'Show password' : 'Hide password',
                         icon: Icon(
                             obscure ? Icons.visibility : Icons.visibility_off,
                             size: 20),
@@ -210,12 +190,9 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => _isSigningIn = false);
 
       if (user != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: AppColors.secondary,
-            content: Text(
-                'Welcome back, ${user.displayName}! Verified with database.'),
-          ),
+        AppToast.success(
+          context,
+          'Welcome back, ${user.displayName}! Verified with database.',
         );
         Navigator.of(context)
             .pushNamedAndRemoveUntil('/dashboard', (route) => false);
@@ -223,12 +200,9 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSigningIn = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: AppColors.error,
-          content: Text(
-              'Login failed: ${e.toString().replaceAll("Exception: ", "")}'),
-        ),
+      AppToast.error(
+        context,
+        ErrorMapper.mapError(e).message,
       );
     }
   }
@@ -301,6 +275,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(width: 6),
                         IconButton(
+                          tooltip: 'Close Google account selector',
                           icon: const Icon(Icons.close, size: 20),
                           onPressed: () =>
                               Navigator.of(bottomSheetContext).pop(),
@@ -352,6 +327,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             controller: customEmailController,
                             keyboardType: TextInputType.emailAddress,
                             decoration: InputDecoration(
+                              labelText: 'Google email address',
                               hintText: 'e.g. your.email@gmail.com',
                               prefixIcon:
                                   const Icon(Icons.mail_outline, size: 20),
@@ -584,8 +560,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 20),
 
                   // 2. Title & Tagline
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
                     children: [
                       const Text(
                         'FinWise',
@@ -596,7 +575,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           letterSpacing: -0.5,
                         ),
                       ),
-                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 3),
@@ -683,53 +661,55 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 32),
 
                   // 4. Sole Authentication Method: Sign in with Google
-                  InkWell(
-                    onTap: _isSigningIn ? null : _handleGoogleSignInTapped,
-                    borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      width: double.infinity,
-                      height: 54,
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLowest,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                            color: AppColors.borderNeutral, width: 1.5),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.06),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (_isSigningIn)
-                            const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2.2, color: AppColors.primary),
-                            )
-                          else ...[
-                            const GoogleLogo(size: 24),
-                            const SizedBox(width: 14),
-                            const Flexible(
-                              child: Text(
-                                'Sign in with Google',
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
-                                  letterSpacing: -0.2,
-                                ),
-                              ),
+                  Semantics(
+                    button: true,
+                    label: 'Sign in with Google',
+                    child: InkWell(
+                      onTap: _isSigningIn ? null : _handleGoogleSignInTapped,
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        width: double.infinity,
+                        height: 54,
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceContainerLowest,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                              color: AppColors.borderNeutral, width: 1.5),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.06),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
                             ),
                           ],
-                        ],
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (_isSigningIn)
+                              AppLoadingInline(
+                                size: 20,
+                                color: AppColors.primary,
+                              )
+                            else ...[
+                              const GoogleLogo(size: 24),
+                              const SizedBox(width: 14),
+                              const Flexible(
+                                child: Text(
+                                  'Sign in with Google',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimary,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -740,12 +720,16 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: _isSigningIn ? null : _showPasswordLoginDialog,
                     icon: const Icon(Icons.key,
                         size: 18, color: AppColors.primary),
-                    label: const Text(
-                      'Sign in with Email & Password',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Sign in with Email & Password',
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary,
+                        ),
                       ),
                     ),
                     style: OutlinedButton.styleFrom(

@@ -1,0 +1,322 @@
+/**
+ * FinWise - Global Loading & Error Feedback Components (HTML / Web Portal)
+ * Mirrors lib/widgets/global_feedback.dart (Flutter) for dual-platform parity.
+ *
+ * Uses the existing FinWise CSS tokens (--fw-*) so loading/error surfaces match
+ * the brand theme (light/dark aware). No new frameworks or CDNs required.
+ */
+
+:root {
+  --fw-error: var(--fw-alert-coral, #EF4444);
+  --fw-error-subtle: #FEE2E2;
+  --fw-loading-backdrop: rgba(26, 27, 33, 0.55);
+}
+
+.dark {
+  --fw-error-subtle: #450a0a;
+  --fw-loading-backdrop: rgba(0, 0, 0, 0.65);
+}
+
+/* ------------------------------------------------------------------ */
+/* Shared spinner                                                     */
+/* ------------------------------------------------------------------ */
+.fw-spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid currentColor;
+  border-color: currentColor currentColor transparent transparent;
+  border-radius: 50%;
+  animation: fw-spin 0.75s linear infinite;
+  color: inherit;
+}
+.fw-spinner--sm { width: 16px; height: 16px; border-width: 2px; }
+.fw-spinner--lg { width: 32px; height: 32px; border-width: 3.5px; }
+
+.fw-loading-page .fw-spinner,
+.fw-loading-inline .fw-spinner,
+.fw-blocking-overlay .fw-spinner { color: var(--fw-primary); }
+
+@keyframes fw-spin {
+  to { transform: rotate(360deg); }
+}
+
+.fw-spinner-text {
+  color: var(--fw-primary);
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .fw-spinner { animation: none; border: 2.5px solid var(--fw-primary); }
+}
+
+/* ------------------------------------------------------------------ */
+/* Loading variants                                                   */
+/* ------------------------------------------------------------------ */
+
+/* Full-screen / page-level loader */
+.fw-loading-page {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--fw-surface, #faf8ff);
+  color: var(--fw-text-primary);
+}
+.fw-loading-page [role="status"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.fw-loading-page [role="status"] .fw-spinner {
+  border-color: var(--fw-primary);
+}
+.fw-loading-page p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--fw-text-muted);
+}
+
+/* Inline / section loader (card-level or pagination) */
+.fw-loading-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--fw-text-muted);
+}
+.fw-loading-inline .fw-spinner { border-color: var(--fw-primary); }
+.fw-loading-inline span { white-space: nowrap; }
+
+/* Blocking overlay loader (form submissions) */
+.fw-loading-overlay,
+.fw-blocking-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--fw-loading-backdrop);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+.fw-loading-overlay .fw-card,
+.fw-blocking-overlay .fw-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px;
+  border-radius: var(--fw-card-radius, 16px);
+  background-color: var(--fw-card-bg, #ffffff);
+  border: 1px solid var(--fw-border);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  text-align: center;
+  min-width: 200px;
+}
+.fw-loading-overlay .fw-card .fw-spinner { border-color: var(--fw-primary); }
+.fw-blocking-overlay .fw-card .fw-spinner { border-color: var(--fw-primary); }
+.fw-loading-overlay .fw-card p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fw-text-muted);
+}
+
+/* Utility: hide helpers */
+.fw-hidden { display: none !important; }
+.fw-visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Error variants                                                     */
+/* ------------------------------------------------------------------ */
+
+/* Full-screen error view */
+.fw-error-page {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--fw-surface, #faf8ff);
+  padding: 24px;
+}
+.fw-error-page .fw-card {
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  padding: 32px 24px;
+  border-radius: var(--fw-card-radius, 16px);
+  background-color: var(--fw-card-bg, #ffffff);
+  border: 1px solid var(--fw-border);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+}
+.fw-error-page .fw-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--fw-error-subtle);
+  color: var(--fw-error-icon, var(--fw-error));
+  font-size: 32px;
+  font-family: var(--fw-font-family, 'Inter', sans-serif);
+  font-variant-ligatures: no-common-ligatures;
+}
+.fw-error-page h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--fw-text-primary);
+  letter-spacing: -0.2px;
+}
+.fw-error-page p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fw-text-muted);
+  line-height: 1.5;
+}
+.fw-error-page .fw-retry {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 200px;
+  padding: 10px 16px;
+  border-radius: var(--fw-input-radius, 12px);
+  background-color: var(--fw-primary);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+}
+.fw-error-page .fw-retry:hover { filter: brightness(0.9); }
+.fw-error-page .fw-retry:active { transform: scale(0.98); }
+
+/* Inline error banner (inside a card/section) */
+.fw-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--fw-input-radius, 12px);
+  background-color: var(--fw-error-subtle);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: var(--fw-text-primary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.fw-error-banner .fw-symbol {
+  font-size: 16px;
+}
+.fw-error-banner .fw-icon {
+  flex-shrink: 0;
+  color: var(--fw-error-icon, var(--fw-error));
+  font-size: 16px;
+  font-family: var(--fw-font-family, 'Inter', sans-serif);
+  font-variant-ligatures: no-common-ligatures;
+}
+.fw-error-banner .fw-message {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.fw-error-banner .fw-retry {
+  flex-shrink: 0;
+  margin-left: 8px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background-color: var(--fw-primary);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+}
+.fw-error-banner .fw-retry:hover { filter: brightness(0.9); }
+.fw-error-banner .fw-dismiss {
+  flex-shrink: 0;
+  margin-left: 8px;
+  padding: 4px;
+  border-radius: 6px;
+  background: transparent;
+  border: none;
+  color: var(--fw-text-muted);
+  cursor: pointer;
+  line-height: 1;
+}
+.fw-error-banner .fw-dismiss:hover {
+  background-color: rgba(239, 68, 68, 0.2);
+  color: var(--fw-error-icon, var(--fw-error));
+}
+
+/* ------------------------------------------------------------------ */
+/* Toast / snackbar helper                                            */
+/* ------------------------------------------------------------------ */
+.fw-toast-container {
+  position: fixed;
+  inset-inline-end: 16px;
+  inset-block-end: 16px;
+  z-index: 10001;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.fw-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--fw-input-radius, 12px);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  min-width: 240px;
+  max-width: 420px;
+  animation: fw-toast-slide 0.25s ease-out;
+}
+.fw-toast--error { background-color: #c0392b; }
+.fw-toast--success { background-color: var(--fw-secondary, #006c49); }
+.fw-toast--info { background-color: var(--fw-primary, #00236f); }
+.fw-toast .fw-icon { flex-shrink: 0; font-size: 16px; font-family: var(--fw-font-family, 'Inter', sans-serif); }
+.fw-toast .fw-message { flex: 1; min-width: 0; }
+
+@keyframes fw-toast-slide {
+  from { transform: translateX(120%); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+
+/* Ensure Material Symbols render consistently in feedback UI */
+.fw-symbol {
+  font-family: 'Material Symbols Outlined';
+  font-weight: 400;
+  font-style: normal;
+  font-size: inherit;
+  font-variant-ligatures: no-common-ligatures;
+  text-rendering: optimizeLegibility;
+}

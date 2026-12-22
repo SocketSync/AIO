@@ -10,10 +10,15 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/finwise-ui-tokens.css">
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="css/finwise-theme.css">
+  <script src="theme-manager.js"></script>
+  <script src="currency-utils.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
+      darkMode: 'class',
       darkMode: "class",
       theme: {
         extend: {
@@ -71,7 +76,50 @@
     .fw-month-input::-webkit-calendar-picker-indicator { cursor: pointer; margin-left: 8px; padding: 2px; opacity: 0.75; flex-shrink: 0; }
     .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
     .pt-safe { padding-top: env(safe-area-inset-top, 16px); }
+
+    @media (max-width: 480px) {
+      .fw-month-input {
+        min-width: 110px;
+        padding-right: 2px;
+      }
+
+      .fw-shell,
+      .fw-bottom-nav {
+        max-width: 100%;
+      }
+    }
+
+    @media (min-width: 768px) {
+      :root {
+        --fw-shell-max-width: 880px;
+      }
+
+      .fw-shell,
+      .fw-bottom-nav {
+        max-width: 880px;
+      }
+    }
+
+    @media (min-width: 1280px) {
+      :root {
+        --fw-shell-max-width: 1100px;
+      }
+
+      .fw-shell,
+      .fw-bottom-nav {
+        max-width: 1100px;
+      }
+
+      .fw-bottom-nav {
+        position: static;
+        transform: none;
+        left: auto;
+        border-t: 0;
+        border-b: 1px;
+      }
+    }
   </style>
+  <link rel="stylesheet" href="css/global-feedback.css">
 </head>
 <body class="bg-slate-100 flex flex-col items-center min-h-screen text-text-primary antialiased">
 
@@ -95,7 +143,7 @@
       <div class="h-16 px-4 sm:px-5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <button aria-label="Back to Dashboard" onclick="window.location.href='dashboard.html'" class="w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-surface-container transition-colors shrink-0">
-            <span class="material-symbols-outlined text-[24px]">arrow_back</span>
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">arrow_back</span>
           </button>
           <img src="FinwiseBigLogo.jpeg" alt="FinWise Logo" class="w-8 h-8 rounded-lg object-contain shadow-xs border border-slate-200 bg-white p-0.5 shrink-0">
           <div class="min-w-0">
@@ -103,9 +151,13 @@
             <p id="summary-user-subtitle" class="text-[11px] text-text-muted truncate">Monthly Insights</p>
           </div>
         </div>
-        <div class="flex items-center gap-1 shrink-0">
-          <button onclick="exportMonthlyReport()" class="w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:text-primary hover:bg-surface-container transition-colors" title="Export CSV Report">
-            <span class="material-symbols-outlined text-[20px]">download</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" data-theme-toggle onclick="FinWiseTheme.toggleTheme()" aria-label="Toggle light and dark theme"
+            class="fw-theme-toggle-btn shrink-0">
+            <span data-theme-icon class="material-symbols-outlined text-[19px]" aria-hidden="true">dark_mode</span>
+          </button>
+          <button type="button" aria-label="Export monthly report" onclick="exportMonthlyReport()" class="w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:text-primary hover:bg-surface-container transition-colors" title="Export CSV Report">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">download</span>
           </button>
         </div>
       </div>
@@ -113,22 +165,24 @@
 
     <!-- Main Content Area -->
     <!-- AIO-147: Web monthly cash-flow summary page with income/expense breakdown and category charts -->
-    <main class="flex-1 flex flex-col w-full max-w-5xl mx-auto px-4 pt-3 space-y-4">
     <main class="flex-1 flex flex-col w-full px-4 sm:px-5 pt-4 space-y-4">
 
-      <!-- MONTH SELECTOR BAR -->
-      <div class="bg-white rounded-2xl p-3 shadow-sm border border-border-neutral flex items-center justify-between gap-2">
-        <button onclick="stepMonth(-1)" aria-label="Previous month" class="w-8 h-8 rounded-lg flex items-center justify-center text-text-muted hover:bg-surface-container hover:text-text-primary transition-colors shrink-0">
-          <span class="material-symbols-outlined text-[20px]">chevron_left</span>
+      <!-- MONTH SELECTOR BAR (Clean centered label, no duplicate native grey box) -->
+      <div class="bg-white rounded-2xl p-2.5 shadow-sm border border-border-neutral flex items-center justify-between gap-2">
+        <button type="button" onclick="stepMonth(-1)" aria-label="Previous month" class="w-9 h-9 rounded-xl flex items-center justify-center text-text-muted hover:bg-surface-container hover:text-text-primary transition-colors shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span>
         </button>
 
-        <label for="summary-month-input" class="flex items-center gap-2 min-w-0 cursor-pointer whitespace-nowrap">
-          <span class="material-symbols-outlined text-primary text-[18px] shrink-0">calendar_month</span>
-          <input id="summary-month-input" type="month" onchange="renderSummaryPage()" class="fw-month-input bg-transparent text-xs font-bold text-text-primary outline-none cursor-pointer whitespace-nowrap">
-        </label>
+        <div class="relative flex-1 flex items-center justify-center min-w-0">
+          <button type="button" aria-label="Choose summary month" onclick="openSummaryMonthPicker()" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl hover:bg-surface-container-low transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-primary text-[18px] shrink-0" aria-hidden="true">calendar_month</span>
+            <span id="summary-month-display" class="text-sm font-bold text-text-primary tracking-tight whitespace-nowrap">December 2026</span>
+          </button>
+          <input id="summary-month-input" type="month" aria-label="Select month" onchange="renderSummaryPage()" class="sr-only">
+        </div>
 
-        <button onclick="stepMonth(1)" aria-label="Next month" class="w-8 h-8 rounded-lg flex items-center justify-center text-text-muted hover:bg-surface-container hover:text-text-primary transition-colors shrink-0">
-          <span class="material-symbols-outlined text-[20px]">chevron_right</span>
+        <button type="button" onclick="stepMonth(1)" aria-label="Next month" class="w-9 h-9 rounded-xl flex items-center justify-center text-text-muted hover:bg-surface-container hover:text-text-primary transition-colors shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span>
         </button>
       </div>
 
@@ -161,6 +215,23 @@
         <div class="absolute -top-10 -right-10 w-28 h-28 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
       </div>
 
+      <!-- SEGMENTED TAB SWITCHER (Goals & Budget | Breakdown & AI) -->
+      <div class="bg-surface-container p-1 rounded-2xl border border-border-neutral grid grid-cols-2 gap-1 shadow-2xs" role="tablist" aria-label="Summary sections">
+        <button id="tab-btn-goals" type="button" role="tab" aria-selected="true" onclick="switchSummaryTab('goals')"
+          class="py-2 px-3 rounded-xl text-xs font-bold bg-white text-primary shadow-xs transition-all flex items-center justify-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]">savings</span>
+          <span>Goals &amp; Budget</span>
+        </button>
+        <button id="tab-btn-breakdown" type="button" role="tab" aria-selected="false" onclick="switchSummaryTab('breakdown')"
+          class="py-2 px-3 rounded-xl text-xs font-semibold text-text-muted hover:text-text-primary transition-all flex items-center justify-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]">pie_chart</span>
+          <span>Breakdown &amp; AI</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: GOALS & BUDGET (Default Visible) -->
+      <div id="summary-tab-goals" class="space-y-4">
+
       <!-- MONTHLY BUDGET PROGRESS TRACKER -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-border-neutral space-y-2.5">
         <div class="flex items-center justify-between gap-2">
@@ -173,10 +244,29 @@
               <p class="text-[10px] text-text-muted truncate" id="budget-desc-text">Comparing against target limit</p>
             </div>
           </div>
-          <span id="budget-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-growth-mint-subtle text-secondary shrink-0 whitespace-nowrap">
-            On Track
-          </span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="budget-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-growth-mint-subtle text-secondary whitespace-nowrap">
+              On Track
+            </span>
+            <button type="button" id="edit-budget-btn" onclick="toggleBudgetInlineEdit()" aria-label="Edit Monthly Budget Limit" title="Edit Monthly Budget Limit"
+              class="w-7 h-7 rounded-lg flex items-center justify-center text-text-muted hover:text-primary hover:bg-primary/10 transition-colors">
+              <span class="material-symbols-outlined text-[16px]">edit</span>
+            </button>
+          </div>
         </div>
+
+        <!-- Inline Budget Limit Editor -->
+        <form id="inline-budget-form" onsubmit="saveInlineMonthlyBudget(event)" class="hidden pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1 min-w-0 flex items-center">
+              <span id="inline-budget-curr" class="absolute left-3 text-xs font-bold text-text-muted">RM</span>
+              <input id="inline-budget-input" type="number" min="1" step="0.01" required placeholder="2500.00"
+                class="w-full h-9 pl-10 pr-3 rounded-xl border border-slate-300 text-xs font-bold text-text-primary outline-none focus:border-primary focus:ring-2 focus:ring-primary/15">
+            </div>
+            <button type="submit" class="h-9 px-3 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-container transition-colors shrink-0">Save</button>
+            <button type="button" onclick="toggleBudgetInlineEdit(false)" class="h-9 px-2.5 rounded-xl bg-surface-container text-text-muted text-xs font-semibold hover:text-text-primary transition-colors shrink-0">Cancel</button>
+          </div>
+        </form>
 
         <!-- Budget Progress Bar -->
         <div class="space-y-1.5 pt-1">
@@ -203,7 +293,7 @@
             </div>
             <div class="min-w-0">
               <h3 class="text-xs font-bold text-text-primary truncate">Savings Goals</h3>
-              <p id="active-goals-count" class="text-[10px] text-text-muted truncate">Loading goals...</p>
+              <p id="active-goals-count" class="text-[10px] text-text-muted truncate"><span class="fw-loading-inline"><span class="fw-spinner fw-spinner--sm" role="status" aria-live="polite"></span> Loading goals...</span></p>
             </div>
           </div>
           <button type="button" onclick="openGoalModal('create')" class="h-9 px-3 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary-container transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap">
@@ -211,10 +301,15 @@
             <span>Add Goal</span>
           </button>
         </div>
-        <div id="savings-goals-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
-          <p class="col-span-full text-xs text-text-muted text-center py-6">Loading savings goals...</p>
+        <div id="savings-goals-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-3">
+          <div class="col-span-full text-center"><span class="fw-loading-inline"><span class="fw-spinner fw-spinner--sm" role="status" aria-live="polite"></span> Loading savings goals...</span></div>
         </div>
       </section>
+
+      </div><!-- END TAB 1: GOALS & BUDGET -->
+
+      <!-- TAB 2: BREAKDOWN & AI (Hidden by Default) -->
+      <div id="summary-tab-breakdown" class="hidden space-y-4">
 
       <!-- EXPENSES BY CATEGORY BREAKDOWN -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-border-neutral space-y-3">
@@ -267,6 +362,8 @@
         </div>
       </div>
 
+      </div><!-- END TAB 2: BREAKDOWN & AI -->
+
       <!-- VIEW ALL TRANSACTIONS BUTTON -->
       <div class="pt-1 pb-4">
         <button onclick="window.location.href='transactions.html'" class="w-full py-3 px-4 rounded-xl border border-primary text-primary font-bold text-xs hover:bg-primary/5 transition-all flex items-center justify-center gap-2">
@@ -306,15 +403,15 @@
 
   </div>
 
-  <div id="goalModal" class="hidden fixed inset-0 z-[100] items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm" onclick="if(event.target === this) closeGoalModal()">
-    <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl border border-slate-200">
+  <div id="goalModal" class="hidden fixed inset-0 z-[100] items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm" onclick="if(event.target === this) closeGoalModal()">
+    <div class="fw-modal-scroll w-full max-w-md rounded-2xl bg-white dark:bg-[#0F172A] p-5 shadow-2xl border border-slate-200 dark:border-slate-700/80">
       <div class="flex items-center justify-between mb-4">
         <div>
           <p id="goalModalEyebrow" class="text-[10px] font-bold uppercase tracking-wider text-primary">Savings Goal</p>
           <h2 id="goalModalTitle" class="text-lg font-bold text-text-primary">New Savings Goal</h2>
         </div>
-        <button type="button" onclick="closeGoalModal()" aria-label="Close" class="w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:bg-surface-container transition-colors">
-          <span class="material-symbols-outlined">close</span>
+        <button type="button" onclick="closeGoalModal()" aria-label="Close savings goal dialog" class="w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:bg-surface-container transition-colors">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
       </div>
       <form id="goalForm" onsubmit="submitGoalForm(event)" class="space-y-3">
@@ -354,8 +451,8 @@
           <p class="text-[10px] font-bold uppercase tracking-wider text-secondary">Goal Deposit</p>
           <h2 class="text-lg font-bold text-text-primary">Add Deposit</h2>
         </div>
-        <button type="button" onclick="closeDepositModal()" aria-label="Close" class="w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:bg-surface-container transition-colors">
-          <span class="material-symbols-outlined">close</span>
+        <button type="button" onclick="closeDepositModal()" aria-label="Close deposit dialog" class="w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:bg-surface-container transition-colors">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
       </div>
       <form onsubmit="submitDeposit(event)" class="space-y-3">
@@ -399,7 +496,9 @@
     }
 
     function money(v) {
-      return Number(v).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return window.FinWiseCurrency
+        ? FinWiseCurrency.formatNumber(v)
+        : Number(v || 0).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
     function escapeHtml(str) {
@@ -530,6 +629,10 @@
       goalsLoading = true;
       const userId = await getAuthenticatedUserId();
       const container = document.getElementById('savings-goals-container');
+      if (container) {
+        const stale = container.querySelector('.fw-error-banner');
+        if (stale) stale.remove();
+      }
 
       if (!supabaseClient || !isValidUUID(userId)) {
         savingsGoals = [];
@@ -552,7 +655,10 @@
       } catch (error) {
         console.warn('Savings goals load notice:', error);
         if (container) {
-          container.innerHTML = '<p class="col-span-full text-xs text-alert-coral text-center py-6">Failed to load savings goals. Please try again.</p>';
+          FWFeedback.showBanner(container, {
+            message: (FWFeedback.mapErrorMessage(error).message || 'Failed to load savings goals. Please try again.'),
+            onRetry: loadSavingsGoals
+          });
         }
         document.getElementById('active-goals-count').textContent = 'Unable to sync';
         goalsLoading = false;
@@ -570,11 +676,28 @@
       if (!container) return;
 
       if (savingsGoals.length === 0) {
+        const curr = getCurrency();
         container.innerHTML = `
-          <div class="col-span-full rounded-xl border border-border-neutral bg-surface-container-low py-7 text-center">
-            <span class="material-symbols-outlined text-4xl text-primary/30">savings</span>
-            <p class="mt-2 text-sm font-bold text-text-primary">No savings goals yet</p>
-            <p class="mt-1 text-xs text-text-muted">Tap "Add Goal" to get started.</p>
+          <div class="col-span-full rounded-xl border border-dashed border-slate-200 bg-surface-container-low px-4 py-6 text-center">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-2.5">
+              <span class="material-symbols-outlined text-[26px]">savings</span>
+            </div>
+            <p class="text-sm font-bold text-text-primary">No savings goals yet</p>
+            <p class="mt-1 text-xs text-text-muted">Start fast with a template or tap "Add Goal":</p>
+            <div class="mt-3.5 flex flex-wrap items-center justify-center gap-2">
+              <button type="button" onclick="openGoalPreset('Emergency Fund', 5000)"
+                class="px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:border-primary hover:bg-primary/5 text-xs font-semibold text-text-primary shadow-2xs transition-all active:scale-95">
+                + Emergency Fund (${curr} 5,000)
+              </button>
+              <button type="button" onclick="openGoalPreset('Travel & Vacation', 2000)"
+                class="px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:border-primary hover:bg-primary/5 text-xs font-semibold text-text-primary shadow-2xs transition-all active:scale-95">
+                + Travel &amp; Vacation (${curr} 2,000)
+              </button>
+              <button type="button" onclick="openGoalPreset('New Gadget', 3000)"
+                class="px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:border-primary hover:bg-primary/5 text-xs font-semibold text-text-primary shadow-2xs transition-all active:scale-95">
+                + New Gadget (${curr} 3,000)
+              </button>
+            </div>
           </div>`;
         return;
       }
@@ -587,6 +710,14 @@
         const completion = goalCompletion(goal);
         const remaining = Math.max(0, target - saved);
         const isOverfunded = saved > target;
+        const nowMs = Date.now();
+        const targetMs = goal.target_date ? new Date(String(goal.target_date).slice(0, 10) + 'T12:00:00').getTime() : NaN;
+        const monthsLeft = Number.isFinite(targetMs) ? Math.max(0, Math.ceil((targetMs - nowMs) / (30.44 * 86400000))) : null;
+        const etaLabel = status === 'completed'
+          ? 'Completed'
+          : status === 'overdue'
+            ? `Target: ${formatGoalDate(goal.target_date)} · Overdue`
+            : `Target: ${formatGoalDate(goal.target_date)}${monthsLeft !== null ? ` · ~${monthsLeft} mo${monthsLeft === 1 ? '' : 's'} left` : ''}`;
         const accentClass = status === 'completed' ? 'text-secondary' : status === 'overdue' ? 'text-alert-coral' : 'text-primary';
         const cardBg = status === 'completed' ? 'bg-growth-mint-subtle' : status === 'overdue' ? 'bg-alert-coral-subtle' : 'bg-white';
         const badge = status === 'completed'
@@ -596,14 +727,14 @@
             : `<span class="px-2 py-1 rounded-full bg-primary/8 text-primary text-[10px] font-bold shrink-0 whitespace-nowrap">${Math.round(completion)}%</span>`;
 
         return `
-          <article class="rounded-2xl border ${status === 'completed' ? 'border-secondary/40' : status === 'overdue' ? 'border-alert-coral/50' : 'border-border-neutral'} ${cardBg} p-3.5 shadow-sm hover:shadow-md transition-shadow min-w-0">
+          <article class="rounded-2xl border ${status === 'completed' ? 'border-secondary/40' : status === 'overdue' ? 'border-alert-coral/50' : 'border-border-neutral'} ${cardBg} p-3.5 shadow-sm hover:shadow-md transition-shadow min-w-0 flex flex-col">
             <div class="flex items-start gap-2.5 min-w-0">
               <div class="w-9 h-9 rounded-lg ${status === 'completed' ? 'bg-secondary/10 text-secondary' : status === 'overdue' ? 'bg-alert-coral/10 text-alert-coral' : 'bg-primary/10 text-primary'} flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-[20px]">${status === 'completed' ? 'check_circle' : status === 'overdue' ? 'warning' : 'savings'}</span>
               </div>
               <div class="min-w-0 flex-1">
                 <p class="text-sm font-bold text-text-primary truncate">${escapeHtml(goal.goal_name)}</p>
-                <p class="mt-0.5 text-[11px] truncate ${status === 'overdue' ? 'text-alert-coral font-bold' : 'text-text-muted'}">Target: ${formatGoalDate(goal.target_date)}</p>
+                <p class="mt-0.5 text-[11px] truncate ${status === 'overdue' ? 'text-alert-coral font-bold' : 'text-text-muted'}">${etaLabel}</p>
               </div>
               ${badge}
               <div class="relative shrink-0">
@@ -636,11 +767,94 @@
             </div>
             ${status === 'completed'
               ? '<div class="mt-3 rounded-lg bg-secondary/10 px-2.5 py-2 text-xs font-bold text-secondary">Goal achieved!</div>'
-              : status === 'overdue'
-                ? '<div class="mt-3 rounded-lg bg-white/70 px-2.5 py-2 text-[11px] font-medium text-alert-coral">Past target date - consider updating your goal.</div>'
-                : ''}
+              : `
+                <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <span class="text-[10px] font-semibold ${status === 'overdue' ? 'text-alert-coral' : 'text-text-muted'} truncate">${status === 'overdue' ? 'Past target date' : `${Math.round(completion)}% funded`}</span>
+                  <button type="button" onclick="openDepositModal('${goal.id}')"
+                    class="px-3 py-1.5 rounded-lg bg-secondary text-white text-[11px] font-bold hover:opacity-90 active:scale-95 transition-all inline-flex items-center gap-1 shrink-0 shadow-2xs">
+                    <span class="material-symbols-outlined text-[14px]">add</span>
+                    <span>Deposit</span>
+                  </button>
+                </div>
+              `}
           </article>`;
       }).join('');
+    }
+
+    function openGoalPreset(presetName, presetTarget) {
+      openGoalModal('create');
+      const nameInput = document.getElementById('goalName');
+      const targetInput = document.getElementById('goalTargetAmount');
+      if (nameInput) nameInput.value = presetName;
+      if (targetInput) targetInput.value = Number(presetTarget).toFixed(2);
+    }
+
+    function openSummaryMonthPicker() {
+      const input = document.getElementById('summary-month-input');
+      if (!input) return;
+      if (typeof input.showPicker === 'function') {
+        try { input.showPicker(); return; } catch (_) {}
+      }
+      input.focus();
+      input.click();
+    }
+
+    function switchSummaryTab(tab) {
+      const isGoals = tab !== 'breakdown';
+      const goalsPanel = document.getElementById('summary-tab-goals');
+      const breakdownPanel = document.getElementById('summary-tab-breakdown');
+      const goalsBtn = document.getElementById('tab-btn-goals');
+      const breakdownBtn = document.getElementById('tab-btn-breakdown');
+      if (goalsPanel) goalsPanel.classList.toggle('hidden', !isGoals);
+      if (breakdownPanel) breakdownPanel.classList.toggle('hidden', isGoals);
+      if (goalsBtn) {
+        goalsBtn.setAttribute('aria-selected', String(isGoals));
+        goalsBtn.className = isGoals
+          ? 'py-2 px-3 rounded-xl text-xs font-bold bg-white text-primary shadow-xs transition-all flex items-center justify-center gap-1.5'
+          : 'py-2 px-3 rounded-xl text-xs font-semibold text-text-muted hover:text-text-primary transition-all flex items-center justify-center gap-1.5';
+      }
+      if (breakdownBtn) {
+        breakdownBtn.setAttribute('aria-selected', String(!isGoals));
+        breakdownBtn.className = !isGoals
+          ? 'py-2 px-3 rounded-xl text-xs font-bold bg-white text-primary shadow-xs transition-all flex items-center justify-center gap-1.5'
+          : 'py-2 px-3 rounded-xl text-xs font-semibold text-text-muted hover:text-text-primary transition-all flex items-center justify-center gap-1.5';
+      }
+    }
+
+    function toggleBudgetInlineEdit(forceState) {
+      const form = document.getElementById('inline-budget-form');
+      const input = document.getElementById('inline-budget-input');
+      const currEl = document.getElementById('inline-budget-curr');
+      if (!form) return;
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : form.classList.contains('hidden');
+      form.classList.toggle('hidden', !shouldOpen);
+      if (shouldOpen && input) {
+        if (currEl) currEl.textContent = getCurrency();
+        input.value = getMonthlyBudget().toFixed(2);
+        input.focus();
+        input.select();
+      }
+    }
+
+    async function saveInlineMonthlyBudget(event) {
+      if (event) event.preventDefault();
+      const input = document.getElementById('inline-budget-input');
+      const parsed = parseFloat(input ? input.value : '');
+      if (!Number.isFinite(parsed) || parsed <= 0) return;
+      const cleanBudget = Math.round(parsed * 100) / 100;
+      localStorage.setItem('finwise_monthly_budget', String(cleanBudget));
+      const email = (localStorage.getItem('finwise_user_email') || '').toLowerCase();
+      if (supabaseClient && email && email !== 'demo@finwise-app.xyz') {
+        try {
+          const { data: { session } } = await supabaseClient.auth.getSession();
+          const uid = (session && session.user && session.user.id) || localStorage.getItem('finwise_user_id');
+          if (uid) {
+            await supabaseClient.from('profiles').update({ monthly_budget: cleanBudget }).eq('id', uid);
+          }
+        } catch (_) {}
+      }
+      toggleBudgetInlineEdit(false);
+      renderSummaryPage();
     }
 
     function toggleGoalMenu(goalId, event) {
@@ -842,7 +1056,10 @@
       if (!window.confirm(`Delete "${goal.goal_name}"? This cannot be undone.`)) return;
       const userId = await getAuthenticatedUserId();
       if (!supabaseClient || !isValidUUID(userId)) {
-        alert('Savings goals require a configured Supabase backend.');
+        FWFeedback.showToast({
+          message: 'Savings goals require a configured Supabase backend.',
+          type: 'error'
+        });
         return;
       }
       try {
@@ -858,7 +1075,10 @@
         await loadSavingsGoals();
       } catch (error) {
         console.warn('Savings goal delete notice:', error);
-        alert('Failed to delete goal. Please try again.');
+        FWFeedback.showToast({
+          message: 'Failed to delete goal. Please try again.',
+          type: 'error'
+        });
       }
     }
 
@@ -1025,6 +1245,8 @@
       const dateObj = new Date(monthStr + "-01T12:00:00");
       const monthName = dateObj.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
+      const monthDisplayEl = document.getElementById('summary-month-display');
+      if (monthDisplayEl) monthDisplayEl.textContent = monthName;
       document.getElementById('kpi-month-title').textContent = monthName + " Cash Flow";
       document.getElementById('kpi-savings-rate').textContent = `${savingsRate}% Saved`;
       document.getElementById('kpi-net-cashflow').textContent = (netCashflow < 0 ? "-" : "") + money(Math.abs(netCashflow));
@@ -1279,7 +1501,10 @@
       const monthTx = allTransactions.filter(t => t.date && t.date.startsWith(monthStr));
 
       if (monthTx.length === 0) {
-        alert("No transaction records found for " + monthStr + " to export.");
+        FWFeedback.showToast({
+          message: "No transaction records found for " + monthStr + " to export.",
+          type: 'info'
+        });
         return;
       }
 
@@ -1324,6 +1549,7 @@
       }
     })();
   </script>
+<script src="global-feedback.js"></script>
 </body>
 </html>
 

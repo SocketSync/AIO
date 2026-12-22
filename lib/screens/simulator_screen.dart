@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/subscription_sandbox.dart';
 import '../theme/app_theme.dart';
+import '../widgets/global_feedback.dart';
+import '../widgets/insight_disclaimer_banner.dart';
 import '../widgets/responsive_page_container.dart';
 
 class SimulatorScreen extends StatefulWidget {
@@ -113,18 +115,24 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                 color: AppColors.primary,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(Icons.account_balance_wallet, color: Colors.white, size: 18),
+              child: const Icon(Icons.account_balance_wallet,
+                  color: Colors.white, size: 18),
             ),
             const SizedBox(width: 8),
             const Text(
               'FinWise',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primary),
+              style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary),
             ),
           ],
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications_none, color: AppColors.textMuted),
+            tooltip: 'Notifications',
+            icon: const Icon(Icons.notifications_none,
+                color: AppColors.textMuted),
             onPressed: () {},
           ),
           Padding(
@@ -132,7 +140,11 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
             child: CircleAvatar(
               radius: 16,
               backgroundColor: AppColors.primary,
-              child: const Text('AY', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+              child: const Text('AY',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold)),
             ),
           ),
         ],
@@ -144,19 +156,26 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
             children: [
               // 1. Header
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.primaryFixedDim.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(AppTheme.pillBorderRadius),
+                  borderRadius:
+                      BorderRadius.circular(AppTheme.pillBorderRadius),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.science_outlined, size: 14, color: AppColors.primary),
+                    Icon(Icons.science_outlined,
+                        size: 14, color: AppColors.primary),
                     SizedBox(width: 6),
                     Text(
                       'PREDICTIVE SANDBOX',
-                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1, color: AppColors.primary),
+                      style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1,
+                          color: AppColors.primary),
                     ),
                   ],
                 ),
@@ -164,12 +183,16 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
               const SizedBox(height: 6),
               const Text(
                 'What-If? Scenario Simulator',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+                style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.onSurface),
               ),
               const SizedBox(height: 4),
               const Text(
                 'Adjust variables to visualize how daily habits impact your future cash flow and student savings.',
-                style: TextStyle(fontSize: 12, color: AppColors.textMuted, height: 1.4),
+                style: TextStyle(
+                    fontSize: 12, color: AppColors.textMuted, height: 1.4),
               ),
               const SizedBox(height: AppTheme.sectionSpacing),
 
@@ -183,7 +206,8 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
+                  borderRadius:
+                      BorderRadius.circular(AppTheme.cardBorderRadius),
                   boxShadow: [
                     BoxShadow(
                       color: AppColors.primary.withValues(alpha: 0.25),
@@ -201,14 +225,18 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                         const Expanded(
                           child: Row(
                             children: [
-                              Icon(Icons.auto_graph, color: AppColors.secondaryFixed, size: 18),
+                              Icon(Icons.auto_graph,
+                                  color: AppColors.secondaryFixed, size: 18),
                               SizedBox(width: 8),
                               Flexible(
                                 child: Text(
                                   '6-Month Savings Outlook',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primaryFixedDim),
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.primaryFixedDim),
                                 ),
                               ),
                             ],
@@ -216,18 +244,25 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                         ),
                         const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: isPositive ? AppColors.growthMintSubtle : AppColors.alertCoralSubtle,
+                            color: isPositive
+                                ? AppColors.growthMintSubtle
+                                : AppColors.alertCoralSubtle,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                isPositive ? Icons.arrow_upward : Icons.arrow_downward,
+                                isPositive
+                                    ? Icons.arrow_upward
+                                    : Icons.arrow_downward,
                                 size: 12,
-                                color: isPositive ? AppColors.secondary : AppColors.alertCoral,
+                                color: isPositive
+                                    ? AppColors.secondary
+                                    : AppColors.alertCoral,
                               ),
                               const SizedBox(width: 2),
                               Text(
@@ -235,7 +270,9 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: isPositive ? AppColors.secondary : AppColors.alertCoral,
+                                  color: isPositive
+                                      ? AppColors.secondary
+                                      : AppColors.alertCoral,
                                 ),
                               ),
                             ],
@@ -245,7 +282,9 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                     ),
                     const SizedBox(height: 12),
 
-                    const Text('Projected Savings by Term End', style: TextStyle(fontSize: 11, color: AppColors.primaryFixedDim)),
+                    const Text('Projected Savings by Term End',
+                        style: TextStyle(
+                            fontSize: 11, color: AppColors.primaryFixedDim)),
                     const SizedBox(height: 2),
                     FittedBox(
                       fit: BoxFit.scaleDown,
@@ -256,7 +295,11 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                         children: [
                           Text(
                             'RM ${simulated6MoTotal.toInt()}',
-                            style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: -0.5),
+                            style: const TextStyle(
+                                fontSize: 32,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                letterSpacing: -0.5),
                           ),
                           const SizedBox(width: 10),
                           const Text(
@@ -279,8 +322,14 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                         const Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Current Path', style: TextStyle(fontSize: 11, color: AppColors.primaryFixedDim)),
-                            Text('RM 3,900', style: TextStyle(fontSize: 11, color: AppColors.primaryFixedDim)),
+                            Text('Current Path',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.primaryFixedDim)),
+                            Text('RM 3,900',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.primaryFixedDim)),
                           ],
                         ),
                         const SizedBox(height: 4),
@@ -289,18 +338,27 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                           child: LinearProgressIndicator(
                             value: 0.72,
                             minHeight: 6,
-                            backgroundColor: Colors.white.withValues(alpha: 0.15),
-                            valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primaryFixedDim),
+                            backgroundColor:
+                                Colors.white.withValues(alpha: 0.15),
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                                AppColors.primaryFixedDim),
                           ),
                         ),
                         const SizedBox(height: 10),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('Simulated Plan', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white)),
+                            const Text('Simulated Plan',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white)),
                             Text(
                               'RM ${simulated6MoTotal.toInt()}',
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.secondaryFixed),
+                              style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.secondaryFixed),
                             ),
                           ],
                         ),
@@ -310,8 +368,10 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                           child: LinearProgressIndicator(
                             value: (simulated6MoTotal / 5400.0).clamp(0.2, 1.0),
                             minHeight: 8,
-                            backgroundColor: Colors.white.withValues(alpha: 0.15),
-                            valueColor: const AlwaysStoppedAnimation<Color>(AppColors.secondaryFixed),
+                            backgroundColor:
+                                Colors.white.withValues(alpha: 0.15),
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                                AppColors.secondaryFixed),
                           ),
                         ),
                       ],
@@ -323,14 +383,18 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(AppTheme.inputBorderRadius),
+                        borderRadius:
+                            BorderRadius.circular(AppTheme.inputBorderRadius),
                       ),
                       child: Row(
                         children: [
                           Container(
                             padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
-                            child: const Icon(Icons.laptop_mac, size: 20, color: AppColors.primary),
+                            decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(8)),
+                            child: const Icon(Icons.laptop_mac,
+                                size: 20, color: AppColors.primary),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -344,11 +408,16 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                                         'Goal Acceleration',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.secondaryFixed),
+                                        style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.secondaryFixed),
                                       ),
                                     ),
                                     SizedBox(width: 4),
-                                    Icon(Icons.bolt, size: 13, color: AppColors.secondaryFixed),
+                                    Icon(Icons.bolt,
+                                        size: 13,
+                                        color: AppColors.secondaryFixed),
                                   ],
                                 ),
                                 const SizedBox(height: 2),
@@ -356,7 +425,8 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                                   isPositive
                                       ? 'MacBook Pro goal reached 1.3 mos sooner (Oct vs Dec)!'
                                       : 'MacBook Pro goal delayed slightly due to added expenses.',
-                                  style: const TextStyle(fontSize: 11, color: Colors.white),
+                                  style: const TextStyle(
+                                      fontSize: 11, color: Colors.white),
                                 ),
                               ],
                             ),
@@ -378,14 +448,20 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                       'Variable Adjustments',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+                      style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.onSurface),
                     ),
                   ),
                   const SizedBox(width: 8),
                   TextButton.icon(
                     onPressed: _resetAll,
-                    icon: const Icon(Icons.restart_alt, size: 16, color: AppColors.primary),
-                    label: const Text('Reset', style: TextStyle(fontSize: 12, color: AppColors.primary)),
+                    icon: const Icon(Icons.restart_alt,
+                        size: 16, color: AppColors.primary),
+                    label: const Text('Reset',
+                        style:
+                            TextStyle(fontSize: 12, color: AppColors.primary)),
                   ),
                 ],
               ),
@@ -396,7 +472,8 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                 padding: const EdgeInsets.all(AppTheme.cardPadding),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
+                  borderRadius:
+                      BorderRadius.circular(AppTheme.cardBorderRadius),
                   border: Border.all(color: AppColors.borderNeutral),
                 ),
                 child: Column(
@@ -407,14 +484,26 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                         const Expanded(
                           child: Row(
                             children: [
-                              Icon(Icons.savings, color: AppColors.primary, size: 18),
+                              Icon(Icons.savings,
+                                  color: AppColors.primary, size: 18),
                               SizedBox(width: 8),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('Monthly Savings Share', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.onSurface)),
-                                    Text('Current default: 15%', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                                    Text('Monthly Savings Share',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.onSurface)),
+                                    Text('Current default: 15%',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                            fontSize: 11,
+                                            color: AppColors.textMuted)),
                                   ],
                                 ),
                               ),
@@ -425,10 +514,17 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text('${_savingsPct.toInt()}%', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                            Text('${_savingsPct.toInt()}%',
+                                style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primary)),
                             Text(
                               '${savingsMonthlyGain >= 0 ? '+' : ''}RM ${savingsMonthlyGain.toInt()}/mo',
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.secondary),
+                              style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.secondary),
                             ),
                           ],
                         ),
@@ -446,11 +542,30 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                     const Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('10% (Min)', style: TextStyle(fontSize: 10, color: AppColors.textMuted)))),
+                        Flexible(
+                            child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('10% (Min)',
+                                    style: TextStyle(
+                                        fontSize: 10,
+                                        color: AppColors.textMuted)))),
                         SizedBox(width: 4),
-                        Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('Smart Allocation', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primary)))),
+                        Flexible(
+                            child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('Smart Allocation',
+                                    style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.primary)))),
                         SizedBox(width: 4),
-                        Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('40% (Aggressive)', style: TextStyle(fontSize: 10, color: AppColors.textMuted)))),
+                        Flexible(
+                            child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('40% (Aggressive)',
+                                    style: TextStyle(
+                                        fontSize: 10,
+                                        color: AppColors.textMuted)))),
                       ],
                     ),
                   ],
@@ -463,7 +578,8 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                 padding: const EdgeInsets.all(AppTheme.cardPadding),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
+                  borderRadius:
+                      BorderRadius.circular(AppTheme.cardBorderRadius),
                   border: Border.all(color: AppColors.borderNeutral),
                 ),
                 child: Column(
@@ -474,14 +590,26 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                         const Expanded(
                           child: Row(
                             children: [
-                              Icon(Icons.restaurant, color: AppColors.secondary, size: 18),
+                              Icon(Icons.restaurant,
+                                  color: AppColors.secondary, size: 18),
                               SizedBox(width: 8),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('Cut Dining Out Spend', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.onSurface)),
-                                    Text('Base: RM 480/month', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                                    Text('Cut Dining Out Spend',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.onSurface)),
+                                    Text('Base: RM 480/month',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                            fontSize: 11,
+                                            color: AppColors.textMuted)),
                                   ],
                                 ),
                               ),
@@ -492,10 +620,17 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text('-${_diningCutPct.toInt()}%', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.secondary)),
+                            Text('-${_diningCutPct.toInt()}%',
+                                style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.secondary)),
                             Text(
                               '+RM ${diningMonthlySaved.toInt()} saved',
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.secondary),
+                              style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.secondary),
                             ),
                           ],
                         ),
@@ -513,11 +648,30 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                     const Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('0% (Status Quo)', style: TextStyle(fontSize: 10, color: AppColors.textMuted)))),
+                        Flexible(
+                            child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('0% (Status Quo)',
+                                    style: TextStyle(
+                                        fontSize: 10,
+                                        color: AppColors.textMuted)))),
                         SizedBox(width: 4),
-                        Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('Smart Trim', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.secondary)))),
+                        Flexible(
+                            child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('Smart Trim',
+                                    style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.secondary)))),
                         SizedBox(width: 4),
-                        Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('-50% (Max Frugal)', style: TextStyle(fontSize: 10, color: AppColors.textMuted)))),
+                        Flexible(
+                            child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('-50% (Max Frugal)',
+                                    style: TextStyle(
+                                        fontSize: 10,
+                                        color: AppColors.textMuted)))),
                       ],
                     ),
                   ],
@@ -530,7 +684,8 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                 padding: const EdgeInsets.all(AppTheme.cardPadding),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
+                  borderRadius:
+                      BorderRadius.circular(AppTheme.cardBorderRadius),
                   border: Border.all(color: AppColors.borderNeutral),
                 ),
                 child: Column(
@@ -542,14 +697,27 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                         const Expanded(
                           child: Row(
                             children: [
-                              Icon(Icons.event_repeat, color: AppColors.onSurface, size: 18),
+                              Icon(Icons.event_repeat,
+                                  color: AppColors.onSurface, size: 18),
                               SizedBox(width: 8),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('Recurring Commitments', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.onSurface)),
-                                    Text('Simulate ongoing monthly subscriptions', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                                    Text('Recurring Commitments',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.onSurface)),
+                                    Text(
+                                        'Simulate ongoing monthly subscriptions',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                            fontSize: 11,
+                                            color: AppColors.textMuted)),
                                   ],
                                 ),
                               ),
@@ -558,9 +726,12 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                         ),
                         const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: recurringDeduction > 0 ? AppColors.alertCoralSubtle : AppColors.surfaceContainerHigh,
+                            color: recurringDeduction > 0
+                                ? AppColors.alertCoralSubtle
+                                : AppColors.surfaceContainerHigh,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
@@ -568,25 +739,26 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: recurringDeduction > 0 ? AppColors.alertCoral : AppColors.textMuted,
+                              color: recurringDeduction > 0
+                                  ? AppColors.alertCoral
+                                  : AppColors.textMuted,
                             ),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
-
                     Row(
-                      children: _subscriptions
-                          .where((s) => !s.isCustom)
-                          .map((sub) {
+                      children:
+                          _subscriptions.where((s) => !s.isCustom).map((sub) {
                         final isFirst = sub.id == 'gym';
                         return Expanded(
                           child: Padding(
                             padding: EdgeInsets.only(right: isFirst ? 10 : 0),
                             child: _buildSubscriptionToggle(
                               title: sub.name,
-                              cost: 'RM ${sub.monthlyCost.toStringAsFixed(sub.monthlyCost.truncateToDouble() == sub.monthlyCost ? 0 : 2)}/mo',
+                              cost:
+                                  'RM ${sub.monthlyCost.toStringAsFixed(sub.monthlyCost.truncateToDouble() == sub.monthlyCost ? 0 : 2)}/mo',
                               icon: sub.id == 'gym'
                                   ? Icons.fitness_center
                                   : Icons.tv,
@@ -598,7 +770,8 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                       }).toList(),
                     ),
                     const SizedBox(height: 14),
-                    const Divider(height: 1, color: AppColors.surfaceContainerHigh),
+                    const Divider(
+                        height: 1, color: AppColors.surfaceContainerHigh),
                     const SizedBox(height: 12),
                     const Text(
                       'Add Custom Subscription',
@@ -617,6 +790,7 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                             key: const Key('customSubNameField'),
                             controller: _customNameCtrl,
                             decoration: const InputDecoration(
+                              labelText: 'Subscription name',
                               hintText: 'e.g. Spotify',
                               isDense: true,
                               contentPadding: EdgeInsets.symmetric(
@@ -637,6 +811,7 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                               decimal: true,
                             ),
                             decoration: const InputDecoration(
+                              labelText: 'Monthly cost (RM)',
                               hintText: 'RM/mo',
                               isDense: true,
                               contentPadding: EdgeInsets.symmetric(
@@ -676,68 +851,73 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                     ],
                     if (_subscriptions.any((s) => s.isCustom)) ...[
                       const SizedBox(height: 10),
-                      ..._subscriptions
-                          .where((s) => s.isCustom)
-                          .map((sub) => Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.surfaceContainerLow,
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: sub.isActive
-                                          ? AppColors.alertCoral
-                                              .withValues(alpha: 0.4)
-                                          : AppColors.borderNeutral,
+                      ..._subscriptions.where((s) => s.isCustom).map((sub) =>
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.surfaceContainerLow,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: sub.isActive
+                                      ? AppColors.alertCoral
+                                          .withValues(alpha: 0.4)
+                                      : AppColors.borderNeutral,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      '${sub.name} (RM ${sub.monthlyCost.toStringAsFixed(2)}/mo)',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.onSurface,
+                                        decoration: sub.isActive
+                                            ? TextDecoration.none
+                                            : TextDecoration.lineThrough,
+                                      ),
                                     ),
                                   ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          '${sub.name} (RM ${sub.monthlyCost.toStringAsFixed(2)}/mo)',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: AppColors.onSurface,
-                                            decoration: sub.isActive
-                                                ? TextDecoration.none
-                                                : TextDecoration.lineThrough,
-                                          ),
-                                        ),
-                                      ),
-                                      Switch(
-                                        key: Key('toggleCustomSub_${sub.id}'),
-                                        value: sub.isActive,
-                                        activeThumbColor: AppColors.alertCoral,
-                                        onChanged: (_) =>
-                                            _toggleSubscription(sub.id),
-                                      ),
-                                      IconButton(
-                                        key: Key('removeCustomSub_${sub.id}'),
-                                        icon: const Icon(
-                                          Icons.delete_outline,
-                                          size: 18,
-                                          color: AppColors.textMuted,
-                                        ),
-                                        onPressed: () =>
-                                            _removeCustomSubscription(sub.id),
-                                      ),
-                                    ],
+                                  Semantics(
+                                    label: 'Enable ${sub.name} subscription',
+                                    child: Switch(
+                                      key: Key('toggleCustomSub_${sub.id}'),
+                                      value: sub.isActive,
+                                      activeThumbColor: AppColors.alertCoral,
+                                      onChanged: (_) =>
+                                          _toggleSubscription(sub.id),
+                                    ),
                                   ),
-                                ),
-                              )),
+                                  IconButton(
+                                    key: Key('removeCustomSub_${sub.id}'),
+                                    tooltip: 'Remove ${sub.name} subscription',
+                                    icon: const Icon(
+                                      Icons.delete_outline,
+                                      size: 18,
+                                      color: AppColors.textMuted,
+                                    ),
+                                    onPressed: () =>
+                                        _removeCustomSubscription(sub.id),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )),
                     ],
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
+              const InsightDisclaimerBanner(compact: true),
+              const SizedBox(height: 16),
 
               // Action Buttons
               SizedBox(
@@ -750,22 +930,22 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                     await Future.delayed(const Duration(milliseconds: 700));
                     if (!mounted) return;
                     setState(() => _isSavingPlan = false);
-                    messenger.showSnackBar(
-                      const SnackBar(
-                        content: Text('Simulated plan successfully applied to your active budget!'),
-                        backgroundColor: AppColors.secondary,
-                      ),
+                    AppToast.showMessenger(
+                      messenger,
+                      'Simulated plan successfully applied to your active budget!',
                     );
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     elevation: 2,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.inputBorderRadius)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(AppTheme.inputBorderRadius)),
                   ),
-                  child: _isSavingPlan
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Row(
+                    child: _isSavingPlan
+                        ? AppLoadingInline(size: 20, color: Colors.white)
+                        : const Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(Icons.check_circle, size: 18),
@@ -775,7 +955,8 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
                                 'Apply Changes to My Budget',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                                style: TextStyle(
+                                    fontSize: 14, fontWeight: FontWeight.bold),
                               ),
                             ),
                           ],
@@ -798,43 +979,67 @@ class _SimulatorScreenState extends State<SimulatorScreen> {
     required bool isActive,
     required VoidCallback onToggle,
   }) {
-    return InkWell(
-      onTap: onToggle,
-      borderRadius: BorderRadius.circular(AppTheme.inputBorderRadius),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: isActive ? AppColors.growthMintSubtle : AppColors.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(AppTheme.inputBorderRadius),
-          border: Border.all(color: isActive ? AppColors.secondary : AppColors.borderNeutral),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Row(
-                children: [
-                  Icon(icon, size: 18, color: isActive ? AppColors.secondary : AppColors.textMuted),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.onSurface)),
-                        Text(cost, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
-                      ],
+    return Semantics(
+      button: true,
+      toggled: isActive,
+      label: '$title, $cost, ${isActive ? 'enabled' : 'disabled'}',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onToggle,
+        borderRadius: BorderRadius.circular(AppTheme.inputBorderRadius),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: isActive
+                ? AppColors.growthMintSubtle
+                : AppColors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(AppTheme.inputBorderRadius),
+            border: Border.all(
+                color:
+                    isActive ? AppColors.secondary : AppColors.borderNeutral),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Icon(icon,
+                        size: 18,
+                        color: isActive
+                            ? AppColors.secondary
+                            : AppColors.textMuted),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.onSurface)),
+                          Text(cost,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 10, color: AppColors.textMuted)),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              isActive ? Icons.check_circle : Icons.radio_button_unchecked,
-              size: 16,
-              color: isActive ? AppColors.secondary : AppColors.textMuted,
-            ),
-          ],
+              const SizedBox(width: 4),
+              Icon(
+                isActive ? Icons.check_circle : Icons.radio_button_unchecked,
+                size: 16,
+                color: isActive ? AppColors.secondary : AppColors.textMuted,
+              ),
+            ],
+          ),
         ),
       ),
     );

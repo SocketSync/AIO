@@ -78,35 +78,36 @@
   let isManageMode = false;
   let editingIndex = null;
   let showAddForm = false;
+  let searchQuery = '';
 
   function ensureModal() {
     if (modalEl) return modalEl;
     modalEl = document.createElement('div');
     modalEl.id = 'finwiseCategoryPickerModal';
-    modalEl.className = 'hidden fixed inset-0 z-[90] items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-xs p-3';
+    modalEl.className = 'hidden fixed inset-0 z-[90] items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-sm p-3';
     modalEl.addEventListener('click', function (e) {
       if (e.target === modalEl) close();
     });
     modalEl.innerHTML = `
-      <div class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
-        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/70">
+      <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
+        <div class="fw-modal-header flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A]">
           <div class="flex items-center gap-2">
-            <span id="fwCatModalTitle" class="text-sm font-bold text-slate-900">Select Category</span>
-            <span id="fwCatTypeBadge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-50 text-primary"></span>
+            <span id="fwCatModalTitle" class="text-sm font-bold text-slate-900 dark:text-slate-100">Select Category</span>
+            <span id="fwCatTypeBadge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-slate-800 text-primary dark:text-indigo-300"></span>
           </div>
-          <div class="flex items-center gap-1">
+          <div class="flex items-center gap-1.5">
             <button type="button" id="fwCatEditToggleBtn" title="Manage Categories"
-              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-primary hover:bg-indigo-50 transition-colors">
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-primary hover:bg-indigo-50 dark:text-blue-400 dark:hover:bg-slate-800 transition-colors">
               <span class="material-symbols-outlined text-[16px]" id="fwCatEditIcon">edit</span>
               <span id="fwCatEditLabel">Edit</span>
             </button>
-            <button type="button" id="fwCatCloseBtn"
-              class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
-              <span class="material-symbols-outlined text-[18px]">close</span>
+            <button type="button" id="fwCatCloseBtn" aria-label="Close category selector"
+              class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
             </button>
           </div>
         </div>
-        <div id="fwCatModalBody" class="p-4 overflow-y-auto space-y-3"></div>
+        <div id="fwCatModalBody" class="fw-modal-scroll p-4 overflow-y-auto space-y-3 bg-white dark:bg-[#0F172A]"></div>
       </div>
     `;
     document.body.appendChild(modalEl);
@@ -147,7 +148,7 @@
 
   function renderEmojiPills(targetInputId) {
     return QUICK_EMOJIS.map(em => `
-      <button type="button" onclick="document.getElementById('${targetInputId}').value='${em}'"
+      <button type="button" aria-label="Choose category icon ${em}" onclick="document.getElementById('${targetInputId}').value='${em}'"
         class="w-7 h-7 rounded-lg border border-slate-200 hover:border-primary hover:bg-indigo-50 flex items-center justify-center text-sm transition-colors">${em}</button>
     `).join('');
   }
@@ -171,49 +172,78 @@
 
     const body = document.getElementById('fwCatModalBody');
     if (!isManageMode) {
-      const tiles = list.map(cat => {
-        const isSel = cat.name === currentSelected;
-        return `
-          <button type="button" data-cat-name="${esc(cat.name)}"
-            class="fw-cat-tile rounded-xl border p-2.5 flex flex-col items-center justify-center gap-1 text-center transition-all ${
-              isSel
-                ? 'border-primary bg-indigo-50/80 ring-1 ring-primary shadow-xs'
-                : 'border-slate-200 bg-white hover:border-primary/60 hover:bg-slate-50'
-            }">
-            <span class="text-2xl leading-none">${esc(cat.emoji)}</span>
-            <span class="text-[11px] font-semibold text-slate-800 line-clamp-2 leading-tight">${esc(cat.name)}</span>
-          </button>
-        `;
-      }).join('');
+      const renderGrid = () => {
+        const q = searchQuery.trim().toLowerCase();
+        const filteredList = q
+          ? list.filter(cat => cat.name.toLowerCase().includes(q))
+          : list;
+        const tiles = filteredList.map(cat => {
+          const isSel = cat.name === currentSelected;
+          return `
+            <button type="button" data-cat-name="${esc(cat.name)}"
+              class="fw-cat-tile rounded-xl border p-2.5 flex flex-col items-center justify-center gap-1 text-center transition-all ${
+                isSel
+                  ? 'border-primary bg-indigo-50/80 ring-1 ring-primary shadow-xs'
+                  : 'border-slate-200 bg-white hover:border-primary/60 hover:bg-slate-50'
+              }">
+              <span class="text-2xl leading-none">${esc(cat.emoji)}</span>
+              <span class="text-[11px] font-semibold text-slate-800 line-clamp-2 leading-tight">${esc(cat.name)}</span>
+            </button>
+          `;
+        }).join('');
 
-      body.innerHTML = `
-        <div class="grid grid-cols-3 gap-2">
+        const emptyMsg = filteredList.length === 0
+          ? `<div class="col-span-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-center text-xs text-slate-500">No categories match "${esc(searchQuery.trim())}"</div>`
+          : '';
+
+        const gridEl = document.getElementById('fwCatGrid');
+        if (!gridEl) return;
+        gridEl.innerHTML = `
           ${tiles}
+          ${emptyMsg}
           <button type="button" id="fwCatQuickAddTile"
             class="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 hover:border-primary hover:bg-indigo-50/50 p-2.5 flex flex-col items-center justify-center gap-1 text-center transition-all">
-            <span class="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-base">+</span>
+            <span class="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-base" aria-hidden="true">+</span>
             <span class="text-[11px] font-semibold text-primary">Add</span>
           </button>
+        `;
+        gridEl.querySelectorAll('.fw-cat-tile').forEach(btn => {
+          btn.addEventListener('click', () => selectAndClose(btn.getAttribute('data-cat-name')));
+        });
+        document.getElementById('fwCatQuickAddTile').addEventListener('click', () => {
+          isManageMode = true;
+          showAddForm = true;
+          editingIndex = null;
+          renderModal();
+        });
+      };
+
+      body.innerHTML = `
+        <div class="relative">
+          <span class="material-symbols-outlined text-[16px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+          <input id="fwCatSearchInput" type="search" value="${esc(searchQuery)}" placeholder="Search categories..."
+            aria-label="Search categories"
+            class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80 text-xs font-medium text-slate-800 outline-none focus:border-primary focus:bg-white transition-all" />
         </div>
+        <div id="fwCatGrid" class="grid grid-cols-3 gap-2"></div>
       `;
 
-      body.querySelectorAll('.fw-cat-tile').forEach(btn => {
-        btn.addEventListener('click', () => selectAndClose(btn.getAttribute('data-cat-name')));
-      });
-      document.getElementById('fwCatQuickAddTile').addEventListener('click', () => {
-        isManageMode = true;
-        showAddForm = true;
-        editingIndex = null;
-        renderModal();
-      });
+      renderGrid();
+      const searchInput = document.getElementById('fwCatSearchInput');
+      if (searchInput) {
+        searchInput.addEventListener('input', function (e) {
+          searchQuery = e.target.value || '';
+          renderGrid();
+        });
+      }
     } else {
       const addFormHtml = showAddForm ? `
         <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2.5">
           <div class="text-xs font-bold text-primary">New ${type === 'income' ? 'Income' : 'Expense'} Category</div>
           <div class="flex items-center gap-2">
-            <input id="fwNewCatEmoji" type="text" maxlength="4" value="🏷️"
+            <input id="fwNewCatEmoji" type="text" aria-label="New category emoji" maxlength="4" value="🏷️"
               class="w-14 text-center rounded-lg border border-slate-300 bg-white py-2 text-base outline-none focus:border-primary" />
-            <input id="fwNewCatName" type="text" maxlength="40" placeholder="Category name (e.g. Pets, Gym)"
+            <input id="fwNewCatName" type="text" aria-label="New category name" maxlength="40" placeholder="Category name (e.g. Pets, Gym)"
               class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium outline-none focus:border-primary" />
           </div>
           <div class="flex flex-wrap gap-1">${renderEmojiPills('fwNewCatEmoji')}</div>
@@ -235,9 +265,9 @@
           return `
             <div class="rounded-xl border border-primary/50 bg-indigo-50/30 p-2.5 space-y-2">
               <div class="flex items-center gap-2">
-                <input id="fwEditCatEmoji" type="text" maxlength="4" value="${esc(cat.emoji)}"
+                <input id="fwEditCatEmoji" type="text" aria-label="Category emoji" maxlength="4" value="${esc(cat.emoji)}"
                   class="w-12 text-center rounded-lg border border-slate-300 bg-white py-1.5 text-base outline-none focus:border-primary" />
-                <input id="fwEditCatName" type="text" maxlength="40" value="${esc(cat.name)}"
+                <input id="fwEditCatName" type="text" aria-label="Category name" maxlength="40" value="${esc(cat.name)}"
                   class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium outline-none focus:border-primary" />
               </div>
               <div class="flex flex-wrap gap-1">${renderEmojiPills('fwEditCatEmoji')}</div>
@@ -257,19 +287,19 @@
             <div class="flex items-center gap-0.5 shrink-0">
               <button type="button" data-move-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Move up"
                 class="p-1 rounded text-slate-400 hover:text-slate-700 disabled:opacity-25">
-                <span class="material-symbols-outlined text-[16px]">arrow_upward</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_upward</span>
               </button>
               <button type="button" data-move-down="${idx}" ${idx === list.length - 1 ? 'disabled' : ''} title="Move down"
                 class="p-1 rounded text-slate-400 hover:text-slate-700 disabled:opacity-25">
-                <span class="material-symbols-outlined text-[16px]">arrow_downward</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_downward</span>
               </button>
               <button type="button" data-edit-idx="${idx}" title="Rename or change emoji"
                 class="p-1 rounded text-slate-500 hover:text-primary hover:bg-indigo-50">
-                <span class="material-symbols-outlined text-[16px]">edit</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
               </button>
               <button type="button" data-del-idx="${idx}" ${list.length <= 1 ? 'disabled' : ''} title="Delete category"
                 class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-25">
-                <span class="material-symbols-outlined text-[16px]">delete</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
               </button>
             </div>
           </div>
@@ -397,6 +427,7 @@
     isManageMode = false;
     editingIndex = null;
     showAddForm = false;
+    searchQuery = '';
     const modal = ensureModal();
     renderModal();
     modal.classList.remove('hidden');
@@ -404,6 +435,7 @@
   }
 
   function close() {
+    searchQuery = '';
     if (!modalEl) return;
     modalEl.classList.add('hidden');
     modalEl.classList.remove('flex');
