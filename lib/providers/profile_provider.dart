@@ -68,7 +68,6 @@ class ProfileProvider extends ChangeNotifier {
   Future<void> load(AuthService auth) async {
     final user = auth.currentUser;
     if (user == null) return;
-    if (_isLoading) return;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();

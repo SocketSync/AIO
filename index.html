@@ -31,7 +31,6 @@
     html { height: auto; min-height: 100vh; overflow-y: auto; overflow-x: hidden; scroll-behavior: smooth; }
     body { height: auto; min-height: 100vh; overflow-x: clip; font-family: 'Inter', sans-serif; }
   </style>
-  <link rel="stylesheet" href="css/global-feedback.css">
 </head>
 <body class="bg-slate-900 text-white min-h-screen flex flex-col items-center justify-center p-4">
 
@@ -47,7 +46,7 @@
     <p class="text-xs text-slate-400 mb-6 leading-relaxed break-words max-w-full" id="status-desc">Verifying your Google credentials and synchronizing with Supabase...</p>
 
     <!-- Spinner -->
-    <div class="fw-spinner" id="spinner" style="width:32px;height:32px;border-width:3px" role="status" aria-live="polite"></div>
+    <div class="w-8 h-8 border-3 border-emerald-400 border-t-transparent rounded-full animate-spin mb-4" id="spinner"></div>
 
     <div class="text-[11px] text-slate-500 flex items-center gap-1.5" id="status-footer">
       <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -66,7 +65,6 @@
 
   </div>
 
-  <script src="global-feedback.js"></script>
   <script>
     const SUPABASE_URL = "https://vcxxsffdsznmqtpghrss.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZjeHhzZmZkc3pubXF0cGdocnNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyMjgwOTMsImV4cCI6MjEwOTgwNDA5M30.bxxoU1PgcSeOMkss5kx71dI3P67eTL9bk9TzaJC_1VM";
@@ -125,11 +123,10 @@
                         (hashParams ? (hashParams.get('error_description') || hashParams.get('error')) : null);
 
       if (errorDesc) {
-        FWFeedback.showError(null, {
-          title: 'Sign-in failed',
-          message: decodeURIComponent(errorDesc),
-          onRetry: function () { window.location.href = 'login.html'; }
-        });
+        document.getElementById('status-title').textContent = 'Sign-in Notice';
+        document.getElementById('status-desc').textContent = decodeURIComponent(errorDesc);
+        document.getElementById('spinner').classList.add('hidden');
+        document.getElementById('manual-action').classList.remove('hidden');
         return;
       }
 

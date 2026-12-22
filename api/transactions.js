@@ -7,8 +7,6 @@ const defaultSeedTransactions = [
     "type": "income",
     "category": "Salary",
     "category_id": "salary",
-    "account_type": "Bank",
-    "account_name": "Maybank",
     "date": "2026-11-12",
     "receipt_items": []
   },
@@ -20,8 +18,6 @@ const defaultSeedTransactions = [
     "type": "expense",
     "category": "Shopping",
     "category_id": "shopping",
-    "account_type": "Bank",
-    "account_name": "CIMB Bank",
     "date": "2026-11-01",
     "receipt_items": [
       { "item_name": "Nike Sneakers", "price": 199.00, "quantity": 1, "category": "Clothing" },
@@ -36,8 +32,6 @@ const defaultSeedTransactions = [
     "type": "expense",
     "category": "Shopping",
     "category_id": "shopping",
-    "account_type": "E-Wallet",
-    "account_name": "TNG eWallet",
     "date": "2026-11-03",
     "receipt_items": [
       { "item_name": "Casual Running Shoes", "price": 169.00, "quantity": 1, "category": "Clothing" },
@@ -52,8 +46,6 @@ const defaultSeedTransactions = [
     "type": "expense",
     "category": "Groceries",
     "category_id": "groceries",
-    "account_type": "Bank",
-    "account_name": "Maybank",
     "date": "2026-11-12",
     "receipt_items": [
       { "item_name": "Organic Bananas", "price": 14.50, "quantity": 1, "category": "Groceries" },
@@ -69,8 +61,6 @@ const defaultSeedTransactions = [
     "type": "expense",
     "category": "Food & Dining",
     "category_id": "food_dining",
-    "account_type": "Cash",
-    "account_name": "Cash",
     "date": "2026-11-11",
     "receipt_items": [
       { "item_name": "Flat White Coffee", "price": 13.00, "quantity": 1, "category": "Food & Dining" },
@@ -85,8 +75,6 @@ const defaultSeedTransactions = [
     "type": "expense",
     "category": "Bills & Utilities",
     "category_id": "bills_utilities",
-    "account_type": "Bank",
-    "account_name": "Public Bank",
     "date": "2026-11-10",
     "receipt_items": []
   },
@@ -98,8 +86,6 @@ const defaultSeedTransactions = [
     "type": "expense",
     "category": "Transportation",
     "category_id": "transportation",
-    "account_type": "E-Wallet",
-    "account_name": "TNG eWallet",
     "date": "2026-11-07",
     "receipt_items": []
   }

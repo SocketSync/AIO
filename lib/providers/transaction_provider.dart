@@ -14,16 +14,11 @@ class TransactionProvider extends ChangeNotifier {
   final AiPurchaseInsightsService _aiPurchaseInsightsService;
   final bool _ownsAiPurchaseInsightsService;
 
-  final int _pageSize;
-
   TransactionProvider({
     AiPurchaseInsightsService? aiPurchaseInsightsService,
-    int pageSize = 15,
   })  : _aiPurchaseInsightsService =
             aiPurchaseInsightsService ?? AiPurchaseInsightsService(),
-        _ownsAiPurchaseInsightsService = aiPurchaseInsightsService == null,
-        _pageSize = pageSize < 1 ? 15 : pageSize,
-        _visibleCount = pageSize < 1 ? 15 : pageSize;
+        _ownsAiPurchaseInsightsService = aiPurchaseInsightsService == null;
 
   List<TransactionRecord> _transactions = [];
   bool _isLoading = false;
@@ -32,12 +27,11 @@ class TransactionProvider extends ChangeNotifier {
   int _sessionEpoch = 0;
   bool _disposed = false;
 
-  // Filters & pagination (AIO-159)
+  // Filters
   String? _selectedCategory;
   TransactionType? _selectedType;
   DateTime? _selectedMonth;
   String _searchQuery = '';
-  int _visibleCount;
   String? _recentAiPurchaseInsight;
   String? _recentAiPurchaseInsightEngine;
   String? _recentAiPurchaseInsightError;
@@ -67,33 +61,6 @@ class TransactionProvider extends ChangeNotifier {
       _isGeneratingRecentAiPurchaseInsight;
   int get recentExpenseCount =>
       AiPurchaseInsightsService.buildRecentExpensePayload(_transactions).length;
-  int get pageSize => _pageSize;
-
-  List<TransactionRecord> get paginatedTransactions {
-    final all = filteredTransactions;
-    if (all.length <= _visibleCount) return all;
-    return all.take(_visibleCount).toList();
-  }
-
-  bool get hasMoreTransactions => filteredTransactions.length > _visibleCount;
-
-  int get remainingTransactionCount {
-    final remaining = filteredTransactions.length - _visibleCount;
-    return remaining > 0 ? remaining : 0;
-  }
-
-  void loadMoreTransactions() {
-    final total = filteredTransactions.length;
-    if (_visibleCount >= total) return;
-    _visibleCount = (_visibleCount + _pageSize).clamp(0, total);
-    notifyListeners();
-  }
-
-  void resetPagination() {
-    if (_visibleCount == _pageSize) return;
-    _visibleCount = _pageSize;
-    notifyListeners();
-  }
 
   List<TransactionRecord> get _monthScopedTransactions {
     final month = _selectedMonth;
@@ -329,7 +296,6 @@ class TransactionProvider extends ChangeNotifier {
       final fetched = await _databaseService.getTransactions(userId);
       if (epoch != _sessionEpoch || _disposed) return;
       _transactions = fetched;
-      _visibleCount = _pageSize;
       _invalidateRecentAiPurchaseInsight();
     } catch (e) {
       if (epoch != _sessionEpoch || _disposed) return;
@@ -439,39 +405,33 @@ class TransactionProvider extends ChangeNotifier {
   // Set filter options
   void setCategoryFilter(String? categoryId) {
     _selectedCategory = categoryId;
-    _visibleCount = _pageSize;
     notifyListeners();
   }
 
   void setTypeFilter(TransactionType? type) {
     _selectedType = type;
-    _visibleCount = _pageSize;
     notifyListeners();
   }
 
   void setSearchQuery(String query) {
     _searchQuery = query;
-    _visibleCount = _pageSize;
     notifyListeners();
   }
 
   void setMonthFilter(DateTime? month) {
     _selectedMonth = month == null ? null : DateTime(month.year, month.month, 1);
-    _visibleCount = _pageSize;
     notifyListeners();
   }
 
   void previousMonth() {
     final base = _selectedMonth ?? DateTime.now();
     _selectedMonth = DateTime(base.year, base.month - 1, 1);
-    _visibleCount = _pageSize;
     notifyListeners();
   }
 
   void nextMonth() {
     final base = _selectedMonth ?? DateTime.now();
     _selectedMonth = DateTime(base.year, base.month + 1, 1);
-    _visibleCount = _pageSize;
     notifyListeners();
   }
 
@@ -480,7 +440,6 @@ class TransactionProvider extends ChangeNotifier {
     _selectedType = null;
     _selectedMonth = null;
     _searchQuery = '';
-    _visibleCount = _pageSize;
     notifyListeners();
   }
 
@@ -489,7 +448,6 @@ class TransactionProvider extends ChangeNotifier {
     _sessionEpoch++;
     _invalidateRecentAiPurchaseInsight();
     _transactions = [];
-    _visibleCount = _pageSize;
     _isLoading = false;
     _errorMessage = null;
     _currentUserId = '';

@@ -1,17 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/category_item.dart';
-import '../models/receipt_extraction_confidence.dart';
 import '../models/transaction_record.dart';
 import '../providers/transaction_provider.dart';
 import '../theme/app_theme.dart';
-import '../utils/receipt_total_validator.dart';
-import '../widgets/global_feedback.dart';
-import '../widgets/receipt_total_validation_banner.dart';
-import '../widgets/receipt_scan_retry_panel.dart';
-import '../widgets/receipt_confidence_banner.dart';
-import '../widgets/scanner_permission_guidance.dart';
-import 'receipt_scan_review_screen.dart';
 
 enum ReceiptScanState {
   idle,
@@ -24,18 +17,12 @@ class ReceiptScannerScreen extends StatefulWidget {
   final bool returnExtractedToForm;
   final ReceiptScanState initialState;
   final String? initialErrorMessage;
-  final ReceiptScanFailureReason? initialFailureReason;
-  final int initialRetryAttempts;
-  final ScannerPermissionStatus initialPermissionStatus;
 
   const ReceiptScannerScreen({
     super.key,
     this.returnExtractedToForm = false,
     this.initialState = ReceiptScanState.idle,
     this.initialErrorMessage,
-    this.initialFailureReason,
-    this.initialRetryAttempts = 0,
-    this.initialPermissionStatus = ScannerPermissionStatus.granted,
   });
 
   @override
@@ -43,11 +30,7 @@ class ReceiptScannerScreen extends StatefulWidget {
 }
 
 class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
-  static const List<String> _modeLabels = [
-    'Receipt',
-    'Invoice',
-    'Utility Bill'
-  ];
+  static const List<String> _modeLabels = ['Receipt', 'Invoice', 'Utility Bill'];
   static const List<String> _modeCategories = [
     'food_dining',
     'shopping',
@@ -57,10 +40,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   bool _flashActive = false;
   int _selectedMode = 0;
   late ReceiptScanState _scanState;
-  late ScannerPermissionStatus _permissionStatus;
   String? _errorMessage;
-  late ReceiptScanFailureReason _failureReason;
-  late int _retryAttempts;
   bool _isConfirming = false;
   int _scanEpoch = 0;
 
@@ -74,28 +54,14 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   void initState() {
     super.initState();
     _scanState = widget.initialState;
-    _permissionStatus = widget.initialPermissionStatus;
     _errorMessage = widget.initialErrorMessage;
-    _failureReason = widget.initialFailureReason ??
-        classifyReceiptScanError(widget.initialErrorMessage);
-    _retryAttempts = widget.initialRetryAttempts;
-    _merchantController.addListener(_onPreviewFieldChanged);
-    _amountController.addListener(_onPreviewFieldChanged);
     if (_scanState == ReceiptScanState.preview) {
       _populatePresetForMode(_selectedMode);
     }
   }
 
-  void _onPreviewFieldChanged() {
-    if (_scanState == ReceiptScanState.preview && mounted) {
-      setState(() {});
-    }
-  }
-
   @override
   void dispose() {
-    _merchantController.removeListener(_onPreviewFieldChanged);
-    _amountController.removeListener(_onPreviewFieldChanged);
     _merchantController.dispose();
     _amountController.dispose();
     super.dispose();
@@ -107,48 +73,23 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
       _amountController.text = '224.00';
       _selectedCategoryId = 'shopping';
       _extractedItems = [
-        {
-          'item_name': 'Nike Sneakers',
-          'price': 199.00,
-          'quantity': 1,
-          'category': 'Shopping'
-        },
-        {
-          'item_name': 'Colgate Toothpaste',
-          'price': 12.50,
-          'quantity': 2,
-          'category': 'Groceries'
-        },
+        {'item_name': 'Nike Sneakers', 'price': 199.00, 'quantity': 1, 'category': 'Shopping'},
+        {'item_name': 'Colgate Toothpaste', 'price': 12.50, 'quantity': 2, 'category': 'Groceries'},
       ];
     } else if (mode == 2) {
       _merchantController.text = 'Tenaga Nasional Berhad';
       _amountController.text = '115.80';
       _selectedCategoryId = 'bills_utilities';
       _extractedItems = [
-        {
-          'item_name': 'Monthly Electricity Tariff',
-          'price': 115.80,
-          'quantity': 1,
-          'category': 'Bills & Utilities'
-        },
+        {'item_name': 'Monthly Electricity Tariff', 'price': 115.80, 'quantity': 1, 'category': 'Bills & Utilities'},
       ];
     } else {
       _merchantController.text = 'Campus Bistro Cafeteria';
       _amountController.text = '9.50';
       _selectedCategoryId = 'food_dining';
       _extractedItems = [
-        {
-          'item_name': 'Nasi Campur + Ayam Berempah',
-          'price': 7.50,
-          'quantity': 1,
-          'category': 'Food & Dining'
-        },
-        {
-          'item_name': 'Teh O Ais Limau',
-          'price': 2.00,
-          'quantity': 1,
-          'category': 'Food & Dining'
-        },
+        {'item_name': 'Nasi Campur + Ayam Berempah', 'price': 7.50, 'quantity': 1, 'category': 'Food & Dining'},
+        {'item_name': 'Teh O Ais Limau', 'price': 2.00, 'quantity': 1, 'category': 'Food & Dining'},
       ];
     }
     _selectedDate = DateTime.now();
@@ -162,9 +103,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     });
 
     await Future.delayed(const Duration(milliseconds: 350));
-    if (!mounted ||
-        epoch != _scanEpoch ||
-        _scanState != ReceiptScanState.scanning) {
+    if (!mounted || epoch != _scanEpoch || _scanState != ReceiptScanState.scanning) {
       return;
     }
 
@@ -187,25 +126,6 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     setState(() {
       _scanState = ReceiptScanState.idle;
       _errorMessage = null;
-      _retryAttempts = 0;
-      _extractedItems = [];
-      _merchantController.clear();
-      _amountController.clear();
-    });
-  }
-
-  void _retryFromError() {
-    setState(() {
-      _retryAttempts++;
-    });
-    _startDemoScan();
-  }
-
-  void _switchToManualEntry() {
-    _scanEpoch++;
-    setState(() {
-      _scanState = ReceiptScanState.preview;
-      _errorMessage = null;
       _extractedItems = [];
       _merchantController.clear();
       _amountController.clear();
@@ -226,29 +146,73 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
 
   void _removeItemAt(int index) {
     setState(() {
-      _extractedItems = List<Map<String, dynamic>>.from(_extractedItems)
-        ..removeAt(index);
+      _extractedItems = List<Map<String, dynamic>>.from(_extractedItems)..removeAt(index);
     });
   }
 
-  Future<void> _showAddItemDialog({int? editIndex}) async {
-    final existing = editIndex != null ? _extractedItems[editIndex] : null;
+  Future<void> _showAddItemDialog() async {
+    final nameCtrl = TextEditingController();
+    final qtyCtrl = TextEditingController(text: '1');
+    final priceCtrl = TextEditingController(text: '0.00');
     final added = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => ReceiptLineItemDialog(
-        categoryName: CategoryItem.getById(_selectedCategoryId).name,
-        existingItem: existing,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Add Receipt Line Item'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              decoration: const InputDecoration(labelText: 'Item Name'),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: qtyCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Qty'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: priceCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'Price (RM)'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              final name = nameCtrl.text.trim();
+              if (name.isEmpty) return;
+              final qty = (int.tryParse(qtyCtrl.text.trim()) ?? 1).clamp(1, 999);
+              final price = (double.tryParse(priceCtrl.text.trim()) ?? 0.0).clamp(0.0, 1000000.0);
+              Navigator.pop(ctx, {
+                'item_name': name,
+                'quantity': qty,
+                'price': price,
+                'category': CategoryItem.getById(_selectedCategoryId).name,
+              });
+            },
+            child: const Text('Add Item'),
+          ),
+        ],
       ),
     );
+    nameCtrl.dispose();
+    qtyCtrl.dispose();
+    priceCtrl.dispose();
     if (added != null && mounted) {
       setState(() {
-        if (editIndex != null) {
-          final copy = List<Map<String, dynamic>>.from(_extractedItems);
-          copy[editIndex] = added;
-          _extractedItems = copy;
-        } else {
-          _extractedItems = [..._extractedItems, added];
-        }
+        _extractedItems = [..._extractedItems, added];
       });
     }
   }
@@ -260,8 +224,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     if (merchant.isEmpty || amount <= 0 || amount > 1000000000) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content:
-              Text('Please provide a valid merchant name and positive amount.'),
+          content: Text('Please provide a valid merchant name and positive amount.'),
           backgroundColor: AppColors.error,
         ),
       );
@@ -301,8 +264,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-              'Receipt expense of RM ${amount.toStringAsFixed(2)} logged!'),
+          content: Text('Receipt expense of RM ${amount.toStringAsFixed(2)} logged!'),
           backgroundColor: AppColors.secondary,
         ),
       );
@@ -310,8 +272,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text(provider.errorMessage ?? 'Could not log receipt expense.'),
+          content: Text(provider.errorMessage ?? 'Could not log receipt expense.'),
           backgroundColor: AppColors.error,
         ),
       );
@@ -326,24 +287,15 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
         backgroundColor: AppColors.surface,
         elevation: 0,
         leading: IconButton(
-          tooltip: 'Back',
           icon: const Icon(Icons.arrow_back, color: AppColors.onSurface),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: const Text(
           'Smart Receipt AI',
-          style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.onSurface),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.onSurface),
         ),
         centerTitle: true,
         actions: [
-          IconButton(
-            tooltip: 'Camera & Permission Help',
-            icon: const Icon(Icons.help_outline, color: AppColors.outline),
-            onPressed: () => showScannerPermissionHelpDialog(context),
-          ),
           IconButton(
             tooltip: 'Toggle Flash',
             icon: Icon(
@@ -377,13 +329,10 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  if (_scanState == ReceiptScanState.idle)
-                    _buildIdleViewfinder(),
-                  if (_scanState == ReceiptScanState.scanning)
-                    _buildScanningView(),
+                  if (_scanState == ReceiptScanState.idle) _buildIdleViewfinder(),
+                  if (_scanState == ReceiptScanState.scanning) _buildScanningView(),
                   if (_scanState == ReceiptScanState.error) _buildErrorView(),
-                  if (_scanState == ReceiptScanState.preview)
-                    _buildPreviewSheet(),
+                  if (_scanState == ReceiptScanState.preview) _buildPreviewSheet(),
                 ],
               ),
             ),
@@ -395,23 +344,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
 
   Widget _buildIdleViewfinder() {
     final modeName = _modeLabels[_selectedMode];
-    final showPermissionGuidance =
-        _permissionStatus != ScannerPermissionStatus.granted &&
-            _permissionStatus != ScannerPermissionStatus.prompt;
     return Column(
       children: [
-        if (showPermissionGuidance)
-          ScannerPermissionGuidanceCard(
-            status: _permissionStatus,
-            onRetryCamera: () {
-              setState(() => _permissionStatus = ScannerPermissionStatus.granted);
-              _startDemoScan();
-            },
-            onUploadInstead: _startDemoScan,
-            onDismiss: () => setState(
-              () => _permissionStatus = ScannerPermissionStatus.granted,
-            ),
-          ),
         Container(
           width: double.infinity,
           height: 220,
@@ -443,9 +377,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    _flashActive
-                        ? Icons.flash_on
-                        : Icons.document_scanner_outlined,
+                    _flashActive ? Icons.flash_on : Icons.document_scanner_outlined,
                     size: 40,
                     color: AppColors.secondaryFixed,
                   ),
@@ -479,8 +411,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ),
@@ -492,8 +423,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                 label: const Text('Upload Receipt'),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ),
@@ -523,14 +453,11 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
       ),
       child: Column(
         children: [
-          AppLoadingInline(message: 'Extracting merchant & line items...'),
+          const CircularProgressIndicator(color: AppColors.primary),
           const SizedBox(height: 16),
           const Text(
             'Extracting merchant & line items...',
-            style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                color: AppColors.onSurface),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.onSurface),
           ),
           const SizedBox(height: 6),
           const Text(
@@ -550,57 +477,259 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   }
 
   Widget _buildErrorView() {
-    return ReceiptScanRetryPanel(
-      reason: _failureReason,
-      errorMessage: _errorMessage,
-      retryAttempts: _retryAttempts,
-      onRetry: _retryFromError,
-      onBackToCapture: _resetToCapture,
-      onEnterManually: _switchToManualEntry,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.alertCoralSubtle.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.alertCoral.withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        children: [
+          const Icon(Icons.error_outline, color: AppColors.alertCoral, size: 36),
+          const SizedBox(height: 10),
+          const Text(
+            'Receipt Extraction Failed',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _errorMessage ?? 'Unable to read receipt image. Please check lighting and try again.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _startDemoScan,
+                  icon: const Icon(Icons.refresh, size: 16),
+                  label: const Text('Retry Scan'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _resetToCapture,
+                  child: const Text('Back to Capture'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildPreviewSheet() {
-    final parsedAmount =
-        double.tryParse(_amountController.text.trim()) ?? 0.0;
-    final confidenceReport = ReceiptConfidenceAnalyzer.evaluate(
-      merchant: _merchantController.text,
-      amount: parsedAmount,
-      date: _selectedDate,
-      categoryId: _selectedCategoryId,
-      items: _extractedItems,
-    );
+    final expenseCategories = CategoryItem.defaultCategories.where((c) => c.isExpense).toList();
+    if (!expenseCategories.any((c) => c.id == _selectedCategoryId)) {
+      _selectedCategoryId = expenseCategories.first.id;
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ReceiptConfidenceBanner(report: confidenceReport),
-        ReceiptTotalValidationBanner(
-          result: ReceiptTotalValidator.validate(
-            declaredTotal:
-                double.tryParse(_amountController.text.trim()) ?? 0.0,
-            items: _extractedItems,
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.borderNeutral),
           ),
-          onUseItemsSubtotal: (subtotal) {
-            setState(() {
-              _amountController.text = subtotal.toStringAsFixed(2);
-            });
-          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Review & Edit Extracted Details',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppColors.growthMintSubtle,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text('Parsed', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.secondary)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _merchantController,
+                decoration: const InputDecoration(
+                  labelText: 'Merchant / Description',
+                  prefixIcon: Icon(Icons.storefront, size: 18),
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _amountController,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(
+                        labelText: 'Total Amount (RM)',
+                        prefixText: 'RM ',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: InkWell(
+                      onTap: _pickDate,
+                      borderRadius: BorderRadius.circular(8),
+                      child: InputDecorator(
+                        decoration: const InputDecoration(
+                          labelText: 'Date',
+                          border: OutlineInputBorder(),
+                        ),
+                        child: Text(DateFormat('yyyy-MM-dd').format(_selectedDate)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: _selectedCategoryId,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Category',
+                  border: OutlineInputBorder(),
+                ),
+                items: expenseCategories
+                    .map((c) => DropdownMenuItem(value: c.id, child: Text(c.name, overflow: TextOverflow.ellipsis)))
+                    .toList(),
+                onChanged: (val) {
+                  if (val != null) setState(() => _selectedCategoryId = val);
+                },
+              ),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Extracted Line Items (${_extractedItems.length})',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textMuted),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _showAddItemDialog,
+                    icon: const Icon(Icons.add, size: 16),
+                    label: const Text('Add Item'),
+                  ),
+                ],
+              ),
+              if (_extractedItems.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    'No line items extracted. Tap "Add Item" if you want itemized tracking.',
+                    style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                  ),
+                )
+              else
+                ...List.generate(_extractedItems.length, (idx) {
+                  final item = _extractedItems[idx];
+                  final name = (item['item_name'] ?? 'Item').toString();
+                  final qty = (item['quantity'] as num?)?.toInt() ?? 1;
+                  final price = (item['price'] as num?)?.toDouble() ?? 0.0;
+                  return ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('${qty}x $name', style: const TextStyle(fontSize: 13)),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'RM ${price.toStringAsFixed(2)}',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                        IconButton(
+                          tooltip: 'Remove item',
+                          icon: const Icon(Icons.close, size: 16, color: AppColors.alertCoral),
+                          onPressed: () => _removeItemAt(idx),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              const SizedBox(height: 12),
+              Consumer<TransactionProvider>(
+                builder: (context, txProv, _) => Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.alertCoralSubtle,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.auto_awesome, size: 16, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          txProv.aiPurchaseInsight,
+                          style: const TextStyle(fontSize: 11, color: AppColors.onSurface, height: 1.3),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-        ReceiptScanReviewContent(
-          merchantController: _merchantController,
-          amountController: _amountController,
-          selectedDate: _selectedDate,
-          selectedCategoryId: _selectedCategoryId,
-          extractedItems: _extractedItems,
-          isConfirming: _isConfirming,
-          onPickDate: _pickDate,
-          onCategoryChanged: (val) => setState(() => _selectedCategoryId = val),
-          onAddItem: () => _showAddItemDialog(),
-          onEditItem: (idx) => _showAddItemDialog(editIndex: idx),
-          onRemoveItem: _removeItemAt,
-          onConfirm: _confirmAndLogExpense,
-          onRetake: _resetToCapture,
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: ElevatedButton(
+            onPressed: _isConfirming ? null : _confirmAndLogExpense,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              elevation: 2,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: _isConfirming
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.check_circle, size: 18),
+                      SizedBox(width: 8),
+                      Text('Confirm & Log Expense', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          height: 44,
+          child: TextButton.icon(
+            onPressed: _resetToCapture,
+            icon: const Icon(Icons.refresh, size: 16, color: AppColors.textMuted),
+            label: const Text('Retake / Scan Another Receipt', style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+          ),
         ),
       ],
     );
@@ -609,43 +738,29 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   Widget _buildModeTab(int index, String label) {
     final isSelected = _selectedMode == index;
     return Expanded(
-      child: Semantics(
-        button: true,
-        selected: isSelected,
-        label: '$label receipt scan mode',
-        excludeSemantics: true,
-        child: GestureDetector(
-          onTap: () => setState(() {
-            _selectedMode = index;
-            _selectedCategoryId = _modeCategories[index];
-            if (_scanState == ReceiptScanState.preview) {
-              _populatePresetForMode(index);
-            }
-          }),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? AppColors.surfaceContainerLowest
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 4)
-                    ]
-                  : null,
-            ),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: isSelected ? AppColors.primary : AppColors.textMuted,
-              ),
+      child: GestureDetector(
+        onTap: () => setState(() {
+          _selectedMode = index;
+          _selectedCategoryId = _modeCategories[index];
+          if (_scanState == ReceiptScanState.preview) {
+            _populatePresetForMode(index);
+          }
+        }),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.surfaceContainerLowest : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: isSelected ? [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4)] : null,
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: isSelected ? AppColors.primary : AppColors.textMuted,
             ),
           ),
         ),

@@ -2,8 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
-import '../utils/error_mapper.dart';
-import '../widgets/global_feedback.dart';
 
 /// Provides the password-reset request, confirmation, and resend flow.
 class ForgotPasswordScreen extends StatefulWidget {
@@ -88,12 +86,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (success) {
       _startCooldown();
     } else {
-      AppToast.error(
-        context,
-        ErrorMapper.mapError(
-          AuthService().errorMessage ??
-              'Unable to send reset email. Please try again.',
-        ).message,
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.error,
+          content: Text(
+            AuthService().errorMessage ??
+                'Unable to send reset email. Please try again.',
+          ),
+        ),
       );
     }
   }
@@ -106,7 +106,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          tooltip: 'Back',
           icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -134,15 +133,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   width: 72,
                   height: 72,
                   decoration: BoxDecoration(
-                    color: _emailSent
-                        ? AppColors.growthMintSubtle
-                        : AppColors.surfaceContainerHigh,
+                    color: _emailSent ? AppColors.growthMintSubtle : AppColors.surfaceContainerHigh,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    _emailSent
-                        ? Icons.mark_email_read_outlined
-                        : Icons.lock_reset_rounded,
+                    _emailSent ? Icons.mark_email_read_outlined : Icons.lock_reset_rounded,
                     size: 36,
                     color: _emailSent ? AppColors.secondary : AppColors.primary,
                   ),
@@ -195,26 +190,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
-                          labelText: 'Email address',
                           hintText: 'e.g. your.email@gmail.com',
-                          prefixIcon: const Icon(Icons.mail_outline,
-                              size: 20, color: AppColors.textMuted),
+                          prefixIcon: const Icon(Icons.mail_outline, size: 20, color: AppColors.textMuted),
                           filled: true,
                           fillColor: AppColors.surfaceContainerLowest,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                                color: AppColors.borderNeutral),
+                            borderSide: const BorderSide(color: AppColors.borderNeutral),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                                color: AppColors.borderNeutral),
+                            borderSide: const BorderSide(color: AppColors.borderNeutral),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                                color: AppColors.primary, width: 1.8),
+                            borderSide: const BorderSide(color: AppColors.primary, width: 1.8),
                           ),
                         ),
                         validator: (value) {
@@ -238,14 +228,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             elevation: 1,
                           ),
                           child: _isLoading
-                              ? AppLoadingInline(
-                                  size: 20,
-                                  color: Colors.white,
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                 )
                               : const Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
@@ -254,9 +244,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                     SizedBox(width: 8),
                                     Text(
                                       'Send Reset Link',
-                                      style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold),
+                                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                                     ),
                                   ],
                                 ),
@@ -278,8 +266,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.mark_email_read,
-                              color: AppColors.secondary, size: 22),
+                          Icon(Icons.mark_email_read, color: AppColors.secondary, size: 22),
                           SizedBox(width: 10),
                           Expanded(
                             child: Text(
@@ -296,10 +283,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       const SizedBox(height: 10),
                       const Text(
                         'Click the link in the email to set a new password. If you do not see it within a few minutes, check your spam or promotions folder.',
-                        style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textMuted,
-                            height: 1.4),
+                        style: TextStyle(fontSize: 12, color: AppColors.textMuted, height: 1.4),
                       ),
                       const SizedBox(height: 14),
                       SizedBox(
@@ -309,15 +293,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                               ? null
                               : _handleResendResetLink,
                           style: OutlinedButton.styleFrom(
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10)),
-                            side: const BorderSide(
-                                color: AppColors.borderNeutral),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            side: const BorderSide(color: AppColors.borderNeutral),
                           ),
                           child: _isLoading
-                              ? AppLoadingInline(
-                                  size: 16,
-                                  color: AppColors.primary,
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
                                 )
                               : Text(
                                   _resendCooldown > 0
@@ -342,8 +325,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               Center(
                 child: TextButton.icon(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.arrow_back,
-                      size: 16, color: AppColors.primary),
+                  icon: const Icon(Icons.arrow_back, size: 16, color: AppColors.primary),
                   label: const Text(
                     'Back to Sign In',
                     style: TextStyle(
@@ -369,3 +351,4 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     );
   }
 }
+

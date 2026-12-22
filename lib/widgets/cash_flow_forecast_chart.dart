@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import '../models/transaction_record.dart';
-import '../services/cash_flow_forecasting_engine.dart';
 import '../theme/app_theme.dart';
 
 /// Represents one point in the 6-month cash-flow trajectory (`M-2` .. `M+3`).
@@ -115,8 +114,6 @@ class InteractiveCashFlowForecastChart extends StatefulWidget {
   final List<DateTime> monthDates;
   final double predictedSurplus;
   final String surplusLabel;
-  final String currency;
-  final List<RecurringCashFlow> recurringItems;
 
   const InteractiveCashFlowForecastChart({
     super.key,
@@ -124,8 +121,6 @@ class InteractiveCashFlowForecastChart extends StatefulWidget {
     required this.monthDates,
     required this.predictedSurplus,
     required this.surplusLabel,
-    this.currency = 'RM',
-    this.recurringItems = const [],
   });
 
   @override
@@ -136,42 +131,6 @@ class InteractiveCashFlowForecastChart extends StatefulWidget {
 class _InteractiveCashFlowForecastChartState
     extends State<InteractiveCashFlowForecastChart> {
   int _selectedIndex = 5;
-
-  String _formatSignedAmount(double value) {
-    final formatted = NumberFormat('#,##0.00', 'en_US').format(value.abs());
-    if (value == 0) return '${widget.currency} $formatted';
-    return '${value > 0 ? '+' : '-'}${widget.currency} $formatted';
-  }
-
-  String _buildSummary(CashFlowForecastSeries series) {
-    final points = series.points;
-    final current = points[2];
-    final end = points.last;
-    final minimum = points.reduce(
-      (a, b) => a.netAmount <= b.netAmount ? a : b,
-    );
-    final maximum = points.reduce(
-      (a, b) => a.netAmount >= b.netAmount ? a : b,
-    );
-    final difference = end.netAmount - current.netAmount;
-    final trend = difference > 0
-        ? 'increasing'
-        : difference < 0
-            ? 'decreasing'
-            : 'steady';
-    final negativeWarning = minimum.netAmount < 0
-        ? ' Warning: net cash flow falls below zero in ${minimum.fullLabel}.'
-        : '';
-    final sampleNotice = series.isLowData
-        ? ' This is a sample projection due to limited data.'
-        : '';
-    return 'Cash flow forecast from ${points.first.fullLabel} to ${end.fullLabel}. '
-        'Current month net flow: ${_formatSignedAmount(current.netAmount)}. '
-        'Forecast end: ${_formatSignedAmount(end.netAmount)}; trend is $trend. '
-        'Minimum: ${_formatSignedAmount(minimum.netAmount)} in ${minimum.fullLabel}. '
-        'Maximum: ${_formatSignedAmount(maximum.netAmount)} in ${maximum.fullLabel}.'
-        '$negativeWarning The shaded band shows forecast uncertainty.$sampleNotice';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -184,32 +143,10 @@ class _InteractiveCashFlowForecastChartState
       monthDates: widget.monthDates,
       predictedSurplus: widget.predictedSurplus,
     );
-    final dailyForecast = const CashFlowForecastingEngine().forecast(
-      widget.transactions,
-      recurringItems: widget.recurringItems,
-    );
-
-    final hasValidSeries = series.points.length == 6 &&
-        series.points.every((point) =>
-            point.netAmount.isFinite &&
-            point.lowerBound.isFinite &&
-            point.upperBound.isFinite);
-    if (!hasValidSeries) {
-      return Semantics(
-        container: true,
-        label:
-            'Cash flow forecast unavailable because valid values are not available.',
-        child: const ExcludeSemantics(
-          child: Text(
-            'Forecast data is unavailable. Check your transaction values and try again.',
-          ),
-        ),
-      );
-    }
 
     final safeIdx = _selectedIndex.clamp(0, series.points.length - 1);
     final selectedPoint = series.points[safeIdx];
-    final summary = _buildSummary(series);
+    final moneyFmt = NumberFormat('#,##0.00', 'en_US');
 
     final primaryLineColor =
         isDark ? const Color(0xFF93C5FD) : AppColors.primary;
@@ -219,751 +156,198 @@ class _InteractiveCashFlowForecastChartState
         ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.45)
         : AppColors.surfaceContainerLow.withValues(alpha: 0.65);
     final mutedTextColor =
-        isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
+        isDark ? colorScheme.onSurfaceVariant : AppColors.textMuted;
     final dividerColor =
-        isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
-    final selectedValueLabel = _formatSignedAmount(selectedPoint.netAmount);
+        isDark ? colorScheme.outlineVariant : AppColors.surfaceContainerHigh;
 
-    return Semantics(
-        container: true,
-        explicitChildNodes: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (series.isLowData) ...[
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? colorScheme.secondaryContainer.withValues(alpha: 0.3)
-                        : AppColors.growthMintSubtle,
-                    borderRadius:
-                        BorderRadius.circular(AppTheme.pillBorderRadius),
-                  ),
-                  child: Text(
-                    'Sample Projection (Add transactions for live curve)',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: forecastLineColor,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-            ],
-
-            Semantics(
-              key: const ValueKey('forecast-accessible-summary'),
-              container: true,
-              label: summary,
-              child: ExcludeSemantics(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    summary,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.4,
-                      color: mutedTextColor,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            _DailyCashFlowForecastChart(points: dailyForecast),
-            const SizedBox(height: 14),
-            Padding(
-              padding: const EdgeInsets.only(left: 2, bottom: 4),
-              child: Text(
-                'Net cash flow (${widget.currency})',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: mutedTextColor,
-                ),
-              ),
-            ),
-
-            // Interactive Canvas with tap-to-inspect month column
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  return GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapDown: (details) {
-                      final width = constraints.maxWidth;
-                      if (width <= 0) return;
-                      final plotWidth = math.max(1.0, width - 116);
-                      final ratio =
-                          ((details.localPosition.dx - 100) / plotWidth)
-                              .clamp(0.0, 0.999);
-                      final idx = (ratio * series.points.length).floor();
-                      setState(() => _selectedIndex = idx);
-                    },
-                    child: Container(
-                      height: 164,
-                      width: double.infinity,
-                      color: chartSurfaceColor,
-                      child: CustomPaint(
-                        painter: _DynamicForecastChartPainter(
-                          series: series,
-                          selectedIndex: safeIdx,
-                          surplusLabel: widget.surplusLabel,
-                          primaryLineColor: primaryLineColor,
-                          forecastLineColor: forecastLineColor,
-                          gridLineColor: dividerColor,
-                          isDark: isDark,
-                          currency: widget.currency,
-                          textScaler: MediaQuery.textScalerOf(context),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 10),
-
-            // Selectable Month Axis Chips
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: List.generate(series.points.length, (idx) {
-                final pt = series.points[idx];
-                final isSelected = idx == safeIdx;
-                final baseColor = idx == 2
-                    ? primaryLineColor
-                    : idx > 2
-                        ? forecastLineColor
-                        : mutedTextColor;
-                return Expanded(
-                  child: InkWell(
-                    key: Key('forecast_month_$idx'),
-                    onTap: () => setState(() => _selectedIndex = idx),
-                    borderRadius: BorderRadius.circular(8),
-                    child: Semantics(
-                      button: true,
-                      selected: isSelected,
-                      label:
-                          '${pt.fullLabel}, ${pt.isActual ? 'actual' : 'forecast'}, net cash flow ${_formatSignedAmount(pt.netAmount)}',
-                      child: ExcludeSemantics(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 5),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? baseColor.withValues(
-                                    alpha: isDark ? 0.25 : 0.12)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            pt.shortLabel,
-                            maxLines: 1,
-                            textAlign: TextAlign.center,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: (isSelected || idx >= 2)
-                                  ? FontWeight.bold
-                                  : FontWeight.w500,
-                              color: baseColor,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ),
-            const SizedBox(height: 8),
-
-            // Inline Selected-Month Readout
-            Semantics(
-              container: true,
-              label:
-                  'Selected month: ${selectedPoint.fullLabel}, ${selectedPoint.isActual ? 'actual' : 'forecast'}, net cash flow $selectedValueLabel',
-              child: ExcludeSemantics(
-                child: Container(
-                  key: const Key('forecastSelectedReadout'),
-                  width: double.infinity,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: chartSurfaceColor,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: dividerColor),
-                  ),
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      Text(
-                        '${selectedPoint.fullLabel} (${selectedPoint.isActual ? 'Actual' : 'Forecast'})',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: isDark
-                              ? colorScheme.onSurface
-                              : AppColors.onSurface,
-                        ),
-                      ),
-                      Text(
-                        'Net: $selectedValueLabel',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: selectedPoint.isActual
-                              ? primaryLineColor
-                              : forecastLineColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Divider(height: 1, color: dividerColor),
-            const SizedBox(height: 10),
-
-            // Legend Row
-            SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 16,
-                runSpacing: 6,
-                children: [
-                  _LegendItem(
-                    color: primaryLineColor,
-                    label: 'Actual net cash flow',
-                    semanticsLabel: 'Actual net cash flow, solid line',
-                    isDashed: false,
-                    isBox: false,
-                    textColor: mutedTextColor,
-                  ),
-                  _LegendItem(
-                    color: forecastLineColor,
-                    label: 'Forecast',
-                    semanticsLabel: 'Forecast net cash flow, dashed line',
-                    isDashed: true,
-                    isBox: false,
-                    textColor: mutedTextColor,
-                  ),
-                  _LegendItem(
-                    color: forecastLineColor,
-                    label: 'Forecast uncertainty',
-                    semanticsLabel:
-                        'Forecast uncertainty range, shaded band with visible boundary',
-                    isDashed: false,
-                    isBox: true,
-                    textColor: mutedTextColor,
-                  ),
-                ],
-              ),
-            ),
-            Material(
-              color: Colors.transparent,
-              child: ExpansionTile(
-                key: const ValueKey('forecast-values'),
-                tilePadding: EdgeInsets.zero,
-                childrenPadding: const EdgeInsets.only(bottom: 8),
-                title: Text(
-                  'View forecast values',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: mutedTextColor,
-                  ),
-                ),
-                children: [
-                  for (final point in series.points)
-                    Semantics(
-                      label:
-                          '${point.fullLabel}, ${point.isActual ? 'actual' : 'forecast'}, net cash flow ${_formatSignedAmount(point.netAmount)}',
-                      child: ExcludeSemantics(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 3),
-                          child: Wrap(
-                            alignment: WrapAlignment.spaceBetween,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            spacing: 8,
-                            runSpacing: 4,
-                            children: [
-                              Text(
-                                '${point.fullLabel} (${point.isActual ? 'Actual' : 'Forecast'})',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: mutedTextColor,
-                                ),
-                              ),
-                              Text(
-                                _formatSignedAmount(point.netAmount),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: point.isActual
-                                      ? primaryLineColor
-                                      : forecastLineColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ));
-  }
-}
-
-class _DailyCashFlowForecastChart extends StatefulWidget {
-  final List<ForecastDataPoint> points;
-
-  const _DailyCashFlowForecastChart({required this.points});
-
-  @override
-  State<_DailyCashFlowForecastChart> createState() =>
-      _DailyCashFlowForecastChartState();
-}
-
-class _DailyCashFlowForecastChartState
-    extends State<_DailyCashFlowForecastChart> {
-  int _selectedIndex = 0;
-
-  @override
-  void didUpdateWidget(covariant _DailyCashFlowForecastChart oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.points.isEmpty) {
-      _selectedIndex = 0;
-    } else if (_selectedIndex >= widget.points.length) {
-      _selectedIndex = widget.points.length - 1;
-    }
-  }
-
-  void _selectAt(double dx, double width) {
-    if (widget.points.isEmpty || width <= 32) return;
-    const horizontalPadding = 16.0;
-    final ratio = ((dx - horizontalPadding) / (width - horizontalPadding * 2))
-        .clamp(0.0, 1.0);
-    setState(() {
-      _selectedIndex = (ratio * (widget.points.length - 1)).round().clamp(
-            0,
-            widget.points.length - 1,
-          );
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final primaryColor = isDark ? const Color(0xFF93C5FD) : AppColors.primary;
-    final forecastColor =
-        isDark ? const Color(0xFF34D399) : AppColors.secondary;
-    final surfaceColor = isDark
-        ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45)
-        : AppColors.surfaceContainerLow.withValues(alpha: 0.65);
-    final mutedColor =
-        isDark ? theme.colorScheme.onSurfaceVariant : AppColors.textMuted;
-    final dividerColor = isDark
-        ? theme.colorScheme.outlineVariant
-        : AppColors.surfaceContainerHigh;
-    final selectedPoint = widget.points.isEmpty
-        ? null
-        : widget.points[_selectedIndex.clamp(0, widget.points.length - 1)];
-    final moneyFormat = NumberFormat.currency(
-      locale: 'en_MY',
-      symbol: 'RM ',
-      decimalDigits: 2,
-    );
+    final netSign = selectedPoint.netAmount >= 0 ? '+' : '-';
+    final selectedValueLabel =
+        '${netSign}RM ${moneyFmt.format(selectedPoint.netAmount.abs())}';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Daily cash balance forecast',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: isDark ? theme.colorScheme.onSurface : AppColors.onSurface,
+        if (series.isLowData) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? colorScheme.secondaryContainer.withValues(alpha: 0.3)
+                    : AppColors.growthMintSubtle,
+                borderRadius: BorderRadius.circular(AppTheme.pillBorderRadius),
+              ),
+              child: Text(
+                'Sample Projection (Add transactions for live curve)',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: forecastLineColor,
+                ),
+              ),
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        if (widget.points.isEmpty)
-          Container(
-            height: 164,
-            width: double.infinity,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: surfaceColor,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              'Add transactions to see your daily balance forecast.',
-              style: TextStyle(color: mutedColor, fontSize: 12),
-            ),
-          )
-        else
-          LayoutBuilder(
+          const SizedBox(height: 10),
+        ],
+
+        // Interactive Canvas with tap-to-inspect month column
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: LayoutBuilder(
             builder: (context, constraints) {
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTapDown: (details) =>
-                    _selectAt(details.localPosition.dx, constraints.maxWidth),
-                onHorizontalDragUpdate: (details) =>
-                    _selectAt(details.localPosition.dx, constraints.maxWidth),
-                child: RepaintBoundary(
-                  key: const Key('dailyForecastRepaintBoundary'),
-                  child: Container(
-                    height: 164,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: surfaceColor,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: CustomPaint(
-                      painter: _ForecastChartPainter(
-                        points: widget.points,
-                        selectedIndex: _selectedIndex,
-                        actualColor: primaryColor,
-                        forecastColor: forecastColor,
-                        gridColor: dividerColor,
-                      ),
+                onTapDown: (details) {
+                  final width = constraints.maxWidth;
+                  if (width <= 0) return;
+                  final ratio =
+                      (details.localPosition.dx / width).clamp(0.0, 0.999);
+                  final idx = (ratio * series.points.length).floor();
+                  setState(() => _selectedIndex = idx);
+                },
+                child: Container(
+                  height: 164,
+                  width: double.infinity,
+                  color: chartSurfaceColor,
+                  child: CustomPaint(
+                    painter: _DynamicForecastChartPainter(
+                      series: series,
+                      selectedIndex: safeIdx,
+                      surplusLabel: widget.surplusLabel,
+                      primaryLineColor: primaryLineColor,
+                      forecastLineColor: forecastLineColor,
+                      gridLineColor: dividerColor,
+                      isDark: isDark,
                     ),
                   ),
                 ),
               );
             },
           ),
-        if (selectedPoint != null) ...[
-          const SizedBox(height: 8),
-          Container(
-            key: const Key('dailyForecastSelectedReadout'),
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            decoration: BoxDecoration(
-              color: surfaceColor,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: dividerColor),
-            ),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                Text(
-                  DateFormat('EEE, MMM d').format(selectedPoint.date),
-                  style: TextStyle(fontSize: 11, color: mutedColor),
-                ),
-                Text(
-                  '${selectedPoint.isForecast ? 'Projected' : 'Balance'}: ${moneyFormat.format(selectedPoint.balance)}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color:
-                        selectedPoint.isForecast ? forecastColor : primaryColor,
+        ),
+        const SizedBox(height: 10),
+
+        // Selectable Month Axis Chips
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: List.generate(series.points.length, (idx) {
+            final pt = series.points[idx];
+            final isSelected = idx == safeIdx;
+            final baseColor = idx == 2
+                ? primaryLineColor
+                : idx > 2
+                    ? forecastLineColor
+                    : mutedTextColor;
+            return Expanded(
+              child: InkWell(
+                key: Key('forecast_month_$idx'),
+                onTap: () => setState(() => _selectedIndex = idx),
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? baseColor.withValues(alpha: isDark ? 0.25 : 0.12)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                ),
-                if (selectedPoint.isForecast)
-                  Text(
-                    '80% CI: ${moneyFormat.format(selectedPoint.lowerBound)} – ${moneyFormat.format(selectedPoint.upperBound)}',
-                    style: TextStyle(fontSize: 11, color: mutedColor),
-                  ),
-                if (selectedPoint.hasRecurring)
-                  Text(
-                    'Scheduled recurring item(s) affect this balance',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.alertCoral,
-                      fontWeight: FontWeight.w600,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      pt.shortLabel,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: (isSelected || idx >= 2)
+                            ? FontWeight.bold
+                            : FontWeight.w500,
+                        color: baseColor,
+                      ),
                     ),
                   ),
-              ],
-            ),
+                ),
+              ),
+            );
+          }),
+        ),
+        const SizedBox(height: 8),
+
+        // Inline Selected-Month Readout
+        Container(
+          key: const Key('forecastSelectedReadout'),
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: chartSurfaceColor,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: dividerColor),
           ),
-        ],
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              Text(
+                '${selectedPoint.fullLabel} (${selectedPoint.isActual ? 'Actual' : 'Projected'})',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? colorScheme.onSurface : AppColors.onSurface,
+                ),
+              ),
+              Text(
+                'Net: $selectedValueLabel',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: selectedPoint.isActual
+                      ? primaryLineColor
+                      : forecastLineColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Divider(height: 1, color: dividerColor),
+        const SizedBox(height: 10),
+
+        // Legend Row
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 16,
+            runSpacing: 6,
+            children: [
+              _LegendItem(
+                color: primaryLineColor,
+                label: 'Actual Spent',
+                isDashed: false,
+                isBox: false,
+                textColor: mutedTextColor,
+              ),
+              _LegendItem(
+                color: forecastLineColor,
+                label: 'AI Forecast',
+                isDashed: true,
+                isBox: false,
+                textColor: mutedTextColor,
+              ),
+              _LegendItem(
+                color: forecastLineColor,
+                label: '95% Range',
+                isDashed: false,
+                isBox: true,
+                textColor: mutedTextColor,
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
-}
-
-class _ForecastChartPainter extends CustomPainter {
-  final List<ForecastDataPoint> points;
-  final int selectedIndex;
-  final Color actualColor;
-  final Color forecastColor;
-  final Color gridColor;
-
-  const _ForecastChartPainter({
-    required this.points,
-    required this.selectedIndex,
-    required this.actualColor,
-    required this.forecastColor,
-    required this.gridColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (points.isEmpty || !size.width.isFinite || !size.height.isFinite) return;
-    const leftPad = 16.0;
-    const rightPad = 16.0;
-    const topPad = 18.0;
-    const bottomPad = 16.0;
-    final chartWidth = math.max(1.0, size.width - leftPad - rightPad);
-    final chartHeight = math.max(1.0, size.height - topPad - bottomPad);
-
-    var minValue = double.infinity;
-    var maxValue = double.negativeInfinity;
-    for (final point in points) {
-      for (final value in [
-        point.balance,
-        point.upperBound,
-        point.lowerBound,
-      ]) {
-        if (value.isFinite) {
-          minValue = math.min(minValue, value);
-          maxValue = math.max(maxValue, value);
-        }
-      }
-    }
-    if (!minValue.isFinite || !maxValue.isFinite) return;
-    var valueRange = maxValue - minValue;
-    if (!valueRange.isFinite || valueRange < 1) {
-      minValue -= 1;
-      maxValue += 1;
-      valueRange = maxValue - minValue;
-    } else {
-      final padding = valueRange * 0.12;
-      minValue -= padding;
-      maxValue += padding;
-      valueRange = maxValue - minValue;
-    }
-
-    double xFor(int index) {
-      final fraction = points.length < 2 ? 0.5 : index / (points.length - 1);
-      return leftPad + fraction * chartWidth;
-    }
-
-    double yFor(double value) {
-      final fraction = ((value - minValue) / valueRange).clamp(0.0, 1.0);
-      return topPad + chartHeight * (1 - fraction);
-    }
-
-    final gridPaint = Paint()
-      ..color = gridColor
-      ..strokeWidth = 1;
-    for (var row = 0; row < 4; row++) {
-      final y = topPad + chartHeight * row / 3;
-      canvas.drawLine(
-        Offset(leftPad, y),
-        Offset(size.width - rightPad, y),
-        gridPaint,
-      );
-    }
-
-    var actualEnd = -1;
-    for (var index = 0; index < points.length; index++) {
-      if (!points[index].isForecast) actualEnd = index;
-    }
-
-    final forecastIndices = <int>[
-      for (var i = 0; i < points.length; i++)
-        if (points[i].isForecast) i,
-    ];
-    if (forecastIndices.isNotEmpty) {
-      final bandIndices = <int>[
-        if (actualEnd >= 0) actualEnd,
-        ...forecastIndices,
-      ];
-      final upper = bandIndices
-          .map((index) => Offset(xFor(index), yFor(points[index].upperBound)))
-          .toList();
-      final lower = bandIndices.reversed
-          .map((index) => Offset(xFor(index), yFor(points[index].lowerBound)))
-          .toList();
-      final bandPath = _smoothPath(upper);
-      if (lower.isNotEmpty) {
-        bandPath.lineTo(lower.first.dx, lower.first.dy);
-        _appendSmoothPath(bandPath, lower);
-        bandPath.close();
-        final startX = xFor(bandIndices.first);
-        final endX = xFor(bandIndices.last);
-        canvas.drawPath(
-          bandPath,
-          Paint()
-            ..shader = LinearGradient(
-              colors: [
-                forecastColor.withValues(alpha: 0.22),
-                forecastColor.withValues(alpha: 0.015),
-              ],
-            ).createShader(
-              Rect.fromLTRB(
-                startX,
-                topPad,
-                math.max(startX + 1, endX),
-                size.height - bottomPad,
-              ),
-            ),
-        );
-      }
-    }
-
-    final actualPoints = <Offset>[
-      for (var i = 0; i <= actualEnd; i++)
-        Offset(xFor(i), yFor(points[i].balance)),
-    ];
-    if (actualPoints.isNotEmpty) {
-      final actualPath = _smoothPath(actualPoints);
-      if (actualPoints.length > 1) {
-        final areaPath = Path()
-          ..addPath(actualPath, Offset.zero)
-          ..lineTo(actualPoints.last.dx, size.height - bottomPad)
-          ..lineTo(actualPoints.first.dx, size.height - bottomPad)
-          ..close();
-        canvas.drawPath(
-          areaPath,
-          Paint()
-            ..shader = LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                actualColor.withValues(alpha: 0.20),
-                actualColor.withValues(alpha: 0.005),
-              ],
-            ).createShader(
-              Rect.fromLTRB(
-                leftPad,
-                topPad,
-                size.width - rightPad,
-                size.height - bottomPad,
-              ),
-            ),
-        );
-      }
-      canvas.drawPath(
-        actualPath,
-        Paint()
-          ..color = actualColor
-          ..strokeWidth = 2.5
-          ..strokeCap = StrokeCap.round
-          ..style = PaintingStyle.stroke,
-      );
-    }
-
-    if (actualEnd >= 0 && forecastIndices.isNotEmpty) {
-      final forecastPoints = <Offset>[
-        Offset(xFor(actualEnd), yFor(points[actualEnd].balance)),
-        for (final index in forecastIndices)
-          Offset(xFor(index), yFor(points[index].balance)),
-      ];
-      final forecastPath = _smoothPath(forecastPoints);
-      final forecastPaint = Paint()
-        ..color = forecastColor
-        ..strokeWidth = 2.5
-        ..strokeCap = StrokeCap.round
-        ..style = PaintingStyle.stroke;
-      for (final metric in forecastPath.computeMetrics()) {
-        var distance = 0.0;
-        while (distance < metric.length) {
-          final next = math.min(distance + 6, metric.length);
-          canvas.drawPath(metric.extractPath(distance, next), forecastPaint);
-          distance += 10;
-        }
-      }
-    }
-
-    if (actualEnd >= 0) {
-      final todayX = xFor(actualEnd);
-      final todayPaint = Paint()
-        ..color = actualColor.withValues(alpha: 0.45)
-        ..strokeWidth = 1.2;
-      for (var y = topPad; y < size.height - bottomPad; y += 8) {
-        canvas.drawLine(
-          Offset(todayX, y),
-          Offset(todayX, math.min(y + 4, size.height - bottomPad)),
-          todayPaint,
-        );
-      }
-    }
-
-    final safeSelectedIndex = selectedIndex.clamp(0, points.length - 1);
-    final selectedX = xFor(safeSelectedIndex);
-    canvas.drawLine(
-      Offset(selectedX, topPad),
-      Offset(selectedX, size.height - bottomPad),
-      Paint()
-        ..color = forecastColor.withValues(alpha: 0.3)
-        ..strokeWidth = 1,
-    );
-    for (var i = 0; i < points.length; i++) {
-      final point = points[i];
-      final center = Offset(xFor(i), yFor(point.balance));
-      final color = point.isForecast ? forecastColor : actualColor;
-      if (point.hasRecurring) {
-        canvas.drawCircle(
-          center,
-          7,
-          Paint()..color = AppColors.alertCoral.withValues(alpha: 0.22),
-        );
-        canvas.drawCircle(
-          center,
-          4.5,
-          Paint()..color = AppColors.alertCoral,
-        );
-      } else if (i == safeSelectedIndex) {
-        canvas.drawCircle(
-          center,
-          6.5,
-          Paint()..color = color.withValues(alpha: 0.25),
-        );
-        canvas.drawCircle(center, 3.5, Paint()..color = color);
-      }
-    }
-  }
-
-  static Path _smoothPath(List<Offset> points) {
-    if (points.isEmpty) return Path();
-    final path = Path()..moveTo(points.first.dx, points.first.dy);
-    _appendSmoothPath(path, points.skip(1).toList(), from: points.first);
-    return path;
-  }
-
-  static void _appendSmoothPath(
-    Path path,
-    List<Offset> points, {
-    Offset? from,
-  }) {
-    if (points.isEmpty) return;
-    var previous = from ?? points.first;
-    final start = from == null ? 1 : 0;
-    for (var index = start; index < points.length; index++) {
-      final current = points[index];
-      final controlX = (previous.dx + current.dx) / 2;
-      path.cubicTo(
-          controlX, previous.dy, controlX, current.dy, current.dx, current.dy);
-      previous = current;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ForecastChartPainter oldDelegate) =>
-      oldDelegate.points != points ||
-      oldDelegate.selectedIndex != selectedIndex ||
-      oldDelegate.actualColor != actualColor ||
-      oldDelegate.forecastColor != forecastColor ||
-      oldDelegate.gridColor != gridColor;
 }
 
 class _DynamicForecastChartPainter extends CustomPainter {
@@ -974,8 +358,6 @@ class _DynamicForecastChartPainter extends CustomPainter {
   final Color forecastLineColor;
   final Color gridLineColor;
   final bool isDark;
-  final String currency;
-  final TextScaler textScaler;
 
   const _DynamicForecastChartPainter({
     required this.series,
@@ -985,18 +367,29 @@ class _DynamicForecastChartPainter extends CustomPainter {
     required this.forecastLineColor,
     required this.gridLineColor,
     required this.isDark,
-    required this.currency,
-    required this.textScaler,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    const leftPad = 100.0;
+    const leftPad = 16.0;
     const rightPad = 16.0;
     const topPad = 24.0;
     const bottomPad = 18.0;
     final chartW = math.max(1.0, size.width - leftPad - rightPad);
     final chartH = math.max(1.0, size.height - topPad - bottomPad);
+
+    final gridPaint = Paint()
+      ..color = gridLineColor
+      ..strokeWidth = 1;
+
+    for (var i = 0; i < 4; i++) {
+      final y = topPad + (chartH / 3) * i;
+      canvas.drawLine(
+        Offset(leftPad, y),
+        Offset(size.width - rightPad, y),
+        gridPaint,
+      );
+    }
 
     var minVal = double.infinity;
     var maxVal = double.negativeInfinity;
@@ -1016,46 +409,6 @@ class _DynamicForecastChartPainter extends CustomPainter {
     double mapY(double val) {
       final norm = (val - minVal) / (maxVal - minVal);
       return topPad + chartH - norm.clamp(0.0, 1.0) * chartH;
-    }
-
-    final gridPaint = Paint()
-      ..color = gridLineColor
-      ..strokeWidth = 1;
-    final axisTextColor =
-        isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
-    for (var i = 0; i < 4; i++) {
-      final y = topPad + (chartH / 3) * i;
-      canvas.drawLine(
-        Offset(leftPad, y),
-        Offset(size.width - rightPad, y),
-        gridPaint,
-      );
-      final value = maxVal - ((maxVal - minVal) / 3) * i;
-      final magnitude = value.abs();
-      final compactValue = magnitude >= 1000000
-          ? '${(magnitude / 1000000).toStringAsFixed(1)}M'
-          : magnitude >= 1000
-              ? '${(magnitude / 1000).toStringAsFixed(1)}K'
-              : NumberFormat('#,##0', 'en_US').format(magnitude);
-      final label = '$currency ${value < 0 ? '-' : ''}$compactValue';
-      final labelPainter = TextPainter(
-        text: TextSpan(
-          text: label,
-          style: TextStyle(
-            color: axisTextColor,
-            fontSize: 9,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-        textScaler: textScaler,
-        maxLines: 1,
-        ellipsis: '…',
-      )..layout(maxWidth: leftPad - 8);
-      labelPainter.paint(
-        canvas,
-        Offset(leftPad - labelPainter.width - 8, y - labelPainter.height / 2),
-      );
     }
 
     double mapX(int idx) {
@@ -1084,31 +437,11 @@ class _DynamicForecastChartPainter extends CustomPainter {
         ..color = forecastLineColor.withValues(alpha: isDark ? 0.22 : 0.16)
         ..style = PaintingStyle.fill,
     );
-    final upperEdge = Path();
-    final lowerEdge = Path();
-    for (var i = 2; i < series.points.length; i++) {
-      final x = mapX(i);
-      final upper = Offset(x, mapY(series.points[i].upperBound));
-      final lower = Offset(x, mapY(series.points[i].lowerBound));
-      if (i == 2) {
-        upperEdge.moveTo(upper.dx, upper.dy);
-        lowerEdge.moveTo(lower.dx, lower.dy);
-      } else {
-        upperEdge.lineTo(upper.dx, upper.dy);
-        lowerEdge.lineTo(lower.dx, lower.dy);
-      }
-    }
-    final bandEdgePaint = Paint()
-      ..color = forecastLineColor
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke;
-    canvas.drawPath(upperEdge, bandEdgePaint);
-    canvas.drawPath(lowerEdge, bandEdgePaint);
 
     // NOW vertical split line
     final nowX = mapX(2);
     final nowPaint = Paint()
-      ..color = primaryLineColor.withValues(alpha: 0.8)
+      ..color = primaryLineColor.withValues(alpha: 0.45)
       ..strokeWidth = 1.4;
     for (var y = topPad - 4; y < size.height - bottomPad; y += 8) {
       canvas.drawLine(
@@ -1177,7 +510,6 @@ class _DynamicForecastChartPainter extends CustomPainter {
     }
 
     // Endpoint surplus badge
-    final maxPillWidth = math.max(1.0, size.width - 12);
     final tp = TextPainter(
       text: TextSpan(
         text: surplusLabel,
@@ -1188,16 +520,12 @@ class _DynamicForecastChartPainter extends CustomPainter {
         ),
       ),
       textDirection: TextDirection.ltr,
-      textScaler: textScaler,
-      maxLines: 1,
-      ellipsis: '…',
-    )..layout(maxWidth: math.max(1.0, maxPillWidth - 18));
+    )..layout();
 
-    final pillW = math.min(maxPillWidth, tp.width + 18);
+    final pillW = tp.width + 18;
     const pillH = 22.0;
     final endPt = Offset(mapX(5), mapY(series.points[5].netAmount));
-    final pillX =
-        math.max(6.0, math.min(size.width - pillW - 6, endPt.dx - pillW + 4));
+    final pillX = (endPt.dx - pillW + 4).clamp(6.0, size.width - pillW - 6);
     final pillY = (endPt.dy - pillH - 10).clamp(4.0, size.height - pillH - 6);
 
     canvas.drawRRect(
@@ -1215,26 +543,13 @@ class _DynamicForecastChartPainter extends CustomPainter {
     return oldDelegate.selectedIndex != selectedIndex ||
         oldDelegate.surplusLabel != surplusLabel ||
         oldDelegate.isDark != isDark ||
-        oldDelegate.primaryLineColor != primaryLineColor ||
-        oldDelegate.forecastLineColor != forecastLineColor ||
-        oldDelegate.gridLineColor != gridLineColor ||
-        oldDelegate.currency != currency ||
-        oldDelegate.textScaler != textScaler ||
-        oldDelegate.series.points.length != series.points.length ||
-        List.generate(series.points.length, (index) {
-          final oldPoint = oldDelegate.series.points[index];
-          final point = series.points[index];
-          return oldPoint.netAmount != point.netAmount ||
-              oldPoint.lowerBound != point.lowerBound ||
-              oldPoint.upperBound != point.upperBound;
-        }).any((changed) => changed);
+        oldDelegate.series.points.length != series.points.length;
   }
 }
 
 class _LegendItem extends StatelessWidget {
   final Color color;
   final String label;
-  final String semanticsLabel;
   final bool isDashed;
   final bool isBox;
   final Color textColor;
@@ -1242,7 +557,6 @@ class _LegendItem extends StatelessWidget {
   const _LegendItem({
     required this.color,
     required this.label,
-    required this.semanticsLabel,
     required this.isDashed,
     required this.isBox,
     required this.textColor,
@@ -1258,7 +572,7 @@ class _LegendItem extends StatelessWidget {
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.2),
           borderRadius: BorderRadius.circular(3),
-          border: Border.all(color: color),
+          border: Border.all(color: color.withValues(alpha: 0.45)),
         ),
       );
     } else if (isDashed) {
@@ -1280,29 +594,20 @@ class _LegendItem extends StatelessWidget {
         ),
       );
     }
-    return Semantics(
-      container: true,
-      label: semanticsLabel,
-      child: ExcludeSemantics(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            swatch,
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                label,
-                softWrap: true,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: textColor,
-                ),
-              ),
-            ),
-          ],
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        swatch,
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+            color: textColor,
+          ),
         ),
-      ),
+      ],
     );
   }
 }
