@@ -30,11 +30,17 @@ class SavingsGoal {
   // ---- Derived / Computed Fields ------------------------------------------------
 
   /// Amount still needed to reach the target. Floored at 0 for overfunded goals.
-  double get remainingAmount => (targetAmount - currentSavedAmount).clamp(0, double.infinity);
+  /// Non-finite inputs yield 0 (no Infinity/NaN leak).
+  double get remainingAmount {
+    if (!targetAmount.isFinite || !currentSavedAmount.isFinite) return 0;
+    return (targetAmount - currentSavedAmount).clamp(0, double.infinity);
+  }
 
   /// Completion percentage, capped at 100 for overfunded goals.
+  /// Returns 0 when target is zero/negative/non-finite or current is non-finite.
   double get completionPercentage {
-    if (targetAmount <= 0) return 0;
+    if (!targetAmount.isFinite || targetAmount <= 0) return 0;
+    if (!currentSavedAmount.isFinite) return 0;
     return ((currentSavedAmount / targetAmount) * 100).clamp(0, 100);
   }
 
