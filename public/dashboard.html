@@ -1164,14 +1164,35 @@
           <div class="flex-1 relative flex items-center">
             <input id="aiChatInput" type="text" placeholder="Speak or type..." onkeydown="if(event.key==='Enter')aiSendMessage()"
               class="w-full pl-3 pr-10 py-2 rounded-full bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-900 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-slate-400">
-            <button onclick="aiStartVoice()" class="absolute right-2 w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:text-blue-900 transition-colors">
-              <span class="material-symbols-outlined text-[18px]">mic</span>
+            <button id="aiMicBtn" type="button" onclick="aiStartVoice()" aria-label="Tap to speak" class="absolute right-2 w-6 h-6 rounded-full flex items-center justify-center text-slate-500 hover:text-blue-900 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+              <span id="aiMicIcon" aria-hidden="true" class="material-symbols-outlined text-[18px]">mic</span>
             </button>
           </div>
           <button onclick="aiSendMessage()" class="w-9 h-9 rounded-full bg-blue-900 flex items-center justify-center text-white hover:bg-blue-800 active:scale-95 transition-all shadow-sm shrink-0">
             <span class="material-symbols-outlined text-[18px]">send</span>
           </button>
         </div>
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div class="flex min-w-0 items-center gap-1.5">
+            <span id="aiVoiceIndicator" aria-hidden="true" class="hidden h-2 w-2 shrink-0 rounded-full bg-blue-700 animate-pulse"></span>
+            <span id="aiVoiceLabel" class="font-semibold text-slate-700">Tap to speak</span>
+          </div>
+          <div id="aiVoiceControls" class="flex flex-wrap items-center gap-1.5">
+            <div id="aiVoiceListeningControls" class="hidden items-center gap-1.5">
+              <button type="button" onclick="aiStopAndSendVoice()" class="rounded-full bg-blue-900 px-3 py-1.5 font-semibold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Stop &amp; Send</button>
+              <button type="button" onclick="aiCancelVoice()" class="rounded-full border border-slate-400 bg-white px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Cancel</button>
+            </div>
+            <div id="aiVoiceSpeakingControls" class="hidden items-center">
+              <button type="button" onclick="aiInterruptVoice()" class="rounded-full bg-slate-800 px-3 py-1.5 font-semibold text-white hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Stop / Interrupt</button>
+            </div>
+            <div id="aiVoiceErrorControls" class="hidden items-center gap-1.5">
+              <button type="button" onclick="aiRetryVoice()" class="rounded-full bg-blue-900 px-3 py-1.5 font-semibold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Retry</button>
+              <button type="button" onclick="aiBackToVoiceIdle()" class="rounded-full border border-slate-400 bg-white px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Back to Idle</button>
+            </div>
+          </div>
+        </div>
+        <p id="aiVoiceInterim" class="hidden mt-1 text-[11px] text-slate-700" aria-live="off"></p>
+        <p id="aiVoiceStatus" class="sr-only" aria-live="polite" aria-atomic="true">Voice chat idle. Tap to speak.</p>
         <p class="text-[9px] text-slate-400 text-center mt-1.5 font-medium">Multi-currency enabled • Powered by Google Gemini</p>
       </div>
 
@@ -3799,14 +3820,14 @@
       }
     }
 
-    function aiSendMessage() {
+    function aiSendMessage(textOverride, voiceSession = null) {
       const input = document.getElementById('aiChatInput');
       const body = document.getElementById('aiChatBody');
       if (!input || !body) return;
 
-      const text = input.value.trim();
+      const text = (typeof textOverride === 'string' ? textOverride : input.value).trim();
       if (!text) return;
-      input.value = '';
+      if (typeof textOverride !== 'string') input.value = '';
 
       const curr = localStorage.getItem('finwise_currency') || 'RM';
       const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -3906,6 +3927,12 @@
         }
         body.appendChild(aiMsg);
         body.scrollTop = body.scrollHeight;
+        if (voiceSession !== null && voiceSession === voiceSessionId && voiceState === 'processing') {
+          const spokenReply = parsed
+            ? `I understood ${parsed.item} in ${parsed.category} for ${curr} ${parsed.amount.toFixed(2)}. Confirm and record it when ready.`
+            : 'I understood your message but could not detect a clear expense amount. Try saying coffee RM12 or grab ride RM15.50.';
+          aiSpeakVoiceResponse(spokenReply, voiceSession);
+        }
       }, 1200);
     }
 
@@ -4040,40 +4067,303 @@
       setTimeout(() => triggerReceiptCameraFlow(), 300);
     }
 
+    let voiceState = 'idle';
+    let recognition = null;
+    let utterance = null;
+    let voiceSessionId = 0;
+    let lastInterimTranscript = '';
+    let lastFinalTranscript = '';
+    let voicePendingAction = null;
+
+    function setAiVoiceState(state, reason = '') {
+      voiceState = state;
+      const micButton = document.getElementById('aiMicBtn');
+      const micIcon = document.getElementById('aiMicIcon');
+      const label = document.getElementById('aiVoiceLabel');
+      const status = document.getElementById('aiVoiceStatus');
+      const indicator = document.getElementById('aiVoiceIndicator');
+      const interim = document.getElementById('aiVoiceInterim');
+      const listeningControls = document.getElementById('aiVoiceListeningControls');
+      const speakingControls = document.getElementById('aiVoiceSpeakingControls');
+      const errorControls = document.getElementById('aiVoiceErrorControls');
+      if (!micButton || !label || !status || !indicator || !interim) return;
+
+      const stateText = {
+        idle: 'Tap to speak',
+        listening: 'Listening...',
+        processing: 'Thinking...',
+        speaking: 'Speaking...',
+        error: `Error: ${reason || 'Voice chat could not continue. Please try again.'}`
+      };
+      label.textContent = stateText[state];
+      label.className = `font-semibold ${state === 'error' ? 'text-red-800' : 'text-slate-700'}`;
+      status.textContent = state === 'error' ? stateText.error : `Voice chat ${state === 'idle' ? 'idle. Tap to speak.' : stateText[state]}`;
+      micButton.setAttribute('aria-label', state === 'idle' ? 'Tap to speak' : state === 'error' ? stateText.error : stateText[state]);
+      micButton.disabled = state === 'listening' || state === 'processing' || state === 'speaking';
+      micButton.classList.toggle('opacity-50', micButton.disabled);
+      micButton.classList.toggle('cursor-not-allowed', micButton.disabled);
+      if (micIcon) {
+        micIcon.classList.toggle('animate-pulse', state === 'listening');
+        micIcon.classList.toggle('text-red-600', state === 'listening');
+      }
+
+      const active = state === 'listening' || state === 'processing' || state === 'speaking';
+      indicator.classList.toggle('hidden', !active);
+      indicator.className = `h-2 w-2 shrink-0 rounded-full animate-pulse ${state === 'speaking' ? 'bg-emerald-700' : state === 'processing' ? 'bg-amber-700' : 'bg-blue-700'}${active ? '' : ' hidden'}`;
+      if (state !== 'listening') {
+        interim.textContent = '';
+        interim.classList.add('hidden');
+      }
+      if (listeningControls) {
+        listeningControls.classList.toggle('hidden', state !== 'listening');
+        listeningControls.classList.toggle('flex', state === 'listening');
+      }
+      if (speakingControls) {
+        speakingControls.classList.toggle('hidden', state !== 'speaking');
+        speakingControls.classList.toggle('flex', state === 'speaking');
+      }
+      if (errorControls) {
+        errorControls.classList.toggle('hidden', state !== 'error');
+        errorControls.classList.toggle('flex', state === 'error');
+      }
+    }
+
+    function aiVoiceErrorMessage(error) {
+      const messages = {
+        'not-allowed': 'Microphone permission denied. Allow mic access in your browser address bar.',
+        'service-not-allowed': 'Microphone permission denied. Allow mic access in your browser address bar.',
+        'no-speech': 'No speech detected. Please try again.',
+        'audio-capture': 'No microphone found. Check your audio device.',
+        'not-found': 'No microphone found. Check your audio device.',
+        network: 'Network error during voice recognition. Check your connection.'
+      };
+      return messages[error] || `Voice recognition failed${error ? ` (${error})` : ''}. Please try again.`;
+    }
+
+    function aiAbortRecognition(activeRecognition) {
+      if (!activeRecognition) return;
+      try {
+        activeRecognition.abort();
+      } catch (error) {
+        if (error.name !== 'InvalidStateError') console.warn('Unable to abort voice recognition:', error);
+      }
+    }
+
+    function aiFinishVoiceSubmission(sessionId) {
+      if (sessionId !== voiceSessionId || voiceState !== 'listening' || voicePendingAction !== 'send') return;
+      voicePendingAction = null;
+      const transcript = (lastFinalTranscript || lastInterimTranscript).trim();
+      lastInterimTranscript = '';
+      lastFinalTranscript = '';
+      const interim = document.getElementById('aiVoiceInterim');
+      if (interim) {
+        interim.textContent = '';
+        interim.classList.add('hidden');
+      }
+      if (!transcript) {
+        setAiVoiceState('error', 'No speech detected. Try again.');
+        return;
+      }
+      setAiVoiceState('processing');
+      aiSendMessage(transcript, sessionId);
+    }
+
     function aiStartVoice() {
-      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-        alert('Voice input is not supported on this browser. Try Chrome or Edge.');
+      if (voiceState !== 'idle' && voiceState !== 'error') return;
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        setAiVoiceState('error', 'Voice input is not supported in this browser. Try Chrome or Edge.');
         return;
       }
 
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const recognition = new SpeechRecognition();
-      recognition.lang = 'en-MY';
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-
-      const micBtn = document.querySelector('#aiChatInput + button');
-      if (micBtn) {
-        micBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] text-red-500 animate-pulse">mic</span>';
+      voiceSessionId += 1;
+      const sessionId = voiceSessionId;
+      lastInterimTranscript = '';
+      lastFinalTranscript = '';
+      voicePendingAction = null;
+      const interim = document.getElementById('aiVoiceInterim');
+      if (interim) {
+        interim.textContent = '';
+        interim.classList.remove('hidden');
       }
 
-      recognition.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        const input = document.getElementById('aiChatInput');
-        if (input) input.value = transcript;
-        if (micBtn) micBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">mic</span>';
+      const activeRecognition = new SpeechRecognition();
+      recognition = activeRecognition;
+      activeRecognition.lang = 'en-MY';
+      activeRecognition.interimResults = true;
+      activeRecognition.maxAlternatives = 1;
+      setAiVoiceState('listening');
+
+      activeRecognition.onresult = (event) => {
+        if (sessionId !== voiceSessionId || voiceState !== 'listening') return;
+        const finalParts = [];
+        const interimParts = [];
+        for (let index = 0; index < event.results.length; index += 1) {
+          const result = event.results[index];
+          const transcript = result[0]?.transcript || '';
+          if (result.isFinal) finalParts.push(transcript);
+          else interimParts.push(transcript);
+        }
+        lastFinalTranscript = finalParts.join(' ').trim();
+        lastInterimTranscript = interimParts.join(' ').trim();
+        if (interim) interim.textContent = lastInterimTranscript;
       };
 
-      recognition.onerror = () => {
-        if (micBtn) micBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">mic</span>';
+      activeRecognition.onerror = (event) => {
+        if (sessionId !== voiceSessionId) return;
+        if (event.error === 'aborted' && voiceState === 'idle') return;
+        recognition = null;
+        voicePendingAction = null;
+        setAiVoiceState('error', aiVoiceErrorMessage(event.error));
       };
 
-      recognition.onend = () => {
-        if (micBtn) micBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">mic</span>';
+      activeRecognition.onend = () => {
+        if (sessionId !== voiceSessionId) return;
+        recognition = null;
+        if (voiceState !== 'listening') return;
+        if (voicePendingAction === 'send') {
+          aiFinishVoiceSubmission(sessionId);
+        } else {
+          setAiVoiceState('error', lastFinalTranscript || lastInterimTranscript
+            ? 'Voice recognition stopped. Choose Retry to listen again or return to idle.'
+            : 'No speech detected. Try again.');
+        }
       };
 
-      recognition.start();
+      try {
+        activeRecognition.start();
+      } catch (error) {
+        if (sessionId === voiceSessionId) {
+          recognition = null;
+          setAiVoiceState('error', 'Unable to start voice recognition. Please try again.');
+        }
+      }
     }
+
+    function aiStopAndSendVoice() {
+      if (voiceState !== 'listening') return;
+      voicePendingAction = 'send';
+      const activeRecognition = recognition;
+      if (!activeRecognition) {
+        aiFinishVoiceSubmission(voiceSessionId);
+        return;
+      }
+      try {
+        activeRecognition.stop();
+      } catch (error) {
+        if (error.name !== 'InvalidStateError') console.warn('Unable to stop voice recognition:', error);
+        aiFinishVoiceSubmission(voiceSessionId);
+      }
+    }
+
+    function aiCancelVoice() {
+      voiceSessionId += 1;
+      const activeRecognition = recognition;
+      recognition = null;
+      voicePendingAction = null;
+      lastInterimTranscript = '';
+      lastFinalTranscript = '';
+      aiAbortRecognition(activeRecognition);
+      document.getElementById('aiVoiceInterim')?.replaceChildren();
+      document.getElementById('aiVoiceInterim')?.classList.add('hidden');
+      setAiVoiceState('idle');
+    }
+
+    function aiSpeakVoiceResponse(text, sessionId) {
+      if (sessionId !== voiceSessionId || voiceState !== 'processing') return;
+      if (!('speechSynthesis' in window) || !window.speechSynthesis) {
+        setAiVoiceState('idle');
+        return;
+      }
+
+      const cleanText = text
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/[*#`_~]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!cleanText) {
+        setAiVoiceState('idle');
+        return;
+      }
+
+      try {
+        window.speechSynthesis.cancel();
+        const speech = new SpeechSynthesisUtterance(cleanText);
+        utterance = speech;
+        setAiVoiceState('speaking');
+        speech.onend = () => {
+          if (sessionId !== voiceSessionId) return;
+          utterance = null;
+          setAiVoiceState('idle');
+        };
+        speech.onerror = (event) => {
+          if (event.error === 'canceled' || event.error === 'interrupted') {
+            if (sessionId === voiceSessionId && voiceState === 'speaking') {
+              utterance = null;
+              setAiVoiceState('idle');
+            }
+            return;
+          }
+          if (sessionId !== voiceSessionId) return;
+          utterance = null;
+          setAiVoiceState('error', `Speech playback failed${event.error ? ` (${event.error})` : ''}. Please try again.`);
+        };
+        window.speechSynthesis.speak(speech);
+      } catch (error) {
+        if (sessionId === voiceSessionId) {
+          utterance = null;
+          setAiVoiceState('error', 'Unable to play the spoken response. Please try again.');
+        }
+      }
+    }
+
+    function aiInterruptVoice() {
+      if (voiceState !== 'speaking') return;
+      voiceSessionId += 1;
+      utterance = null;
+      window.speechSynthesis?.cancel();
+      setAiVoiceState('idle');
+    }
+
+    function aiBackToVoiceIdle() {
+      voiceSessionId += 1;
+      const activeRecognition = recognition;
+      recognition = null;
+      voicePendingAction = null;
+      lastInterimTranscript = '';
+      lastFinalTranscript = '';
+      aiAbortRecognition(activeRecognition);
+      window.speechSynthesis?.cancel();
+      utterance = null;
+      setAiVoiceState('idle');
+    }
+
+    function aiRetryVoice() {
+      aiBackToVoiceIdle();
+      aiStartVoice();
+    }
+
+    function aiCleanupVoiceSession() {
+      voiceSessionId += 1;
+      const activeRecognition = recognition;
+      recognition = null;
+      voicePendingAction = null;
+      utterance = null;
+      lastInterimTranscript = '';
+      lastFinalTranscript = '';
+      aiAbortRecognition(activeRecognition);
+      window.speechSynthesis?.cancel();
+      setAiVoiceState('idle');
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) aiCleanupVoiceSession();
+    });
+    window.addEventListener('pagehide', aiCleanupVoiceSession);
+    window.addEventListener('beforeunload', aiCleanupVoiceSession);
+
+    setAiVoiceState('idle');
   </script>
 </body>
 
