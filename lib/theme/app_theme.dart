@@ -167,34 +167,83 @@ class AppTheme {
   }
 
   static ThemeData get darkTheme {
+    const darkCanvas = Color(0xFF0B1120);
+    const darkCard = Color(0xFF131C31);
+    const darkBorder = Color(0xFF1E293B);
+    const darkInputFill = Color(0xFF1E293B);
+
+    final darkInputTheme = InputDecorationTheme(
+      filled: true,
+      fillColor: darkInputFill,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
+      labelStyle: const TextStyle(color: Color(0xFFCBD5E1)),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(inputBorderRadius),
+        borderSide: const BorderSide(color: Color(0xFF334155)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(inputBorderRadius),
+        borderSide: const BorderSide(color: Color(0xFF334155)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(inputBorderRadius),
+        borderSide: const BorderSide(color: AppColors.primaryFixedDim, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(inputBorderRadius),
+        borderSide: const BorderSide(color: Color(0xFFFB7185), width: 1.5),
+      ),
+    );
+
     return ThemeData(
       useMaterial3: true,
-      scaffoldBackgroundColor: const Color(0xFF0F172A),
+      scaffoldBackgroundColor: darkCanvas,
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
         brightness: Brightness.dark,
         primary: AppColors.primaryFixedDim,
         secondary: AppColors.secondaryFixed,
-        surface: const Color(0xFF0F172A),
+        surface: darkCard,
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xFF0F172A),
-        foregroundColor: Colors.white,
+        backgroundColor: darkCanvas,
+        foregroundColor: Color(0xFFF1F5F9),
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
       cardTheme: CardThemeData(
-        color: const Color(0xFF1E293B),
+        color: darkCard,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(cardBorderRadius),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+          side: const BorderSide(color: darkBorder),
         ),
       ),
+      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+        backgroundColor: Color(0xFF0F172A),
+        selectedItemColor: AppColors.primaryFixedDim,
+        unselectedItemColor: Color(0xFF94A3B8),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: darkCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: darkBorder),
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: darkCard,
+        surfaceTintColor: Colors.transparent,
+      ),
+      dividerColor: darkBorder,
       textTheme: GoogleFonts.interTextTheme(
         ThemeData(brightness: Brightness.dark).textTheme,
+      ).apply(
+        bodyColor: const Color(0xFFF1F5F9),
+        displayColor: const Color(0xFFF8FAFC),
       ),
-      inputDecorationTheme: inputDecorationTheme,
+      inputDecorationTheme: darkInputTheme,
     );
   }
 }
