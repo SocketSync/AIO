@@ -20,11 +20,11 @@
   <script src="currency-utils.js"></script>
   <script src="category-picker.js"></script>
   <script src="account-picker.js?v=20261216c"></script>
+  <script src="split-bill.js"></script>
   <link rel="stylesheet" href="css/finwise-theme.css">
   <script src="theme-manager.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
-      darkMode: 'class',
       darkMode: "class",
       theme: {
         extend: {
@@ -1339,14 +1339,18 @@
       </div>
 
       <!-- ─── SUB-HEADER ─── -->
-      <div class="bg-white px-4 py-2 flex items-center justify-between border-b border-slate-100 shrink-0">
-        <div class="flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5 text-blue-600" viewBox="0 0 24 24" fill="currentColor"><use href="#gemini-sparkle"/></svg>
-          <span class="text-[11px] font-semibold text-slate-600">FinWise powered by Gemini</span>
+      <div class="bg-white dark:bg-[#0F172A] px-4 py-2 flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 shrink-0">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" viewBox="0 0 24 24" fill="currentColor"><use href="#gemini-sparkle"/></svg>
+          <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 truncate">FinWise powered by Gemini</span>
         </div>
-        <div class="flex items-center gap-1.5">
-          <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-blue-100 to-purple-100 text-[9px] font-bold text-blue-700">Gemini 1.5 Pro</span>
-          <span class="px-2 py-0.5 rounded-full bg-slate-100 text-[9px] font-bold text-slate-500">Natural Language</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="FinWiseSplitBill.openHistory()"
+            class="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-700/60 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors flex items-center gap-1 whitespace-nowrap">
+            <span class="material-symbols-outlined text-[13px]">call_split</span>
+            <span data-split-count-badge>Split Bills</span>
+          </button>
+          <span class="hidden sm:inline-block px-2 py-0.5 rounded-full bg-gradient-to-r from-blue-100 to-purple-100 dark:from-blue-950/70 dark:to-indigo-950/70 text-[9px] font-bold text-blue-700 dark:text-blue-300">Gemini 1.5 Pro</span>
         </div>
       </div>
 
@@ -1450,8 +1454,11 @@
               Confirm &amp; Record RM 7.00
             </button>
             <div class="grid grid-cols-2 gap-1.5">
-              <button class="py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold hover:bg-slate-200 transition-colors">Edit Details</button>
-              <button class="py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold hover:bg-slate-200 transition-colors">Split</button>
+              <button type="button" onclick="toggleAiAssistant(); showAddTransactionModal();" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">Edit Details</button>
+              <button type="button" onclick="FinWiseSplitBill.open({ merchant: 'Nasi Lemak', category: 'Food & Dining', total: 7.00, items: [{ name: 'Nasi Lemak', price: 7.00 }] })" class="py-1.5 rounded-lg bg-primary/10 dark:bg-blue-600/20 text-primary dark:text-blue-300 text-[11px] font-bold hover:bg-primary/15 dark:hover:bg-blue-600/30 transition-colors flex items-center justify-center gap-1">
+                <span class="material-symbols-outlined text-[14px]">call_split</span>
+                <span>Split</span>
+              </button>
             </div>
             <p class="text-[9px] text-slate-400 mt-2 flex items-center gap-1">
               <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor"><use href="#gemini-sparkle"/></svg>
@@ -1517,12 +1524,16 @@
               </div>
             </div>
             <!-- Action Buttons -->
-            <button onclick="aiConfirmExpense('UTM Arked Cengal (Nasi Ayam Penyet, Teh Tarik Ais, Kuih Seri Muka)', 9.50, 'Food & Dining')" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 active:scale-[0.98] transition-all shadow-sm mb-1.5">
+            <button type="button" onclick="aiConfirmExpense('UTM Arked Cengal (Nasi Ayam Penyet, Teh Tarik Ais, Kuih Seri Muka)', 9.50, 'Food & Dining')" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 active:scale-[0.98] transition-all shadow-sm mb-1.5">
               ✓ Confirm &amp; Add to Ledger
             </button>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button class="py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold hover:bg-slate-200 transition-colors">Retake Photo</button>
-              <button class="py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold hover:bg-slate-200 transition-colors">Change Category</button>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" onclick="triggerAiCameraCapture()" class="py-1.5 px-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors truncate">Retake Photo</button>
+              <button type="button" onclick="toggleAiAssistant(); showAddTransactionModal();" class="py-1.5 px-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors truncate">Change Category</button>
+              <button type="button" onclick="FinWiseSplitBill.open({ merchant: 'UTM Arked Cengal', category: 'Food & Dining', total: 9.50, items: [{ name: 'Nasi Ayam Penyet', price: 6.00 }, { name: 'Teh Tarik Ais', price: 2.50 }, { name: 'Kuih Seri Muka', price: 1.00 }] })" class="py-1.5 px-1.5 rounded-lg bg-primary/10 dark:bg-blue-600/20 text-primary dark:text-blue-300 text-[11px] font-bold hover:bg-primary/15 dark:hover:bg-blue-600/30 transition-colors flex items-center justify-center gap-0.5 truncate">
+                <span class="material-symbols-outlined text-[14px] shrink-0">call_split</span>
+                <span class="truncate">Split Bill</span>
+              </button>
             </div>
             <p class="text-[9px] text-slate-400 mt-2 flex items-center gap-1">
               <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor"><use href="#gemini-sparkle"/></svg>
@@ -4933,8 +4944,11 @@
                 Confirm & Record ${curr} ${parsed.amount.toFixed(2)}
               </button>
               <div class="grid grid-cols-2 gap-1.5">
-                <button class="py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold hover:bg-slate-200 transition-colors">Edit Details</button>
-                <button class="py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold hover:bg-slate-200 transition-colors">Split</button>
+                <button type="button" onclick="toggleAiAssistant(); showAddTransactionModal();" class="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">Edit Details</button>
+                <button type="button" onclick="FinWiseSplitBill.open({ merchant: '${escapeHtml(parsed.item).replace(/'/g, "\\'")}', category: '${escapeHtml(parsed.category).replace(/'/g, "\\'")}', total: ${parsed.amount}, items: [{ name: '${escapeHtml(parsed.item).replace(/'/g, "\\'")}', price: ${parsed.amount} }] })" class="py-1.5 rounded-lg bg-primary/10 dark:bg-blue-600/20 text-primary dark:text-blue-300 text-[11px] font-bold hover:bg-primary/15 dark:hover:bg-blue-600/30 transition-colors flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[14px]">call_split</span>
+                  <span>Split</span>
+                </button>
               </div>
               <p class="text-[9px] text-slate-400 mt-2 flex items-center gap-1">
                 <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor"><use href="#gemini-sparkle"/></svg>
@@ -5020,6 +5034,8 @@
       const categoryId = categoryIdMap[category] || 'other';
       const dateStr = localDateString();
       const isoDate = dateStr + 'T12:00:00Z';
+      const accountName = 'Cash';
+      const accountType = 'Cash';
 
       if (itemsToSave.length > 0) {
         cacheReceiptItemsForTx(null, cleanTitle, dateStr, itemsToSave);

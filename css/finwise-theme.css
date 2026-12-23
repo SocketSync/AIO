@@ -400,7 +400,10 @@ html.dark #txModal > div,
 html.dark #canIBuyModal > div,
 html.dark #goalModal > div,
 html.dark #deleteProfileModal > div,
-html.dark #google-modal-content {
+html.dark #google-modal-content,
+html.dark #fwSplitBillModal > div,
+html.dark #fwSplitHistoryModal > div,
+html.dark #aiAssistantPanel {
   background-color: #0f172a !important;
   border-color: rgba(51, 65, 85, 0.85) !important;
 }
