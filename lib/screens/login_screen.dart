@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/theme_provider.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
 import '../widgets/google_logo.dart';
@@ -532,19 +534,71 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider?>(context);
+    final isDark = themeProvider?.isDark(context) ??
+        Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: AppColors.surface,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
+        child: Column(
+          children: [
+            // Compact Top Bar with Top-Right Light/Dark Mode Toggle (never overlaps logo/form)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  const SizedBox(height: 20),
+                  Material(
+                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    shape: CircleBorder(
+                      side: BorderSide(
+                        color: isDark
+                            ? const Color(0xFF334155)
+                            : AppColors.borderNeutral,
+                      ),
+                    ),
+                    child: IconButton(
+                      tooltip: isDark
+                          ? 'Switch to Light Mode'
+                          : 'Switch to Dark Mode',
+                      onPressed: themeProvider == null
+                          ? null
+                          : () => themeProvider.toggleTheme(context),
+                      icon: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 280),
+                        transitionBuilder: (child, anim) => RotationTransition(
+                          turns:
+                              Tween<double>(begin: 0.75, end: 1.0).animate(anim),
+                          child: ScaleTransition(scale: anim, child: child),
+                        ),
+                        child: Icon(
+                          isDark
+                              ? Icons.light_mode_rounded
+                              : Icons.dark_mode_rounded,
+                          key: ValueKey(isDark),
+                          size: 20,
+                          color: isDark
+                              ? const Color(0xFFFBBF24)
+                              : AppColors.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const SizedBox(height: 8),
 
                   // 1. App Icon / Logo
                   Container(
@@ -587,12 +641,14 @@ class _LoginScreenState extends State<LoginScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text(
+                      Text(
                         'FinWise',
                         style: TextStyle(
                           fontSize: 32,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
+                          color: isDark
+                              ? const Color(0xFFF8FAFC)
+                              : AppColors.primary,
                           letterSpacing: -0.5,
                         ),
                       ),
@@ -601,15 +657,19 @@ class _LoginScreenState extends State<LoginScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: AppColors.growthMintSubtle,
+                          color: isDark
+                              ? const Color(0xFF064E3B).withValues(alpha: 0.6)
+                              : AppColors.growthMintSubtle,
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: const Text(
+                        child: Text(
                           'AI SMART',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.secondary,
+                            color: isDark
+                                ? const Color(0xFF6EE7B7)
+                                : AppColors.secondary,
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -617,13 +677,15 @@ class _LoginScreenState extends State<LoginScreen> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'AI-Powered Personal Financial Intelligence',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.textMuted,
+                      color: isDark
+                          ? const Color(0xFFCBD5E1)
+                          : AppColors.textMuted,
                       height: 1.4,
                     ),
                   ),
@@ -633,12 +695,19 @@ class _LoginScreenState extends State<LoginScreen> {
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLowest,
+                      color: isDark
+                          ? const Color(0xFF131C31)
+                          : AppColors.surfaceContainerLowest,
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AppColors.borderNeutral),
+                      border: Border.all(
+                        color: isDark
+                            ? const Color(0xFF1E293B)
+                            : AppColors.borderNeutral,
+                      ),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.03),
+                          color: Colors.black
+                              .withValues(alpha: isDark ? 0.2 : 0.03),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),
@@ -648,31 +717,45 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         _buildFeatureRow(
                           icon: Icons.auto_awesome,
-                          iconColor: AppColors.primary,
+                          iconColor: isDark
+                              ? AppColors.primaryFixedDim
+                              : AppColors.primary,
                           title: 'AI Spending Insights',
                           subtitle:
                               'Personalized expense analysis & smart recommendations',
                         ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 10),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
                           child: Divider(
-                              color: AppColors.surfaceContainerHigh, height: 1),
+                            color: isDark
+                                ? const Color(0xFF1E293B)
+                                : AppColors.surfaceContainerHigh,
+                            height: 1,
+                          ),
                         ),
                         _buildFeatureRow(
                           icon: Icons.tune,
-                          iconColor: AppColors.secondary,
+                          iconColor: isDark
+                              ? const Color(0xFF34D399)
+                              : AppColors.secondary,
                           title: 'Dynamic Budgeting',
                           subtitle:
                               'Real-time category spending limits and threshold alerts',
                         ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 10),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
                           child: Divider(
-                              color: AppColors.surfaceContainerHigh, height: 1),
+                            color: isDark
+                                ? const Color(0xFF1E293B)
+                                : AppColors.surfaceContainerHigh,
+                            height: 1,
+                          ),
                         ),
                         _buildFeatureRow(
                           icon: Icons.trending_up,
-                          iconColor: const Color(0xFF673AB7),
+                          iconColor: isDark
+                              ? const Color(0xFFC4B5FD)
+                              : const Color(0xFF673AB7),
                           title: 'Cash Flow Forecasting',
                           subtitle:
                               'Predict future balances based on recurring spending trends',
@@ -691,13 +774,20 @@ class _LoginScreenState extends State<LoginScreen> {
                       height: 54,
                       padding: const EdgeInsets.symmetric(horizontal: 18),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLowest,
+                        color: isDark
+                            ? const Color(0xFF131C31)
+                            : AppColors.surfaceContainerLowest,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                            color: AppColors.borderNeutral, width: 1.5),
+                          color: isDark
+                              ? const Color(0xFF334155)
+                              : AppColors.borderNeutral,
+                          width: 1.5,
+                        ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.06),
+                            color: Colors.black
+                                .withValues(alpha: isDark ? 0.25 : 0.06),
                             blurRadius: 10,
                             offset: const Offset(0, 3),
                           ),
@@ -716,14 +806,16 @@ class _LoginScreenState extends State<LoginScreen> {
                           else ...[
                             const GoogleLogo(size: 24),
                             const SizedBox(width: 14),
-                            const Flexible(
+                            Flexible(
                               child: Text(
                                 'Sign in with Google',
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
+                                  color: isDark
+                                      ? const Color(0xFFF8FAFC)
+                                      : AppColors.textPrimary,
                                   letterSpacing: -0.2,
                                 ),
                               ),
@@ -738,19 +830,30 @@ class _LoginScreenState extends State<LoginScreen> {
                   // Alternative: Sign in with Email & Password
                   OutlinedButton.icon(
                     onPressed: _isSigningIn ? null : _showPasswordLoginDialog,
-                    icon: const Icon(Icons.key,
-                        size: 18, color: AppColors.primary),
-                    label: const Text(
+                    icon: Icon(
+                      Icons.key,
+                      size: 18,
+                      color: isDark
+                          ? AppColors.primaryFixedDim
+                          : AppColors.primary,
+                    ),
+                    label: Text(
                       'Sign in with Email & Password',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
+                        color: isDark
+                            ? AppColors.primaryFixedDim
+                            : AppColors.primary,
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(
-                          color: AppColors.borderNeutral, width: 1.2),
+                      side: BorderSide(
+                        color: isDark
+                            ? const Color(0xFF334155)
+                            : AppColors.borderNeutral,
+                        width: 1.2,
+                      ),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12)),
                       padding: const EdgeInsets.symmetric(
@@ -801,12 +904,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       onPressed: () {
                         Navigator.of(context).pushNamed('/forgot-password');
                       },
-                      child: const Text(
+                      child: Text(
                         'Forgot password?',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
+                          color: isDark
+                              ? AppColors.primaryFixedDim
+                              : AppColors.primary,
                         ),
                       ),
                     ),
@@ -818,22 +923,31 @@ class _LoginScreenState extends State<LoginScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(
-                      color: AppColors.growthMintSubtle,
+                      color: isDark
+                          ? const Color(0xFF064E3B).withValues(alpha: 0.45)
+                          : AppColors.growthMintSubtle,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Wrap(
+                    child: Wrap(
                       alignment: WrapAlignment.center,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       spacing: 6,
                       children: [
-                        Icon(Icons.lock_outline,
-                            size: 14, color: AppColors.secondary),
+                        Icon(
+                          Icons.lock_outline,
+                          size: 14,
+                          color: isDark
+                              ? const Color(0xFF6EE7B7)
+                              : AppColors.secondary,
+                        ),
                         Text(
                           '256-bit AES Protected • Google OAuth 2.0',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.secondary,
+                            color: isDark
+                                ? const Color(0xFF6EE7B7)
+                                : AppColors.secondary,
                           ),
                         ),
                       ],
@@ -842,12 +956,14 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 24),
 
                   // 7. Footer Disclaimer
-                  const Text(
+                  Text(
                     'FinWise is an independent financial management application.\nBy signing in, you agree to our Terms and Privacy Policy.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.outline,
+                      color: isDark
+                          ? const Color(0xFF94A3B8)
+                          : AppColors.outline,
                       height: 1.5,
                     ),
                   ),
@@ -856,6 +972,9 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
           ),
+        ),
+            ),
+          ],
         ),
       ),
     );
@@ -867,13 +986,14 @@ class _LoginScreenState extends State<LoginScreen> {
     required String title,
     required String subtitle,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       children: [
         Container(
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: iconColor.withValues(alpha: 0.12),
+            color: iconColor.withValues(alpha: isDark ? 0.2 : 0.12),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Icon(icon, color: iconColor, size: 20),
@@ -885,18 +1005,19 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.onSurface,
+                  color:
+                      isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
-                  color: AppColors.textMuted,
+                  color: isDark ? const Color(0xFFCBD5E1) : AppColors.textMuted,
                   height: 1.3,
                 ),
               ),

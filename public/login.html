@@ -73,10 +73,10 @@
   </style>
   <link rel="stylesheet" href="css/global-feedback.css">
 </head>
-<body class="bg-slate-100 flex flex-col items-center min-h-screen text-text-primary antialiased">
+<body class="bg-slate-100 dark:bg-[#070B14] flex flex-col items-center min-h-screen text-text-primary dark:text-slate-100 antialiased transition-colors duration-300 ease-in-out">
 
   <!-- Unified Responsive Shell Wrapper -->
-  <div class="fw-shell w-full max-w-[640px] mx-auto bg-surface min-h-screen flex flex-col shadow-2xl relative border-x border-border-neutral">
+  <div class="fw-shell w-full max-w-[640px] mx-auto bg-surface dark:bg-[#0B1120] min-h-screen flex flex-col shadow-2xl relative border-x border-border-neutral dark:border-slate-800 transition-colors duration-300 ease-in-out">
 
     <!-- Top Status Banner -->
     <div class="bg-primary text-white text-xs px-4 py-2 flex items-center justify-between gap-2 font-medium z-50">
@@ -87,57 +87,60 @@
       <span class="text-[11px] text-white/90 shrink-0 whitespace-nowrap">Supabase Connected</span>
     </div>
 
-    <!-- Header -->
-    <header class="sticky top-0 w-full z-40 bg-surface/90 backdrop-blur-xl border-b border-surface-container">
+    <!-- Header with Top-Right Light/Dark Theme Toggle -->
+    <header class="sticky top-0 w-full z-40 bg-surface/95 dark:bg-[#0F172A]/95 backdrop-blur-xl border-b border-surface-container dark:border-slate-800 transition-colors duration-300 ease-in-out">
       <div class="px-4 sm:px-5 py-2.5 flex items-center justify-between gap-2">
-        <div class="w-8 h-8 shrink-0"></div>
-        <h1 class="font-bold text-base sm:text-lg text-text-primary tracking-tight text-center truncate px-2 min-w-0 flex-1">Sign In</h1>
-        <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0 shadow-sm">
-          <span class="material-symbols-outlined text-white text-[18px]">person</span>
+        <div class="w-9 h-9 rounded-full bg-primary/10 dark:bg-blue-500/20 flex items-center justify-center shrink-0 transition-colors duration-300 ease-in-out">
+          <span class="material-symbols-outlined text-primary dark:text-blue-300 text-[18px]" aria-hidden="true">person</span>
         </div>
+        <h1 class="font-bold text-base sm:text-lg text-slate-900 dark:text-slate-100 tracking-tight text-center truncate px-2 min-w-0 flex-1 transition-colors duration-300 ease-in-out">Sign In</h1>
+        <button type="button" id="loginThemeToggleBtn" data-theme-toggle onclick="FinWiseTheme.toggleTheme(event)" aria-label="Toggle light and dark theme"
+          class="fw-theme-toggle-btn shrink-0 transition-colors duration-300 ease-in-out">
+          <span data-theme-icon class="material-symbols-outlined text-[19px]" aria-hidden="true">dark_mode</span>
+        </button>
       </div>
     </header>
 
     <!-- Main Content (Compact top spacing + iOS Safari safe bottom clearance) -->
-    <main class="flex-1 flex flex-col w-full px-4 sm:px-6 pt-3 pb-28 space-y-3">
+    <main class="flex-1 flex flex-col w-full px-4 sm:px-6 pt-3 pb-28 space-y-3 transition-colors duration-300 ease-in-out">
       
       <!-- Brand & Security Header Card -->
-      <div class="relative w-full overflow-hidden rounded-2xl bg-surface-container-low p-3.5 shadow-sm border border-border-neutral">
+      <div class="relative w-full overflow-hidden rounded-2xl bg-slate-50 dark:bg-[#131C31] p-3.5 shadow-sm border border-slate-200 dark:border-slate-800 transition-colors duration-300 ease-in-out">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0 flex-1">
-            <img src="FinwiseBigLogo.jpeg" alt="FinWise Logo" class="w-10 h-10 rounded-xl object-contain shadow-sm border border-slate-200 bg-white p-0.5 shrink-0">
+            <img src="FinwiseBigLogo.jpeg" alt="FinWise Logo" class="w-10 h-10 rounded-xl object-contain shadow-sm border border-slate-200 dark:border-slate-700 bg-white p-0.5 shrink-0">
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="font-bold text-base sm:text-lg text-primary tracking-tight">FinWise</span>
-                <span class="bg-growth-mint-subtle text-secondary text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 whitespace-nowrap">AI SMART</span>
+                <span class="font-bold text-base sm:text-lg text-[#00236f] dark:text-slate-100 tracking-tight transition-colors duration-300 ease-in-out">FinWise</span>
+                <span class="bg-growth-mint-subtle dark:bg-emerald-950/70 text-secondary dark:text-emerald-300 text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 whitespace-nowrap border border-emerald-200/70 dark:border-emerald-700/50 transition-colors duration-300 ease-in-out">AI SMART</span>
               </div>
-              <p class="text-xs text-text-muted leading-snug">Personal Financial Management</p>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-snug transition-colors duration-300 ease-in-out">Personal Financial Management</p>
             </div>
           </div>
-          <div class="flex items-center gap-1 bg-surface-container-highest px-2.5 py-1 rounded-full text-[11px] font-semibold text-secondary shrink-0 whitespace-nowrap">
+          <div class="flex items-center gap-1 bg-slate-200/70 dark:bg-slate-800 px-2.5 py-1 rounded-full text-[11px] font-semibold text-secondary dark:text-emerald-300 shrink-0 whitespace-nowrap transition-colors duration-300 ease-in-out">
             <span class="material-symbols-outlined text-[14px]">cloud_done</span>
             <span>Supabase Cloud</span>
           </div>
         </div>
 
-        <div class="mt-2.5 bg-surface-container-lowest p-2.5 rounded-lg flex items-center gap-2.5 shadow-sm border border-border-neutral">
-          <span class="material-symbols-outlined text-secondary text-[20px] shrink-0">auto_awesome</span>
+        <div class="mt-2.5 bg-white dark:bg-[#0F172A] p-2.5 rounded-lg flex items-center gap-2.5 shadow-sm border border-slate-200/80 dark:border-slate-800 transition-colors duration-300 ease-in-out">
+          <span class="material-symbols-outlined text-secondary dark:text-emerald-400 text-[20px] shrink-0">auto_awesome</span>
           <div class="min-w-0 flex-1">
-            <p class="text-[10px] text-secondary font-bold uppercase tracking-wider truncate">Cloud PostgreSQL Sync</p>
-            <p class="text-xs text-text-primary leading-snug">Real-time balances &amp; verified user isolation</p>
+            <p class="text-[10px] text-secondary dark:text-emerald-400 font-bold uppercase tracking-wider truncate">Cloud PostgreSQL Sync</p>
+            <p class="text-xs text-slate-800 dark:text-slate-200 leading-snug transition-colors duration-300 ease-in-out">Real-time balances &amp; verified user isolation</p>
           </div>
         </div>
       </div>
 
       <!-- Hero Titles -->
       <div>
-        <h2 class="text-xl sm:text-2xl font-bold text-text-primary tracking-tight">Welcome back</h2>
-        <p class="text-xs sm:text-sm text-text-muted mt-0.5 leading-snug">Sign in with your Google account to manage your budget and cash flow.</p>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight transition-colors duration-300 ease-in-out">Welcome back</h2>
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5 leading-snug transition-colors duration-300 ease-in-out">Sign in with your Google account to manage your budget and cash flow.</p>
       </div>
 
       <!-- PRIMARY AUTH METHOD: GOOGLE GMAIL SIGN-IN BUTTON -->
       <div>
-        <button id="google-login-btn" onclick="fetchGoogleAccount()" type="button" class="w-full min-h-[50px] bg-white hover:bg-slate-50 text-text-primary font-semibold text-sm rounded-xl border border-slate-300 shadow-sm flex items-center justify-center gap-3 px-4 transition-all active:scale-[0.99] cursor-pointer">
+        <button id="google-login-btn" onclick="fetchGoogleAccount()" type="button" class="w-full min-h-[50px] bg-white dark:bg-[#131C31] hover:bg-slate-50 dark:hover:bg-[#1E293B] text-slate-900 dark:text-slate-100 font-semibold text-sm rounded-xl border border-slate-300 dark:border-slate-700 shadow-sm flex items-center justify-center gap-3 px-4 transition-colors duration-300 ease-in-out active:scale-[0.99] cursor-pointer">
           <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24">
             <path d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.15z" fill="#4285F4"></path>
             <path d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.26v3.15C3.25 21.37 7.34 24 12 24z" fill="#34A853"></path>
@@ -150,8 +153,8 @@
 
       <!-- Divider -->
       <div class="relative my-3 flex items-center justify-center">
-        <div class="w-full h-px bg-surface-container-highest"></div>
-        <span class="absolute bg-surface px-3 text-[10px] font-bold text-text-muted uppercase tracking-wider">
+        <div class="w-full h-px bg-slate-200 dark:bg-slate-800 transition-colors duration-300 ease-in-out"></div>
+        <span class="absolute bg-surface dark:bg-[#0B1120] px-3 text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider transition-colors duration-300 ease-in-out">
           Or sign in with email
         </span>
       </div>
@@ -167,24 +170,24 @@
 
         <!-- Gmail / Email Field -->
         <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-semibold text-text-muted" for="email-input">Email Address</label>
-          <div class="relative flex items-center bg-surface-container-lowest rounded-lg shadow-sm border border-border-neutral focus-within:border-primary transition-all">
-            <div class="absolute left-3 flex items-center pointer-events-none text-text-muted">
+          <label class="text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors duration-300 ease-in-out" for="email-input">Email Address</label>
+          <div class="relative flex items-center bg-white dark:bg-[#0F172A] rounded-lg shadow-sm border border-slate-300 dark:border-slate-700 focus-within:border-primary dark:focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-primary/15 dark:focus-within:ring-blue-400/20 transition-colors duration-300 ease-in-out">
+            <div class="absolute left-3 flex items-center pointer-events-none text-slate-500 dark:text-slate-300">
               <span class="material-symbols-outlined text-[20px]">mail</span>
             </div>
-            <input class="w-full bg-transparent pl-10 pr-4 py-3 text-sm text-text-primary placeholder:text-outline outline-none" id="email-input" placeholder="e.g. name@example.com" required type="email" value="">
+            <input class="w-full bg-transparent pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-400 outline-none" id="email-input" placeholder="e.g. name@example.com" required type="email" value="">
           </div>
         </div>
 
         <!-- Password Field -->
         <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-semibold text-text-muted" for="password-input">Password</label>
-          <div class="relative flex items-center bg-surface-container-lowest rounded-lg shadow-sm border border-border-neutral focus-within:border-primary transition-all">
-            <div class="absolute left-3 flex items-center pointer-events-none text-text-muted">
+          <label class="text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors duration-300 ease-in-out" for="password-input">Password</label>
+          <div class="relative flex items-center bg-white dark:bg-[#0F172A] rounded-lg shadow-sm border border-slate-300 dark:border-slate-700 focus-within:border-primary dark:focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-primary/15 dark:focus-within:ring-blue-400/20 transition-colors duration-300 ease-in-out">
+            <div class="absolute left-3 flex items-center pointer-events-none text-slate-500 dark:text-slate-300">
               <span class="material-symbols-outlined text-[20px]">lock</span>
             </div>
-            <input class="w-full bg-transparent pl-10 pr-12 py-3 text-sm text-text-primary placeholder:text-outline outline-none tracking-widest" id="password-input" placeholder="••••••••••••" required type="password" value="">
-            <button aria-label="Toggle password view" class="absolute right-2 p-1.5 text-text-muted hover:text-text-primary rounded-full transition-colors flex items-center justify-center" id="toggle-password-btn" onclick="togglePasswordVisibility()" type="button">
+            <input class="w-full bg-transparent pl-10 pr-12 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-400 outline-none tracking-widest" id="password-input" placeholder="••••••••••••" required type="password" value="">
+            <button aria-label="Toggle password view" class="absolute right-2 p-1.5 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-full transition-colors flex items-center justify-center" id="toggle-password-btn" onclick="togglePasswordVisibility()" type="button">
               <span class="material-symbols-outlined text-[20px]" id="password-visibility-icon">visibility</span>
             </button>
           </div>
@@ -194,14 +197,14 @@
         <div class="flex items-center justify-between pt-0.5">
           <label class="flex items-center gap-2 cursor-pointer select-none">
             <input checked class="w-4 h-4 rounded text-primary-container accent-primary cursor-pointer" id="remember-me-checkbox" type="checkbox">
-            <span class="text-xs text-text-primary font-medium">Remember device</span>
+            <span class="text-xs text-slate-800 dark:text-slate-200 font-medium transition-colors duration-300 ease-in-out">Remember device</span>
           </label>
-          <a href="forgot_password.html" class="text-xs font-semibold text-primary hover:underline">Forgot password?</a>
+          <a href="forgot_password.html" class="text-xs font-semibold text-primary dark:text-blue-400 hover:underline transition-colors duration-300 ease-in-out">Forgot password?</a>
         </div>
 
         <!-- Actions CTA -->
         <div class="flex flex-col gap-2 pt-2">
-          <button class="w-full min-h-[48px] bg-primary text-white rounded-lg text-sm font-bold flex items-center justify-center gap-2 shadow-md hover:bg-primary-container active:scale-[0.99] transition-all cursor-pointer" id="login-btn" type="submit">
+          <button class="w-full min-h-[48px] bg-primary dark:bg-blue-600 text-white rounded-lg text-sm font-bold flex items-center justify-center gap-2 shadow-md hover:bg-primary-container dark:hover:bg-blue-500 active:scale-[0.99] transition-colors duration-300 ease-in-out cursor-pointer" id="login-btn" type="submit">
             <span>Log In</span>
             <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
           </button>
@@ -209,27 +212,27 @@
 
         <!-- 1-Click Fast Demo Account Login -->
         <div class="pt-2 flex flex-col gap-1.5">
-          <p class="text-[11px] font-semibold text-text-muted">Or try the live public demo account:</p>
-          <button type="button" id="try-demo-btn" onclick="quickFillAccount('demo@finwise-app.xyz', 'Demo Finwise')" class="w-full py-2.5 px-3 bg-surface-container-lowest hover:bg-surface-container border border-border-neutral rounded-xl text-left transition-all flex items-center justify-between gap-2.5 cursor-pointer shadow-sm group">
+          <p class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 transition-colors duration-300 ease-in-out">Or try the live public demo account:</p>
+          <button type="button" id="try-demo-btn" onclick="quickFillAccount('demo@finwise-app.xyz', 'Demo Finwise')" class="w-full py-2.5 px-3 bg-white dark:bg-[#131C31] hover:bg-slate-50 dark:hover:bg-[#1E293B] border border-slate-200 dark:border-slate-700 rounded-xl text-left transition-colors duration-300 ease-in-out flex items-center justify-between gap-2.5 cursor-pointer shadow-sm group">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-sm">D</div>
               <div class="min-w-0">
-                <p class="text-xs font-bold text-text-primary truncate">Try Demo (Demo Finwise)</p>
-                <p class="text-[10px] text-text-muted truncate">demo@finwise-app.xyz • Cloud Synced</p>
+                <p class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">Try Demo (Demo Finwise)</p>
+                <p class="text-[10px] text-slate-600 dark:text-slate-300 truncate">demo@finwise-app.xyz • Cloud Synced</p>
               </div>
             </div>
-            <span class="px-2 py-1 rounded-lg bg-growth-mint-subtle text-secondary text-[10px] font-bold shrink-0 group-hover:bg-secondary group-hover:text-white transition-colors">Try Demo →</span>
+            <span class="px-2 py-1 rounded-lg bg-growth-mint-subtle dark:bg-emerald-950/70 text-secondary dark:text-emerald-300 text-[10px] font-bold shrink-0 group-hover:bg-secondary group-hover:text-white transition-colors">Try Demo →</span>
           </button>
         </div>
       </form>
 
       <!-- Sign Up with Google Footer -->
       <div class="mt-auto pt-6 pb-4 flex flex-col items-center gap-2">
-        <p class="text-xs text-text-muted">
+        <p class="text-xs text-slate-600 dark:text-slate-300 transition-colors duration-300 ease-in-out">
           Don't have an account?
-          <a class="text-primary font-bold hover:underline ml-1" href="register.html">Sign Up with Google</a>
+          <a class="text-primary dark:text-blue-400 font-bold hover:underline ml-1" href="register.html">Sign Up with Google</a>
         </p>
-        <p class="text-[10px] text-outline text-center">
+        <p class="text-[10px] text-slate-500 dark:text-slate-400 text-center transition-colors duration-300 ease-in-out">
           Independent Public Application • Protected by Google OAuth
         </p>
       </div>
