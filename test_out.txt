@@ -1,0 +1,3 @@
+00:00 +0: loading C:/Users/ching/Documents/GitHub/AIO/test/transaction_filter_widget_test.dart
+00:00 +0: AIO-201: transaction filters
+00:01 +1: All tests passed!
