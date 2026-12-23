@@ -279,22 +279,42 @@ Today's receipt, if provided: ${JSON.stringify(compactReceipt)}
 Respond with plain text only.`;
 
       if (hasValidKey) {
-        const geminiModels = ['gemini-2.5-flash-lite', 'gemini-2.0-flash-lite', 'gemini-flash-latest'];
+        const geminiModels = [
+          'gemini-3.5-flash-lite',
+          'gemini-3-flash-preview',
+          'gemini-flash-lite-latest',
+          'gemini-2.5-flash-lite'
+        ];
         for (const modelName of geminiModels) {
           try {
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 7000);
-            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`;
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
+            const generationConfig = { temperature: 0.35, maxOutputTokens: 240 };
+            const lowerModel = modelName.toLowerCase();
+            if (
+              lowerModel.startsWith('gemini-3.5') ||
+              lowerModel.startsWith('gemini-3-') ||
+              lowerModel.startsWith('gemini-3.1') ||
+              lowerModel === 'gemini-flash-lite-latest'
+            ) {
+              generationConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
+            } else if (lowerModel.startsWith('gemini-2.5')) {
+              generationConfig.thinkingConfig = { thinkingBudget: 0 };
+            }
 
             let geminiRes;
             try {
               geminiRes = await fetch(endpoint, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-goog-api-key': geminiKey
+                },
                 signal: controller.signal,
                 body: JSON.stringify({
                   contents: [{ parts: [{ text: prompt }] }],
-                  generationConfig: { temperature: 0.35, maxOutputTokens: 140 }
+                  generationConfig
                 })
               });
             } finally {
@@ -303,7 +323,17 @@ Respond with plain text only.`;
 
             if (geminiRes.ok) {
               const data = await geminiRes.json();
-              const llmText = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+              const parts = Array.isArray(data?.candidates?.[0]?.content?.parts)
+                ? data.candidates[0].content.parts
+                : [];
+              let llmText = parts
+                .filter((p) => p && !p.thought && typeof p.text === 'string')
+                .map((p) => p.text)
+                .join('')
+                .trim();
+              if (!llmText && typeof parts[0]?.text === 'string') {
+                llmText = parts[0].text.trim();
+              }
               if (llmText) {
                 const responsePayload = {
                   success: true,

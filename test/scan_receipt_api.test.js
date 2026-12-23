@@ -284,3 +284,143 @@ test('AIO-115: Gemini failure fails over to OpenAI Vision and demo mode works wi
     handler._clearCache();
   }
 });
+
+test('scan-receipt falls back past 404 models and skips thought parts', async () => {
+  handler._clearCache();
+  const prevGemini = process.env.GEMINI_API_KEY;
+  const prevOpenAi = process.env.OPENAI_API_KEY;
+  const originalFetch = global.fetch;
+
+  process.env.GEMINI_API_KEY = 'AIzaSyTestKeyValue1234567890abcdef';
+  process.env.OPENAI_API_KEY = '';
+
+  const calledUrls = [];
+  global.fetch = async (url) => {
+    const u = String(url);
+    calledUrls.push(u);
+    if (calledUrls.length === 1) {
+      return { ok: false, status: 404, async text() { return 'Model not found'; } };
+    }
+    return {
+      ok: true,
+      status: 200,
+      async json() {
+        return {
+          candidates: [
+            {
+              content: {
+                parts: [
+                  { thought: true, text: 'reasoning about receipt...' },
+                  {
+                    text: JSON.stringify({
+                      merchant: 'Jaya Grocer',
+                      amount: 42.3,
+                      category: 'Groceries',
+                      date: '2026-12-24'
+                    })
+                  }
+                ]
+              }
+            }
+          ]
+        };
+      }
+    };
+  };
+
+  try {
+    const res = createMockRes();
+    await handler(
+      createReq('POST', { imageBase64: 'data:image/png;base64,Zm91cm9mb3Vy', mimeType: 'image/png' }),
+      res
+    );
+    assert.equal(calledUrls.length, 2);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.success, true);
+    assert.equal(res.body.merchant, 'Jaya Grocer');
+    assert.equal(res.body.amount, 42.3);
+  } finally {
+    global.fetch = originalFetch;
+    process.env.GEMINI_API_KEY = prevGemini;
+    process.env.OPENAI_API_KEY = prevOpenAi;
+    handler._clearCache();
+  }
+});
+
+test('scan-receipt discovers an active flash model when all static models return 404', async () => {
+  handler._clearCache();
+  const prevGemini = process.env.GEMINI_API_KEY;
+  const prevOpenAi = process.env.OPENAI_API_KEY;
+  const originalFetch = global.fetch;
+
+  process.env.GEMINI_API_KEY = 'AIzaSyTestKeyValue1234567890abcdef';
+  process.env.OPENAI_API_KEY = '';
+
+  let listCalled = false;
+  let discoveredCalled = false;
+  global.fetch = async (url, opts) => {
+    const u = String(url);
+    if (opts && opts.method === 'GET' && u.endsWith('/v1beta/models')) {
+      listCalled = true;
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return {
+            models: [
+              { name: 'models/gemini-3.8-flash-tts', supportedGenerationMethods: ['generateContent'] },
+              { name: 'models/gemini-9-flash-lite', supportedGenerationMethods: ['generateContent'] }
+            ]
+          };
+        }
+      };
+    }
+    if (u.includes('gemini-9-flash-lite')) {
+      discoveredCalled = true;
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return {
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        merchant: 'Tealive',
+                        amount: 12.9,
+                        category: 'Food & Dining',
+                        date: '2026-12-24'
+                      })
+                    }
+                  ]
+                }
+              }
+            ]
+          };
+        }
+      };
+    }
+    return { ok: false, status: 404, async text() { return 'Model retired'; } };
+  };
+
+  try {
+    const res = createMockRes();
+    await handler(
+      createReq('POST', { imageBase64: 'data:image/png;base64,ZGlzY292ZXI=', mimeType: 'image/png' }),
+      res
+    );
+    assert.equal(listCalled, true);
+    assert.equal(discoveredCalled, true);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.success, true);
+    assert.equal(res.body.engine, 'gemini (gemini-9-flash-lite)');
+    assert.equal(res.body.merchant, 'Tealive');
+  } finally {
+    global.fetch = originalFetch;
+    process.env.GEMINI_API_KEY = prevGemini;
+    process.env.OPENAI_API_KEY = prevOpenAi;
+    handler._clearCache();
+  }
+});
