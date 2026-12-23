@@ -4,7 +4,8 @@
   "trailingSlash": false,
   "functions": {
     "api/scan-receipt.js": { "maxDuration": 30 },
-    "api/ai-purchase-insights.js": { "maxDuration": 30 }
+    "api/ai-purchase-insights.js": { "maxDuration": 30 },
+    "api/ai-chat.js": { "maxDuration": 30 }
   },
   "rewrites": [
     { "source": "/api/transactions/version", "destination": "/api/version" },
