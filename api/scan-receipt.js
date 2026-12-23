@@ -4,6 +4,79 @@ const crypto = require('crypto');
 const scanCache = new Map();
 const SCAN_CACHE_TTL_MS = 10 * 60 * 1000;
 const SCAN_CACHE_MAX = 50;
+const modelDiscoveryCache = new Map();
+const MODEL_DISCOVERY_TTL_MS = 30 * 60 * 1000;
+
+function buildThinkingConfig(modelName) {
+  const name = String(modelName || '').toLowerCase();
+  if (
+    name.startsWith('gemini-3.5') ||
+    name.startsWith('gemini-3-') ||
+    name.startsWith('gemini-3.1') ||
+    name === 'gemini-flash-lite-latest'
+  ) {
+    return { thinkingLevel: 'MINIMAL' };
+  }
+  if (name.startsWith('gemini-2.5')) {
+    return { thinkingBudget: 0 };
+  }
+  return undefined;
+}
+
+function extractGeminiResponseText(geminiData) {
+  const candidateParts = Array.isArray(geminiData?.candidates?.[0]?.content?.parts)
+    ? geminiData.candidates[0].content.parts
+    : [];
+  let rawText = candidateParts
+    .filter((p) => p && !p.thought && typeof p.text === 'string')
+    .map((p) => p.text)
+    .join('')
+    .trim();
+  if (!rawText && typeof candidateParts[0]?.text === 'string') {
+    rawText = candidateParts[0].text.trim();
+  }
+  return rawText;
+}
+
+async function discoverFallbackGeminiModels(geminiKey, triedModels, maxMs) {
+  const keyHash = crypto.createHash('sha256').update(geminiKey).digest('hex');
+  const cachedEntry = modelDiscoveryCache.get(keyHash);
+  let candidates;
+  if (cachedEntry && Date.now() - cachedEntry.ts <= MODEL_DISCOVERY_TTL_MS) {
+    candidates = cachedEntry.models;
+  } else {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), Math.min(2500, maxMs));
+    try {
+      const listRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+        method: 'GET',
+        headers: { 'x-goog-api-key': geminiKey },
+        signal: controller.signal
+      });
+      if (!listRes.ok) return [];
+      const listData = await listRes.json();
+      const rawModels = Array.isArray(listData?.models) ? listData.models : [];
+      const excluded = ['tts', 'transcribe', 'lyria', 'robotics', 'computer-use', 'imagen', 'embedding'];
+      candidates = rawModels
+        .filter((m) => Array.isArray(m?.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+        .map((m) => String(m.name || '').replace(/^models\//, '').trim())
+        .filter((name) => name && !excluded.some((tag) => name.toLowerCase().includes(tag)));
+      modelDiscoveryCache.set(keyHash, { models: candidates, ts: Date.now() });
+    } catch (_) {
+      return [];
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  const remaining = candidates.filter((name) => !triedModels.has(name));
+  const flashLite = remaining.filter((name) => name.toLowerCase().includes('flash-lite'));
+  const flash = remaining.filter((name) => {
+    const lower = name.toLowerCase();
+    return lower.includes('flash') && !lower.includes('flash-lite');
+  });
+  return [...flashLite, ...flash].slice(0, 2);
+}
 
 function getCachedScan(key) {
   const entry = scanCache.get(key);
@@ -268,110 +341,162 @@ ${categoryPromptLine}
 6. "items": up to 6 brief item strings.${accountPromptLine}
 Return pure JSON only with keys: merchant, amount, currency, category, date, receipt_items, items, account.`;
 
-        const modelsToTry = ['gemini-2.5-flash-lite', 'gemini-2.0-flash-lite', 'gemini-2.5-flash', 'gemini-flash-latest'];
+        const modelsToTry = [
+          'gemini-3.5-flash-lite',
+          'gemini-3-flash-preview',
+          'gemini-flash-lite-latest',
+          'gemini-2.5-flash-lite',
+          'gemini-2.5-flash'
+        ];
+        const triedModels = new Set();
         let lastError = null;
         let lastErrorStatus = null;
         let geminiInvalidKey = false;
         let geminiRateLimitStatus = null;
+        let allStaticReturned404 = modelsToTry.length > 0;
+
+        const attemptGeminiModel = async (modelName) => {
+          const remainingMs = deadlineMs - Date.now();
+          if (remainingMs < 1000) {
+            lastError = lastError || 'Vision budget timeout exceeded';
+            return { stop: true, payload: null, status: null };
+          }
+          triedModels.add(modelName);
+          const controller = new AbortController();
+          const fetchTimeout = setTimeout(() => controller.abort(), Math.min(9000, remainingMs));
+          try {
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
+            const generationConfig = {
+              temperature: 0.1,
+              maxOutputTokens: 1500,
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'OBJECT',
+                properties: {
+                  merchant: { type: 'STRING' },
+                  amount: { type: 'NUMBER' },
+                  category: { type: 'STRING' },
+                  date: { type: 'STRING' },
+                  receipt_items: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        item_name: { type: 'STRING' },
+                        price: { type: 'NUMBER' },
+                        quantity: { type: 'INTEGER' },
+                        category: { type: 'STRING' }
+                      }
+                    }
+                  }
+                },
+                required: ['merchant', 'amount', 'category']
+              }
+            };
+            const thinkingConfig = buildThinkingConfig(modelName);
+            if (thinkingConfig) {
+              generationConfig.thinkingConfig = thinkingConfig;
+            }
+
+            const geminiRes = await fetch(endpoint, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': geminiKey
+              },
+              signal: controller.signal,
+              body: JSON.stringify({
+                contents: [{
+                  parts: [
+                    { text: prompt },
+                    {
+                      inlineData: {
+                        mimeType: effectiveMimeType,
+                        data: cleanBase64
+                      }
+                    }
+                  ]
+                }],
+                generationConfig
+              })
+            });
+
+            if (geminiRes.ok) {
+              const geminiData = await geminiRes.json();
+              let rawText = extractGeminiResponseText(geminiData);
+              rawText = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+              const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+              if (jsonMatch) {
+                const parsed = JSON.parse(jsonMatch[0]);
+                const scanDuration = ((Date.now() - scanStart) / 1000).toFixed(1);
+                const payload = buildScanResultPayload(parsed, `gemini (${modelName})`, scanDuration, allowedCategories, allowedAccounts);
+                setCachedScan(cacheKey, payload);
+                return { stop: true, payload, status: 200 };
+              }
+              lastError = `Malformed AI JSON response from ${modelName}`;
+              return { stop: false, payload: null, status: 200 };
+            }
+
+            const errBody = await geminiRes.text();
+            console.warn(`Gemini model ${modelName} error (${geminiRes.status}):`, errBody);
+            lastError = `${geminiRes.status}: ${errBody}`;
+            lastErrorStatus = geminiRes.status;
+
+            if (geminiRes.status === 400 && errBody.includes('API_KEY_INVALID')) {
+              geminiInvalidKey = true;
+              return { stop: true, payload: null, status: 400 };
+            }
+            if (geminiRes.status === 403) {
+              geminiRateLimitStatus = geminiRes.status;
+              return { stop: true, payload: null, status: 403 };
+            }
+            if (geminiRes.status === 429) {
+              geminiRateLimitStatus = 429;
+              return { stop: false, payload: null, status: 429 };
+            }
+            return { stop: false, payload: null, status: geminiRes.status };
+          } catch (modelErr) {
+            console.warn(`Gemini fetch error on ${modelName}:`, modelErr.message);
+            lastError = modelErr.message;
+            return { stop: false, payload: null, status: null };
+          } finally {
+            clearTimeout(fetchTimeout);
+          }
+        };
 
         if (hasValidKey) {
           for (const modelName of modelsToTry) {
-            const remainingMs = deadlineMs - Date.now();
-            if (remainingMs < 1000) {
-              lastError = lastError || 'Vision budget timeout exceeded';
+            const attempt = await attemptGeminiModel(modelName);
+            if (attempt.payload) {
+              return res.status(200).json(attempt.payload);
+            }
+            if (attempt.status !== 404) {
+              allStaticReturned404 = false;
+            }
+            if (attempt.stop) {
               break;
             }
-            const controller = new AbortController();
-            const fetchTimeout = setTimeout(() => controller.abort(), Math.min(9000, remainingMs));
-            try {
-              const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
+          }
 
-              const geminiRes = await fetch(endpoint, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  'x-goog-api-key': geminiKey
-                },
-                signal: controller.signal,
-                body: JSON.stringify({
-                  contents: [{
-                    parts: [
-                      { text: prompt },
-                      {
-                        inlineData: {
-                          mimeType: effectiveMimeType,
-                          data: cleanBase64
-                        }
-                      }
-                    ]
-                  }],
-                  generationConfig: {
-                    temperature: 0.1,
-                    maxOutputTokens: 1500,
-                    responseMimeType: 'application/json',
-                    responseSchema: {
-                      type: 'OBJECT',
-                      properties: {
-                        merchant: { type: 'STRING' },
-                        amount: { type: 'NUMBER' },
-                        category: { type: 'STRING' },
-                        date: { type: 'STRING' },
-                        receipt_items: {
-                          type: 'ARRAY',
-                          items: {
-                            type: 'OBJECT',
-                            properties: {
-                              item_name: { type: 'STRING' },
-                              price: { type: 'NUMBER' },
-                              quantity: { type: 'INTEGER' },
-                              category: { type: 'STRING' }
-                            }
-                          }
-                        }
-                      },
-                      required: ['merchant', 'amount', 'category']
-                    }
-                  }
-                })
-              });
-
-              if (geminiRes.ok) {
-                const geminiData = await geminiRes.json();
-                let rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-                rawText = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
-                const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-                if (jsonMatch) {
-                  const parsed = JSON.parse(jsonMatch[0]);
-                  const scanDuration = ((Date.now() - scanStart) / 1000).toFixed(1);
-                  const payload = buildScanResultPayload(parsed, `gemini (${modelName})`, scanDuration, allowedCategories, allowedAccounts);
-                  setCachedScan(cacheKey, payload);
-                  return res.status(200).json(payload);
-                }
-                lastError = `Malformed AI JSON response from ${modelName}`;
-              } else {
-                const errBody = await geminiRes.text();
-                console.warn(`Gemini model ${modelName} error (${geminiRes.status}):`, errBody);
-                lastError = `${geminiRes.status}: ${errBody}`;
-                lastErrorStatus = geminiRes.status;
-
-                if (geminiRes.status === 400 && errBody.includes('API_KEY_INVALID')) {
-                  geminiInvalidKey = true;
-                  break;
-                }
-                if (geminiRes.status === 403) {
-                  geminiRateLimitStatus = geminiRes.status;
-                  break;
-                }
-                if (geminiRes.status === 429) {
-                  geminiRateLimitStatus = 429;
-                  continue;
-                }
+          if (
+            allStaticReturned404 &&
+            !geminiInvalidKey &&
+            !geminiRateLimitStatus &&
+            deadlineMs - Date.now() >= 3000
+          ) {
+            const discoveredModels = await discoverFallbackGeminiModels(
+              geminiKey,
+              triedModels,
+              deadlineMs - Date.now()
+            );
+            for (const discoveredModel of discoveredModels) {
+              const attempt = await attemptGeminiModel(discoveredModel);
+              if (attempt.payload) {
+                return res.status(200).json(attempt.payload);
               }
-            } catch (modelErr) {
-              console.warn(`Gemini fetch error on ${modelName}:`, modelErr.message);
-              lastError = modelErr.message;
-            } finally {
-              clearTimeout(fetchTimeout);
+              if (attempt.stop) {
+                break;
+              }
             }
           }
         }
@@ -425,7 +550,9 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
               lastError = 'Malformed AI JSON response from OpenAI';
             } else {
               const errBody = await openAiRes.text();
-              lastErrorStatus = openAiRes.status;
+              if (!hasValidKey || !lastErrorStatus) {
+                lastErrorStatus = openAiRes.status;
+              }
               lastError = `OpenAI ${openAiRes.status}: ${errBody}`;
             }
           } catch (openAiErr) {
@@ -610,4 +737,7 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
   }
 };
 
-module.exports._clearCache = () => scanCache.clear();
+module.exports._clearCache = () => {
+  scanCache.clear();
+  modelDiscoveryCache.clear();
+};

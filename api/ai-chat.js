@@ -113,8 +113,16 @@ async function callGeminiModel({ modelName, geminiKey, systemInstruction, gemini
     temperature: 0.55,
     maxOutputTokens: 640
   };
-  // Disable thinking tokens on Gemini 2.5 models for instant chat latency & full output budget
-  if (modelName.startsWith('gemini-2.5')) {
+  // Minimize thinking tokens on Gemini 3.x / Flash-Lite and disable on 2.5 for instant chat latency
+  const lowerModel = String(modelName || '').toLowerCase();
+  if (
+    lowerModel.startsWith('gemini-3.5') ||
+    lowerModel.startsWith('gemini-3-') ||
+    lowerModel.startsWith('gemini-3.1') ||
+    lowerModel === 'gemini-flash-lite-latest'
+  ) {
+    generationConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
+  } else if (lowerModel.startsWith('gemini-2.5')) {
     generationConfig.thinkingConfig = { thinkingBudget: 0 };
   }
 
@@ -212,11 +220,11 @@ module.exports = async (req, res) => {
 
     if (hasGeminiKey) {
       const geminiModels = [
+        'gemini-3.5-flash-lite',
+        'gemini-3-flash-preview',
+        'gemini-flash-lite-latest',
         'gemini-2.5-flash-lite',
-        'gemini-2.5-flash',
-        'gemini-2.0-flash-lite',
-        'gemini-2.0-flash',
-        'gemini-flash-latest'
+        'gemini-2.5-flash'
       ];
 
       const geminiContents = history.map((m) => ({
@@ -260,7 +268,7 @@ module.exports = async (req, res) => {
       if (sawTransient503 && deadlineMs - Date.now() > 4500) {
         await sleep(500);
         const retryResult = await callGeminiModel({
-          modelName: 'gemini-2.5-flash-lite',
+          modelName: 'gemini-3.5-flash-lite',
           geminiKey,
           systemInstruction,
           geminiContents,
@@ -274,7 +282,7 @@ module.exports = async (req, res) => {
             reply: retryResult.reply
           });
         }
-        attempts.push({ model: 'gemini-2.5-flash-lite (retry)', status: retryResult.status, reason: retryResult.reason });
+        attempts.push({ model: 'gemini-3.5-flash-lite (retry)', status: retryResult.status, reason: retryResult.reason });
       }
     }
 
