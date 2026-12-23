@@ -1,0 +1,447 @@
+/* ==========================================================================
+   FinWise Eye-Friendly Soft Light & Midnight-Slate Dark Mode Stylesheet
+   Avoids harsh #000000 and glaring contrast for comfortable mobile reading.
+   ========================================================================== */
+
+/* Crisp Circular View Transitions API Sweep (No default crossfade) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* Graceful fallback surface transitions for browsers without startViewTransition */
+body,
+.fw-shell,
+.fw-shell header,
+.fw-bottom-nav,
+.fw-shell .bg-white,
+.fw-shell button,
+.fw-shell input,
+.fw-shell select,
+.fw-shell textarea {
+  transition: background-color 300ms ease-in-out, border-color 300ms ease-in-out, color 300ms ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  .fw-shell,
+  .fw-shell header,
+  .fw-bottom-nav,
+  .fw-shell .bg-white,
+  .fw-shell button,
+  .fw-shell input,
+  .fw-shell select,
+  .fw-shell textarea,
+  .fw-theme-icon {
+    transition: none !important;
+  }
+}
+
+/* Hide bulky default scrollbars on horizontal filter/chip strips */
+.scrollbar-none,
+.scrollbar-hide {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.scrollbar-none::-webkit-scrollbar,
+.scrollbar-hide::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Soft Light Mode canvas polish */
+body {
+  background-color: #f8fafc;
+}
+
+/* High-contrast Dark Mode headings */
+html.dark h1,
+html.dark h2,
+html.dark h3 {
+  color: #f1f5f9;
+}
+
+html.dark h1.text-primary,
+html.dark h2.text-primary,
+html.dark h3.text-primary {
+  color: #f1f5f9 !important;
+}
+
+/* Eye-Friendly Midnight-Slate Dark Mode */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #070b14 !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .fw-shell {
+  background-color: #0b1120 !important;
+  border-color: #1e293b !important;
+  color: #f1f5f9 !important;
+}
+
+/* Sticky Top Header & Bottom Navigation Bar */
+html.dark .fw-shell > header,
+html.dark header.sticky {
+  background-color: rgba(15, 23, 42, 0.92) !important;
+  border-color: #1e293b !important;
+}
+
+html.dark .fw-bottom-nav {
+  background-color: rgba(15, 23, 42, 0.96) !important;
+  border-color: #1e293b !important;
+}
+
+/* Elevated Slate Cards & Panels */
+html.dark .bg-white,
+html.dark .bg-surface,
+html.dark .bg-surface-container-lowest {
+  background-color: #131c31 !important;
+}
+
+html.dark .bg-surface-container,
+html.dark .bg-surface-container-low,
+html.dark .bg-surface-container-high,
+html.dark .bg-slate-50,
+html.dark .bg-slate-100 {
+  background-color: #1a2640 !important;
+}
+
+html.dark .bg-slate-200 {
+  background-color: #1e293b !important;
+}
+
+html.dark #tab-btn-goals.bg-white,
+html.dark #tab-btn-breakdown.bg-white {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+}
+
+/* Soft Tinted Quick Service, Insight & Alert Cards in Dark Mode */
+html.dark .bg-indigo-50\/70,
+html.dark .bg-indigo-50\/75,
+html.dark .bg-indigo-50\/80,
+html.dark .bg-indigo-50\/50,
+html.dark .bg-indigo-50\/40,
+html.dark .bg-indigo-50,
+html.dark .bg-blue-50,
+html.dark #aiPurchaseInsightCard,
+html.dark #txAiInsightBanner {
+  background: #131c31 !important;
+  border-color: rgba(99, 102, 241, 0.35) !important;
+}
+
+html.dark .bg-emerald-50\/80,
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-100,
+html.dark .bg-growth-mint-subtle,
+html.dark .bg-growth-mint-subtle\/75 {
+  background-color: rgba(6, 78, 59, 0.38) !important;
+  border-color: rgba(52, 211, 153, 0.32) !important;
+}
+
+html.dark .bg-sky-50\/80,
+html.dark .bg-sky-50 {
+  background-color: rgba(12, 74, 110, 0.34) !important;
+  border-color: rgba(56, 189, 248, 0.28) !important;
+}
+
+html.dark .bg-violet-50\/80,
+html.dark .bg-violet-50,
+html.dark .bg-purple-100 {
+  background-color: rgba(76, 29, 149, 0.34) !important;
+  border-color: rgba(167, 139, 250, 0.28) !important;
+}
+
+html.dark .bg-orange-50\/80,
+html.dark .bg-orange-50,
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/90,
+html.dark .bg-amber-100 {
+  background-color: rgba(120, 53, 15, 0.38) !important;
+  border-color: rgba(245, 158, 11, 0.42) !important;
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-red-50\/50,
+html.dark .bg-red-50,
+html.dark .bg-alert-coral-subtle {
+  background-color: rgba(136, 19, 55, 0.34) !important;
+  border-color: rgba(251, 113, 133, 0.35) !important;
+}
+
+/* Soft Borders & Dividers */
+html.dark .border-border-neutral,
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-300,
+html.dark .border-surface-container,
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1e293b !important;
+}
+
+/* Soft Off-White Headings & Muted Slate Subtext */
+html.dark .text-text-primary,
+html.dark .text-on-surface,
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-gray-900 {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-text-muted,
+html.dark .text-on-surface-variant,
+html.dark .text-slate-600,
+html.dark .text-slate-500,
+html.dark .text-gray-500 {
+  color: #94a3b8 !important;
+}
+
+html.dark .text-slate-700 {
+  color: #e2e8f0 !important;
+}
+
+html.dark .text-primary,
+html.dark .text-primary-container,
+html.dark .text-blue-900 {
+  color: #93c5fd !important;
+}
+
+html.dark .text-secondary,
+html.dark .text-emerald-700,
+html.dark .text-emerald-800 {
+  color: #34d399 !important;
+}
+
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900,
+html.dark .text-orange-700 {
+  color: #fde68a !important;
+}
+
+html.dark .text-purple-800,
+html.dark .text-violet-700 {
+  color: #c4b5fd !important;
+}
+
+html.dark .text-alert-coral,
+html.dark .text-rose-600,
+html.dark .text-rose-700,
+html.dark .text-red-600,
+html.dark .text-red-700 {
+  color: #fda4af !important;
+}
+
+/* Keep White Text Crisp on Primary Buttons & Dark Hero Cards */
+html.dark .bg-primary,
+html.dark .bg-primary-container,
+html.dark .from-primary-container {
+  color: #ffffff !important;
+}
+
+html.dark .bg-primary .text-white,
+html.dark .from-primary-container .text-white {
+  color: #ffffff !important;
+}
+
+/* Active Category Pills & High-Contrast Selected Chips */
+html.dark button.bg-primary {
+  background-color: #2563eb !important;
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+
+/* Brighten Calendar & Muted Icons Inside Dark Pills */
+html.dark label .material-symbols-outlined,
+html.dark .fw-month-input {
+  color: #cbd5e1 !important;
+}
+
+/* Form Inputs, Selects & Textareas in Dark Mode */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark select,
+html.dark textarea {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Hover States in Dark Mode */
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-surface-container:hover {
+  background-color: #1e293b !important;
+}
+
+/* Tactile Theme Toggle Pill with Smooth Icon Rotation, Scale & Fade */
+.fw-theme-toggle-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #475569;
+  overflow: hidden;
+  transition: background-color 300ms ease-out, border-color 300ms ease-out, color 300ms ease-out, transform 200ms ease-out;
+  cursor: pointer;
+}
+
+.fw-theme-toggle-btn:hover {
+  background-color: #f1f5f9;
+  color: #00236f;
+  transform: scale(1.05);
+}
+
+.fw-theme-toggle-btn:active {
+  transform: scale(0.95);
+}
+
+.fw-theme-icon {
+  position: absolute;
+  transition: transform 300ms ease-out, opacity 300ms ease-out;
+  will-change: transform, opacity;
+}
+
+/* Light mode: Moon visible (to switch to Dark), Sun rotated out */
+.fw-theme-icon-moon {
+  transform: rotate(0deg) scale(1);
+  opacity: 1;
+}
+
+.fw-theme-icon-sun {
+  transform: rotate(-90deg) scale(0);
+  opacity: 0;
+}
+
+/* Dark mode: Sun visible (to switch to Light), Moon rotated out */
+html.dark .fw-theme-icon-sun {
+  transform: rotate(0deg) scale(1);
+  opacity: 1;
+}
+
+html.dark .fw-theme-icon-moon {
+  transform: rotate(90deg) scale(0);
+  opacity: 0;
+}
+
+html.dark .fw-theme-toggle-btn {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #fbbf24 !important;
+}
+
+html.dark .fw-theme-toggle-btn:hover {
+  background-color: #334155 !important;
+  color: #fde68a !important;
+}
+
+/* Crisp Solid Dark Mode Modal Headers, Footers & Containers (No washed-out grey) */
+html.dark .fw-modal-header,
+html.dark .fw-modal-footer,
+html.dark #finwiseAccountPickerModal > div,
+html.dark #finwiseCategoryPickerModal > div,
+html.dark #transactionDialog > form,
+html.dark #txModal > div,
+html.dark #canIBuyModal > div,
+html.dark #goalModal > div,
+html.dark #deleteProfileModal > div {
+  background-color: #0f172a !important;
+  border-color: rgba(51, 65, 85, 0.85) !important;
+}
+
+/* Danger Zone Dark Mode Polish */
+html.dark [data-section="danger"] {
+  background-color: rgba(76, 5, 25, 0.25) !important;
+  border-color: #1e293b !important;
+}
+
+html.dark [data-section="danger"] > button:hover {
+  background-color: rgba(76, 5, 25, 0.45) !important;
+}
+
+html.dark #section-body-danger {
+  background-color: #0f172a !important;
+  border-color: rgba(136, 19, 55, 0.6) !important;
+}
+
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/30 {
+  background-color: #0f172a !important;
+}
+
+/* Sleek Thin Custom Scrollbar for Dark Mode Modals */
+.fw-modal-scroll,
+#transactionForm,
+#canIBuyModal > div,
+#goalModal > div {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+}
+
+.fw-modal-scroll::-webkit-scrollbar,
+#transactionForm::-webkit-scrollbar,
+#canIBuyModal > div::-webkit-scrollbar,
+#goalModal > div::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.fw-modal-scroll::-webkit-scrollbar-track,
+#transactionForm::-webkit-scrollbar-track,
+#canIBuyModal > div::-webkit-scrollbar-track,
+#goalModal > div::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.fw-modal-scroll::-webkit-scrollbar-thumb,
+#transactionForm::-webkit-scrollbar-thumb,
+#canIBuyModal > div::-webkit-scrollbar-thumb,
+#goalModal > div::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+
+html.dark .fw-modal-scroll,
+html.dark #transactionForm,
+html.dark #canIBuyModal > div,
+html.dark #goalModal > div {
+  scrollbar-color: rgba(100, 116, 139, 0.7) transparent;
+}
+
+html.dark .fw-modal-scroll::-webkit-scrollbar-thumb,
+html.dark #transactionForm::-webkit-scrollbar-thumb,
+html.dark #canIBuyModal > div::-webkit-scrollbar-thumb,
+html.dark #goalModal > div::-webkit-scrollbar-thumb {
+  background-color: rgba(100, 116, 139, 0.7);
+}
+
+html.dark .fw-modal-scroll::-webkit-scrollbar-thumb:hover,
+html.dark #transactionForm::-webkit-scrollbar-thumb:hover,
+html.dark #canIBuyModal > div::-webkit-scrollbar-thumb:hover,
+html.dark #goalModal > div::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.85);
+}

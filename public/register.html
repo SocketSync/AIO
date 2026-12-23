@@ -68,6 +68,7 @@
     .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
     .pt-safe { padding-top: env(safe-area-inset-top, 16px); }
   </style>
+  <link rel="stylesheet" href="css/global-feedback.css">
 </head>
 <body class="bg-slate-100 flex flex-col items-center min-h-screen text-text-primary antialiased">
 
@@ -174,8 +175,8 @@
           <div class="relative flex items-center bg-surface-container-lowest rounded-lg shadow-sm border border-border-neutral focus-within:border-primary">
             <span class="material-symbols-outlined text-[18px] text-text-muted pl-3 pointer-events-none">lock</span>
             <input class="w-full bg-transparent pl-3 pr-10 py-2.5 text-sm outline-none tracking-wider" id="signup-password" type="password" required oninput="evaluatePasswordStrength(this.value)" placeholder="At least 6 characters">
-            <button type="button" onclick="toggleRegPassword()" class="absolute right-2.5 text-text-muted hover:text-text-primary p-1">
-              <span class="material-symbols-outlined text-[18px]" id="reg-eye-icon">visibility</span>
+            <button type="button" aria-label="Show password" onclick="toggleRegPassword()" class="absolute right-2.5 text-text-muted hover:text-text-primary p-1">
+              <span class="material-symbols-outlined text-[18px]" id="reg-eye-icon" aria-hidden="true">visibility</span>
             </button>
           </div>
 
@@ -232,8 +233,8 @@
           </svg>
           <span class="font-bold text-sm text-slate-800">Google Accounts</span>
         </div>
-        <button onclick="closeGoogleModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-full">
-          <span class="material-symbols-outlined text-[20px]">close</span>
+        <button type="button" aria-label="Close Google account selector" onclick="closeGoogleModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-full">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
         </button>
       </div>
 
@@ -267,7 +268,7 @@
 
       <!-- Spinner -->
       <div id="google-auth-status" class="hidden flex-col items-center justify-center py-4 text-center">
-        <div class="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mb-2"></div>
+        <div class="fw-spinner fw-spinner--lg mb-2" role="status" aria-live="polite"></div>
         <p class="text-xs font-bold text-slate-800" id="google-status-text">Creating account...</p>
       </div>
 
@@ -289,6 +290,10 @@
         input.type = 'password';
         icon.textContent = 'visibility';
       }
+      icon.closest('button')?.setAttribute(
+        'aria-label',
+        input.type === 'password' ? 'Show password' : 'Hide password'
+      );
     }
 
     function formatNameFromEmail(email) {
@@ -411,7 +416,10 @@
       const input = document.getElementById('custom-gmail-reg-input');
       const email = input.value.trim();
       if (!email || !email.includes('@')) {
-        alert('Please enter a valid Gmail address.');
+        FWFeedback.showToast({
+          message: 'Please enter a valid Gmail address.',
+          type: 'error'
+        });
         input.focus();
         return;
       }
@@ -574,7 +582,7 @@
       const originalBtnHtml = btn.innerHTML;
       btn.disabled = true;
       btn.innerHTML = `
-        <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+        <span class="fw-spinner fw-spinner--sm inline-block align-middle mr-1" role="status" aria-live="polite"></span>
         <span>Registering in Supabase...</span>
       `;
 
@@ -789,5 +797,6 @@
       }
     })();
   </script>
+<script src="global-feedback.js"></script>
 </body>
 </html>
