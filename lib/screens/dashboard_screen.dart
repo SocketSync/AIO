@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/category_item.dart';
 import '../models/transaction_record.dart';
 import '../providers/savings_goal_provider.dart';
+import '../providers/theme_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
@@ -25,6 +26,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   final TextEditingController _searchController = TextEditingController();
   final currencyFormat = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
+  bool _hideBalance = false;
 
   @override
   void initState() {
@@ -235,17 +237,195 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  void _openCanIBuyRadar(
+    BuildContext context, {
+    required double totalBalance,
+    required double totalIncome,
+    required double totalExpense,
+  }) {
+    final itemController = TextEditingController();
+    final priceController = TextEditingController();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? const Color(0xFF131C31) : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final price = double.tryParse(priceController.text.trim()) ?? 0.0;
+            final afterBalance = totalBalance - price;
+            final ratio = totalBalance > 0 ? (price / totalBalance) : (price > 0 ? 1.0 : 0.0);
+
+            String verdictTitle = 'Enter an item price to check';
+            String verdictSub = 'FinWise evaluates impact on your RM ${totalBalance.toStringAsFixed(2)} balance.';
+            Color verdictColor = isDark ? const Color(0xFF94A3B8) : AppColors.textMuted;
+            Color verdictBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
+            IconData verdictIcon = Icons.radar_rounded;
+
+            if (price > 0) {
+              if (afterBalance < 0 || ratio > 0.5) {
+                verdictTitle = 'Exceeds Safe Spend Limit';
+                verdictSub =
+                    'After this purchase, your balance drops to ${currencyFormat.format(afterBalance)} (${(ratio * 100).toStringAsFixed(0)}% of available funds). Consider waiting or splitting the cost.';
+                verdictColor = isDark ? const Color(0xFFFB7185) : const Color(0xFFDC2626);
+                verdictBg = isDark
+                    ? const Color(0xFF4C0519).withValues(alpha: 0.45)
+                    : const Color(0xFFFEF2F2);
+                verdictIcon = Icons.warning_amber_rounded;
+              } else if (ratio > 0.2) {
+                verdictTitle = 'Proceed with Caution';
+                verdictSub =
+                    'Uses ${(ratio * 100).toStringAsFixed(0)}% of your available balance, leaving ${currencyFormat.format(afterBalance)}. Make sure upcoming bills are covered.';
+                verdictColor = isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
+                verdictBg = isDark
+                    ? const Color(0xFF451A03).withValues(alpha: 0.45)
+                    : const Color(0xFFFFFBEB);
+                verdictIcon = Icons.info_outline_rounded;
+              } else {
+                verdictTitle = 'Safe to Buy!';
+                verdictSub =
+                    'Only ${(ratio * 100).toStringAsFixed(1)}% of your balance. You will still have ${currencyFormat.format(afterBalance)} remaining.';
+                verdictColor = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
+                verdictBg = isDark
+                    ? const Color(0xFF064E3B).withValues(alpha: 0.45)
+                    : const Color(0xFFECFDF5);
+                verdictIcon = Icons.check_circle_outline_rounded;
+              }
+            }
+
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                20,
+                20,
+                MediaQuery.of(ctx).viewInsets.bottom + 24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: isDark ? 0.3 : 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.radar_rounded,
+                          color: isDark ? AppColors.primaryFixedDim : AppColors.primary,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Can I Buy This?',
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                            ),
+                            Text(
+                              'Instant Pre-Spend Decision Radar',
+                              style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: itemController,
+                    decoration: const InputDecoration(
+                      labelText: 'What are you thinking of buying?',
+                      hintText: 'e.g. AirPods, Dinner, Running Shoes',
+                    ),
+                    onChanged: (_) => setModalState(() {}),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: priceController,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(
+                      labelText: 'Estimated Price (RM)',
+                      prefixText: 'RM ',
+                    ),
+                    onChanged: (_) => setModalState(() {}),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: verdictBg,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: verdictColor.withValues(alpha: 0.35)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(verdictIcon, color: verdictColor, size: 22),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                verdictTitle,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: verdictColor,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                verdictSub,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.4,
+                                  color: isDark
+                                      ? const Color(0xFFE2E8F0)
+                                      : AppColors.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = Provider.of<AuthService>(context);
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDark = themeProvider.isDark(context);
     final user = auth.currentUser;
     final displayName = user?.displayName ?? 'Smart User';
     final email = user?.email ?? 'verified@gmail.com';
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
         elevation: 0,
         centerTitle: false,
         title: Row(
@@ -285,13 +465,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     'Hello, $displayName',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface,
+                    ),
                   ),
                   Text(
                     email,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isDark ? const Color(0xFF94A3B8) : AppColors.textMuted,
+                    ),
                   ),
                 ],
               ),
@@ -299,31 +486,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         actions: [
-          Container(
-            margin: const EdgeInsets.symmetric(vertical: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              color: AppColors.growthMintSubtle,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.cloud_done, size: 14, color: AppColors.secondary),
-                SizedBox(width: 4),
-                Text(
-                  'Live Sync',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.secondary),
-                ),
-              ],
+          // One-Tap Soft Light / Dark Theme Toggle
+          IconButton(
+            tooltip: isDark ? 'Switch to Soft Light Mode' : 'Switch to Soft Dark Mode',
+            onPressed: () => themeProvider.toggleTheme(context),
+            icon: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 280),
+              transitionBuilder: (child, anim) => RotationTransition(
+                turns: Tween<double>(begin: 0.75, end: 1.0).animate(anim),
+                child: ScaleTransition(scale: anim, child: child),
+              ),
+              child: Icon(
+                isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                key: ValueKey(isDark),
+                color: isDark ? const Color(0xFFFBBF24) : AppColors.primary,
+                size: 21,
+              ),
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.manage_accounts, color: AppColors.primary, size: 22),
+            icon: Icon(
+              Icons.manage_accounts,
+              color: isDark ? AppColors.primaryFixedDim : AppColors.primary,
+              size: 22,
+            ),
             tooltip: 'Profile & Settings',
             onPressed: () => Navigator.of(context).pushNamed('/profile'),
           ),
           IconButton(
-            icon: const Icon(Icons.logout, color: AppColors.outline, size: 20),
+            icon: Icon(
+              Icons.logout,
+              color: isDark ? const Color(0xFF94A3B8) : AppColors.outline,
+              size: 20,
+            ),
             tooltip: 'Sign Out',
             onPressed: _handleSignOut,
           ),
@@ -385,49 +580,144 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             Expanded(
                               child: Text(
                                 provider.selectedMonth == null
-                                    ? 'Total Net Balance'
-                                    : 'Net Balance (${DateFormat('MMM yyyy').format(provider.selectedMonth!)})',
+                                    ? 'TOTAL AVAILABLE BALANCE'
+                                    : 'NET BALANCE (${DateFormat('MMM yyyy').format(provider.selectedMonth!).toUpperCase()})',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 13, color: AppColors.primaryFixedDim, fontWeight: FontWeight.w500),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  letterSpacing: 0.7,
+                                  color: AppColors.primaryFixedDim,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(AppTheme.pillBorderRadius),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.shield_outlined, size: 12, color: AppColors.secondaryFixed),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'Encrypted DB',
-                                    style: TextStyle(fontSize: 10, color: AppColors.secondaryFixed, fontWeight: FontWeight.bold),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                InkWell(
+                                  onTap: () => setState(() => _hideBalance = !_hideBalance),
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(4),
+                                    child: Icon(
+                                      _hideBalance
+                                          ? Icons.visibility_off_outlined
+                                          : Icons.visibility_outlined,
+                                      size: 16,
+                                      color: Colors.white.withValues(alpha: 0.85),
+                                    ),
                                   ),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF10B981).withValues(alpha: 0.22),
+                                    borderRadius: BorderRadius.circular(AppTheme.pillBorderRadius),
+                                    border: Border.all(
+                                      color: const Color(0xFF34D399).withValues(alpha: 0.5),
+                                    ),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 3,
+                                        backgroundColor: Color(0xFF34D399),
+                                      ),
+                                      SizedBox(width: 5),
+                                      Text(
+                                        'Active',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: Color(0xFF6EE7B7),
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
                         const SizedBox(height: 8),
+                        // Full-width balance row (zero truncation)
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            currencyFormat.format(totalBalance),
+                            _hideBalance ? 'RM ••••••' : currencyFormat.format(totalBalance),
                             style: const TextStyle(
                               fontSize: 32,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w800,
                               color: Colors.white,
                               letterSpacing: -0.5,
+                              fontFeatures: [FontFeature.tabularFigures()],
                             ),
                           ),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 10),
+                        // Savings rate + Pre-Spend Radar Pill Row
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                totalIncome > 0
+                                    ? '${(((totalIncome - totalExpense) / totalIncome) * 100).clamp(0, 100).toStringAsFixed(0)}% saved'
+                                    : 'Healthy balance',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFFBFDBFE),
+                                ),
+                              ),
+                            ),
+                            InkWell(
+                              onTap: () => _openCanIBuyRadar(
+                                context,
+                                totalBalance: totalBalance,
+                                totalIncome: totalIncome,
+                                totalExpense: totalExpense,
+                              ),
+                              borderRadius: BorderRadius.circular(20),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.28),
+                                  ),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.radar_rounded, size: 13, color: Color(0xFF6EE7B7)),
+                                    SizedBox(width: 5),
+                                    Text(
+                                      'Can I buy...?',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
 
                         // Income & Expense Breakdown Pills
                         Row(
@@ -532,8 +822,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                  // 2. Quick Action Buttons Grid (Budgeting, Savings Goals, AI Insights, Forecast, Simulator)
-                  const Row(
+                  // 2. Quick Action Buttons — Peek-and-Swipe Horizontal Strip
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
@@ -541,84 +831,100 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           'Quick Services',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface,
+                          ),
                         ),
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Text(
-                        '5 Core Modules',
-                        style: TextStyle(fontSize: 11, color: AppColors.textMuted, fontWeight: FontWeight.w500),
+                        '5 Core Modules · Swipe →',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isDark ? const Color(0xFF94A3B8) : AppColors.textMuted,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 10),
 
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final columns = constraints.maxWidth >= 480 ? 3 : 2;
-                      return GridView(
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: columns,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
-                          mainAxisExtent: 126,
-                        ),
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        children: [
-                          _buildQuickActionButton(
+                  SizedBox(
+                    height: 116,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.only(right: 12),
+                      children: [
+                        SizedBox(
+                          width: 114,
+                          child: _buildQuickActionButton(
                             title: 'Budgeting',
                             subtitle: 'Spending limits',
                             icon: Icons.tune,
                             iconColor: AppColors.secondary,
-                            backgroundColor: AppColors.growthMintSubtle,
-                            onTap: () => _showModuleInfo(
-                              'Dynamic Budgeting',
-                              'Track category spending limits and receive instant push notifications as you approach or cross category thresholds.',
-                              Icons.tune,
-                              AppColors.secondary,
-                            ),
-                          ),
-                          _buildQuickActionButton(
-                            title: 'Savings Goals',
-                            subtitle: 'Track your targets',
-                            icon: Icons.savings_rounded,
-                            iconColor: AppColors.primary,
-                            backgroundColor: AppColors.primaryFixedDim.withValues(alpha: 0.3),
+                            backgroundColor: isDark
+                                ? AppColors.secondary.withValues(alpha: 0.2)
+                                : AppColors.growthMintSubtle,
                             onTap: () => Navigator.of(context).pushNamed('/goals'),
                           ),
-                          _buildQuickActionButton(
+                        ),
+                        const SizedBox(width: 10),
+                        SizedBox(
+                          width: 114,
+                          child: _buildQuickActionButton(
+                            title: 'Savings Goals',
+                            subtitle: 'Track targets',
+                            icon: Icons.savings_rounded,
+                            iconColor: isDark ? AppColors.primaryFixedDim : AppColors.primary,
+                            backgroundColor: AppColors.primaryFixedDim.withValues(alpha: isDark ? 0.16 : 0.3),
+                            onTap: () => Navigator.of(context).pushNamed('/goals'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        SizedBox(
+                          width: 114,
+                          child: _buildQuickActionButton(
                             title: 'AI Insights',
                             subtitle: 'Smart advice',
                             icon: Icons.auto_awesome,
-                            iconColor: AppColors.primary,
-                            backgroundColor: AppColors.primaryFixedDim.withValues(alpha: 0.3),
+                            iconColor: isDark ? const Color(0xFFA5B4FC) : AppColors.primary,
+                            backgroundColor: const Color(0xFF6366F1).withValues(alpha: isDark ? 0.2 : 0.12),
                             onTap: () => Navigator.of(context).pushNamed('/insights'),
                           ),
-                          _buildQuickActionButton(
+                        ),
+                        const SizedBox(width: 10),
+                        SizedBox(
+                          width: 114,
+                          child: _buildQuickActionButton(
                             title: 'Forecast',
-                            subtitle: 'Future cash flows',
+                            subtitle: 'Future cash',
                             icon: Icons.trending_up,
-                            iconColor: const Color(0xFF673AB7),
-                            backgroundColor: const Color(0xFFEDE7F6),
+                            iconColor: isDark ? const Color(0xFFC4B5FD) : const Color(0xFF673AB7),
+                            backgroundColor: const Color(0xFF8B5CF6).withValues(alpha: isDark ? 0.2 : 0.12),
                             onTap: () => Navigator.of(context).pushNamed('/insights'),
                           ),
-                          _buildQuickActionButton(
+                        ),
+                        const SizedBox(width: 10),
+                        SizedBox(
+                          width: 114,
+                          child: _buildQuickActionButton(
                             title: 'Simulator',
-                            subtitle: 'What-if test',
+                            subtitle: 'Can I buy?',
                             icon: Icons.science_outlined,
-                            iconColor: const Color(0xFFE65100),
-                            backgroundColor: const Color(0xFFFFF3E0),
-                            onTap: () => _showModuleInfo(
-                              'Financial Simulator',
-                              'Simulate hypothetical scenarios (e.g. buying a new laptop, rent increase, or salary raise) to visualize impact before deciding.',
-                              Icons.science_outlined,
-                              const Color(0xFFE65100),
+                            iconColor: isDark ? const Color(0xFFFDBA74) : const Color(0xFFE65100),
+                            backgroundColor: const Color(0xFFF97316).withValues(alpha: isDark ? 0.2 : 0.12),
+                            onTap: () => _openCanIBuyRadar(
+                              context,
+                              totalBalance: totalBalance,
+                              totalIncome: totalIncome,
+                              totalExpense: totalExpense,
                             ),
                           ),
-                        ],
-                      );
-                    },
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 20),
 
@@ -887,18 +1193,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required Color backgroundColor,
     required VoidCallback onTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.surfaceContainerLowest,
+          color: isDark ? const Color(0xFF131C31) : AppColors.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-          border: Border.all(color: AppColors.borderNeutral),
+          border: Border.all(
+            color: isDark ? const Color(0xFF1E293B) : AppColors.borderNeutral,
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
+              color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.02),
               blurRadius: 4,
               offset: const Offset(0, 2),
             ),
@@ -909,8 +1218,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 36,
-              height: 36,
+              width: 34,
+              height: 34,
               decoration: BoxDecoration(
                 color: backgroundColor,
                 borderRadius: BorderRadius.circular(10),
@@ -922,15 +1231,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.bold,
+                color: isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface,
+              ),
             ),
             const SizedBox(height: 2),
             Flexible(
               child: Text(
                 subtitle,
-                maxLines: 2,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 10, color: AppColors.textMuted, height: 1.2),
+                style: TextStyle(
+                  fontSize: 10,
+                  color: isDark ? const Color(0xFF94A3B8) : AppColors.textMuted,
+                  height: 1.2,
+                ),
               ),
             ),
           ],

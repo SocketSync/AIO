@@ -42,10 +42,9 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: AppColors.surface,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
         elevation: 0,
         leading: null,
         automaticallyImplyLeading: false,
@@ -62,12 +61,12 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                   color: Colors.white, size: 18),
             ),
             const SizedBox(width: 8),
-            const Text(
+            Text(
               'FinWise',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: AppColors.primary,
+                color: isDark ? const Color(0xFFF1F5F9) : AppColors.primary,
               ),
             ),
           ],
@@ -174,9 +173,14 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerHigh,
+                  color: isDark
+                      ? const Color(0xFF131C31)
+                      : AppColors.surfaceContainerHigh,
                   borderRadius:
                       BorderRadius.circular(AppTheme.inputBorderRadius),
+                  border: isDark
+                      ? Border.all(color: const Color(0xFF1E293B))
+                      : null,
                 ),
                 child: Row(
                   children: [
@@ -189,14 +193,16 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                               vertical: 8, horizontal: 6),
                           decoration: BoxDecoration(
                             color: _selectedTab == 0
-                                ? AppColors.surfaceContainerLowest
+                                ? (isDark
+                                    ? const Color(0xFF1E3A8A)
+                                    : AppColors.surfaceContainerLowest)
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(8),
                             boxShadow: _selectedTab == 0
                                 ? [
                                     BoxShadow(
                                         color: Colors.black
-                                            .withValues(alpha: 0.05),
+                                            .withValues(alpha: 0.08),
                                         blurRadius: 4)
                                   ]
                                 : null,
@@ -210,8 +216,10 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
                               color: _selectedTab == 0
-                                  ? AppColors.primary
-                                  : AppColors.textMuted,
+                                  ? (isDark ? Colors.white : AppColors.primary)
+                                  : (isDark
+                                      ? const Color(0xFF94A3B8)
+                                      : AppColors.textMuted),
                             ),
                           ),
                         ),
@@ -226,14 +234,16 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                               vertical: 8, horizontal: 6),
                           decoration: BoxDecoration(
                             color: _selectedTab == 1
-                                ? AppColors.surfaceContainerLowest
+                                ? (isDark
+                                    ? const Color(0xFF1E3A8A)
+                                    : AppColors.surfaceContainerLowest)
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(8),
                             boxShadow: _selectedTab == 1
                                 ? [
                                     BoxShadow(
                                         color: Colors.black
-                                            .withValues(alpha: 0.05),
+                                            .withValues(alpha: 0.08),
                                         blurRadius: 4)
                                   ]
                                 : null,
@@ -247,8 +257,10 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
                               color: _selectedTab == 1
-                                  ? AppColors.primary
-                                  : AppColors.textMuted,
+                                  ? (isDark ? Colors.white : AppColors.primary)
+                                  : (isDark
+                                      ? const Color(0xFF94A3B8)
+                                      : AppColors.textMuted),
                             ),
                           ),
                         ),
@@ -653,33 +665,84 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                             width: double.infinity,
                             padding: const EdgeInsets.all(28),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceContainerLowest,
+                              color: isDark
+                                  ? const Color(0xFF131C31)
+                                  : AppColors.surfaceContainerLowest,
                               borderRadius: BorderRadius.circular(
                                   AppTheme.cardBorderRadius),
                               border: Border.all(
-                                  color: AppColors.borderNeutral),
+                                  color: isDark
+                                      ? const Color(0xFF1E293B)
+                                      : AppColors.borderNeutral),
                             ),
                             child: Column(
                               children: [
                                 Icon(Icons.savings_rounded,
                                     size: 48,
-                                    color: AppColors.primary
-                                        .withValues(alpha: 0.3)),
+                                    color: (isDark
+                                            ? AppColors.primaryFixedDim
+                                            : AppColors.primary)
+                                        .withValues(alpha: 0.45)),
                                 const SizedBox(height: 10),
-                                const Text(
+                                Text(
                                   'No savings goals yet',
                                   style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.bold,
-                                      color: AppColors.onSurface),
+                                      color: isDark
+                                          ? const Color(0xFFF1F5F9)
+                                          : AppColors.onSurface),
                                 ),
                                 const SizedBox(height: 4),
-                                const Text(
-                                  'Tap "+ Add New Goal" to get started.',
+                                Text(
+                                  'Start quickly with a template or tap "+ Add New Goal".',
                                   style: TextStyle(
                                       fontSize: 12,
-                                      color: AppColors.textMuted),
+                                      color: isDark
+                                          ? const Color(0xFF94A3B8)
+                                          : AppColors.textMuted),
                                   textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 14),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  alignment: WrapAlignment.center,
+                                  children: [
+                                    ActionChip(
+                                      label: const Text(
+                                          '+ Emergency Fund (RM 5,000)',
+                                          style: TextStyle(fontSize: 11.5)),
+                                      onPressed: () => _showAddGoalDialog(
+                                        context,
+                                        provider,
+                                        presetName: 'Emergency Fund',
+                                        presetTarget: 5000,
+                                      ),
+                                    ),
+                                    ActionChip(
+                                      label: const Text(
+                                          '+ Travel & Vacation (RM 2,000)',
+                                          style: TextStyle(fontSize: 11.5)),
+                                      onPressed: () => _showAddGoalDialog(
+                                        context,
+                                        provider,
+                                        presetName: 'Travel & Vacation',
+                                        presetTarget: 2000,
+                                      ),
+                                    ),
+                                    ActionChip(
+                                      label: const Text(
+                                          '+ New Gadget (RM 3,000)',
+                                          style: TextStyle(fontSize: 11.5)),
+                                      onPressed: () => _showAddGoalDialog(
+                                        context,
+                                        provider,
+                                        presetName: 'New Gadget',
+                                        presetTarget: 3000,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
@@ -915,10 +978,17 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
   // CRUD Dialog Helpers
   // =========================================================================
 
-  void _showAddGoalDialog(BuildContext context, SavingsGoalProvider provider) {
+  void _showAddGoalDialog(
+    BuildContext context,
+    SavingsGoalProvider provider, {
+    String? presetName,
+    double? presetTarget,
+  }) {
     _showGoalFormDialog(
       context: context,
       title: 'New Savings Goal',
+      initialName: presetName,
+      initialTarget: presetTarget,
       onSubmit: (name, targetAmount, targetDate, initialSaved) async {
         final error = await provider.addGoal(
           goalName: name,

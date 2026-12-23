@@ -26,6 +26,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
   String? _aiResponse;
   bool _isAnalyzing = false;
   bool _weekendCapActive = false;
+  int _forecastHorizonMonths = 3; // 3M or 6M toggle
 
   @override
   void initState() {
@@ -212,7 +213,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final recurringTitle = recurringBill?.title ?? 'Broadband / WiFi bill';
     final recurringAmount = recurringBill?.amount ?? 49.00;
 
-    // Primary active savings goal with fallback.
+    // Primary active savings goal (real DB state — no fake placeholder numbers).
     SavingsGoal? activeGoal;
     for (final g in goals) {
       if (!g.isCompleted) {
@@ -221,13 +222,19 @@ class _InsightsScreenState extends State<InsightsScreen> {
       }
     }
     activeGoal ??= goals.isNotEmpty ? goals.first : null;
-    final double savedAmt = activeGoal?.currentSavedAmount ?? 2880.0;
+    final double savedAmt = activeGoal?.currentSavedAmount ?? 0.0;
     final double targetAmt = activeGoal != null && activeGoal.targetAmount > 0
         ? activeGoal.targetAmount
-        : 4500.0;
-    final double goalFraction = (savedAmt / targetAmt).clamp(0.0, 1.0);
+        : 0.0;
+    final double goalFraction =
+        targetAmt > 0 ? (savedAmt / targetAmt).clamp(0.0, 1.0) : 0.0;
     final int goalPercent = (goalFraction * 100).round();
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final horizonDates = List.generate(
+      _forecastHorizonMonths == 6 ? 6 : 4,
+      (i) => DateTime(now.year, now.month - 2 + i, 1),
+    );
     final fmtMoney = NumberFormat('#,##0.00');
     final fmtCompact = NumberFormat('#,##0');
     final surplusPrefix = predictedSurplus >= 0 ? '+' : '-';
@@ -235,9 +242,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final pillSurplusText = '${surplusPrefix}RM ${fmtCompact.format(predictedSurplus.abs().round())}';
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
         elevation: 0,
         automaticallyImplyLeading: false,
         title: Row(
@@ -252,12 +257,16 @@ class _InsightsScreenState extends State<InsightsScreen> {
               child: const Icon(Icons.account_balance_wallet, color: Colors.white, size: 18),
             ),
             const SizedBox(width: 8),
-            const Flexible(
+            Flexible(
               child: Text(
                 'FinWise',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primary),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? const Color(0xFFF1F5F9) : AppColors.primary,
+                ),
               ),
             ),
           ],
@@ -367,7 +376,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
               // 2. Cash Flow Forecast Card
               Container(
                 padding: const EdgeInsets.all(AppTheme.cardPadding),
-                decoration: AppTheme.cardDecoration(),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF131C31) : Colors.white,
+                  borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF1E293B) : AppColors.borderNeutral,
+                  ),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -378,13 +393,17 @@ class _InsightsScreenState extends State<InsightsScreen> {
                           width: 32,
                           height: 32,
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.08),
+                            color: AppColors.primary.withValues(alpha: isDark ? 0.3 : 0.08),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(Icons.timeline, color: AppColors.primary, size: 18),
+                          child: Icon(
+                            Icons.timeline,
+                            color: isDark ? AppColors.primaryFixedDim : AppColors.primary,
+                            size: 18,
+                          ),
                         ),
                         const SizedBox(width: 10),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -392,28 +411,68 @@ class _InsightsScreenState extends State<InsightsScreen> {
                                 'Cash Flow Forecast',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark ? const Color(0xFFF1F5F9) : AppColors.primary,
+                                ),
                               ),
-                              SizedBox(height: 2),
+                              const SizedBox(height: 2),
                               Text(
-                                '3-Month dynamic trajectory model',
+                                '$_forecastHorizonMonths-Month dynamic trajectory • $dateRangeText',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: isDark ? const Color(0xFF94A3B8) : AppColors.textMuted,
+                                ),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(width: 8),
+                        // 3M | 6M Timeframe Toggle Pill
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          padding: const EdgeInsets.all(2),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerHigh,
-                            borderRadius: BorderRadius.circular(AppTheme.pillBorderRadius),
+                            color: isDark
+                                ? const Color(0xFF0F172A)
+                                : AppColors.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Text(
-                            dateRangeText,
-                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [3, 6].map((months) {
+                              final selected = _forecastHorizonMonths == months;
+                              return GestureDetector(
+                                onTap: () =>
+                                    setState(() => _forecastHorizonMonths = months),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: selected
+                                        ? (isDark
+                                            ? const Color(0xFF2563EB)
+                                            : AppColors.primary)
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    '${months}M',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: selected
+                                          ? Colors.white
+                                          : (isDark
+                                              ? const Color(0xFF94A3B8)
+                                              : AppColors.textMuted),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }).toList(),
                           ),
                         ),
                       ],
@@ -478,7 +537,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     // Interactive Theme-Aware Cash Flow Forecast Chart
                     InteractiveCashFlowForecastChart(
                       transactions: transactions,
-                      monthDates: monthDates,
+                      monthDates: horizonDates,
                       predictedSurplus: predictedSurplus,
                       surplusLabel: pillSurplusText,
                     ),
@@ -605,61 +664,85 @@ class _InsightsScreenState extends State<InsightsScreen> {
               ),
               const SizedBox(height: 10),
 
-              // Card 3: Smart Optimization
+              // Card 3: Savings Goal Progress (Synced with Real DB State)
               _buildDiagnosticShell(
-                icon: Icons.trending_down,
+                icon: Icons.savings_outlined,
                 iconColor: AppColors.secondary,
                 iconBg: AppColors.growthMintSubtle,
-                title: 'Smart Optimization',
-                badgeText: '-15% Food',
+                title: 'Savings Goal Progress',
+                badgeText: activeGoal != null ? '$goalPercent% Funded' : 'No Goal Yet',
                 badgeColor: AppColors.secondary,
                 badgeBg: AppColors.growthMintSubtle,
                 description: activeGoal != null
-                    ? 'You cut Food expenditure by 15% this week. Maintaining this pace accelerates "${activeGoal.goalName}" by 18 days!'
-                    : 'You cut Food expenditure by 15% this week. Maintaining this pace completes your primary savings goal 18 days earlier!',
-                footer: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              activeGoal != null ? 'Target Progress • ${activeGoal.goalName}' : 'Target Progress',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+                    ? 'Maintaining your current surplus pace keeps "${activeGoal.goalName}" cleanly on track!'
+                    : 'No active savings goal yet. Create a goal to track your monthly surplus progress automatically.',
+                footer: activeGoal != null
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF0F172A) : AppColors.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Target Progress • ${activeGoal.goalName}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    '$goalPercent% • RM ${fmtCompact.format(savedAmt.round())} / RM ${fmtCompact.format(targetAmt.round())}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.secondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: LinearProgressIndicator(
+                                value: goalFraction.clamp(0.04, 1.0),
+                                minHeight: 7,
+                                backgroundColor: isDark
+                                    ? const Color(0xFF1E293B)
+                                    : AppColors.surfaceContainerHighest,
+                                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.secondary),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () => Navigator.of(context).pushNamed('/goals'),
+                          icon: const Icon(Icons.add_circle_outline_rounded, size: 17),
+                          label: const Text('+ Create Goal'),
+                          style: OutlinedButton.styleFrom(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              '$goalPercent% • RM ${fmtCompact.format(savedAmt.round())} / RM ${fmtCompact.format(targetAmt.round())}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.secondary),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: LinearProgressIndicator(
-                          value: goalFraction.clamp(0.04, 1.0),
-                          minHeight: 7,
-                          backgroundColor: AppColors.surfaceContainerHighest,
-                          valueColor: const AlwaysStoppedAnimation<Color>(AppColors.secondary),
                         ),
                       ),
-                    ],
-                  ),
-                ),
               ),
               const SizedBox(height: 22),
 
@@ -705,6 +788,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               // Horizontally Scrollable Quick-Prompt Chips
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(right: 16),
                 child: Row(
                   children: [
                     _buildSuggestionChip(

@@ -323,7 +323,7 @@ class _InteractiveCashFlowForecastChartState
             children: [
               _LegendItem(
                 color: primaryLineColor,
-                label: 'Actual Spent',
+                label: 'Actual Surplus',
                 isDashed: false,
                 isBox: false,
                 textColor: mutedTextColor,
