@@ -1,11 +1,13 @@
 (function (global) {
-  const THEME_KEY = 'finwise_theme';
+  const THEME_KEY = 'theme';
+  const LEGACY_THEME_KEY = 'finwise_theme';
 
   function getTheme() {
     try {
-      const saved = localStorage.getItem(THEME_KEY);
+      const saved = localStorage.getItem(THEME_KEY) || localStorage.getItem(LEGACY_THEME_KEY);
       if (saved === 'dark' || saved === 'light') return saved;
     } catch (_) {}
+    // Default strictly to light mode when no explicit preference is saved (ignore OS prefers-color-scheme)
     return 'light';
   }
 
@@ -26,6 +28,7 @@
     const normalized = theme === 'dark' ? 'dark' : 'light';
     try {
       localStorage.setItem(THEME_KEY, normalized);
+      localStorage.setItem(LEGACY_THEME_KEY, normalized);
     } catch (_) {}
     applyTheme(normalized);
     return normalized;
@@ -114,7 +117,7 @@
   }
 
   global.addEventListener('storage', (e) => {
-    if (e.key === THEME_KEY) {
+    if (e.key === THEME_KEY || e.key === LEGACY_THEME_KEY) {
       applyTheme(getTheme());
     }
   });

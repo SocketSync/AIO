@@ -1632,8 +1632,11 @@
     }
 
     (async function init() {
-      if (localStorage.getItem("finwise_theme") === "dark") {
+      const savedTheme = localStorage.getItem("theme") || localStorage.getItem("finwise_theme");
+      if (savedTheme === "dark") {
         document.documentElement.classList.add("dark");
+      } else {
+        document.documentElement.classList.remove("dark");
       }
       const activeEmail = localStorage.getItem("finwise_user_email");
       const activeSession = localStorage.getItem("finwise_session");

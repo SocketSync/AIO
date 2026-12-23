@@ -116,9 +116,33 @@ html.dark .bg-surface-container-lowest {
 html.dark .bg-surface-container,
 html.dark .bg-surface-container-low,
 html.dark .bg-surface-container-high,
+html.dark .bg-surface-container-highest,
 html.dark .bg-slate-50,
 html.dark .bg-slate-100 {
   background-color: #1a2640 !important;
+}
+
+/* Sign In Dark Mode Badge Overrides (Crisp Emerald Tints, Zero White Glare) */
+html.dark #supabaseCloudPill {
+  background-color: rgba(2, 44, 34, 0.5) !important;
+  border-color: rgba(4, 120, 87, 0.6) !important;
+  color: #6ee7b7 !important;
+}
+
+html.dark #aiSmartBadge {
+  background-color: rgba(6, 78, 59, 0.4) !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
+  color: #6ee7b7 !important;
+}
+
+html.dark #tryDemoPill {
+  background-color: rgba(6, 78, 59, 0.5) !important;
+  color: #6ee7b7 !important;
+}
+
+html.dark #try-demo-btn:hover #tryDemoPill {
+  background-color: rgba(6, 95, 70, 0.65) !important;
+  color: #a7f3d0 !important;
 }
 
 html.dark .bg-slate-200 {
@@ -205,10 +229,11 @@ html.dark .text-gray-900 {
 
 html.dark .text-text-muted,
 html.dark .text-on-surface-variant,
+html.dark .text-outline,
 html.dark .text-slate-600,
 html.dark .text-slate-500,
 html.dark .text-gray-500 {
-  color: #94a3b8 !important;
+  color: #cbd5e1 !important;
 }
 
 html.dark .text-slate-700 {
@@ -273,7 +298,7 @@ html.dark .fw-month-input {
 }
 
 /* Form Inputs, Selects & Textareas in Dark Mode */
-html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bg-transparent),
 html.dark select,
 html.dark textarea {
   background-color: #0f172a !important;
@@ -281,9 +306,15 @@ html.dark textarea {
   color: #f1f5f9 !important;
 }
 
+html.dark input.bg-transparent {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  color: #f8fafc !important;
+}
+
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #64748b !important;
+  color: #94a3b8 !important;
 }
 
 /* Hover States in Dark Mode */
@@ -368,7 +399,8 @@ html.dark #transactionDialog > form,
 html.dark #txModal > div,
 html.dark #canIBuyModal > div,
 html.dark #goalModal > div,
-html.dark #deleteProfileModal > div {
+html.dark #deleteProfileModal > div,
+html.dark #google-modal-content {
   background-color: #0f172a !important;
   border-color: rgba(51, 65, 85, 0.85) !important;
 }
