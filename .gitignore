@@ -38,3 +38,5 @@ build/
 FinWiseAndroid/.gradle/
 FinWiseAndroid/app/build/
 FinWiseAndroid/local.properties
+# Widget Preview related
+.widget_preview/
