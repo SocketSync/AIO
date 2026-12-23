@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ThemeProvider extends ChangeNotifier {
+  static const String _modeKey = 'finwise_theme_mode';
   ThemeMode _themeMode = ThemeMode.light;
   bool _loaded = false;
 
@@ -10,9 +11,12 @@ class ThemeProvider extends ChangeNotifier {
 
   bool isDark(BuildContext context) {
     if (_themeMode == ThemeMode.dark) return true;
-    return false;
+    if (_themeMode == ThemeMode.light) return false;
+    return MediaQuery.platformBrightnessOf(context) == Brightness.dark;
   }
 
+  /// Header Sun/Moon toggle: simple one-tap switch between Light and Dark
+  /// based on the currently resolved theme.
   Future<void> toggleTheme(BuildContext context) async {
     final next = isDark(context) ? ThemeMode.light : ThemeMode.dark;
     await setThemeMode(next);
@@ -20,7 +24,8 @@ class ThemeProvider extends ChangeNotifier {
 
   Future<void> load() async {
     final preferences = await SharedPreferences.getInstance();
-    final saved = preferences.getString('theme') ??
+    final saved = preferences.getString(_modeKey) ??
+        preferences.getString('theme') ??
         preferences.getString('profile_theme_preference');
     _themeMode = _modeFromName(saved);
     _loaded = true;
@@ -28,18 +33,26 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
-    _themeMode = mode == ThemeMode.dark ? ThemeMode.dark : ThemeMode.light;
+    _themeMode = mode;
     notifyListeners();
     final preferences = await SharedPreferences.getInstance();
     final name = _nameFromMode(_themeMode);
+    await preferences.setString(_modeKey, name);
     await preferences.setString('theme', name);
     await preferences.setString('profile_theme_preference', name);
   }
 
   static ThemeMode _modeFromName(String? name) {
-    if (name == 'dark') return ThemeMode.dark;
-    // Default strictly to light mode when no explicit preference is saved
-    return ThemeMode.light;
+    switch (name) {
+      case 'dark':
+        return ThemeMode.dark;
+      case 'system':
+        return ThemeMode.system;
+      case 'light':
+      default:
+        // Default explicitly to light on first visit when no value is saved
+        return ThemeMode.light;
+    }
   }
 
   static String _nameFromMode(ThemeMode mode) {

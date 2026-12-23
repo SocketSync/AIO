@@ -390,6 +390,36 @@ html.dark .fw-theme-toggle-btn:hover {
   color: #fde68a !important;
 }
 
+/* 3-Option Segmented Theme Control (Light | Dark | System) */
+.fw-theme-seg-active {
+  background-color: #00236f !important;
+  color: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(0, 35, 111, 0.25);
+}
+
+.fw-theme-seg-idle {
+  background-color: transparent !important;
+  color: #475569 !important;
+}
+
+.fw-theme-seg-idle:hover {
+  color: #0f172a !important;
+}
+
+html.dark .fw-theme-seg-active {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.35);
+}
+
+html.dark .fw-theme-seg-idle {
+  color: #94a3b8 !important;
+}
+
+html.dark .fw-theme-seg-idle:hover {
+  color: #f1f5f9 !important;
+}
+
 /* Crisp Solid Dark Mode Modal Headers, Footers & Containers (No washed-out grey) */
 html.dark .fw-modal-header,
 html.dark .fw-modal-footer,

@@ -1,36 +1,111 @@
 (function (global) {
-  const THEME_KEY = 'theme';
-  const LEGACY_THEME_KEY = 'finwise_theme';
+  const MODE_KEY = 'finwise_theme_mode';
+  const LEGACY_THEME_KEY = 'theme';
+  const LEGACY_FW_KEY = 'finwise_theme';
 
-  function getTheme() {
+  let systemMediaQuery = null;
+  let systemChangeListener = null;
+
+  function normalizeMode(value) {
+    if (value === 'dark' || value === 'light' || value === 'system') {
+      return value;
+    }
+    return null;
+  }
+
+  // Strictly defaults to 'light' on first visit when no explicit preference exists
+  function getThemeMode() {
     try {
-      const saved = localStorage.getItem(THEME_KEY) || localStorage.getItem(LEGACY_THEME_KEY);
-      if (saved === 'dark' || saved === 'light') return saved;
+      const saved =
+        normalizeMode(localStorage.getItem(MODE_KEY)) ||
+        normalizeMode(localStorage.getItem(LEGACY_THEME_KEY)) ||
+        normalizeMode(localStorage.getItem(LEGACY_FW_KEY));
+      if (saved) return saved;
     } catch (_) {}
-    // Default strictly to light mode when no explicit preference is saved (ignore OS prefers-color-scheme)
     return 'light';
   }
 
-  function applyTheme(theme) {
-    const isDark = theme === 'dark';
+  function getSystemPrefersDark() {
+    return (
+      typeof global.matchMedia === 'function' &&
+      global.matchMedia('(prefers-color-scheme: dark)').matches
+    );
+  }
+
+  function resolveTheme(mode) {
+    const activeMode = normalizeMode(mode) || getThemeMode();
+    if (activeMode === 'dark') return 'dark';
+    if (activeMode === 'light') return 'light';
+    return getSystemPrefersDark() ? 'dark' : 'light';
+  }
+
+  function isDark() {
+    return resolveTheme(getThemeMode()) === 'dark';
+  }
+
+  function detachSystemListener() {
+    if (!systemMediaQuery || !systemChangeListener) return;
+    try {
+      if (typeof systemMediaQuery.removeEventListener === 'function') {
+        systemMediaQuery.removeEventListener('change', systemChangeListener);
+      } else if (typeof systemMediaQuery.removeListener === 'function') {
+        systemMediaQuery.removeListener(systemChangeListener);
+      }
+    } catch (_) {}
+    systemMediaQuery = null;
+    systemChangeListener = null;
+  }
+
+  function attachSystemListener() {
+    detachSystemListener();
+    if (typeof global.matchMedia !== 'function') return;
+    systemMediaQuery = global.matchMedia('(prefers-color-scheme: dark)');
+    systemChangeListener = () => {
+      if (getThemeMode() === 'system') {
+        applyResolvedTheme('system');
+      }
+    };
+    try {
+      if (typeof systemMediaQuery.addEventListener === 'function') {
+        systemMediaQuery.addEventListener('change', systemChangeListener);
+      } else if (typeof systemMediaQuery.addListener === 'function') {
+        systemMediaQuery.addListener(systemChangeListener);
+      }
+    } catch (_) {}
+  }
+
+  function applyResolvedTheme(mode) {
+    const activeMode = normalizeMode(mode) || getThemeMode();
+    const resolved = resolveTheme(activeMode);
+    const dark = resolved === 'dark';
     const root = document.documentElement;
-    if (isDark) {
+
+    if (dark) {
       root.classList.add('dark');
       root.setAttribute('data-theme', 'dark');
     } else {
       root.classList.remove('dark');
       root.setAttribute('data-theme', 'light');
     }
-    syncThemeButtons(isDark);
+    root.setAttribute('data-theme-mode', activeMode);
+
+    if (activeMode === 'system') {
+      attachSystemListener();
+    } else {
+      detachSystemListener();
+    }
+
+    syncThemeControls(dark, activeMode);
+    return resolved;
   }
 
-  function setTheme(theme) {
-    const normalized = theme === 'dark' ? 'dark' : 'light';
+  function persistMode(mode) {
+    const normalized = normalizeMode(mode) || 'light';
     try {
-      localStorage.setItem(THEME_KEY, normalized);
+      localStorage.setItem(MODE_KEY, normalized);
       localStorage.setItem(LEGACY_THEME_KEY, normalized);
+      localStorage.setItem(LEGACY_FW_KEY, normalized);
     } catch (_) {}
-    applyTheme(normalized);
     return normalized;
   }
 
@@ -47,13 +122,19 @@
     return { x: Math.max(0, global.innerWidth - 48), y: 48 };
   }
 
-  function toggleTheme(evt) {
-    const next = getTheme() === 'dark' ? 'light' : 'dark';
+  function applyWithOptionalTransition(nextMode, evt) {
+    const prevResolved = isDark() ? 'dark' : 'light';
+    const nextResolved = resolveTheme(nextMode);
     const prefersReducedMotion =
       typeof global.matchMedia === 'function' &&
       global.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (!prefersReducedMotion && typeof document.startViewTransition === 'function') {
+    if (
+      evt &&
+      prevResolved !== nextResolved &&
+      !prefersReducedMotion &&
+      typeof document.startViewTransition === 'function'
+    ) {
       const { x, y } = resolveOriginCoords(evt);
       const maxRadius = Math.hypot(
         Math.max(x, global.innerWidth - x),
@@ -61,7 +142,8 @@
       );
 
       const transition = document.startViewTransition(() => {
-        setTheme(next);
+        const saved = persistMode(nextMode);
+        applyResolvedTheme(saved);
       });
 
       transition.ready.then(() => {
@@ -80,10 +162,23 @@
         );
       }).catch(() => {});
 
-      return next;
+      return nextMode;
     }
 
-    return setTheme(next);
+    const saved = persistMode(nextMode);
+    applyResolvedTheme(saved);
+    return saved;
+  }
+
+  function setThemeMode(mode, evt) {
+    const normalized = normalizeMode(mode) || 'light';
+    return applyWithOptionalTransition(normalized, evt);
+  }
+
+  // Header Sun/Moon button: simple one-tap toggle between 'light' and 'dark' based on resolved theme
+  function toggleTheme(evt) {
+    const next = isDark() ? 'light' : 'dark';
+    return applyWithOptionalTransition(next, evt || true);
   }
 
   function ensureDualIcons(btn) {
@@ -94,38 +189,75 @@
       '<span class="material-symbols-outlined fw-theme-icon fw-theme-icon-moon text-[19px]" aria-hidden="true">dark_mode</span>';
   }
 
-  function syncThemeButtons(isDark) {
-    const dark = typeof isDark === 'boolean' ? isDark : getTheme() === 'dark';
+  function syncThemeControls(resolvedDark, activeMode) {
+    const mode = normalizeMode(activeMode) || getThemeMode();
+    const dark = typeof resolvedDark === 'boolean' ? resolvedDark : resolveTheme(mode) === 'dark';
+
     document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
       ensureDualIcons(btn);
       btn.setAttribute('aria-pressed', String(dark));
       btn.setAttribute('title', dark ? 'Switch to Soft Light Mode' : 'Switch to Soft Dark Mode');
     });
+
+    // Sync 3-option segmented control (Light | Dark | System) in Profile -> Appearance
+    document.querySelectorAll('[data-theme-mode-option]').forEach((btn) => {
+      const opt = btn.getAttribute('data-theme-mode-option');
+      const selected = opt === mode;
+      btn.setAttribute('aria-pressed', String(selected));
+      if (selected) {
+        btn.classList.add('fw-theme-seg-active');
+        btn.classList.remove('fw-theme-seg-idle');
+      } else {
+        btn.classList.remove('fw-theme-seg-active');
+        btn.classList.add('fw-theme-seg-idle');
+      }
+    });
+
+    const hintEl = document.getElementById('appearance-mode-hint');
+    if (hintEl) {
+      if (mode === 'system') {
+        hintEl.textContent = `Following device appearance (${dark ? 'Dark' : 'Light'})`;
+      } else if (mode === 'dark') {
+        hintEl.textContent = 'Eye-friendly midnight-slate theme';
+      } else {
+        hintEl.textContent = 'Crisp soft-light appearance';
+      }
+    }
+
     const profileSwitch = document.getElementById('pref-dark-mode-toggle');
     if (profileSwitch) {
       profileSwitch.checked = dark;
     }
   }
 
-  // Apply immediately before first paint to avoid white flash
-  applyTheme(getTheme());
+  // Apply immediately before first paint to avoid flash
+  applyResolvedTheme(getThemeMode());
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => syncThemeButtons());
+    document.addEventListener('DOMContentLoaded', () => syncThemeControls());
   } else {
-    syncThemeButtons();
+    syncThemeControls();
   }
 
   global.addEventListener('storage', (e) => {
-    if (e.key === THEME_KEY || e.key === LEGACY_THEME_KEY) {
-      applyTheme(getTheme());
+    if (e.key === MODE_KEY || e.key === LEGACY_THEME_KEY || e.key === LEGACY_FW_KEY) {
+      applyResolvedTheme(getThemeMode());
     }
   });
 
+  // Clean up OS media query listener on page unload
+  global.addEventListener('pagehide', detachSystemListener);
+  global.addEventListener('beforeunload', detachSystemListener);
+
   global.FinWiseTheme = {
-    getTheme,
-    setTheme,
+    getTheme: () => resolveTheme(getThemeMode()),
+    getThemeMode,
+    getResolvedTheme: () => resolveTheme(getThemeMode()),
+    isDark,
+    setTheme: setThemeMode,
+    setThemeMode,
     toggleTheme,
-    syncThemeButtons
+    syncThemeButtons: syncThemeControls,
+    cleanup: detachSystemListener
   };
 })(window);

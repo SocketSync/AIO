@@ -503,52 +503,82 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                 ),
 
-                                // Row 3: Appearance & Dark Mode
+                                // Row 3: Appearance & Theme (Light | Dark | System)
                                 _AccordionRow(
-                                  icon: isDark
-                                      ? Icons.dark_mode_rounded
-                                      : Icons.light_mode_rounded,
+                                  icon: themeProvider.themeMode ==
+                                          ThemeMode.system
+                                      ? Icons.brightness_auto_rounded
+                                      : (isDark
+                                          ? Icons.dark_mode_rounded
+                                          : Icons.light_mode_rounded),
                                   iconColor: isDark
                                       ? const Color(0xFFFBBF24)
                                       : const Color(0xFFD97706),
-                                  title: 'Appearance & Theme',
-                                  subtitle: isDark
-                                      ? 'Soft Dark Mode active'
-                                      : 'Soft Light Mode active',
+                                  title: 'Appearance',
+                                  subtitle: themeProvider.themeMode ==
+                                          ThemeMode.system
+                                      ? 'Following device appearance (${isDark ? "Dark" : "Light"})'
+                                      : (isDark
+                                          ? 'Soft Dark Mode active'
+                                          : 'Soft Light Mode active'),
                                   isExpanded: _openSection == 'appearance',
                                   onTap: () => _toggleSection('appearance'),
                                   body: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
                                     children: [
-                                      SwitchListTile(
-                                        contentPadding: EdgeInsets.zero,
-                                        title: const Text(
-                                          'Eye-Friendly Dark Mode',
+                                      SegmentedButton<ThemeMode>(
+                                        showSelectedIcon: false,
+                                        segments: const [
+                                          ButtonSegment<ThemeMode>(
+                                            value: ThemeMode.light,
+                                            label: Text('Light',
+                                                style: TextStyle(fontSize: 12)),
+                                            icon: Icon(Icons.light_mode_rounded,
+                                                size: 16),
+                                          ),
+                                          ButtonSegment<ThemeMode>(
+                                            value: ThemeMode.dark,
+                                            label: Text('Dark',
+                                                style: TextStyle(fontSize: 12)),
+                                            icon: Icon(Icons.dark_mode_rounded,
+                                                size: 16),
+                                          ),
+                                          ButtonSegment<ThemeMode>(
+                                            value: ThemeMode.system,
+                                            label: Text('System',
+                                                style: TextStyle(fontSize: 12)),
+                                            icon: Icon(
+                                                Icons.desktop_windows_rounded,
+                                                size: 16),
+                                          ),
+                                        ],
+                                        selected: {themeProvider.themeMode},
+                                        onSelectionChanged: (selection) async {
+                                          final selected = selection.first;
+                                          final name = selected == ThemeMode.dark
+                                              ? 'dark'
+                                              : selected == ThemeMode.system
+                                                  ? 'system'
+                                                  : 'light';
+                                          profile.setThemePreference(name);
+                                          await themeProvider
+                                              .setThemeMode(selected);
+                                        },
+                                      ),
+                                      if (themeProvider.themeMode ==
+                                          ThemeMode.system) ...[
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          'Following device appearance (${isDark ? "Dark" : "Light"})',
                                           style: TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w600),
-                                        ),
-                                        subtitle: Text(
-                                          'Midnight-slate surface designed to reduce eye glare',
-                                          style: TextStyle(
-                                            fontSize: 12,
+                                            fontSize: 11.5,
                                             color: isDark
                                                 ? const Color(0xFF94A3B8)
                                                 : AppColors.textMuted,
                                           ),
                                         ),
-                                        value: isDark,
-                                        onChanged: (val) async {
-                                          final mode = val
-                                              ? ThemeMode.dark
-                                              : ThemeMode.light;
-                                          profile.setThemePreference(
-                                              val ? 'dark' : 'light');
-                                          await themeProvider
-                                              .setThemeMode(mode);
-                                        },
-                                      ),
+                                      ],
                                     ],
                                   ),
                                 ),

@@ -1788,11 +1788,8 @@
     }
 
     (async function init() {
-      const savedTheme = localStorage.getItem("theme") || localStorage.getItem("finwise_theme");
-      if (savedTheme === "dark") {
-        document.documentElement.classList.add("dark");
-      } else {
-        document.documentElement.classList.remove("dark");
+      if (window.FinWiseTheme && typeof FinWiseTheme.syncThemeButtons === "function") {
+        FinWiseTheme.syncThemeButtons();
       }
       const activeEmail = localStorage.getItem("finwise_user_email");
       const activeSession = localStorage.getItem("finwise_session");
