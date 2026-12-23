@@ -7,6 +7,10 @@ function stripAccountTag(text) {
   return String(text || '').replace(/\n?\[\[fw_acc:.*?\]\]/g, '').trim();
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function buildSystemInstruction(ctx = {}) {
   const curr = String(ctx.currency || 'RM').slice(0, 8);
   const dateMYT = String(ctx.currentDateMYT || new Date().toISOString().slice(0, 10)).slice(0, 32);
@@ -71,7 +75,7 @@ STRICT RULES:
 4. STYLE & FORMATTING:
    - Keep responses concise, conversational, and scannable (short paragraphs or 2–4 crisp bullet points).
    - Use **bold** sparingly for key figures or verdicts. Never output robotic template headers or raw JSON/metadata tags.
-   - You may reference follow-up context naturally from earlier turns in the conversation.`;
+   - Reference follow-up context naturally from earlier turns in the conversation.`;
 }
 
 function normalizeMessages(rawMessages) {
@@ -84,11 +88,86 @@ function normalizeMessages(rawMessages) {
     const role = m.role === 'model' || m.role === 'assistant' ? 'model' : 'user';
     cleaned.push({ role, text });
   }
-  // Ensure Gemini conversation starts with a user turn
   while (cleaned.length > 0 && cleaned[0].role !== 'user') {
     cleaned.shift();
   }
   return cleaned;
+}
+
+function parseUpstreamReason(rawText) {
+  if (!rawText) return '';
+  try {
+    const parsed = JSON.parse(rawText);
+    const msg = parsed?.error?.message || parsed?.message;
+    if (msg) return String(msg).slice(0, 180);
+  } catch (_) {}
+  return String(rawText).replace(/\s+/g, ' ').trim().slice(0, 180);
+}
+
+async function callGeminiModel({ modelName, geminiKey, systemInstruction, geminiContents, timeoutMs }) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
+
+  const generationConfig = {
+    temperature: 0.55,
+    maxOutputTokens: 640
+  };
+  // Disable thinking tokens on Gemini 2.5 models for instant chat latency & full output budget
+  if (modelName.startsWith('gemini-2.5')) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
+
+  try {
+    const geminiRes = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': geminiKey
+      },
+      signal: controller.signal,
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: systemInstruction }]
+        },
+        contents: geminiContents,
+        generationConfig
+      })
+    });
+
+    if (geminiRes.ok) {
+      const data = await geminiRes.json();
+      const reply = (data?.candidates?.[0]?.content?.parts || [])
+        .filter((p) => !p.thought && typeof p.text === 'string')
+        .map((p) => p.text)
+        .join('')
+        .trim();
+      if (reply) {
+        return { ok: true, reply, model: modelName };
+      }
+      return {
+        ok: false,
+        status: 502,
+        reason: `Empty reply (finishReason: ${data?.candidates?.[0]?.finishReason || 'unknown'})`
+      };
+    }
+
+    const rawErr = await geminiRes.text().catch(() => '');
+    return {
+      ok: false,
+      status: geminiRes.status,
+      reason: parseUpstreamReason(rawErr) || geminiRes.statusText || `HTTP ${geminiRes.status}`
+    };
+  } catch (err) {
+    const isAbort = err && err.name === 'AbortError';
+    return {
+      ok: false,
+      status: isAbort ? 504 : 502,
+      reason: isAbort ? `Timeout after ${Math.round(timeoutMs / 1000)}s` : (err.message || 'Network error')
+    };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 module.exports = async (req, res) => {
@@ -99,7 +178,7 @@ module.exports = async (req, res) => {
 
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') {
-    return res.status(405).json({ success: false, message: 'Method not allowed' });
+    return res.status(405).json({ success: false, code: 'METHOD_NOT_ALLOWED', message: 'Method not allowed' });
   }
 
   try {
@@ -109,6 +188,7 @@ module.exports = async (req, res) => {
     if (history.length === 0) {
       return res.status(400).json({
         success: false,
+        code: 'EMPTY_MESSAGE',
         message: 'Please enter a question for FinWise AI Assistant.'
       });
     }
@@ -123,17 +203,18 @@ module.exports = async (req, res) => {
       return res.status(503).json({
         success: false,
         code: 'AI_NOT_CONFIGURED',
-        message: 'Gemini API key is not configured on the server yet.'
+        message: 'GEMINI_API_KEY is missing on the server.'
       });
     }
 
-    let lastStatus = null;
-    let lastErrorDetail = '';
+    const deadlineMs = Date.now() + 24000;
+    const attempts = [];
 
     if (hasGeminiKey) {
       const geminiModels = [
-        'gemini-2.5-flash',
         'gemini-2.5-flash-lite',
+        'gemini-2.5-flash',
+        'gemini-2.0-flash-lite',
         'gemini-2.0-flash',
         'gemini-flash-latest'
       ];
@@ -144,64 +225,63 @@ module.exports = async (req, res) => {
       }));
 
       for (const modelName of geminiModels) {
-        try {
-          const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 14000);
-          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`;
+        const remainingMs = deadlineMs - Date.now();
+        if (remainingMs < 1500) break;
 
-          let geminiRes;
-          try {
-            geminiRes = await fetch(endpoint, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              signal: controller.signal,
-              body: JSON.stringify({
-                systemInstruction: {
-                  parts: [{ text: systemInstruction }]
-                },
-                contents: geminiContents,
-                generationConfig: {
-                  temperature: 0.55,
-                  maxOutputTokens: 520
-                }
-              })
-            });
-          } finally {
-            clearTimeout(timeout);
-          }
+        const result = await callGeminiModel({
+          modelName,
+          geminiKey,
+          systemInstruction,
+          geminiContents,
+          timeoutMs: Math.min(8000, remainingMs)
+        });
 
-          if (geminiRes.ok) {
-            const data = await geminiRes.json();
-            const reply = (data?.candidates?.[0]?.content?.parts || [])
-              .map((p) => p.text || '')
-              .join('')
-              .trim();
-            if (reply) {
-              return res.status(200).json({
-                success: true,
-                engine: 'Gemini AI',
-                model: modelName,
-                reply
-              });
-            }
-          } else {
-            lastStatus = geminiRes.status;
-            const errBody = await geminiRes.text().catch(() => '');
-            lastErrorDetail = errBody.slice(0, 160);
-            if (geminiRes.status === 403) {
-              break;
-            }
-          }
-        } catch (err) {
-          lastErrorDetail = err.message || 'Network timeout';
+        if (result.ok) {
+          return res.status(200).json({
+            success: true,
+            engine: 'Gemini AI',
+            model: result.model,
+            reply: result.reply
+          });
         }
+
+        attempts.push({ model: modelName, status: result.status, reason: result.reason });
+
+        if (result.status === 401 || result.status === 403) {
+          break;
+        }
+        if (result.status === 503 && deadlineMs - Date.now() > 2500) {
+          await sleep(350);
+        }
+      }
+
+      // One quick second-chance retry on the fastest model if Google had a brief 503 spike
+      const sawTransient503 = attempts.some((a) => a.status === 503);
+      if (sawTransient503 && deadlineMs - Date.now() > 4500) {
+        await sleep(500);
+        const retryResult = await callGeminiModel({
+          modelName: 'gemini-2.5-flash-lite',
+          geminiKey,
+          systemInstruction,
+          geminiContents,
+          timeoutMs: Math.min(6000, deadlineMs - Date.now())
+        });
+        if (retryResult.ok) {
+          return res.status(200).json({
+            success: true,
+            engine: 'Gemini AI',
+            model: retryResult.model,
+            reply: retryResult.reply
+          });
+        }
+        attempts.push({ model: 'gemini-2.5-flash-lite (retry)', status: retryResult.status, reason: retryResult.reason });
       }
     }
 
-    if (hasOpenAiKey) {
+    if (hasOpenAiKey && deadlineMs - Date.now() > 2000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), Math.min(10000, deadlineMs - Date.now()));
       try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 14000);
         const openAiMessages = [
           { role: 'system', content: systemInstruction },
           ...history.map((m) => ({
@@ -209,27 +289,20 @@ module.exports = async (req, res) => {
             content: m.text
           }))
         ];
-
-        let openAiRes;
-        try {
-          openAiRes = await fetch('https://api.openai.com/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${openaiKey}`
-            },
-            signal: controller.signal,
-            body: JSON.stringify({
-              model: 'gpt-4o-mini',
-              messages: openAiMessages,
-              temperature: 0.55,
-              max_tokens: 520
-            })
-          });
-        } finally {
-          clearTimeout(timeout);
-        }
-
+        const openAiRes = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${openaiKey}`
+          },
+          signal: controller.signal,
+          body: JSON.stringify({
+            model: 'gpt-4o-mini',
+            messages: openAiMessages,
+            temperature: 0.55,
+            max_tokens: 640
+          })
+        });
         if (openAiRes.ok) {
           const data = await openAiRes.json();
           const reply = (data?.choices?.[0]?.message?.content || '').trim();
@@ -241,24 +314,56 @@ module.exports = async (req, res) => {
               reply
             });
           }
+        } else {
+          const rawErr = await openAiRes.text().catch(() => '');
+          attempts.push({ model: 'gpt-4o-mini', status: openAiRes.status, reason: parseUpstreamReason(rawErr) });
         }
       } catch (err) {
-        lastErrorDetail = err.message || lastErrorDetail;
+        attempts.push({ model: 'gpt-4o-mini', status: err.name === 'AbortError' ? 504 : 502, reason: err.message || 'Network error' });
+      } finally {
+        clearTimeout(timer);
       }
     }
 
-    const userFacingMsg = lastStatus === 429
-      ? 'Gemini AI is temporarily busy (rate limit reached). Please wait a few seconds and tap Retry.'
-      : 'Could not reach Gemini AI right now. Please check your connection and tap Retry.';
+    const lastAttempt = attempts[attempts.length - 1] || { status: 502, reason: 'No upstream response' };
+    const sawAuthErr = attempts.some((a) => a.status === 401 || a.status === 403);
+    const sawRateLimit = attempts.some((a) => a.status === 429);
+    const sawOverload = attempts.some((a) => a.status === 503);
+    const sawTimeout = attempts.every((a) => a.status === 504);
 
-    return res.status(502).json({
+    let httpStatus = 502;
+    let code = 'UPSTREAM_ERROR';
+    let message = `Gemini request failed (${lastAttempt.status}): ${lastAttempt.reason}`;
+
+    if (sawAuthErr) {
+      httpStatus = 403;
+      code = 'INVALID_API_KEY';
+      message = 'Gemini API key was rejected (HTTP 403). Verify GEMINI_API_KEY in Vercel environment variables.';
+    } else if (sawRateLimit) {
+      httpStatus = 429;
+      code = 'RATE_LIMITED';
+      message = 'Gemini API rate limit reached (HTTP 429). Please wait a few seconds and tap Retry.';
+    } else if (sawOverload) {
+      httpStatus = 503;
+      code = 'GEMINI_HIGH_DEMAND';
+      message = 'Gemini servers are experiencing temporary high demand (HTTP 503). Please tap Retry in a moment.';
+    } else if (sawTimeout) {
+      httpStatus = 504;
+      code = 'UPSTREAM_TIMEOUT';
+      message = 'Gemini timed out before replying (HTTP 504). Please tap Retry.';
+    }
+
+    return res.status(httpStatus).json({
       success: false,
-      message: userFacingMsg,
-      detail: lastErrorDetail || undefined
+      code,
+      upstreamStatus: lastAttempt.status,
+      message,
+      attempts
     });
   } catch (error) {
     return res.status(500).json({
       success: false,
+      code: 'SERVER_ERROR',
       message: error.message || 'Unexpected error while contacting FinWise AI.'
     });
   }

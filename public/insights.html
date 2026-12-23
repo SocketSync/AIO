@@ -1689,6 +1689,15 @@
       if (engineEl) engineEl.textContent = "Retry Needed";
     }
 
+    function getAiChatEndpoint() {
+      const proto = window.location.protocol;
+      const host = window.location.hostname;
+      if (proto === "file:" || ((host === "localhost" || host === "127.0.0.1") && window.location.port !== "3000")) {
+        return "https://www.finwise-app.xyz/api/ai-chat";
+      }
+      return "/api/ai-chat";
+    }
+
     async function askFinWiseInsights(query, options = {}) {
       if (insightsAiInFlight) return;
       const cleanQuery = String(query || "").trim();
@@ -1713,23 +1722,26 @@
       renderInsightsChatThread();
       setInsightsAiLoading(true);
 
+      const endpoint = getAiChatEndpoint();
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
+
       try {
         const financialContext = buildLiveFinancialContext();
-        const res = await Promise.race([
-          fetch("/api/ai-chat", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              messages: insightsChatHistory.map(m => ({ role: m.role, text: m.text })),
-              financialContext
-            })
-          }),
-          new Promise((_, reject) => setTimeout(() => reject(new Error("Request timed out")), 18000))
-        ]);
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            messages: insightsChatHistory.map(m => ({ role: m.role, text: m.text })),
+            financialContext
+          })
+        });
 
+        const rawText = await res.text();
         let data = null;
         try {
-          data = await res.json();
+          data = rawText ? JSON.parse(rawText) : null;
         } catch (_) {}
 
         if (res.ok && data && data.reply) {
@@ -1740,12 +1752,38 @@
           return;
         }
 
-        const errMsg = (data && data.message)
-          ? data.message
-          : "Gemini AI could not respond right now. Please tap Retry.";
-        renderInsightsAiError(errMsg);
+        console.error("[FinWise AI Chat Error]", {
+          endpoint,
+          status: res.status,
+          statusText: res.statusText,
+          responseBody: data || rawText.slice(0, 500)
+        });
+
+        let hint = "";
+        if (res.status === 404) {
+          hint = `HTTP 404 · Chat API route (${endpoint}) not found.`;
+        } else if (data && data.code === "AI_NOT_CONFIGURED") {
+          hint = "HTTP 503 · Gemini API key missing on server.";
+        } else if (data && data.message) {
+          hint = `HTTP ${res.status} · ${data.message}`;
+        } else {
+          hint = `HTTP ${res.status} ${res.statusText || "Error"} · Gemini did not return a valid reply.`;
+        }
+        renderInsightsAiError(hint);
       } catch (err) {
-        renderInsightsAiError("Could not reach Gemini AI (network error or timeout). Please tap Retry.");
+        console.error("[FinWise AI Chat Fetch Exception]", {
+          endpoint,
+          name: err && err.name,
+          message: err && err.message,
+          error: err
+        });
+        const isTimeout = err && err.name === "AbortError";
+        const hint = isTimeout
+          ? "Timeout (30s) · Gemini took too long to respond. Please tap Retry."
+          : `Network error (${(err && err.message) || "connection failed"}) calling ${endpoint}. Please tap Retry.`;
+        renderInsightsAiError(hint);
+      } finally {
+        clearTimeout(timeoutId);
       }
     }
 
