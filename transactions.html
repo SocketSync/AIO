@@ -1547,11 +1547,14 @@
       }
 
       if (window.FinWiseAccountPicker) {
+        const safeAcc = record
+          ? FinWiseAccountPicker.resolveOrFallbackToCash(record.account_name || '', record.account_type || '')
+          : FinWiseAccountPicker.getDefaultCashAccount();
         FinWiseAccountPicker.renderDisplay({
           typeInputId: 'modal-account-type',
           nameInputId: 'modal-bank-name',
           displayId: 'modalAccountDisplay'
-        }, record ? (record.account_name || '') : '', record ? (record.account_type || '') : '');
+        }, safeAcc.name, safeAcc.type);
       }
 
       const modal = document.getElementById('txModal');
@@ -2089,17 +2092,23 @@
       const dateInput = document.getElementById('modal-date');
       if (dateInput) dateInput.value = extractedDate;
 
-      if (parsed.account && window.FinWiseAccountPicker) {
-        const existingAcc = document.getElementById('modal-bank-name')?.value;
-        if (!existingAcc) {
-          const matchedAcc = FinWiseAccountPicker.findAccountByName(parsed.account);
-          if (matchedAcc) {
-            FinWiseAccountPicker.renderDisplay({
-              typeInputId: 'modal-account-type',
-              nameInputId: 'modal-bank-name',
-              displayId: 'modalAccountDisplay'
-            }, matchedAcc.name, matchedAcc.type);
-          }
+      if (window.FinWiseAccountPicker) {
+        const currentAccName = (document.getElementById('modal-bank-name')?.value || '').trim();
+        const currentAccType = (document.getElementById('modal-account-type')?.value || '').trim();
+        const matchedScanned = parsed.account ? FinWiseAccountPicker.findAccountByName(parsed.account) : null;
+        if (matchedScanned && (!currentAccName || currentAccName.toLowerCase() === 'cash')) {
+          FinWiseAccountPicker.renderDisplay({
+            typeInputId: 'modal-account-type',
+            nameInputId: 'modal-bank-name',
+            displayId: 'modalAccountDisplay'
+          }, matchedScanned.name, matchedScanned.type);
+        } else if (!currentAccName && !currentAccType) {
+          const fallbackCash = FinWiseAccountPicker.getDefaultCashAccount();
+          FinWiseAccountPicker.renderDisplay({
+            typeInputId: 'modal-account-type',
+            nameInputId: 'modal-bank-name',
+            displayId: 'modalAccountDisplay'
+          }, fallbackCash.name, fallbackCash.type);
         }
       }
 
@@ -2207,14 +2216,19 @@
       const desc = rawNote || category;
       const rawType = (document.getElementById('modal-type').value || '').toLowerCase().trim();
       const type = (rawType === 'income' || rawType === 'expense') ? rawType : 'expense';
-      const accountType = (document.getElementById('modal-account-type')?.value || '').trim();
-      const accountName = (document.getElementById('modal-bank-name')?.value || '').trim();
-      if (!accountType && !accountName) {
-        FWFeedback.showToast({
-          message: 'Please select an Account.',
-          type: 'error'
-        });
-        return;
+      const rawAccountType = (document.getElementById('modal-account-type')?.value || '').trim();
+      const rawAccountName = (document.getElementById('modal-bank-name')?.value || '').trim();
+      const safeResolvedAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.resolveOrFallbackToCash === 'function')
+        ? FinWiseAccountPicker.resolveOrFallbackToCash(rawAccountName, rawAccountType)
+        : { id: 'acc_cash', name: rawAccountName || 'Cash', type: rawAccountType || 'Cash' };
+      const accountType = safeResolvedAcc.type || 'Cash';
+      const accountName = safeResolvedAcc.name || 'Cash';
+      if (window.FinWiseAccountPicker && (!rawAccountName || rawAccountName !== accountName || rawAccountType !== accountType)) {
+        FinWiseAccountPicker.renderDisplay({
+          typeInputId: 'modal-account-type',
+          nameInputId: 'modal-bank-name',
+          displayId: 'modalAccountDisplay'
+        }, accountName, accountType);
       }
 
       if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000) {

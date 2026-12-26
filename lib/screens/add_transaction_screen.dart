@@ -33,8 +33,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   TransactionType _selectedType = TransactionType.expense;
   String _selectedCategoryId = 'food_dining';
-  String? _selectedAccountType;
-  String? _selectedAccountName;
+  String? _selectedAccountType = 'Cash';
+  String? _selectedAccountName = 'Cash';
   String? _accountError;
   DateTime _selectedDate = DateTime.now();
   bool _isSubmitting = false;
@@ -46,8 +46,15 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     if (tx != null) {
       _selectedType = tx.type;
       _selectedCategoryId = tx.categoryId;
-      _selectedAccountType = tx.accountType;
-      _selectedAccountName = tx.accountName;
+      final savedName = (tx.accountName ?? '').trim();
+      final savedType = (tx.accountType ?? '').trim();
+      if (savedName.isNotEmpty || savedType.isNotEmpty) {
+        _selectedAccountName = savedName.isNotEmpty ? savedName : 'Cash';
+        _selectedAccountType = savedType.isNotEmpty ? savedType : 'Cash';
+      } else {
+        _selectedAccountType = 'Cash';
+        _selectedAccountName = 'Cash';
+      }
       _selectedDate = tx.date;
       _amountController.text = tx.amount.toStringAsFixed(2);
       _noteController.text = tx.title;
@@ -94,12 +101,16 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   /// SnackBar error messages before persisting via `TransactionProvider`.
   Future<void> _handleSave() async {
     final isFormValid = _formKey.currentState?.validate() ?? false;
-    final hasAccount =
-        _selectedAccountType != null && _selectedAccountName != null;
+    final hasAccount = (_selectedAccountType ?? '').trim().isNotEmpty &&
+        (_selectedAccountName ?? '').trim().isNotEmpty;
     if (!hasAccount) {
-      setState(() => _accountError = 'Please select an account');
+      setState(() {
+        _selectedAccountType = 'Cash';
+        _selectedAccountName = 'Cash';
+        _accountError = null;
+      });
     }
-    if (!isFormValid || !hasAccount) return;
+    if (!isFormValid) return;
 
     final amount = double.tryParse(_amountController.text.trim()) ?? 0.0;
     if (amount <= 0) {

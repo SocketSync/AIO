@@ -236,6 +236,33 @@
       null;
   }
 
+  function getDefaultCashAccount() {
+    const list = loadAccounts();
+    const existingCash = list.find(
+      a => a.id === 'acc_cash' || a.type === 'Cash' || String(a.name || '').trim().toLowerCase() === 'cash'
+    );
+    if (existingCash) return existingCash;
+    return { id: 'acc_cash', name: 'Cash', type: 'Cash', emoji: '💵', logoUrl: '', balance: 0 };
+  }
+
+  function resolveOrFallbackToCash(accountName, accountType) {
+    const list = loadAccounts();
+    const cleanName = displayAccountName(accountName);
+    const cleanType = displayAccountType(accountType);
+    if (cleanName) {
+      // Strictly verify the account still exists in the user's active account list
+      const activeMatch =
+        list.find(a => a.name === accountName) ||
+        list.find(a => a.name.toLowerCase() === cleanName.toLowerCase());
+      if (activeMatch) return activeMatch;
+    }
+    if (!cleanName && cleanType && cleanType.toLowerCase() === 'cash') {
+      return getDefaultCashAccount();
+    }
+    // Empty, null/undefined, or deleted account -> fall back cleanly to Cash
+    return getDefaultCashAccount();
+  }
+
   function getClearbitUrl(domain) {
     if (!domain) return '';
     return `https://logo.clearbit.com/${encodeURIComponent(domain)}`;
@@ -1163,6 +1190,8 @@
     getAccounts,
     getAccountNames,
     findAccountByName,
+    getDefaultCashAccount,
+    resolveOrFallbackToCash,
     getAccountLogoStyle,
     resetDefaultAccounts,
     isDefaultPresetAccount,

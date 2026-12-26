@@ -3351,12 +3351,17 @@
       document.getElementById("transactionDescription").value = record ? sanitizeAccountTag(record.description) : "";
       populateDashboardBankOptions();
       if (window.FinWiseAccountPicker) {
-        const resolvedEditAcc = record ? FinWiseAccountPicker.resolveTxAccount(record) : { account_name: '', account_type: '' };
+        const resolvedEditAcc = record
+          ? FinWiseAccountPicker.resolveTxAccount(record)
+          : { account_name: '', account_type: '' };
+        const safeAcc = record
+          ? FinWiseAccountPicker.resolveOrFallbackToCash(resolvedEditAcc.account_name, resolvedEditAcc.account_type)
+          : FinWiseAccountPicker.getDefaultCashAccount();
         FinWiseAccountPicker.renderDisplay({
           typeInputId: 'transactionAccountType',
           nameInputId: 'transactionBankName',
           displayId: 'dashboardAccountDisplay'
-        }, resolvedEditAcc.account_name, resolvedEditAcc.account_type);
+        }, safeAcc.name, safeAcc.type);
       }
 
       const smartBadge = document.getElementById("mySmartMatchBadge");
@@ -4052,17 +4057,23 @@
       const dateInput = document.getElementById("transactionDate");
       if (dateInput) dateInput.value = extractedDate;
 
-      if (parsed.account && window.FinWiseAccountPicker) {
-        const existingAcc = document.getElementById("transactionBankName")?.value;
-        if (!existingAcc) {
-          const matchedAcc = FinWiseAccountPicker.findAccountByName(parsed.account);
-          if (matchedAcc) {
-            FinWiseAccountPicker.renderDisplay({
-              typeInputId: 'transactionAccountType',
-              nameInputId: 'transactionBankName',
-              displayId: 'dashboardAccountDisplay'
-            }, matchedAcc.name, matchedAcc.type);
-          }
+      if (window.FinWiseAccountPicker) {
+        const currentAccName = (document.getElementById("transactionBankName")?.value || "").trim();
+        const currentAccType = (document.getElementById("transactionAccountType")?.value || "").trim();
+        const matchedScanned = parsed.account ? FinWiseAccountPicker.findAccountByName(parsed.account) : null;
+        if (matchedScanned && (!currentAccName || currentAccName.toLowerCase() === 'cash')) {
+          FinWiseAccountPicker.renderDisplay({
+            typeInputId: 'transactionAccountType',
+            nameInputId: 'transactionBankName',
+            displayId: 'dashboardAccountDisplay'
+          }, matchedScanned.name, matchedScanned.type);
+        } else if (!currentAccName && !currentAccType) {
+          const fallbackCash = FinWiseAccountPicker.getDefaultCashAccount();
+          FinWiseAccountPicker.renderDisplay({
+            typeInputId: 'transactionAccountType',
+            nameInputId: 'transactionBankName',
+            displayId: 'dashboardAccountDisplay'
+          }, fallbackCash.name, fallbackCash.type);
         }
       }
 
@@ -4335,14 +4346,19 @@
       const existingAcc = (existingRecord && window.FinWiseAccountPicker)
         ? FinWiseAccountPicker.resolveTxAccount(existingRecord)
         : { account_name: '', account_type: '' };
-      const accountType = (document.getElementById("transactionAccountType")?.value || "").trim() || existingAcc.account_type;
-      const accountName = (document.getElementById("transactionBankName")?.value || "").trim() || existingAcc.account_name;
-      if (!accountType && !accountName) {
-        FWFeedback.showToast({
-          message: 'Please select an Account.',
-          type: 'error'
-        });
-        return;
+      const rawAccountType = (document.getElementById("transactionAccountType")?.value || "").trim() || existingAcc.account_type;
+      const rawAccountName = (document.getElementById("transactionBankName")?.value || "").trim() || existingAcc.account_name;
+      const safeResolvedAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.resolveOrFallbackToCash === "function")
+        ? FinWiseAccountPicker.resolveOrFallbackToCash(rawAccountName, rawAccountType)
+        : { id: 'acc_cash', name: rawAccountName || 'Cash', type: rawAccountType || 'Cash' };
+      const accountType = safeResolvedAcc.type || 'Cash';
+      const accountName = safeResolvedAcc.name || 'Cash';
+      if (window.FinWiseAccountPicker && (!rawAccountName || rawAccountName !== accountName || rawAccountType !== accountType)) {
+        FinWiseAccountPicker.renderDisplay({
+          typeInputId: 'transactionAccountType',
+          nameInputId: 'transactionBankName',
+          displayId: 'dashboardAccountDisplay'
+        }, accountName, accountType);
       }
       const rawNote = (document.getElementById("transactionDescription").value || "").replace(/[<>]/g, "").trim().slice(0, 150);
       const description = rawNote || category;
@@ -5065,13 +5081,16 @@
       }
       const detailsText = formatReceiptItemsToDetailsText(itemsToSave);
 
-      // Directly save to Supabase via existing saveTransaction flow
+      // Directly save to Supabase via existing saveTransaction flow (default safely to Cash)
       const userId = await getAuthenticatedUserId();
       const categoryId = categoryIdMap[category] || 'other';
       const dateStr = localDateString();
       const isoDate = dateStr + 'T12:00:00Z';
-      const accountName = 'Cash';
-      const accountType = 'Cash';
+      const defaultCashAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.getDefaultCashAccount === 'function')
+        ? FinWiseAccountPicker.getDefaultCashAccount()
+        : { id: 'acc_cash', name: 'Cash', type: 'Cash' };
+      const accountName = defaultCashAcc.name || 'Cash';
+      const accountType = defaultCashAcc.type || 'Cash';
 
       if (itemsToSave.length > 0) {
         cacheReceiptItemsForTx(null, cleanTitle, dateStr, itemsToSave);
