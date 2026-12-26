@@ -1537,9 +1537,9 @@
         target: Number(g.target_amount || 0)
       }));
 
-      const recentTransactions = allTransactions.slice(0, 10).map(t => ({
+      const recentTransactions = allTransactions.slice(0, 8).map(t => ({
         date: String(t.date || "").slice(0, 10),
-        description: stripAccountTagClient(t.description || t.title || "Transaction"),
+        description: stripAccountTagClient(t.description || t.title || "Transaction").slice(0, 60),
         category: String(t.category || "General"),
         amount: Number(t.amount || 0),
         type: t.type === "income" ? "income" : "expense"
@@ -1632,6 +1632,7 @@
     }
 
     function dismissAiResponse() {
+      clearInsightsCooldown();
       insightsChatHistory = [];
       lastInsightsQuery = "";
       lastInsightsAiQuery = "";
@@ -1677,15 +1678,97 @@
       if (isLoading && list) list.scrollTop = list.scrollHeight;
     }
 
+    let insightsCooldownInterval = null;
+    let insightsCooldownRemaining = 0;
+
+    function formatModelBadgeLabel(modelName, fallbackEngine) {
+      const m = String(modelName || "").toLowerCase();
+      if (m.includes("flash-lite")) return "Gemini Flash-Lite";
+      if (m.includes("flash")) return "Gemini Flash";
+      if (m.includes("gemini")) return "Powered by Gemini";
+      return fallbackEngine || "Powered by Gemini";
+    }
+
+    function clearInsightsCooldown() {
+      if (insightsCooldownInterval) {
+        clearInterval(insightsCooldownInterval);
+        insightsCooldownInterval = null;
+      }
+      insightsCooldownRemaining = 0;
+      const retryBtn = document.querySelector('#insightsAiErrorRow button');
+      const submitBtn = document.getElementById("insightsAiSubmitBtn");
+      if (retryBtn) {
+        retryBtn.disabled = false;
+        retryBtn.textContent = "Retry";
+        retryBtn.classList.remove("opacity-50", "cursor-not-allowed");
+      }
+      if (submitBtn && !insightsAiInFlight) {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove("opacity-50");
+      }
+    }
+
+    function startRateLimitCooldown(seconds) {
+      clearInsightsCooldown();
+      insightsCooldownRemaining = Math.max(5, Math.min(60, parseInt(seconds, 10) || 15));
+      const box = document.getElementById("insightsAiResponseBox");
+      const errRow = document.getElementById("insightsAiErrorRow");
+      const errText = document.getElementById("insightsAiErrorText");
+      const retryBtn = document.querySelector('#insightsAiErrorRow button');
+      const submitBtn = document.getElementById("insightsAiSubmitBtn");
+      const engineEl = document.getElementById("insightsAiEngineBadge");
+
+      if (box) box.classList.remove("hidden");
+      if (errRow) {
+        errRow.classList.remove("hidden");
+        errRow.className = "rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/70 p-2.5 flex items-center justify-between gap-2";
+      }
+      if (engineEl) engineEl.textContent = "Cooling Down";
+
+      const tick = () => {
+        if (errText) {
+          errText.className = "text-[11px] font-medium text-amber-800 dark:text-amber-200";
+          errText.textContent = insightsCooldownRemaining > 0
+            ? `Gemini AI hit a brief rate limit (429). Ready to retry in ${insightsCooldownRemaining}s...`
+            : "Cooldown complete! Tap Retry to send your question.";
+        }
+        if (retryBtn) {
+          retryBtn.disabled = insightsCooldownRemaining > 0;
+          retryBtn.textContent = insightsCooldownRemaining > 0 ? `Wait ${insightsCooldownRemaining}s` : "Retry";
+          retryBtn.classList.toggle("opacity-50", insightsCooldownRemaining > 0);
+          retryBtn.classList.toggle("cursor-not-allowed", insightsCooldownRemaining > 0);
+        }
+        if (submitBtn) {
+          submitBtn.disabled = insightsCooldownRemaining > 0;
+          submitBtn.classList.toggle("opacity-50", insightsCooldownRemaining > 0);
+        }
+        if (insightsCooldownRemaining <= 0) {
+          clearInsightsCooldown();
+          return;
+        }
+        insightsCooldownRemaining -= 1;
+      };
+
+      tick();
+      insightsCooldownInterval = setInterval(tick, 1000);
+    }
+
     function renderInsightsAiError(message) {
+      clearInsightsCooldown();
       setInsightsAiLoading(false);
       const box = document.getElementById("insightsAiResponseBox");
       const errRow = document.getElementById("insightsAiErrorRow");
       const errText = document.getElementById("insightsAiErrorText");
       const engineEl = document.getElementById("insightsAiEngineBadge");
       if (box) box.classList.remove("hidden");
-      if (errRow) errRow.classList.remove("hidden");
-      if (errText) errText.textContent = message;
+      if (errRow) {
+        errRow.classList.remove("hidden");
+        errRow.className = "rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 p-2.5 flex items-center justify-between gap-2";
+      }
+      if (errText) {
+        errText.className = "text-[11px] font-medium text-rose-700 dark:text-rose-300";
+        errText.textContent = message;
+      }
       if (engineEl) engineEl.textContent = "Retry Needed";
     }
 
@@ -1715,8 +1798,9 @@
 
       if (!options.skipAppendUser) {
         insightsChatHistory.push({ role: "user", text: cleanQuery });
-        if (insightsChatHistory.length > 16) {
-          insightsChatHistory = insightsChatHistory.slice(-16);
+        // Keep last 5 turns (10 messages) to stay lean on API tokens
+        if (insightsChatHistory.length > 10) {
+          insightsChatHistory = insightsChatHistory.slice(-10);
         }
       }
       renderInsightsChatThread();
@@ -1728,12 +1812,13 @@
 
       try {
         const financialContext = buildLiveFinancialContext();
+        const recentHistory = insightsChatHistory.slice(-10).map(m => ({ role: m.role, text: m.text }));
         const res = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: controller.signal,
           body: JSON.stringify({
-            messages: insightsChatHistory.map(m => ({ role: m.role, text: m.text })),
+            messages: recentHistory,
             financialContext
           })
         });
@@ -1745,9 +1830,13 @@
         } catch (_) {}
 
         if (res.ok && data && data.reply) {
+          clearInsightsCooldown();
           insightsChatHistory.push({ role: "model", text: data.reply });
+          if (insightsChatHistory.length > 10) {
+            insightsChatHistory = insightsChatHistory.slice(-10);
+          }
           setInsightsAiLoading(false);
-          if (engineEl) engineEl.textContent = data.engine || "Gemini AI";
+          if (engineEl) engineEl.textContent = formatModelBadgeLabel(data.model, data.engine);
           renderInsightsChatThread();
           return;
         }
@@ -1758,6 +1847,12 @@
           statusText: res.statusText,
           responseBody: data || rawText.slice(0, 500)
         });
+
+        if (res.status === 429 || (data && data.code === "RATE_LIMITED")) {
+          setInsightsAiLoading(false);
+          startRateLimitCooldown((data && data.retryAfterSeconds) || 15);
+          return;
+        }
 
         let hint = "";
         if (res.status === 404) {

@@ -1350,7 +1350,7 @@
             <span class="material-symbols-outlined text-[13px]">call_split</span>
             <span data-split-count-badge>Split Bills</span>
           </button>
-          <span class="hidden sm:inline-block px-2 py-0.5 rounded-full bg-gradient-to-r from-blue-100 to-purple-100 dark:from-blue-950/70 dark:to-indigo-950/70 text-[9px] font-bold text-blue-700 dark:text-blue-300">Gemini 1.5 Pro</span>
+          <span id="aiModelBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-full bg-gradient-to-r from-blue-100 to-purple-100 dark:from-blue-950/70 dark:to-indigo-950/70 text-[9px] font-bold text-blue-700 dark:text-blue-300">Gemini Flash-Lite</span>
         </div>
       </div>
 
@@ -3617,7 +3617,7 @@
       const ctx = canvas.getContext('2d');
       ctx.drawImage(video, 0, 0, width, height);
 
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.68);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
 
       closeLiveCameraModal();
 
@@ -3764,7 +3764,7 @@
       updateGeminiBadgeStatus();
     }
 
-    async function compressReceiptFileToDataUrl(file, maxDim = 1024, quality = 0.68) {
+    async function compressReceiptFileToDataUrl(file, maxDim = 1024, quality = 0.75) {
       const rawDataUrl = await new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
@@ -3883,7 +3883,7 @@
           payload.filename = file.name || "camera_capture.jpg";
         } else {
           try {
-            const compressed = await compressReceiptFileToDataUrl(file, 1024, 0.68);
+            const compressed = await compressReceiptFileToDataUrl(file, 1024, 0.75);
             payload.imageBase64 = compressed.dataUrl;
             payload.mimeType = compressed.mimeType;
           } catch (_) { }

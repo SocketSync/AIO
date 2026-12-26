@@ -21,7 +21,7 @@ function buildSystemInstruction(ctx = {}) {
   const periodLabel = String(ctx.periodLabel || 'this month').slice(0, 32);
 
   const categories = Array.isArray(ctx.categoryBreakdown)
-    ? ctx.categoryBreakdown.slice(0, 12).map((c) => ({
+    ? ctx.categoryBreakdown.slice(0, 8).map((c) => ({
         category: String(c.category || 'Other').slice(0, 40),
         spent: Number(c.amount || 0),
         ...(c.cap ? { activeCap: Number(c.cap) } : {})
@@ -29,7 +29,7 @@ function buildSystemInstruction(ctx = {}) {
     : [];
 
   const goals = Array.isArray(ctx.savingsGoals)
-    ? ctx.savingsGoals.slice(0, 8).map((g) => ({
+    ? ctx.savingsGoals.slice(0, 6).map((g) => ({
         name: String(g.name || 'Savings Goal').slice(0, 50),
         saved: Number(g.saved || 0),
         target: Number(g.target || 0)
@@ -37,9 +37,9 @@ function buildSystemInstruction(ctx = {}) {
     : [];
 
   const recentTx = Array.isArray(ctx.recentTransactions)
-    ? ctx.recentTransactions.slice(0, 10).map((t) => ({
+    ? ctx.recentTransactions.slice(0, 8).map((t) => ({
         date: String(t.date || '').slice(0, 10),
-        description: stripAccountTag(t.description || t.title || 'Transaction').slice(0, 70),
+        description: stripAccountTag(t.description || t.title || 'Transaction').slice(0, 60),
         category: String(t.category || 'General').slice(0, 32),
         amount: Number(t.amount || 0),
         type: t.type === 'income' ? 'income' : 'expense'
@@ -82,9 +82,10 @@ STRICT RULES:
 function normalizeMessages(rawMessages) {
   if (!Array.isArray(rawMessages)) return [];
   const cleaned = [];
-  for (const m of rawMessages.slice(-14)) {
+  // Cap history to last 5 turns (10 messages) to keep token consumption lean
+  for (const m of rawMessages.slice(-10)) {
     if (!m || typeof m.text !== 'string') continue;
-    const text = stripAccountTag(m.text).slice(0, 2000);
+    const text = stripAccountTag(m.text).slice(0, 1500);
     if (!text) continue;
     const role = m.role === 'model' || m.role === 'assistant' ? 'model' : 'user';
     cleaned.push({ role, text });
@@ -112,7 +113,7 @@ async function callGeminiModel({ modelName, geminiKey, systemInstruction, gemini
 
   const generationConfig = {
     temperature: 0.55,
-    maxOutputTokens: 640
+    maxOutputTokens: 500
   };
   // Minimize thinking tokens on Gemini 3.x / Flash-Lite and disable on 2.5 for instant chat latency
   const lowerModel = String(modelName || '').toLowerCase();
@@ -162,9 +163,11 @@ async function callGeminiModel({ modelName, geminiKey, systemInstruction, gemini
     }
 
     const rawErr = await geminiRes.text().catch(() => '');
+    const retryAfterHeader = parseInt(geminiRes.headers.get('retry-after') || '', 10);
     return {
       ok: false,
       status: geminiRes.status,
+      retryAfterSeconds: Number.isFinite(retryAfterHeader) && retryAfterHeader > 0 ? retryAfterHeader : undefined,
       reason: parseUpstreamReason(rawErr) || geminiRes.statusText || `HTTP ${geminiRes.status}`
     };
   } catch (err) {
@@ -248,13 +251,18 @@ module.exports = async (req, res) => {
         if (result.ok) {
           return res.status(200).json({
             success: true,
-            engine: 'Gemini AI',
+            engine: result.model.includes('flash-lite') ? 'Gemini Flash-Lite' : 'Powered by Gemini',
             model: result.model,
             reply: result.reply
           });
         }
 
-        attempts.push({ model: modelName, status: result.status, reason: result.reason });
+        attempts.push({
+          model: modelName,
+          status: result.status,
+          retryAfterSeconds: result.retryAfterSeconds,
+          reason: result.reason
+        });
 
         if (result.status === 401 || result.status === 403) {
           break;
@@ -264,12 +272,13 @@ module.exports = async (req, res) => {
         }
       }
 
-      // One quick second-chance retry on the fastest model if Google had a brief 503 spike
+      // One quick second-chance retry on the best non-404 Flash-Lite model if Google had a brief 503 spike
       const sawTransient503 = attempts.some((a) => a.status === 503);
       if (sawTransient503 && deadlineMs - Date.now() > 4500) {
+        const retryModel = (attempts.find((a) => a.status === 503 && a.model.includes('flash-lite')) || { model: 'gemini-2.5-flash-lite' }).model;
         await sleep(500);
         const retryResult = await callGeminiModel({
-          modelName: 'gemini-3.5-flash-lite',
+          modelName: retryModel,
           geminiKey,
           systemInstruction,
           geminiContents,
@@ -278,12 +287,12 @@ module.exports = async (req, res) => {
         if (retryResult.ok) {
           return res.status(200).json({
             success: true,
-            engine: 'Gemini AI',
+            engine: 'Gemini Flash-Lite',
             model: retryResult.model,
             reply: retryResult.reply
           });
         }
-        attempts.push({ model: 'gemini-3.5-flash-lite (retry)', status: retryResult.status, reason: retryResult.reason });
+        attempts.push({ model: `${retryModel} (retry)`, status: retryResult.status, reason: retryResult.reason });
       }
     }
 
@@ -309,7 +318,7 @@ module.exports = async (req, res) => {
             model: 'gpt-4o-mini',
             messages: openAiMessages,
             temperature: 0.55,
-            max_tokens: 640
+            max_tokens: 500
           })
         });
         if (openAiRes.ok) {
@@ -344,6 +353,8 @@ module.exports = async (req, res) => {
     let code = 'UPSTREAM_ERROR';
     let message = `Gemini request failed (${lastAttempt.status}): ${lastAttempt.reason}`;
 
+    const rateLimitAttempt = attempts.find((a) => a.status === 429);
+    let retryAfterSeconds = undefined;
     if (sawAuthErr) {
       httpStatus = 403;
       code = 'INVALID_API_KEY';
@@ -351,7 +362,8 @@ module.exports = async (req, res) => {
     } else if (sawRateLimit) {
       httpStatus = 429;
       code = 'RATE_LIMITED';
-      message = 'Gemini API rate limit reached (HTTP 429). Please wait a few seconds and tap Retry.';
+      retryAfterSeconds = Math.min(60, Math.max(10, (rateLimitAttempt && rateLimitAttempt.retryAfterSeconds) || 15));
+      message = `Gemini AI is cooling down due to rate limits. Please wait ${retryAfterSeconds}s before retrying.`;
     } else if (sawOverload) {
       httpStatus = 503;
       code = 'GEMINI_HIGH_DEMAND';
@@ -366,6 +378,7 @@ module.exports = async (req, res) => {
       success: false,
       code,
       upstreamStatus: lastAttempt.status,
+      ...(retryAfterSeconds ? { retryAfterSeconds } : {}),
       message,
       attempts
     });
