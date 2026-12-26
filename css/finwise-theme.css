@@ -145,7 +145,11 @@ html.dark #try-demo-btn:hover #tryDemoPill {
   color: #a7f3d0 !important;
 }
 
-html.dark .bg-slate-200 {
+html.dark .bg-slate-200,
+html.dark .bg-slate-200\/80,
+html.dark .bg-slate-100\/90,
+html.dark .bg-indigo-200\/70,
+html.dark .bg-indigo-200\/50 {
   background-color: #1e293b !important;
 }
 
@@ -433,7 +437,10 @@ html.dark #deleteProfileModal > div,
 html.dark #google-modal-content,
 html.dark #fwSplitBillModal > div,
 html.dark #fwSplitHistoryModal > div,
-html.dark #aiAssistantPanel {
+html.dark #aiAssistantPanel,
+html.dark #aiPurchaseInsightsModal > div,
+html.dark #googlePasswordSetupModal > div,
+html.dark #simulatorModal > div {
   background-color: #0f172a !important;
   border-color: rgba(51, 65, 85, 0.85) !important;
 }

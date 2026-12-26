@@ -695,8 +695,8 @@
 
         </div>
 
-        <!-- Solid Sticky Footer -->
-        <div class="fw-modal-footer shrink-0 px-4 py-3 bg-white dark:bg-[#0F172A] border-t border-slate-200 dark:border-slate-800 flex items-center gap-2">
+        <!-- Solid Sticky Footer (iOS Safari safe bottom clearance) -->
+        <div class="fw-modal-footer shrink-0 px-4 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom,16px))] sm:py-3 bg-white dark:bg-[#0F172A] border-t border-slate-200 dark:border-slate-800 flex items-center gap-2">
           <button type="button" onclick="FinWiseSplitBill.close()"
             class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
             Cancel
@@ -1029,7 +1029,7 @@
           `).join('')}
         </div>
 
-        <div class="fw-modal-footer shrink-0 px-4 py-3 bg-white dark:bg-[#0F172A] border-t border-slate-200 dark:border-slate-800 flex justify-end">
+        <div class="fw-modal-footer shrink-0 px-4 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom,16px))] sm:py-3 bg-white dark:bg-[#0F172A] border-t border-slate-200 dark:border-slate-800 flex justify-end">
           <button type="button" onclick="FinWiseSplitBill.closeHistory()"
             class="px-5 py-2 rounded-xl bg-primary dark:bg-blue-600 text-white text-xs font-bold hover:bg-primary-container dark:hover:bg-blue-500 transition-colors">
             ✓ Done

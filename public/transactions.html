@@ -20,6 +20,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="category-picker.js"></script>
   <script src="account-picker.js"></script>
+  <script src="split-bill.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -631,8 +632,8 @@
           class="hidden rounded-xl border border-amber-200 bg-amber-50/90 p-2.5 text-[11px] text-amber-900 font-medium leading-relaxed">
         </div>
 
-        <!-- Submit Button -->
-        <div class="pt-2">
+        <!-- Submit Button (iOS Safari safe bottom clearance) -->
+        <div class="pt-2 pb-[calc(1rem+env(safe-area-inset-bottom,16px))] sm:pb-0">
           <button type="submit" id="modal-save-btn"
             class="w-full py-3 rounded-xl bg-primary text-white text-xs font-bold shadow-md hover:bg-primary-container transition-all active:scale-[0.98]">
             Save Transaction
@@ -1400,10 +1401,16 @@
               </div>
 
               <div class="flex flex-col items-end gap-1 shrink-0">
-                <span class="font-extrabold text-xs whitespace-nowrap ${isIncome ? 'text-secondary' : 'text-alert-coral'}">
+                <span class="font-extrabold text-xs whitespace-nowrap tabular-nums ${isIncome ? 'text-secondary' : 'text-alert-coral'}">
                   ${isIncome ? '+' : '−'}${curr} ${money(item.amount)}
                 </span>
                 <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                  ${!isIncome ? `
+                    <button type="button" aria-label="Split Bill" title="Split Bill" onclick="openSplitBillForTransaction('${escapeHtml(item.id)}')" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-primary/10 dark:bg-blue-600/20 text-primary dark:text-blue-300 hover:bg-primary/15 text-[10px] font-bold transition-colors whitespace-nowrap">
+                      <span class="material-symbols-outlined text-[13px]">call_split</span>
+                      <span>Split</span>
+                    </button>
+                  ` : ''}
                   <button aria-label="Edit" onclick="openTransactionModal('${escapeHtml(item.id)}')" class="p-1 rounded text-text-muted hover:text-primary hover:bg-slate-100 transition-colors">
                     <span class="material-symbols-outlined text-[16px]">edit</span>
                   </button>
@@ -1419,6 +1426,31 @@
 
       renderTxPaginationControls(filtered.length, paged.length);
       refreshTxPageAiInsight();
+    }
+
+    function openSplitBillForTransaction(txId) {
+      if (!window.FinWiseSplitBill) return;
+      const tx = allTransactions.find(t => String(t.id) === String(txId));
+      if (!tx) return;
+      const stripAcc = (v) => (window.FinWiseAccountPicker && FinWiseAccountPicker.stripAccountTag)
+        ? FinWiseAccountPicker.stripAccountTag(v)
+        : String(v || '').replace(/\n?\[\[fw_acc:.*?\]\]/g, '').trim();
+      const cleanDesc = stripAcc(tx.description || tx.title || 'Shared Expense');
+      const rItems = Array.isArray(tx.receipt_items) && tx.receipt_items.length > 0
+        ? tx.receipt_items
+            .map(it => ({
+              name: stripAcc(it.item_name || it.name || cleanDesc),
+              price: Number(it.price || 0) * (parseInt(it.quantity, 10) || 1)
+            }))
+            .filter(it => it.name && it.price > 0)
+        : [];
+      FinWiseSplitBill.open({
+        merchant: cleanDesc,
+        category: tx.category || 'Food & Dining',
+        date: tx.date || new Date().toISOString().slice(0, 10),
+        total: Number(tx.amount) || 0,
+        items: rItems.length > 0 ? rItems : [{ name: cleanDesc, price: Number(tx.amount) || 0 }]
+      });
     }
 
     function toggleTxReceiptAccordion(rowKey) {

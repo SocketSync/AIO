@@ -376,10 +376,10 @@
             </div>
           </div>
 
-          <!-- Balance Metric Display (Dedicated full-width row — never truncated on mobile) -->
+          <!-- Balance Metric Display (Dedicated full-width row — never truncated even for RM 1,000,000.00) -->
           <div class="flex items-baseline gap-1.5">
             <span id="balanceCurrency" class="text-lg sm:text-xl font-bold text-white/85 shrink-0">RM</span>
-            <span class="text-[2rem] sm:text-4xl font-bold tracking-tight text-white whitespace-nowrap tabular-nums" id="balanceValue">0.00</span>
+            <span class="text-[clamp(1.65rem,7.2vw,2.25rem)] font-bold tracking-tight text-white whitespace-nowrap tabular-nums" id="balanceValue">0.00</span>
           </div>
 
           <!-- Dedicated Secondary Row: Live Savings Rate Pill + Pre-Spend Radar Pill -->
@@ -403,7 +403,7 @@
               </div>
               <div class="flex flex-col min-w-0 flex-1">
                 <span class="text-[10px] text-white/75 truncate">Income</span>
-                <span id="incomeValue" class="text-[11px] sm:text-xs font-bold text-white truncate">+RM 0.00</span>
+                <span id="incomeValue" class="text-[11px] sm:text-xs font-bold text-white truncate tabular-nums">+RM 0.00</span>
               </div>
             </div>
             <!-- Expenses Pill -->
@@ -413,7 +413,7 @@
               </div>
               <div class="flex flex-col min-w-0 flex-1">
                 <span class="text-[10px] text-white/75 truncate">Expenses</span>
-                <span id="expenseValue" class="text-[11px] sm:text-xs font-bold text-white truncate">-RM 0.00</span>
+                <span id="expenseValue" class="text-[11px] sm:text-xs font-bold text-white truncate tabular-nums">-RM 0.00</span>
               </div>
             </div>
           </div>
@@ -743,7 +743,7 @@
       class="hidden fixed inset-0 z-[70] items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-sm p-3"
       onclick="if(event.target===this)closeTransactionDialog()">
       <form id="transactionForm"
-        class="fw-modal-scroll w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0F172A] p-5 shadow-2xl border border-slate-200 dark:border-slate-700/80"
+        class="fw-modal-scroll w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#0F172A] p-5 pb-[calc(1.75rem+env(safe-area-inset-bottom,16px))] sm:pb-5 shadow-2xl border border-slate-200 dark:border-slate-700/80"
         onsubmit="saveTransaction(event)">
         <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
           <h2 id="transactionDialogTitle" class="text-base font-bold text-text-primary">Add Transaction</h2>
@@ -992,7 +992,7 @@
     <div id="canIBuyModal"
       class="hidden fixed inset-0 z-[78] items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-sm p-0 sm:p-4"
       onclick="if(event.target===this)closeCanIBuyModal()">
-      <div class="fw-modal-scroll w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700/80 shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="fw-modal-scroll w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700/80 shadow-2xl p-5 pb-[calc(1.75rem+env(safe-area-inset-bottom,16px))] sm:pb-5 space-y-4 max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -1735,7 +1735,7 @@
       return items
         .map(it => {
           const qty = parseInt(it && it.quantity, 10) || 1;
-          const name = String((it && (it.item_name || it.name)) || "").trim();
+          const name = sanitizeAccountTag((it && (it.item_name || it.name)) || "");
           return name ? `${qty}x ${name}` : "";
         })
         .filter(Boolean)
@@ -4594,6 +4594,7 @@
       const recentHost = document.getElementById("recentRecords");
       const latest = sorted.slice(0, 4);
       recentHost.innerHTML = latest.length ? latest.map(item => {
+        const cleanDesc = sanitizeAccountTag(item.description || item.title || 'Transaction');
         const rItems = Array.isArray(item.receipt_items) ? item.receipt_items : [];
         const hasItems = rItems.length > 0;
         const rowKey = 'dash_rc_' + String(item.id);
@@ -4608,20 +4609,23 @@
         return `
         <div class="transition-colors">
           <div class="flex items-start justify-between gap-2.5 px-3 py-3 hover:bg-slate-50 transition-colors">
-            <div ${hasItems ? `id="trigger-${escapeHtml(rowKey)}" role="button" tabindex="0" aria-expanded="${isOpen}" aria-controls="acc-${escapeHtml(rowKey)}" aria-label="Transaction ${escapeHtml(item.description)}, ${escapeHtml(item.category)}, ${curr} ${money(item.amount)}. Receipt details" onclick="toggleReceiptAccordion('${escapeHtml(rowKey)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleReceiptAccordion('${escapeHtml(rowKey)}')}" class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer"` : 'class="flex items-start gap-2.5 min-w-0 flex-1"'}>
+            <div ${hasItems ? `id="trigger-${escapeHtml(rowKey)}" role="button" tabindex="0" aria-expanded="${isOpen}" aria-controls="acc-${escapeHtml(rowKey)}" aria-label="Transaction ${escapeHtml(cleanDesc)}, ${escapeHtml(item.category)}, ${curr} ${money(item.amount)}. Receipt details" onclick="toggleReceiptAccordion('${escapeHtml(rowKey)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleReceiptAccordion('${escapeHtml(rowKey)}')}" class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer"` : 'class="flex items-start gap-2.5 min-w-0 flex-1"'}>
               <div aria-hidden="true" class="w-9 h-9 rounded-xl ${item.type === 'income' ? 'bg-emerald-50' : 'bg-slate-100/90'} flex items-center justify-center shrink-0 text-base leading-none mt-0.5">
                 ${escapeHtml(catEmoji)}
               </div>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 min-w-0">
-                  <p class="truncate min-w-0 text-xs font-bold text-text-primary">${escapeHtml(item.description)}</p>
+                  <p class="truncate min-w-0 text-xs font-bold text-text-primary">${escapeHtml(cleanDesc)}</p>
                   ${hasItems ? `<span class="text-[11px] shrink-0" title="Receipt contains ${rItems.length} items" aria-hidden="true">🧾</span>` : ''}
                 </div>
                 ${hasItems ? `
                   <div id="acc-${escapeHtml(rowKey)}" class="${isOpen ? '' : 'hidden'} mt-1 text-[11px] text-slate-600 leading-snug">
                     <p class="font-semibold text-text-muted">Details:</p>
                     <div class="space-y-0.5">
-                      ${rItems.map(it => `<p class="break-words">${parseInt(it.quantity, 10) || 1}x ${escapeHtml(it.item_name)}</p>`).join('')}
+                      ${rItems.map(it => {
+                        const cleanIt = sanitizeAccountTag(it.item_name);
+                        return cleanIt ? `<p class="break-words">${parseInt(it.quantity, 10) || 1}x ${escapeHtml(cleanIt)}</p>` : '';
+                      }).join('')}
                     </div>
                   </div>
                 ` : ''}
@@ -4633,15 +4637,25 @@
                 </div>
               </div>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <span class="whitespace-nowrap text-xs font-bold ${item.type === "income" ? "text-secondary" : "text-alert-coral"}">
+            <div class="flex flex-col items-end gap-1 shrink-0">
+              <span class="whitespace-nowrap tabular-nums text-xs font-bold ${item.type === "income" ? "text-secondary" : "text-alert-coral"}">
                 ${item.type === "income" ? "+" : "−"}${curr} ${money(item.amount)}
               </span>
-              <button type="button" aria-label="Edit transaction" title="Edit transaction"
-                onclick="openTransactionDialog('${escapeHtml(item.id)}')"
-                class="p-1 rounded-lg text-text-muted hover:text-primary hover:bg-indigo-50 transition-colors">
-                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
-              </button>
+              <div class="flex items-center gap-1">
+                ${item.type !== "income" ? `
+                  <button type="button" aria-label="Split bill" title="Split Bill"
+                    onclick="openSplitBillForTransaction('${escapeHtml(item.id)}')"
+                    class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-primary/10 dark:bg-blue-600/20 text-primary dark:text-blue-300 hover:bg-primary/15 dark:hover:bg-blue-600/30 text-[10px] font-bold transition-colors whitespace-nowrap">
+                    <span class="material-symbols-outlined text-[13px]" aria-hidden="true">call_split</span>
+                    <span>Split</span>
+                  </button>
+                ` : ''}
+                <button type="button" aria-label="Edit transaction" title="Edit transaction"
+                  onclick="openTransactionDialog('${escapeHtml(item.id)}')"
+                  class="p-1 rounded-lg text-text-muted hover:text-primary hover:bg-indigo-50 transition-colors">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -4729,6 +4743,28 @@
       }
 
       syncDashboardAiInsightLocally();
+    }
+
+    function openSplitBillForTransaction(txId) {
+      if (!window.FinWiseSplitBill) return;
+      const tx = transactions.find(t => String(t.id) === String(txId));
+      if (!tx) return;
+      const cleanDesc = sanitizeAccountTag(tx.description || tx.title || 'Shared Expense');
+      const rItems = Array.isArray(tx.receipt_items) && tx.receipt_items.length > 0
+        ? tx.receipt_items
+            .map(it => ({
+              name: sanitizeAccountTag(it.item_name || it.name || cleanDesc),
+              price: Number(it.price || 0) * (parseInt(it.quantity, 10) || 1)
+            }))
+            .filter(it => it.name && it.price > 0)
+        : [];
+      FinWiseSplitBill.open({
+        merchant: cleanDesc,
+        category: tx.category || 'Food & Dining',
+        date: tx.date || localDateString(),
+        total: Number(tx.amount) || 0,
+        items: rItems.length > 0 ? rItems : [{ name: cleanDesc, price: Number(tx.amount) || 0 }]
+      });
     }
 
     function toggleReceiptAccordion(rowKey) {

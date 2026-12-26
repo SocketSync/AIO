@@ -195,8 +195,8 @@
           </div>
 
           <div class="flex flex-wrap items-baseline gap-1.5">
-            <span class="text-base font-bold text-white/90" id="kpi-currency">RM</span>
-            <span class="text-3xl font-extrabold tracking-tight text-white" id="kpi-net-cashflow">0.00</span>
+            <span class="text-base font-bold text-white/90 shrink-0" id="kpi-currency">RM</span>
+            <span class="text-[clamp(1.65rem,7vw,2rem)] font-extrabold tracking-tight text-white whitespace-nowrap tabular-nums" id="kpi-net-cashflow">0.00</span>
             <span class="text-xs text-white/70 ml-1">Net Savings</span>
           </div>
 
@@ -403,8 +403,8 @@
 
   </div>
 
-  <div id="goalModal" class="hidden fixed inset-0 z-[100] items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm" onclick="if(event.target === this) closeGoalModal()">
-    <div class="fw-modal-scroll w-full max-w-md rounded-2xl bg-white dark:bg-[#0F172A] p-5 shadow-2xl border border-slate-200 dark:border-slate-700/80">
+  <div id="goalModal" class="hidden fixed inset-0 z-[100] items-end sm:items-center justify-center bg-slate-950/65 sm:p-4 backdrop-blur-sm" onclick="if(event.target === this) closeGoalModal()">
+    <div class="fw-modal-scroll w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#0F172A] p-5 pb-[calc(1.75rem+env(safe-area-inset-bottom,16px))] sm:pb-5 shadow-2xl border border-slate-200 dark:border-slate-700/80">
       <div class="flex items-center justify-between mb-4">
         <div>
           <p id="goalModalEyebrow" class="text-[10px] font-bold uppercase tracking-wider text-primary">Savings Goal</p>
@@ -1508,9 +1508,12 @@
         return;
       }
 
-      let csv = "ID,Date,Description,Category,Type,Amount\n";
+      const stripAcc = (v) => String(v || '').replace(/\n?\[\[fw_acc:.*?\]\]/g, '').trim();
+      let csv = "ID,Date,Description,Category,Account,Type,Amount\n";
       monthTx.forEach(t => {
-        csv += `"${t.id}","${t.date}","${(t.description || '').replace(/"/g, '""')}","${t.category}","${t.type}","${t.amount}"\n`;
+        const cleanDesc = stripAcc(t.description || t.title || '').replace(/"/g, '""');
+        const cleanAcc = stripAcc(t.account_name || t.accountName || '').replace(/"/g, '""');
+        csv += `"${t.id}","${t.date}","${cleanDesc}","${t.category}","${cleanAcc}","${t.type}","${Number(t.amount || 0).toFixed(2)}"\n`;
       });
 
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });

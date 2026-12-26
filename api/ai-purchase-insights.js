@@ -227,13 +227,13 @@ module.exports = async (req, res) => {
       .slice(0, 15)
       .map(tx => ({
         date: String(tx.date || '').slice(0, 10),
-        merchant: String(tx.merchant || tx.description || tx.title || '').slice(0, 60),
+        merchant: String(tx.merchant || tx.description || tx.title || '').replace(/\n?\[\[fw_acc:.*?\]\]/g, '').trim().slice(0, 60),
         category: String(tx.category || '').slice(0, 32),
         amount: Number(tx.amount) || 0,
         items: (Array.isArray(tx.receipt_items) ? tx.receipt_items : [])
           .slice(0, 8)
           .map(it => ({
-            n: String(it.item_name || it.name || '').slice(0, 50),
+            n: String(it.item_name || it.name || '').replace(/\n?\[\[fw_acc:.*?\]\]/g, '').trim().slice(0, 50),
             p: Number(it.price) || 0,
             q: parseInt(it.quantity, 10) || 1
           }))
