@@ -87,20 +87,15 @@
       <span class="text-[11px] text-white/90 shrink-0 whitespace-nowrap">Supabase Connected</span>
     </div>
 
-    <!-- Header (Sun/Moon Toggle next to User Icon Button in Top-Right) -->
-    <header class="sticky top-0 w-full z-40 bg-surface/95 dark:bg-[#0F172A]/95 backdrop-blur-xl border-b border-surface-container dark:border-slate-800 transition-colors duration-300 ease-in-out">
+    <!-- Header (Clean Top-Right Sun/Moon Toggle + Crisp Divider) -->
+    <header class="sticky top-0 w-full z-40 bg-surface/95 dark:bg-[#0F172A]/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 transition-colors duration-300 ease-in-out">
       <div class="px-4 sm:px-5 py-2.5 flex items-center justify-between gap-2">
-        <div class="w-[74px] shrink-0" aria-hidden="true"></div>
+        <div class="w-9 shrink-0" aria-hidden="true"></div>
         <h1 class="font-bold text-base sm:text-lg text-slate-900 dark:text-slate-100 tracking-tight text-center truncate px-2 min-w-0 flex-1 transition-colors duration-300 ease-in-out">Sign In</h1>
-        <div class="flex items-center gap-2 shrink-0">
-          <button type="button" id="loginThemeToggleBtn" data-theme-toggle onclick="FinWiseTheme.toggleTheme(event)" aria-label="Toggle light and dark theme"
-            class="fw-theme-toggle-btn shrink-0 transition-colors duration-300 ease-in-out">
-            <span data-theme-icon class="material-symbols-outlined text-[19px]" aria-hidden="true">dark_mode</span>
-          </button>
-          <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0 shadow-sm">
-            <span class="material-symbols-outlined text-white text-[18px]" aria-hidden="true">person</span>
-          </div>
-        </div>
+        <button type="button" id="loginThemeToggleBtn" data-theme-toggle onclick="FinWiseTheme.toggleTheme(event)" aria-label="Toggle light and dark theme"
+          class="fw-theme-toggle-btn shrink-0 transition-colors duration-300 ease-in-out">
+          <span data-theme-icon class="material-symbols-outlined text-[19px]" aria-hidden="true">dark_mode</span>
+        </button>
       </div>
     </header>
 
@@ -143,7 +138,7 @@
 
       <!-- PRIMARY AUTH METHOD: GOOGLE GMAIL SIGN-IN BUTTON -->
       <div>
-        <button id="google-login-btn" onclick="fetchGoogleAccount()" type="button" class="w-full min-h-[50px] bg-white dark:bg-[#131C31] hover:bg-slate-50 dark:hover:bg-[#1E293B] text-slate-900 dark:text-slate-100 font-semibold text-sm rounded-xl border border-slate-300 dark:border-slate-700 shadow-sm flex items-center justify-center gap-3 px-4 transition-colors duration-300 ease-in-out active:scale-[0.99] cursor-pointer">
+        <button id="google-login-btn" onclick="fetchGoogleAccount()" type="button" class="w-full min-h-[50px] bg-white dark:bg-[#131C31] hover:bg-slate-100 active:bg-slate-200/70 dark:hover:bg-slate-800/70 dark:active:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold text-sm rounded-xl border border-slate-300 dark:border-slate-700 shadow-sm flex items-center justify-center gap-3 px-4 transition-all duration-200 active:scale-[0.99] cursor-pointer">
           <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24">
             <path d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.15z" fill="#4285F4"></path>
             <path d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.26v3.15C3.25 21.37 7.34 24 12 24z" fill="#34A853"></path>
@@ -198,11 +193,11 @@
 
         <!-- Security & Remember Me -->
         <div class="flex items-center justify-between pt-0.5">
-          <label class="flex items-center gap-2 cursor-pointer select-none">
+          <label for="remember-me-checkbox" class="inline-flex items-center gap-2 py-1.5 -my-1.5 pr-2 cursor-pointer select-none">
             <input checked class="w-4 h-4 rounded text-primary-container accent-primary cursor-pointer" id="remember-me-checkbox" type="checkbox">
             <span class="text-xs text-slate-800 dark:text-slate-200 font-medium transition-colors duration-300 ease-in-out">Remember device</span>
           </label>
-          <a href="forgot_password.html" class="text-xs font-semibold text-primary dark:text-blue-400 hover:underline transition-colors duration-300 ease-in-out">Forgot password?</a>
+          <a href="forgot_password.html" class="text-xs font-semibold text-primary dark:text-blue-400 hover:underline py-1.5 -my-1.5 pl-2 transition-colors duration-300 ease-in-out">Forgot password?</a>
         </div>
 
         <!-- Actions CTA -->
