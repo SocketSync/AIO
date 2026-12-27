@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920" role="img" aria-label="FinWise Splash Screen Graphic">
+  <defs>
+    <linearGradient id="splashLightBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FAF8FF"/>
+      <stop offset="100%" stop-color="#E9E7EF"/>
+    </linearGradient>
+    <linearGradient id="emblemFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1920" fill="url(#splashLightBg)"/>
+  <circle cx="540" cy="860" r="240" fill="#6FFBBE" fill-opacity="0.16"/>
+  <rect x="410" y="730" width="260" height="260" rx="60" fill="url(#emblemFill)"/>
+  <rect x="466" y="852" width="32" height="72" rx="10" fill="#B6C4FF"/>
+  <rect x="524" y="814" width="32" height="110" rx="10" fill="#6CF8BB"/>
+  <rect x="582" y="772" width="32" height="152" rx="10" fill="#6FFBBE"/>
+  <path d="M618 756 L628 776 L648 786 L628 796 L618 816 L608 796 L588 786 L608 776 Z" fill="#FFFFFF"/>
+  <text x="540" y="1090" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="72" font-weight="700" fill="#0F172A">FinWise</text>
+  <text x="540" y="1148" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="30" font-weight="500" fill="#64748B">AI-Powered Personal Finance</text>
+</svg>
