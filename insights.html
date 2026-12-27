@@ -19,6 +19,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" href="css/finwise-theme.css">
   <script src="theme-manager.js"></script>
+  <script src="demo-dataset.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -891,7 +892,9 @@
     async function loadSavingsGoals() {
       const userId = await getAuthenticatedUserId();
       if (!supabaseClient || !isValidUUID(userId)) {
-        savingsGoals = [];
+        savingsGoals = (window.FinWiseDemoDataset && window.FinWiseDemoDataset.isDemoSession())
+          ? window.FinWiseDemoDataset.getCachedDemoGoals()
+          : [];
         renderInsightsPage();
         return;
       }
@@ -916,6 +919,9 @@
             onRetry: loadSavingsGoals
           });
         }
+      }
+      if ((!savingsGoals || savingsGoals.length === 0) && window.FinWiseDemoDataset && window.FinWiseDemoDataset.isDemoSession()) {
+        savingsGoals = window.FinWiseDemoDataset.getCachedDemoGoals();
       }
       renderInsightsPage();
     }

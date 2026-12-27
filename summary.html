@@ -15,6 +15,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" href="css/finwise-theme.css">
   <script src="theme-manager.js"></script>
+  <script src="demo-dataset.js"></script>
   <script src="currency-utils.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
@@ -652,6 +653,9 @@
         );
         if (error) throw error;
         savingsGoals = Array.isArray(data) ? data : [];
+        if (savingsGoals.length === 0 && window.FinWiseDemoDataset && FinWiseDemoDataset.isDemoSession()) {
+          savingsGoals = FinWiseDemoDataset.getCachedDemoGoals();
+        }
       } catch (error) {
         console.warn('Savings goals load notice:', error);
         if (container) {
