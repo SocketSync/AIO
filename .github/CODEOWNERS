@@ -1,0 +1,73 @@
+# FinWise (SocketSync/AIO) Code Owners — AIO-275
+# Verified GitHub contributor handles only: @shengyang19, @kwei05, @edwinoo05, @chingqiyan
+# Order matters: later rules take precedence over earlier rules.
+
+# Default fallback owner for repository-wide changes
+*                               @shengyang19 @kwei05
+
+# -----------------------------------------------------------------------------
+# 1. Core Web Dashboard, Ledger & Transactions
+# -----------------------------------------------------------------------------
+/index.html                     @shengyang19 @edwinoo05
+/dashboard.html                 @shengyang19 @edwinoo05
+/transactions.html              @shengyang19 @edwinoo05
+/currency-utils.js              @shengyang19 @edwinoo05
+/global-feedback.js             @shengyang19 @edwinoo05
+/public/                        @shengyang19 @edwinoo05
+
+# -----------------------------------------------------------------------------
+# 2. Theme System (Light / Dark / System), Design Tokens & Animations
+# -----------------------------------------------------------------------------
+/theme-manager.js               @shengyang19 @chingqiyan
+/css/finwise-theme.css          @shengyang19 @chingqiyan
+/css/finwise-ui-tokens.css      @shengyang19 @chingqiyan
+/css/global-feedback.css        @shengyang19 @chingqiyan
+/css/style.css                  @shengyang19 @chingqiyan
+
+# -----------------------------------------------------------------------------
+# 3. Quick AI, Gemini API Endpoints & Financial Insights
+# -----------------------------------------------------------------------------
+/insights.html                  @shengyang19 @kwei05
+/api/ai-chat.js                 @shengyang19 @kwei05
+/api/ai-purchase-insights.js    @shengyang19 @kwei05
+/api/scan-receipt.js            @shengyang19 @kwei05
+/api/                           @kwei05 @shengyang19
+
+# -----------------------------------------------------------------------------
+# 4. Goals, Budgets, Split Bills, Bank/Account Pickers & Demo Dataset
+# -----------------------------------------------------------------------------
+/summary.html                   @shengyang19 @chingqiyan
+/split-bill.js                  @shengyang19 @chingqiyan
+/account-picker.js              @shengyang19 @chingqiyan
+/category-picker.js             @shengyang19 @chingqiyan
+/demo-dataset.js                @shengyang19 @kwei05
+
+# -----------------------------------------------------------------------------
+# 5. Profile, Account Settings & Authentication Flows
+# -----------------------------------------------------------------------------
+/profile.html                   @shengyang19 @edwinoo05
+/login.html                     @shengyang19 @edwinoo05
+/register.html                  @edwinoo05 @shengyang19
+/forgot_password.html           @edwinoo05 @shengyang19
+/reset_password.html            @edwinoo05 @shengyang19
+
+# -----------------------------------------------------------------------------
+# 6. Flutter Mobile App (Cross-Platform Screens & Services)
+# -----------------------------------------------------------------------------
+/lib/                           @edwinoo05 @kwei05
+/lib/screens/dashboard_screen.dart      @shengyang19 @edwinoo05
+/lib/screens/insights_screen.dart       @kwei05 @shengyang19
+/lib/screens/receipt_scanner_screen.dart @kwei05 @edwinoo05
+/lib/screens/budgets_screen.dart        @chingqiyan @shengyang19
+/lib/screens/profile_screen.dart        @chingqiyan @edwinoo05
+/lib/screens/simulator_screen.dart      @kwei05 @shengyang19
+
+# -----------------------------------------------------------------------------
+# 7. Automation Scripts, Documentation, Tests & Governance
+# -----------------------------------------------------------------------------
+/scripts/                       @shengyang19 @kwei05
+/docs/                          @chingqiyan @shengyang19
+/docs/screenshots/              @shengyang19 @chingqiyan
+/test/                          @edwinoo05 @kwei05
+/src/__tests__/                 @shengyang19 @edwinoo05
+/.github/                       @shengyang19 @kwei05
