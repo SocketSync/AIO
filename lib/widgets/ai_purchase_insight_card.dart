@@ -5,8 +5,15 @@ import 'package:provider/provider.dart';
 import '../providers/transaction_provider.dart';
 import '../theme/app_theme.dart';
 
-class AiPurchaseInsightCard extends StatelessWidget {
+class AiPurchaseInsightCard extends StatefulWidget {
   const AiPurchaseInsightCard({super.key});
+
+  @override
+  State<AiPurchaseInsightCard> createState() => _AiPurchaseInsightCardState();
+}
+
+class _AiPurchaseInsightCardState extends State<AiPurchaseInsightCard> {
+  bool _showHistory = false;
 
   @override
   Widget build(BuildContext context) {
@@ -16,6 +23,7 @@ class AiPurchaseInsightCard extends StatelessWidget {
         final insight = provider.recentAiPurchaseInsight;
         final error = provider.recentAiPurchaseInsightError;
         final generatedAt = provider.recentAiPurchaseInsightGeneratedAt;
+        final history = provider.aiInsightHistory;
 
         return Container(
           width: double.infinity,
@@ -157,23 +165,154 @@ class AiPurchaseInsightCard extends StatelessWidget {
                     color: AppColors.onSurfaceVariant,
                   ),
                 ),
-              if (hasEnoughExpenses) ...[
+              if (hasEnoughExpenses || history.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: provider.isGeneratingRecentAiPurchaseInsight
-                        ? null
-                        : () => provider.generateRecentAiPurchaseInsight(
-                              forceRefresh: insight != null,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (history.isNotEmpty)
+                      TextButton.icon(
+                        onPressed: () =>
+                            setState(() => _showHistory = !_showHistory),
+                        icon: Icon(
+                          _showHistory
+                              ? Icons.expand_less_rounded
+                              : Icons.history_rounded,
+                          size: 17,
+                        ),
+                        label: Text('History (${history.length})'),
+                      ),
+                    if (hasEnoughExpenses)
+                      TextButton.icon(
+                        onPressed: provider.isGeneratingRecentAiPurchaseInsight
+                            ? null
+                            : () => provider.generateRecentAiPurchaseInsight(
+                                  forceRefresh: insight != null,
+                                ),
+                        icon: Icon(
+                          insight == null ? Icons.auto_awesome : Icons.refresh,
+                          size: 17,
+                        ),
+                        label: Text(insight == null
+                            ? 'Generate insight'
+                            : 'Refresh insight'),
+                      ),
+                  ],
+                ),
+              ],
+              if (_showHistory && history.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.borderNeutral),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Previous Insights History',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.onSurface,
+                              ),
                             ),
-                    icon: Icon(
-                      insight == null ? Icons.auto_awesome : Icons.refresh,
-                      size: 17,
-                    ),
-                    label: Text(insight == null
-                        ? 'Generate insight'
-                        : 'Refresh insight'),
+                          ),
+                          TextButton(
+                            onPressed: () async {
+                              await provider.clearAiInsightHistory();
+                              if (mounted) {
+                                setState(() => _showHistory = false);
+                              }
+                            },
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                            ),
+                            child: const Text(
+                              'Clear History',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppColors.alertCoral,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Text(
+                        'Stored locally on this device • Up to 20 recent insights',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      ...history.map(
+                        (entry) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceContainerLowest,
+                              borderRadius: BorderRadius.circular(10),
+                              border:
+                                  Border.all(color: AppColors.borderNeutral),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        DateFormat('MMM d, h:mm a')
+                                            .format(entry.generatedAt),
+                                        style: const TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textMuted,
+                                        ),
+                                      ),
+                                    ),
+                                    _EngineBadge(isFallback: entry.isFallback),
+                                    IconButton(
+                                      tooltip: 'Delete insight',
+                                      onPressed: () => provider
+                                          .deleteAiInsightHistoryEntry(entry.id),
+                                      icon: const Icon(Icons.close_rounded,
+                                          size: 14, color: AppColors.textMuted),
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(
+                                          minWidth: 24, minHeight: 24),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  entry.insight,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    height: 1.35,
+                                    color: AppColors.onSurface,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

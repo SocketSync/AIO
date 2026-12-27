@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
+import '../models/ai_insight_history_entry.dart';
 import '../models/transaction_record.dart';
+import '../services/ai_insight_history_service.dart';
 import '../services/ai_purchase_insights_service.dart';
 import '../services/database_service.dart';
 
@@ -12,12 +15,16 @@ class TransactionProvider extends ChangeNotifier {
   final DatabaseService _databaseService = DatabaseService();
   final _uuid = const Uuid();
   final AiPurchaseInsightsService _aiPurchaseInsightsService;
+  final AiInsightHistoryService _aiInsightHistoryService;
   final bool _ownsAiPurchaseInsightsService;
 
   TransactionProvider({
     AiPurchaseInsightsService? aiPurchaseInsightsService,
+    AiInsightHistoryService? aiInsightHistoryService,
   })  : _aiPurchaseInsightsService =
             aiPurchaseInsightsService ?? AiPurchaseInsightsService(),
+        _aiInsightHistoryService =
+            aiInsightHistoryService ?? AiInsightHistoryService(),
         _ownsAiPurchaseInsightsService = aiPurchaseInsightsService == null;
 
   List<TransactionRecord> _transactions = [];
@@ -40,6 +47,7 @@ class TransactionProvider extends ChangeNotifier {
   bool _isGeneratingRecentAiPurchaseInsight = false;
   Future<void>? _recentAiPurchaseInsightRequest;
   int _recentAiPurchaseInsightEpoch = 0;
+  List<AiInsightHistoryEntry> _aiInsightHistory = const [];
 
   // Getters
   List<TransactionRecord> get transactions => _transactions;
@@ -59,6 +67,8 @@ class TransactionProvider extends ChangeNotifier {
       _recentAiPurchaseInsightGeneratedAt;
   bool get isGeneratingRecentAiPurchaseInsight =>
       _isGeneratingRecentAiPurchaseInsight;
+  List<AiInsightHistoryEntry> get aiInsightHistory =>
+      List.unmodifiable(_aiInsightHistory);
   int get recentExpenseCount =>
       AiPurchaseInsightsService.buildRecentExpensePayload(_transactions).length;
 
@@ -209,10 +219,33 @@ class TransactionProvider extends ChangeNotifier {
     try {
       final result = await _aiPurchaseInsightsService.generateInsight(payload);
       if (requestEpoch != _recentAiPurchaseInsightEpoch || _disposed) return;
+      final generatedAt = DateTime.now();
       _recentAiPurchaseInsight = result.insight;
       _recentAiPurchaseInsightEngine = result.engine;
       _recentAiPurchaseInsightCacheKey = cacheKey;
-      _recentAiPurchaseInsightGeneratedAt = DateTime.now();
+      _recentAiPurchaseInsightGeneratedAt = generatedAt;
+      final entry = AiInsightHistoryEntry(
+        id: _uuid.v4(),
+        insight: result.insight,
+        engine: result.engine,
+        generatedAt: generatedAt,
+      );
+      if (_aiInsightHistory.isEmpty ||
+          _aiInsightHistory.first.insight.trim() != entry.insight.trim()) {
+        _aiInsightHistory = <AiInsightHistoryEntry>[entry, ..._aiInsightHistory]
+            .take(AiInsightHistoryService.maxEntriesPerUser)
+            .toList();
+      }
+      unawaited(
+        _aiInsightHistoryService
+            .addEntry(_currentUserId, entry)
+            .then((persisted) {
+          if (requestEpoch == _recentAiPurchaseInsightEpoch && !_disposed) {
+            _aiInsightHistory = persisted;
+            notifyListeners();
+          }
+        }).catchError((_) {}),
+      );
     } on AiPurchaseInsightsException catch (error) {
       if (requestEpoch != _recentAiPurchaseInsightEpoch || _disposed) return;
       _recentAiPurchaseInsightError = error.userMessage;
@@ -282,6 +315,28 @@ class TransactionProvider extends ChangeNotifier {
     return map;
   }
 
+  Future<void> loadAiInsightHistory() async {
+    final loaded = await _aiInsightHistoryService.loadHistory(_currentUserId);
+    if (_disposed) return;
+    _aiInsightHistory = loaded;
+    notifyListeners();
+  }
+
+  Future<void> deleteAiInsightHistoryEntry(String id) async {
+    final updated =
+        await _aiInsightHistoryService.deleteEntry(_currentUserId, id);
+    if (_disposed) return;
+    _aiInsightHistory = updated;
+    notifyListeners();
+  }
+
+  Future<void> clearAiInsightHistory() async {
+    await _aiInsightHistoryService.clearHistory(_currentUserId);
+    if (_disposed) return;
+    _aiInsightHistory = const [];
+    notifyListeners();
+  }
+
   // Load transactions for user
   Future<void> fetchTransactions(String userId) async {
     final int epoch = ++_sessionEpoch;
@@ -297,6 +352,14 @@ class TransactionProvider extends ChangeNotifier {
       if (epoch != _sessionEpoch || _disposed) return;
       _transactions = fetched;
       _invalidateRecentAiPurchaseInsight();
+      unawaited(
+        _aiInsightHistoryService.loadHistory(userId).then((history) {
+          if (epoch == _sessionEpoch && !_disposed) {
+            _aiInsightHistory = history;
+            notifyListeners();
+          }
+        }).catchError((_) {}),
+      );
     } catch (e) {
       if (epoch != _sessionEpoch || _disposed) return;
       _errorMessage = 'Failed to load transactions: $e';
@@ -447,6 +510,7 @@ class TransactionProvider extends ChangeNotifier {
   void clear() {
     _sessionEpoch++;
     _invalidateRecentAiPurchaseInsight();
+    _aiInsightHistory = const [];
     _transactions = [];
     _isLoading = false;
     _errorMessage = null;
