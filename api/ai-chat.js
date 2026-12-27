@@ -1,3 +1,5 @@
+const { reviewAiResponse } = require('./_ai-safety');
+
 /**
  * FinWise Conversational Multilingual AI Advisor Endpoint (`POST /api/ai-chat`)
  * Connects directly to Gemini (multi-turn conversation + live financial context).
@@ -249,11 +251,19 @@ module.exports = async (req, res) => {
         });
 
         if (result.ok) {
+          const safetyReview = reviewAiResponse(result.reply, { context: financialContext });
           return res.status(200).json({
             success: true,
             engine: result.model.includes('flash-lite') ? 'Gemini Flash-Lite' : 'Powered by Gemini',
             model: result.model,
-            reply: result.reply
+            reply: safetyReview.reviewedText,
+            safetyReview: {
+              safe: safetyReview.safe,
+              severity: safetyReview.severity,
+              flagCount: safetyReview.flagCount,
+              flags: safetyReview.flags,
+              disclaimer: safetyReview.disclaimer
+            }
           });
         }
 
@@ -285,11 +295,19 @@ module.exports = async (req, res) => {
           timeoutMs: Math.min(6000, deadlineMs - Date.now())
         });
         if (retryResult.ok) {
+          const safetyReview = reviewAiResponse(retryResult.reply, { context: financialContext });
           return res.status(200).json({
             success: true,
             engine: 'Gemini Flash-Lite',
             model: retryResult.model,
-            reply: retryResult.reply
+            reply: safetyReview.reviewedText,
+            safetyReview: {
+              safe: safetyReview.safe,
+              severity: safetyReview.severity,
+              flagCount: safetyReview.flagCount,
+              flags: safetyReview.flags,
+              disclaimer: safetyReview.disclaimer
+            }
           });
         }
         attempts.push({ model: `${retryModel} (retry)`, status: retryResult.status, reason: retryResult.reason });
@@ -325,11 +343,19 @@ module.exports = async (req, res) => {
           const data = await openAiRes.json();
           const reply = (data?.choices?.[0]?.message?.content || '').trim();
           if (reply) {
+            const safetyReview = reviewAiResponse(reply, { context: financialContext });
             return res.status(200).json({
               success: true,
               engine: 'AI Advisor',
               model: 'gpt-4o-mini',
-              reply
+              reply: safetyReview.reviewedText,
+              safetyReview: {
+                safe: safetyReview.safe,
+                severity: safetyReview.severity,
+                flagCount: safetyReview.flagCount,
+                flags: safetyReview.flags,
+                disclaimer: safetyReview.disclaimer
+              }
             });
           }
         } else {
