@@ -15,6 +15,7 @@ import 'screens/main_navigation_shell.dart';
 import 'screens/add_transaction_screen.dart';
 import 'screens/receipt_scanner_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/terms_of_use_screen.dart';
 
 /// Application entry point (AIO-67, AIO-79).
 ///
@@ -236,6 +237,11 @@ class _FinWiseAppState extends State<FinWiseApp> {
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => const ForgotPasswordScreen(),
+        );
+      case '/terms':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const TermsOfUseScreen(),
         );
       case '/dashboard':
         return MaterialPageRoute<void>(

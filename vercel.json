@@ -22,7 +22,8 @@
     { "source": "/scanner", "destination": "/transactions.html?add=true" },
     { "source": "/transactions", "destination": "/transactions.html" },
     { "source": "/summary", "destination": "/summary.html" },
-    { "source": "/profile", "destination": "/profile.html" }
+    { "source": "/profile", "destination": "/profile.html" },
+    { "source": "/terms", "destination": "/terms.html" }
   ],
   "headers": [
     {
