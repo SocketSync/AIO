@@ -749,7 +749,7 @@
               </div>
             </div>
             <div class="h-2 mt-3 w-full rounded-full ${status === 'completed' ? 'bg-secondary/15' : status === 'overdue' ? 'bg-alert-coral/15' : 'bg-primary/10'} overflow-hidden">
-              <div class="h-full rounded-full ${status === 'completed' ? 'bg-secondary' : status === 'overdue' ? 'bg-alert-coral' : 'bg-primary'} transition-all duration-500" style="width:${completion}%"></div>
+              <div class="h-full rounded-full ${status === 'completed' ? 'bg-secondary' : status === 'overdue' ? 'bg-alert-coral' : 'bg-primary'} fw-progress-fill" style="width:${completion}%"></div>
             </div>
             <div class="grid grid-cols-3 gap-2 mt-2 text-center">
               <div class="text-left min-w-0">
@@ -912,8 +912,17 @@
 
     function closeGoalModal() {
       const modal = document.getElementById('goalModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      if (!modal || modal.classList.contains('hidden')) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex', 'fw-modal-closing');
+        return;
+      }
+      modal.classList.add('fw-modal-closing');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex', 'fw-modal-closing');
+      }, 150);
     }
 
     function showGoalFormError(message) {
