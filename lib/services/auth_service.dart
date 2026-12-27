@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 import 'database_service.dart';
@@ -854,8 +855,13 @@ class AuthService extends ChangeNotifier {
         }
       }
 
-      // 3. Remove from local database service
+      // 3. Remove from local database service and clear user-scoped prefs
       await DatabaseService().deleteUserRecords(user.id);
+      unawaited(
+        SharedPreferences.getInstance().then((prefs) async {
+          await prefs.remove('finwise_ai_insight_history_${user.id}');
+        }).catchError((_) {}),
+      );
 
       // 4. Remove from registered accounts registry
       _registeredAccounts.remove(cleanEmail);
