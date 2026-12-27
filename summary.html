@@ -232,6 +232,16 @@
       <!-- TAB 1: GOALS & BUDGET (Default Visible) -->
       <div id="summary-tab-goals" class="space-y-4">
 
+      <!-- BUDGET THRESHOLD NOTIFICATION BANNER -->
+      <div id="budget-threshold-banner" class="hidden rounded-2xl p-3.5 border text-xs flex items-start gap-2.5" role="alert">
+        <span id="budget-threshold-icon" class="material-symbols-outlined text-[19px] shrink-0 mt-0.5">warning</span>
+        <div class="min-w-0 flex-1">
+          <p id="budget-threshold-title" class="font-bold leading-tight"></p>
+          <p id="budget-threshold-message" class="mt-0.5 text-[11px] leading-snug opacity-90"></p>
+        </div>
+        <span id="budget-threshold-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0"></span>
+      </div>
+
       <!-- MONTHLY BUDGET PROGRESS TRACKER -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-border-neutral space-y-2.5">
         <div class="flex items-center justify-between gap-2">
@@ -1279,6 +1289,31 @@
         progressBar.className = 'h-full rounded-full bg-secondary transition-all duration-500';
         statusBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-growth-mint-subtle text-secondary';
         statusBadge.textContent = 'On Track';
+      }
+
+      // Dynamic Budget Threshold Notification Banner (AIO-225)
+      const thresholdBanner = document.getElementById('budget-threshold-banner');
+      if (thresholdBanner) {
+        const iconEl = document.getElementById('budget-threshold-icon');
+        const titleEl = document.getElementById('budget-threshold-title');
+        const msgEl = document.getElementById('budget-threshold-message');
+        const pctEl = document.getElementById('budget-threshold-pct');
+        if (budgetLimit > 0 && percentBudgetUsed >= 100) {
+          const overBy = Math.max(0, totalExpenses - budgetLimit);
+          thresholdBanner.className = 'rounded-2xl p-3.5 border border-alert-coral/40 bg-alert-coral-subtle text-alert-coral text-xs flex items-start gap-2.5';
+          if (iconEl) iconEl.textContent = 'error';
+          if (titleEl) titleEl.textContent = 'Budget Exceeded Alert';
+          if (msgEl) msgEl.textContent = `Monthly spending exceeded your limit by ${curr} ${money(overBy)}. Consider pausing discretionary expenses.`;
+          if (pctEl) { pctEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-alert-coral/15 text-alert-coral shrink-0'; pctEl.textContent = `${percentBudgetUsed}%`; }
+        } else if (budgetLimit > 0 && percentBudgetUsed >= 80) {
+          thresholdBanner.className = 'rounded-2xl p-3.5 border border-amber-400/50 bg-amber-50 text-amber-800 text-xs flex items-start gap-2.5';
+          if (iconEl) iconEl.textContent = 'warning';
+          if (titleEl) titleEl.textContent = 'Approaching Budget Threshold';
+          if (msgEl) msgEl.textContent = `You have used ${percentBudgetUsed}% of your monthly budget (${curr} ${money(remainingBudget)} remaining).`;
+          if (pctEl) { pctEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200/70 text-amber-900 shrink-0'; pctEl.textContent = `${percentBudgetUsed}%`; }
+        } else {
+          thresholdBanner.className = 'hidden rounded-2xl p-3.5 border text-xs flex items-start gap-2.5';
+        }
       }
 
       // Expense Category Breakdown
