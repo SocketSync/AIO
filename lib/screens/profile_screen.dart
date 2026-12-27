@@ -30,20 +30,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _phoneController = TextEditingController();
   final _budgetController = TextEditingController();
   bool _isExporting = false;
-  bool _profileLoadRequested = false;
   bool _hasUnsavedAvatar = false;
   String? _openSection; // null = all 7 sections collapsed by default
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_profileLoadRequested) return;
-    _profileLoadRequested = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      context.read<ProfileProvider>().load(context.read<AuthService>());
-    });
-  }
 
   @override
   void dispose() {
@@ -1147,19 +1135,22 @@ class _AccordionGroupCard extends StatelessWidget {
         ),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (int i = 0; i < children.length; i++) ...[
-            if (i > 0)
-              Divider(
-                height: 1,
-                thickness: 1,
-                color:
-                    isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-              ),
-            children[i],
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          children: [
+            for (int i = 0; i < children.length; i++) ...[
+              if (i > 0)
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  color:
+                      isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                ),
+              children[i],
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
