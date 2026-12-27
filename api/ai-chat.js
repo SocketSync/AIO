@@ -1,3 +1,10 @@
+const {
+  isPlainObject,
+  enforceBodySize,
+  enforceMethod,
+  validateArrayField
+} = require('./_validation');
+
 /**
  * FinWise Conversational Multilingual AI Advisor Endpoint (`POST /api/ai-chat`)
  * Connects directly to Gemini (multi-turn conversation + live financial context).
@@ -183,18 +190,47 @@ async function callGeminiModel({ modelName, geminiKey, systemInstruction, gemini
 }
 
 module.exports = async (req, res) => {
-  res.setHeader('Content-Type', 'application/json');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-
-  if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.method !== 'POST') {
-    return res.status(405).json({ success: false, code: 'METHOD_NOT_ALLOWED', message: 'Method not allowed' });
-  }
+  if (!enforceMethod(req, res, ['POST'])) return;
 
   try {
-    const { messages = [], financialContext = {} } = req.body || {};
+    if (!isPlainObject(req.body)) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_BODY',
+        message: 'Request body must be a JSON object.'
+      });
+    }
+
+    const sizeCheck = enforceBodySize(req.body, 128 * 1024);
+    if (!sizeCheck.ok) {
+      return res.status(sizeCheck.status).json({
+        success: false,
+        code: sizeCheck.code,
+        message: sizeCheck.message
+      });
+    }
+
+    const msgCheck = validateArrayField(req.body.messages, 'messages', {
+      maxItems: 50,
+      required: true
+    });
+    if (!msgCheck.ok) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_MESSAGES',
+        message: msgCheck.message
+      });
+    }
+
+    if (req.body.financialContext !== undefined && req.body.financialContext !== null && !isPlainObject(req.body.financialContext)) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_CONTEXT',
+        message: 'Field "financialContext" must be an object.'
+      });
+    }
+
+    const { messages = [], financialContext = {} } = req.body;
     const history = normalizeMessages(messages);
 
     if (history.length === 0) {
