@@ -2136,19 +2136,23 @@
     };
 
     async function getAuthenticatedUserId() {
+      const storedEmail = (localStorage.getItem("finwise_user_email") || "").toLowerCase().trim();
+      const isDemoActive = localStorage.getItem("finwise_demo_mode") === "true" || storedEmail === "demo@finwise-app.xyz";
       if (supabaseClient) {
         try {
           const { data: { session } } = await supabaseClient.auth.getSession();
           if (session && session.user && session.user.id) {
-            localStorage.setItem("finwise_user_id", session.user.id);
-            return session.user.id;
+            const sessionEmail = (session.user.email || "").toLowerCase().trim();
+            if (!isDemoActive || sessionEmail === "demo@finwise-app.xyz") {
+              localStorage.setItem("finwise_user_id", session.user.id);
+              return session.user.id;
+            }
           }
         } catch (_) { }
       }
+      if (isDemoActive) return "00000000-0000-4000-8000-000000000001";
       const stored = localStorage.getItem("finwise_user_id");
       if (isValidUUID(stored)) return stored;
-      const email = (localStorage.getItem("finwise_user_email") || "").toLowerCase().trim();
-      if (email === "demo@finwise-app.xyz") return "00000000-0000-4000-8000-000000000001";
       return "00000000-0000-4000-8000-000000000001";
     }
 
@@ -2226,13 +2230,31 @@
         }
       }
 
-      // 4. Check active Supabase client session
+      // 4. Check active Supabase client session (guard against stale non-demo session overwriting Demo Mode)
+      const requestedDemo = urlParams.get('demo') === '1';
+      const storedEmailLower = (localStorage.getItem('finwise_user_email') || '').toLowerCase().trim();
+      const isDemoActive = requestedDemo || localStorage.getItem('finwise_demo_mode') === 'true' || storedEmailLower === 'demo@finwise-app.xyz';
+      if (requestedDemo) {
+        history.replaceState(null, null, window.location.pathname);
+      }
+
       if (supabaseClient) {
         try {
           const { data: { session }, error } = await supabaseClient.auth.getSession();
           if (!error && session && session.user) {
-            await saveSupabaseSession(session.user);
-            return;
+            const sessionEmail = (session.user.email || '').toLowerCase().trim();
+            if (isDemoActive && sessionEmail !== 'demo@finwise-app.xyz') {
+              try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
+              for (let i = localStorage.length - 1; i >= 0; i--) {
+                const k = localStorage.key(i);
+                if (k && (k.startsWith('sb-') || k.includes('supabase') || k.includes('auth-token') || k.includes('access_token'))) {
+                  try { localStorage.removeItem(k); } catch (_) {}
+                }
+              }
+            } else {
+              await saveSupabaseSession(session.user);
+              return;
+            }
           }
         } catch (_) { }
       }
@@ -2266,6 +2288,11 @@
       localStorage.setItem('finwise_user_email', email);
       localStorage.setItem('finwise_user_id', user.id);
       localStorage.setItem('finwise_auth_provider', isGoogleProvider ? 'google' : 'email');
+      if (isDemo) {
+        localStorage.setItem('finwise_demo_mode', 'true');
+      } else {
+        localStorage.removeItem('finwise_demo_mode');
+      }
 
       if (meta.phone) localStorage.setItem('finwise_user_phone', meta.phone);
       if (meta.occupation) localStorage.setItem('finwise_user_occupation', meta.occupation);

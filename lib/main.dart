@@ -169,7 +169,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
 
   /// AIO-93: Handles session lifecycle transitions (sign-in, sign-out, expiry) and resets caches.
   void _handleSessionEvent(AuthSessionEvent event) {
-    if (!mounted) return;
+    if (!mounted || _authService.isSwitchingToDemo) return;
     switch (event) {
       case AuthSessionEvent.signedOut:
       case AuthSessionEvent.sessionExpired:
@@ -217,7 +217,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
           builder: (_) => const AuthGate(),
         );
       case '/login':
-        if (isAuthenticated) {
+        if (isAuthenticated && !_authService.isSwitchingToDemo) {
           return MaterialPageRoute<void>(
             settings: const RouteSettings(name: '/dashboard'),
             builder: (_) => const MainNavigationShell(initialTab: 0),

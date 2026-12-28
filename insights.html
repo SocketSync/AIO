@@ -816,15 +816,21 @@
     }
 
     async function getAuthenticatedUserId() {
+      const email = getActiveEmail().trim();
+      const isDemoActive = localStorage.getItem("finwise_demo_mode") === "true" || email === "demo@finwise-app.xyz";
       if (supabaseClient) {
         try {
           const { data: { session } } = await supabaseClient.auth.getSession();
           if (session && session.user && session.user.id) {
-            localStorage.setItem("finwise_user_id", session.user.id);
-            return session.user.id;
+            const sessionEmail = (session.user.email || "").toLowerCase().trim();
+            if (!isDemoActive || sessionEmail === "demo@finwise-app.xyz") {
+              localStorage.setItem("finwise_user_id", session.user.id);
+              return session.user.id;
+            }
           }
         } catch (_) {}
       }
+      if (isDemoActive) return "00000000-0000-4000-8000-000000000001";
       const stored = localStorage.getItem("finwise_user_id");
       if (isValidUUID(stored)) return stored;
       return "00000000-0000-4000-8000-000000000001";

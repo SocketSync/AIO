@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
+import '../providers/transaction_provider.dart';
+import '../providers/savings_goal_provider.dart';
 import '../widgets/google_logo.dart';
 import 'register_screen.dart';
 
@@ -415,10 +418,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       initial: 'D',
                       onTap: () {
                         Navigator.of(bottomSheetContext).pop();
-                        _performGoogleSignIn(
-                          email: 'demo@finwise-app.xyz',
-                          name: 'Demo Finwise',
-                        );
+                        _performDemoSignIn();
                       },
                     ),
                     const SizedBox(height: 12),
@@ -478,6 +478,74 @@ class _LoginScreenState extends State<LoginScreen> {
         onTap: onTap,
       ),
     );
+  }
+
+  Future<void> _performDemoSignIn() async {
+    if (_isSigningIn) return;
+    setState(() => _isSigningIn = true);
+
+    try {
+      final user = await AuthService().signInAsDemo();
+      if (!mounted) return;
+
+      if (user == null ||
+          user.email.toLowerCase().trim() != AuthService.demoEmail) {
+        setState(() => _isSigningIn = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: AppColors.error,
+            content: Text('Could not switch to demo account. Please try again.'),
+          ),
+        );
+        return;
+      }
+
+      // Re-fetch fresh data for the verified demo user before navigating
+      try {
+        await Future.wait([
+          context.read<TransactionProvider>().fetchTransactions(user.id),
+          context.read<SavingsGoalProvider>().fetchGoals(user.id),
+        ]);
+      } catch (_) {}
+
+      if (!mounted) return;
+      setState(() => _isSigningIn = false);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.secondary,
+          behavior: SnackBarBehavior.floating,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle, color: Colors.white, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Switched to Demo Account: ${user.email}',
+                  style: const TextStyle(fontWeight: FontWeight.w500),
+                ),
+              ),
+            ],
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+
+      Navigator.of(context)
+          .pushNamedAndRemoveUntil('/dashboard', (route) => false);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSigningIn = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.error,
+          content: Text(
+              'Demo sign-in failed: ${e.toString().replaceAll("Exception: ", "")}'),
+        ),
+      );
+    }
   }
 
   void _performGoogleSignIn({String? email, String? name}) async {
