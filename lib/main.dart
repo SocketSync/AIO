@@ -15,6 +15,7 @@ import 'screens/main_navigation_shell.dart';
 import 'screens/add_transaction_screen.dart';
 import 'screens/receipt_scanner_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/card_wallet_screen.dart';
 
 /// Application entry point (AIO-67, AIO-79).
 ///
@@ -66,6 +67,7 @@ class FinWiseApp extends StatefulWidget {
     '/dashboard',
     '/budgets',
     '/goals',
+    '/cards',
     '/insights',
     '/simulator',
     '/profile',
@@ -247,6 +249,11 @@ class _FinWiseAppState extends State<FinWiseApp> {
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => const MainNavigationShell(initialTab: 1),
+        );
+      case '/cards':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const CardWalletScreen(),
         );
       case '/insights':
         return MaterialPageRoute<void>(

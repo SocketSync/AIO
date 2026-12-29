@@ -681,40 +681,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 ),
                               ),
                             ),
-                            InkWell(
-                              onTap: () => _openCanIBuyRadar(
-                                context,
-                                totalBalance: totalBalance,
-                                totalIncome: totalIncome,
-                                totalExpense: totalExpense,
-                              ),
-                              borderRadius: BorderRadius.circular(20),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.16),
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.28),
-                                  ),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.radar_rounded, size: 13, color: Color(0xFF6EE7B7)),
-                                    SizedBox(width: 5),
-                                    Text(
-                                      'Can I buy...?',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
                           ],
                         ),
                         const SizedBox(height: 14),
@@ -822,7 +788,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                  // 2. Quick Action Buttons — Peek-and-Swipe Horizontal Strip
+                  // 2. Quick Action Buttons — Balanced 3-Column Grid (Option A)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -840,7 +806,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        '5 Core Modules · Swipe →',
+                        '3 Core Modules',
                         style: TextStyle(
                           fontSize: 11,
                           color: isDark ? const Color(0xFF94A3B8) : AppColors.textMuted,
@@ -851,80 +817,48 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   const SizedBox(height: 10),
 
-                  SizedBox(
-                    height: 116,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.only(right: 12),
-                      children: [
-                        SizedBox(
-                          width: 114,
-                          child: _buildQuickActionButton(
-                            title: 'Budgeting',
-                            subtitle: 'Spending limits',
-                            icon: Icons.tune,
-                            iconColor: AppColors.secondary,
-                            backgroundColor: isDark
-                                ? AppColors.secondary.withValues(alpha: 0.2)
-                                : AppColors.growthMintSubtle,
-                            onTap: () => Navigator.of(context).pushNamed('/goals'),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildQuickActionButton(
+                          title: 'Budgeting',
+                          subtitle: 'Spending limits',
+                          icon: Icons.tune,
+                          iconColor: AppColors.secondary,
+                          backgroundColor: isDark
+                              ? AppColors.secondary.withValues(alpha: 0.2)
+                              : AppColors.growthMintSubtle,
+                          onTap: () => Navigator.of(context).pushNamed('/goals'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildQuickActionButton(
+                          title: 'Card Wallet',
+                          subtitle: 'Cards & limits',
+                          icon: Icons.credit_card_rounded,
+                          iconColor: isDark ? AppColors.primaryFixedDim : AppColors.primary,
+                          backgroundColor: AppColors.primaryFixedDim.withValues(alpha: isDark ? 0.16 : 0.3),
+                          onTap: () => Navigator.of(context).pushNamed('/cards'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildQuickActionButton(
+                          title: 'Simulator',
+                          subtitle: 'Can I buy?',
+                          icon: Icons.science_outlined,
+                          iconColor: isDark ? const Color(0xFFFDBA74) : const Color(0xFFE65100),
+                          backgroundColor: const Color(0xFFF97316).withValues(alpha: isDark ? 0.2 : 0.12),
+                          onTap: () => _openCanIBuyRadar(
+                            context,
+                            totalBalance: totalBalance,
+                            totalIncome: totalIncome,
+                            totalExpense: totalExpense,
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        SizedBox(
-                          width: 114,
-                          child: _buildQuickActionButton(
-                            title: 'Savings Goals',
-                            subtitle: 'Track targets',
-                            icon: Icons.savings_rounded,
-                            iconColor: isDark ? AppColors.primaryFixedDim : AppColors.primary,
-                            backgroundColor: AppColors.primaryFixedDim.withValues(alpha: isDark ? 0.16 : 0.3),
-                            onTap: () => Navigator.of(context).pushNamed('/goals'),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        SizedBox(
-                          width: 114,
-                          child: _buildQuickActionButton(
-                            title: 'AI Insights',
-                            subtitle: 'Smart advice',
-                            icon: Icons.auto_awesome,
-                            iconColor: isDark ? const Color(0xFFA5B4FC) : AppColors.primary,
-                            backgroundColor: const Color(0xFF6366F1).withValues(alpha: isDark ? 0.2 : 0.12),
-                            onTap: () => Navigator.of(context).pushNamed('/insights'),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        SizedBox(
-                          width: 114,
-                          child: _buildQuickActionButton(
-                            title: 'Forecast',
-                            subtitle: 'Future cash',
-                            icon: Icons.trending_up,
-                            iconColor: isDark ? const Color(0xFFC4B5FD) : const Color(0xFF673AB7),
-                            backgroundColor: const Color(0xFF8B5CF6).withValues(alpha: isDark ? 0.2 : 0.12),
-                            onTap: () => Navigator.of(context).pushNamed('/insights'),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        SizedBox(
-                          width: 114,
-                          child: _buildQuickActionButton(
-                            title: 'Simulator',
-                            subtitle: 'Can I buy?',
-                            icon: Icons.science_outlined,
-                            iconColor: isDark ? const Color(0xFFFDBA74) : const Color(0xFFE65100),
-                            backgroundColor: const Color(0xFFF97316).withValues(alpha: isDark ? 0.2 : 0.12),
-                            onTap: () => _openCanIBuyRadar(
-                              context,
-                              totalBalance: totalBalance,
-                              totalIncome: totalIncome,
-                              totalExpense: totalExpense,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 20),
 
