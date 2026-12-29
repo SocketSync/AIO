@@ -56,7 +56,7 @@
 
     html, body {
       min-height: 100vh;
-      overflow-x: clip;
+      overflow-x: hidden;
       font-family: 'Inter', sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
@@ -65,6 +65,7 @@
       width: 100%;
       max-width: var(--fw-shell-max-width);
       margin: 0 auto;
+      overflow-x: hidden;
     }
 
     .fw-bottom-nav {
@@ -81,20 +82,73 @@
       width: 100%;
       position: relative;
       overflow: hidden;
-      border-radius: 1.15rem;
+      border-radius: 1.1rem;
       user-select: none;
+      -webkit-user-select: none;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
 
+    /* Subtle inner highlight & specular reflection */
     .fw-card-gloss::after {
       content: '';
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 42%, transparent 72%);
+      background: radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 44%, transparent 72%);
       pointer-events: none;
     }
 
-    .fw-stack-item {
-      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease, box-shadow 260ms ease;
+    /* Extra metallic diagonal specular sheen for Metallic / Titanium skins */
+    .fw-card-metallic::before {
+      content: '';
+      position: absolute;
+      inset: -25%;
+      background: linear-gradient(115deg, transparent 34%, rgba(255, 255, 255, 0.26) 49%, rgba(255, 255, 255, 0.05) 56%, transparent 70%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* GPU-Accelerated 60fps Stacked Card Physics */
+    .fw-deck-perspective {
+      perspective: 1200px;
+      -webkit-perspective: 1200px;
+      touch-action: pan-y;
+    }
+
+    .fw-stack-card {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      will-change: transform, opacity;
+      transform-origin: center top;
+      transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+                  filter 280ms ease;
+      cursor: pointer;
+    }
+
+    .fw-stack-card.is-dragging {
+      transition: none !important;
+    }
+
+    /* Smooth expandable active card detail panel */
+    .fw-detail-panel {
+      transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: top center;
+    }
+
+    .fw-detail-panel.is-collapsed {
+      opacity: 0;
+      transform: translate3d(0, -8px, 0) scale(0.98);
+      pointer-events: none;
+      max-height: 0;
+      overflow: hidden;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      margin-top: 0 !important;
+      border-width: 0 !important;
     }
 
     .scrollbar-none::-webkit-scrollbar {
@@ -108,11 +162,18 @@
     .pb-safe {
       padding-bottom: env(safe-area-inset-bottom, 16px);
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      .fw-stack-card,
+      .fw-detail-panel {
+        transition: none !important;
+      }
+    }
   </style>
 </head>
 
 <body class="bg-surface-container-low dark:bg-[#0B1120] text-text-primary dark:text-slate-100 antialiased selection:bg-primary/20">
-  <div class="fw-shell relative flex min-h-screen w-full flex-col bg-surface dark:bg-[#0B1120] shadow-xl pb-28 overflow-x-clip">
+  <div class="fw-shell relative flex min-h-screen w-full flex-col bg-surface dark:bg-[#0B1120] shadow-xl pb-28">
 
     <!-- Sticky Header -->
     <header class="sticky top-0 z-30 flex items-center justify-between gap-2 bg-surface-container-lowest/95 dark:bg-[#0F172A]/95 backdrop-blur-md px-4 py-3 border-b border-border-neutral dark:border-slate-800">
@@ -123,20 +184,27 @@
         </a>
         <div class="min-w-0">
           <h1 class="text-base font-extrabold tracking-tight text-text-primary dark:text-slate-100 truncate">Card Wallet</h1>
-          <p class="text-[10px] font-medium text-text-muted dark:text-slate-400 truncate">Cards, shared limits &amp; billing cycles</p>
+          <p class="text-[10px] font-medium text-text-muted dark:text-slate-400 truncate">Stacked cards, custom skins &amp; shared limits</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Privacy Mode Eye Toggle -->
+        <button type="button" id="walletPrivacyBtn" onclick="toggleWalletPrivacy()" aria-label="Toggle privacy mode"
+          class="w-9 h-9 rounded-full bg-surface-container dark:bg-slate-800 border border-border-neutral dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-surface-container-high dark:hover:bg-slate-700 active:scale-95 transition-all cursor-pointer">
+          <span id="walletPrivacyIcon" class="material-symbols-outlined text-[18px]">visibility</span>
+        </button>
+        <!-- Light/Dark Theme Toggle -->
         <button type="button" onclick="window.FinWiseTheme && window.FinWiseTheme.toggle(event)"
           data-theme-toggle aria-label="Toggle Light/Dark theme"
           class="w-9 h-9 rounded-full bg-surface-container dark:bg-slate-800 border border-border-neutral dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-amber-300 hover:bg-surface-container-high dark:hover:bg-slate-700 transition-colors cursor-pointer">
           <span class="material-symbols-outlined text-[18px]" data-theme-icon>dark_mode</span>
         </button>
+        <!-- Add Card Button -->
         <button type="button" onclick="openCardModal()"
           class="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-primary dark:bg-blue-600 text-white text-xs font-bold shadow-sm hover:bg-primary-container dark:hover:bg-blue-500 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap">
           <span class="material-symbols-outlined text-[16px]">add</span>
-          <span>Add Card</span>
+          <span class="hidden xs:inline">Add</span>
         </button>
       </div>
     </header>
@@ -144,11 +212,11 @@
     <!-- Main Content -->
     <main class="flex-1 flex flex-col w-full px-4 sm:px-5 pt-4 space-y-4">
 
-      <!-- Credit Portfolio Overview Hero Card -->
+      <!-- Portfolio Overview Hero Card -->
       <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1E3A8A] via-[#00236F] to-[#00164A] text-white p-4 sm:p-5 shadow-lg ring-1 ring-white/10">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[10px] font-bold uppercase tracking-widest text-white/75">Total Credit Utilization</span>
-          <span id="sharedPoolCounterBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-400/20 border border-indigo-300/35 text-indigo-100 text-[10px] font-semibold whitespace-nowrap">
+          <span class="text-[10px] font-bold uppercase tracking-widest text-white/75 truncate">Credit Limit Overview</span>
+          <span id="sharedPoolCounterBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-400/20 border border-indigo-300/35 text-indigo-100 text-[10px] font-semibold whitespace-nowrap shrink-0">
             <span class="material-symbols-outlined text-[12px]">layers</span>
             <span id="sharedPoolCounterText">1 Shared Pool</span>
           </span>
@@ -165,7 +233,6 @@
           </div>
         </div>
 
-        <!-- Utilization Bar -->
         <div class="mt-3 h-2 w-full rounded-full bg-white/15 overflow-hidden">
           <div id="walletUtilBar" class="fw-progress-fill h-full rounded-full bg-emerald-400" style="width: 0%;"></div>
         </div>
@@ -186,7 +253,7 @@
         </div>
       </section>
 
-      <!-- Smart Billing Reminders Strip (only shown when cards with balance > 0 exist) -->
+      <!-- Smart Billing Reminders Strip (auto-hidden when all balances <= 0) -->
       <section id="smartRemindersBanner" class="hidden rounded-2xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-800/60 p-3 shadow-2xs">
         <div class="flex items-start gap-2.5">
           <div class="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
@@ -194,42 +261,28 @@
           </div>
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between gap-2">
-              <p class="text-xs font-bold text-amber-900 dark:text-amber-200">Upcoming Payment Due</p>
-              <span class="text-[10px] font-semibold text-amber-700/80 dark:text-amber-300/80">Auto-hidden when RM 0</span>
+              <p class="text-xs font-bold text-amber-900 dark:text-amber-200 truncate">Upcoming Payment Due</p>
+              <span class="text-[10px] font-semibold text-amber-700/80 dark:text-amber-300/80 shrink-0">Hidden when RM 0</span>
             </div>
             <div id="smartRemindersList" class="mt-1.5 space-y-1"></div>
           </div>
         </div>
       </section>
 
-      <!-- View Mode Toggle + Filter & Phase 2 Extension Pills -->
+      <!-- Top View Switcher (Stacked Wallet vs 2-Column Card Wall) + Filters -->
       <section class="space-y-2.5">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <!-- Stacked Wallet vs Card Wall Toggle -->
-          <div class="inline-flex p-1 rounded-xl bg-surface-container-high dark:bg-[#131C31] border border-border-neutral dark:border-slate-700/80">
+        <div class="flex items-center justify-between gap-2">
+          <!-- Stacked Wallet vs Card Wall Grid Toggle -->
+          <div class="grid grid-cols-2 p-1 rounded-xl bg-surface-container-high dark:bg-[#131C31] border border-border-neutral dark:border-slate-700/80 flex-1">
             <button type="button" id="viewModeStackedBtn" onclick="setWalletViewMode('stacked')"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer">
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer">
               <span class="material-symbols-outlined text-[16px]">style</span>
-              <span>Stacked Wallet</span>
+              <span class="truncate">Stacked Wallet</span>
             </button>
             <button type="button" id="viewModeGridBtn" onclick="setWalletViewMode('grid')"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer">
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer">
               <span class="material-symbols-outlined text-[16px]">grid_view</span>
-              <span>Card Wall</span>
-            </button>
-          </div>
-
-          <!-- Phase 2 Extension Entry Points -->
-          <div class="flex items-center gap-1.5">
-            <button type="button" onclick="openPhase2Preview('ocrScanner')"
-              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-700 text-[11px] font-semibold text-text-primary dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer">
-              <span class="material-symbols-outlined text-[14px] text-primary dark:text-indigo-300">document_scanner</span>
-              <span>OCR Scan</span>
-            </button>
-            <button type="button" onclick="openPhase2Preview('cardStudio')"
-              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-700 text-[11px] font-semibold text-text-primary dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer">
-              <span class="material-symbols-outlined text-[14px] text-violet-600 dark:text-violet-300">palette</span>
-              <span>Card Studio</span>
+              <span class="truncate">Card Wall Grid</span>
             </button>
           </div>
         </div>
@@ -239,9 +292,9 @@
           <button type="button" data-card-filter="all" onclick="setCardFilter('all')"
             class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors shrink-0 cursor-pointer">All Cards</button>
           <button type="button" data-card-filter="credit" onclick="setCardFilter('credit')"
-            class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors shrink-0 cursor-pointer">Credit Cards</button>
+            class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors shrink-0 cursor-pointer">Credit</button>
           <button type="button" data-card-filter="debit" onclick="setCardFilter('debit')"
-            class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors shrink-0 cursor-pointer">Debit &amp; Prepaid</button>
+            class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors shrink-0 cursor-pointer">Debit &amp; E-Wallet</button>
           <button type="button" data-card-filter="shared" onclick="setCardFilter('shared')"
             class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors shrink-0 cursor-pointer">Shared Pools</button>
         </div>
@@ -255,7 +308,7 @@
         <div>
           <h2 class="text-sm font-bold text-text-primary dark:text-slate-100">Your Digital Card Wallet is Empty</h2>
           <p class="text-xs text-text-muted dark:text-slate-400 mt-1 max-w-xs mx-auto leading-relaxed">
-            Add your Malaysian credit or debit cards to track shared credit limits, billing cycles, and smart due reminders.
+            Add your Malaysian bank cards or e-wallet cards to customize card skins, track shared credit limits, and manage billing cycles.
           </p>
         </div>
         <button type="button" onclick="openCardModal()"
@@ -265,43 +318,41 @@
         </button>
       </section>
 
-      <!-- VIEW A: ArkFlow-Style Stacked Wallet View -->
-      <section id="stackedWalletSection" class="space-y-4">
+      <!-- VIEW A: ArkFlow-Style GPU-Accelerated Stacked Wallet View -->
+      <section id="stackedWalletSection" class="space-y-3">
         <div class="flex items-center justify-between px-0.5">
-          <span id="stackPositionLabel" class="text-[11px] font-semibold text-text-muted dark:text-slate-400">Tap any card or swipe to browse</span>
-          <div class="flex items-center gap-1.5">
+          <span id="stackPositionLabel" class="text-[11px] font-semibold text-text-muted dark:text-slate-400 truncate">Swipe up/down or tap a card</span>
+          <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" onclick="cycleStack(-1)" aria-label="Previous card"
               class="w-7 h-7 rounded-full bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-700 flex items-center justify-center text-text-primary dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-95 transition-all cursor-pointer">
-              <span class="material-symbols-outlined text-[16px]">chevron_left</span>
+              <span class="material-symbols-outlined text-[16px]">keyboard_arrow_up</span>
             </button>
             <button type="button" onclick="cycleStack(1)" aria-label="Next card"
               class="w-7 h-7 rounded-full bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-700 flex items-center justify-center text-text-primary dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-95 transition-all cursor-pointer">
-              <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+              <span class="material-symbols-outlined text-[16px]">keyboard_arrow_down</span>
             </button>
           </div>
         </div>
 
-        <!-- Interactive Layered Deck Container -->
-        <div id="stackedDeckContainer" class="relative w-full mx-auto max-w-[400px] touch-pan-y"></div>
+        <!-- Interactive 60fps Vertical Layered Deck -->
+        <div id="stackedDeckContainer" class="fw-deck-perspective relative w-full mx-auto max-w-[400px]"></div>
 
-        <!-- Active Card Inspector Sheet -->
-        <div id="activeCardInspector" class="rounded-2xl bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-800 p-4 shadow-sm space-y-3.5"></div>
+        <!-- Expandable Sleek Detail Panel Underneath Active Card -->
+        <div id="activeCardInspector" class="fw-detail-panel rounded-2xl bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-800 p-4 shadow-sm space-y-3.5"></div>
       </section>
 
-      <!-- VIEW B: Card Wall Grid View -->
-      <section id="cardWallSection" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3.5"></section>
+      <!-- VIEW B: 2-Column Card Wall Grid View -->
+      <section id="cardWallSection" class="hidden grid grid-cols-2 gap-3"></section>
 
-      <!-- Shared Credit Limit Pools Breakdown (when at least 1 pool exists) -->
+      <!-- Shared Credit Limit Pools Summary (shown when >= 1 multi-card pool exists) -->
       <section id="sharedPoolsSection" class="hidden rounded-2xl bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-800 p-4 shadow-xs space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-primary dark:text-indigo-300 flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[16px]">layers</span>
-            </span>
-            <div class="min-w-0">
-              <h2 class="text-xs font-bold text-text-primary dark:text-slate-100 truncate">Shared Credit Limit Pools</h2>
-              <p class="text-[10px] text-text-muted dark:text-slate-400 truncate">Limit counted once per bank pool; balances summed</p>
-            </div>
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-primary dark:text-indigo-300 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[16px]">layers</span>
+          </span>
+          <div class="min-w-0">
+            <h2 class="text-xs font-bold text-text-primary dark:text-slate-100 truncate">Shared Credit Limit Pools</h2>
+            <p class="text-[10px] text-text-muted dark:text-slate-400 truncate">Limit counted once per bank group; balances summed</p>
           </div>
         </div>
         <div id="sharedPoolsList" class="space-y-2.5"></div>
@@ -334,11 +385,50 @@
     </nav>
   </div>
 
-  <!-- Add / Edit Card Modal -->
+  <!-- INTERACTIVE CARD DESIGN PICKER ("Card Skins" Library + Custom DIY) -->
+  <div id="skinStudioModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+    onclick="if(event.target===this) closeSkinStudio()">
+    <div class="w-full max-w-md max-h-[92vh] rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700/80 shadow-2xl flex flex-col overflow-hidden">
+      <!-- Sticky Header -->
+      <div class="shrink-0 flex items-center justify-between gap-2 px-5 py-3.5 bg-white dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h2 class="text-sm font-extrabold text-slate-900 dark:text-slate-100">Change Card Design</h2>
+          <p id="skinStudioSubtitle" class="text-[10px] text-slate-500 dark:text-slate-400">Live preview · 18 curated skins + Custom DIY</p>
+        </div>
+        <button type="button" onclick="closeSkinStudio()" aria-label="Close design picker"
+          class="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-800 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <!-- Sticky Live Card Preview + Category Tabs -->
+      <div class="shrink-0 px-5 pt-4 pb-2.5 bg-slate-50/70 dark:bg-[#0B1120]/70 border-b border-slate-200/80 dark:border-slate-800 space-y-3">
+        <div id="skinStudioLivePreview" class="max-w-[300px] mx-auto"></div>
+        <!-- Design Category Tabs -->
+        <div id="skinCategoryTabs" class="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5"></div>
+      </div>
+
+      <!-- Scrollable Skin Gallery / Custom DIY Controls -->
+      <div id="skinStudioBody" class="flex-1 min-h-0 overflow-y-auto px-5 py-4"></div>
+
+      <!-- Sticky Footer -->
+      <div class="shrink-0 px-5 py-3 bg-white dark:bg-[#0F172A] border-t border-slate-200 dark:border-slate-800 flex items-center gap-2">
+        <button type="button" onclick="closeSkinStudio()"
+          class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+          Cancel
+        </button>
+        <button type="button" onclick="applySkinStudioSelection()"
+          class="flex-[1.6] py-2.5 rounded-xl bg-primary dark:bg-blue-600 text-white text-xs font-bold shadow-sm hover:bg-primary-container dark:hover:bg-blue-500 active:scale-[0.98] transition-all cursor-pointer">
+          Apply Design
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Card Details Modal -->
   <div id="cardEditorModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
     onclick="if(event.target===this) closeCardModal()">
     <div class="w-full max-w-md max-h-[90vh] rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700/80 shadow-2xl flex flex-col overflow-hidden">
-      <!-- Sticky Modal Header -->
       <div class="shrink-0 flex items-center justify-between gap-2 px-5 py-3.5 bg-white dark:bg-[#0F172A] border-b border-slate-200 dark:border-slate-800">
         <h2 id="cardModalTitle" class="text-sm font-extrabold text-slate-900 dark:text-slate-100">Add Card to Wallet</h2>
         <button type="button" onclick="closeCardModal()" aria-label="Close modal"
@@ -347,21 +437,28 @@
         </button>
       </div>
 
-      <!-- Scrollable Form Body -->
       <form id="cardEditorForm" onsubmit="handleSaveCard(event)" class="flex-1 overflow-y-auto px-5 py-4 space-y-3.5">
         <input type="hidden" id="editCardId" value="" />
 
-        <!-- Live Mini Card Preview -->
-        <div id="liveCardPreview" class="fw-card-aspect fw-card-gloss max-w-[280px] mx-auto shadow-md p-3.5 flex flex-col justify-between text-white"></div>
+        <!-- Live Mini Card Preview + Direct Change Design Button -->
+        <div class="space-y-2">
+          <div id="liveCardPreview" class="max-w-[270px] mx-auto"></div>
+          <div class="flex justify-center">
+            <button type="button" onclick="openSkinStudioForEditor()"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/70 text-primary dark:text-indigo-300 text-[11px] font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[14px]">palette</span>
+              <span>Change Card Skin / Custom DIY</span>
+            </button>
+          </div>
+        </div>
 
-        <!-- Bank / Issuer + Card Type -->
         <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label for="cardBankSelect" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Bank / Issuer</label>
+          <div class="min-w-0">
+            <label for="cardBankSelect" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Bank / Account</label>
             <select id="cardBankSelect" onchange="updateCardPreview()"
               class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 outline-none focus:border-primary dark:focus:border-blue-500"></select>
           </div>
-          <div>
+          <div class="min-w-0">
             <label for="cardTypeSelect" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Card Type</label>
             <select id="cardTypeSelect" onchange="toggleCreditFields(); updateCardPreview()"
               class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 outline-none focus:border-primary dark:focus:border-blue-500">
@@ -372,7 +469,6 @@
           </div>
         </div>
 
-        <!-- Card Nickname + Network + Last 4 -->
         <div>
           <label for="cardNicknameInput" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Card Name / Nickname</label>
           <input id="cardNicknameInput" type="text" required maxlength="40" placeholder="e.g. Maybank 2 Gold Amex" oninput="updateCardPreview()"
@@ -380,7 +476,7 @@
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
-          <div>
+          <div class="min-w-0">
             <label for="cardNetworkSelect" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Network</label>
             <select id="cardNetworkSelect" onchange="updateCardPreview()"
               class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 outline-none focus:border-primary dark:focus:border-blue-500">
@@ -391,28 +487,22 @@
               <option value="UnionPay">UnionPay</option>
             </select>
           </div>
-          <div>
+          <div class="min-w-0">
             <label for="cardLast4Input" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Last 4 Digits</label>
             <input id="cardLast4Input" type="text" inputmode="numeric" maxlength="4" placeholder="4821" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4); updateCardPreview()"
               class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs font-bold tracking-widest text-slate-900 dark:text-slate-100 outline-none focus:border-primary dark:focus:border-blue-500" />
           </div>
         </div>
 
-        <!-- Curated Card Skin Selector -->
-        <div>
-          <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5">Card Skin</label>
-          <div id="skinSwatchesContainer" class="grid grid-cols-4 gap-2"></div>
-        </div>
-
         <!-- Credit Card Specific Fields -->
         <div id="creditOnlyFields" class="space-y-3 pt-1 border-t border-slate-100 dark:border-slate-800">
           <div class="grid grid-cols-2 gap-2.5">
-            <div>
+            <div class="min-w-0">
               <label for="cardLimitInput" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Credit Limit (RM)</label>
               <input id="cardLimitInput" type="number" step="0.01" min="0" placeholder="12000"
                 class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 outline-none focus:border-primary dark:focus:border-blue-500" />
             </div>
-            <div>
+            <div class="min-w-0">
               <label for="cardBalanceInput" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Current Debt (RM)</label>
               <input id="cardBalanceInput" type="number" step="0.01" min="0" placeholder="0.00"
                 class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 outline-none focus:border-primary dark:focus:border-blue-500" />
@@ -420,24 +510,23 @@
           </div>
 
           <div class="grid grid-cols-3 gap-2">
-            <div>
+            <div class="min-w-0">
               <label for="cardStatementDayInput" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Stmt Day</label>
               <input id="cardStatementDayInput" type="number" min="1" max="31" value="15"
                 class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 outline-none focus:border-primary dark:focus:border-blue-500" />
             </div>
-            <div>
+            <div class="min-w-0">
               <label for="cardDueDayInput" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Due Day</label>
               <input id="cardDueDayInput" type="number" min="1" max="31" value="5"
                 class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 outline-none focus:border-primary dark:focus:border-blue-500" />
             </div>
-            <div>
+            <div class="min-w-0">
               <label for="cardAnnualFeeInput" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Annual Fee</label>
               <input id="cardAnnualFeeInput" type="number" step="1" min="0" value="0"
                 class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 outline-none focus:border-primary dark:focus:border-blue-500" />
             </div>
           </div>
 
-          <!-- Shared Credit Limit Group Selector -->
           <div class="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-100 dark:border-indigo-900/60 p-3 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <label for="cardSharedGroupSelect" class="text-[11px] font-bold text-primary dark:text-indigo-300 flex items-center gap-1">
@@ -451,12 +540,11 @@
             <input id="cardNewGroupNameInput" type="text" maxlength="36" placeholder="e.g. Maybank Shared Limit"
               class="hidden w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 outline-none" />
             <p class="text-[10px] text-slate-600 dark:text-slate-400 leading-snug">
-              Cards in the same group share one combined credit limit — limit is counted once, while debts are summed.
+              Combined bank limit is counted once per shared group while individual card balances are summed.
             </p>
           </div>
         </div>
 
-        <!-- Notes -->
         <div>
           <label for="cardNotesInput" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Perks &amp; Notes</label>
           <textarea id="cardNotesInput" rows="2" maxlength="160" placeholder="Cashback rules, lounge access, or waiver notes..."
@@ -477,36 +565,6 @@
     </div>
   </div>
 
-  <!-- Phase 2 Extension Preview Modal -->
-  <div id="phase2Modal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4"
-    onclick="if(event.target===this) closePhase2Modal()">
-    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700/80 shadow-2xl p-5 space-y-3.5">
-      <div class="flex items-start justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-primary dark:text-indigo-300 flex items-center justify-center shrink-0">
-            <span id="phase2Icon" class="material-symbols-outlined text-[22px]">auto_awesome</span>
-          </div>
-          <div>
-            <span class="inline-block px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-primary dark:text-indigo-200 text-[10px] font-bold uppercase tracking-wider">Phase 2 Roadmap</span>
-            <h3 id="phase2Title" class="text-sm font-extrabold text-slate-900 dark:text-slate-100 mt-0.5">Card Studio</h3>
-          </div>
-        </div>
-        <button type="button" onclick="closePhase2Modal()" aria-label="Close preview"
-          class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-full cursor-pointer">
-          <span class="material-symbols-outlined text-[20px]">close</span>
-        </button>
-      </div>
-      <p id="phase2Description" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
-      <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 p-3 text-[11px] text-slate-600 dark:text-slate-300">
-        Extension hook ready at <code class="font-mono text-[10px] text-primary dark:text-indigo-300">FinWiseCardWallet.extensions</code> — plug-in ready without refactoring Phase 1 card storage.
-      </div>
-      <button type="button" onclick="closePhase2Modal()"
-        class="w-full py-2.5 rounded-xl bg-primary dark:bg-blue-600 text-white text-xs font-bold hover:bg-primary-container dark:hover:bg-blue-500 transition-colors cursor-pointer">
-        Got it
-      </button>
-    </div>
-  </div>
-
   <!-- Floating Toast -->
   <div id="walletToast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-bold shadow-lg flex items-center gap-2 whitespace-nowrap">
     <span class="material-symbols-outlined text-[16px]">check_circle</span>
@@ -520,8 +578,28 @@
       let viewMode = 'stacked'; // 'stacked' | 'grid'
       let activeFilter = 'all'; // 'all' | 'credit' | 'debit' | 'shared'
       let activeStackIndex = 0;
-      let selectedSkinId = CW.CARD_SKINS[0].id;
-      let touchStartX = null;
+      let isDetailExpanded = true;
+      let privacyMode = CW.isPrivacyMode();
+
+      // Editor skin draft
+      let editorSkinId = CW.CARD_SKINS[0].id;
+      let editorCustomSkin = null;
+
+      // Skin Studio modal state
+      let studioTarget = null; // { mode: 'card', cardId } | { mode: 'editor' }
+      let studioCategory = 'classic';
+      let studioDraftSkinId = CW.CARD_SKINS[0].id;
+      let studioDraftCustom = {
+        mode: 'gradient',
+        color1: '#0B2559',
+        color2: '#0D9488',
+        angle: 135,
+        imageDataUrl: '',
+        textTone: 'light'
+      };
+
+      // Drag physics state for 60fps swipe
+      let dragState = null;
 
       function esc(str) {
         return String(str == null ? '' : str)
@@ -548,13 +626,16 @@
         return allCards;
       }
 
-      function renderChipSvg() {
+      function renderChipSvg(isDarkText, small) {
+        const w = small ? 22 : 30;
+        const h = small ? 16 : 22;
+        const strokeCol = isDarkText ? 'rgba(15,23,42,0.28)' : 'rgba(255,255,255,0.45)';
         return `
-          <svg width="32" height="24" viewBox="0 0 36 28" fill="none" aria-hidden="true" class="opacity-90">
-            <rect x="0.75" y="0.75" width="34.5" height="26.5" rx="5.25" fill="url(#fwChipGrad)" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/>
+          <svg width="${w}" height="${h}" viewBox="0 0 36 28" fill="none" aria-hidden="true" class="shrink-0 opacity-95">
+            <rect x="0.75" y="0.75" width="34.5" height="26.5" rx="5.25" fill="url(#fwChipGold)" stroke="${strokeCol}" stroke-width="1.2"/>
             <path d="M12 1V27M24 1V27M1 10H12M24 10H35M1 18H12M24 18H35" stroke="rgba(120,80,10,0.45)" stroke-width="1"/>
             <defs>
-              <linearGradient id="fwChipGrad" x1="0" y1="0" x2="36" y2="28" gradientUnits="userSpaceOnUse">
+              <linearGradient id="fwChipGold" x1="0" y1="0" x2="36" y2="28" gradientUnits="userSpaceOnUse">
                 <stop stop-color="#FDE68A"/>
                 <stop offset="0.5" stop-color="#D97706"/>
                 <stop offset="1" stop-color="#FEF3C7"/>
@@ -565,88 +646,99 @@
       }
 
       function renderCardFaceHtml(card, metrics, options = {}) {
-        const skin = CW.getSkin(card.skinId);
+        const vis = CW.resolveCardVisual(card);
         const cycle = CW.computeBillingCycle(card);
         const limitCtx = CW.getCardLimitContext(card, metrics);
-        const compact = Boolean(options.compact);
+        const mini = Boolean(options.mini);
+        const isDarkText = vis.isDarkText;
 
         let statusBadge = '';
         if (card.cardType === 'credit') {
           if (cycle.showDueReminder) {
             const pillClass = cycle.urgency === 'urgent'
-              ? 'bg-rose-500/90 text-white border-rose-300/60'
+              ? 'bg-rose-500/95 text-white border-rose-300/60'
               : cycle.urgency === 'soon'
-                ? 'bg-amber-400/90 text-slate-950 border-amber-200/70'
-                : 'bg-white/20 text-white border-white/30';
-            statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold backdrop-blur-xs whitespace-nowrap ${pillClass}">${esc(cycle.reminderText)}</span>`;
+                ? 'bg-amber-400/95 text-slate-950 border-amber-200/70'
+                : (isDarkText ? 'bg-slate-900/12 text-slate-900 border-slate-900/20' : 'bg-white/20 text-white border-white/30');
+            statusBadge = `<span class="inline-flex items-center px-1.5 py-0.5 rounded-full border ${mini ? 'text-[8px]' : 'text-[10px] px-2'} font-bold backdrop-blur-xs whitespace-nowrap ${pillClass}">${esc(mini ? ('Due ' + cycle.daysUntilDue + 'd') : cycle.reminderText)}</span>`;
           } else {
-            statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/25 border border-emerald-300/45 text-emerald-100 text-[10px] font-bold whitespace-nowrap">Paid Off</span>`;
+            const paidCls = isDarkText
+              ? 'bg-emerald-600/15 border-emerald-700/30 text-emerald-900'
+              : 'bg-emerald-400/25 border-emerald-300/45 text-emerald-100';
+            statusBadge = `<span class="inline-flex items-center px-1.5 py-0.5 rounded-full border ${mini ? 'text-[8px]' : 'text-[10px] px-2'} font-bold whitespace-nowrap ${paidCls}">Paid Off</span>`;
           }
         } else {
-          statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-white/90 text-[10px] font-bold uppercase whitespace-nowrap">${esc(card.cardType)}</span>`;
+          const typeCls = isDarkText
+            ? 'bg-slate-900/10 border-slate-900/20 text-slate-800'
+            : 'bg-white/15 border-white/25 text-white/95';
+          statusBadge = `<span class="inline-flex items-center px-1.5 py-0.5 rounded-full border ${mini ? 'text-[8px]' : 'text-[10px] px-2'} font-bold uppercase whitespace-nowrap ${typeCls}">${esc(card.cardType)}</span>`;
         }
 
-        const sharedTag = limitCtx.isShared
-          ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-black/25 border border-white/20 text-[9px] font-bold text-white/90 whitespace-nowrap"><span class="material-symbols-outlined text-[11px]">layers</span>Shared Pool</span>`
+        const sharedTag = !mini && limitCtx.isShared
+          ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md ${isDarkText ? 'bg-slate-900/10 text-slate-800 border-slate-900/15' : 'bg-black/25 text-white/95 border-white/20'} border text-[9px] font-bold whitespace-nowrap"><span class="material-symbols-outlined text-[11px]">layers</span>Shared</span>`
           : '';
 
         const logoHtml = CW.renderBankBadgeHtml(card.bankName, 'sm');
+        const maskedLast4 = CW.formatLast4(card.last4, privacyMode);
 
         return `
-          <div class="fw-card-aspect fw-card-gloss shadow-lg flex flex-col justify-between ${compact ? 'p-3.5' : 'p-4 sm:p-5'}"
-            style="background:${skin.bg}; color:${skin.text}; border:1px solid ${skin.border};">
-            <!-- Top Row: Bank Logo + Nickname + Status Pill -->
-            <div class="relative z-10 flex items-start justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <div class="rounded-lg bg-white/95 p-0.5 shadow-xs shrink-0 flex items-center justify-center">${logoHtml}</div>
+          <div class="fw-card-aspect fw-card-gloss ${vis.metallicSheen ? 'fw-card-metallic' : ''} flex flex-col justify-between ${mini ? 'p-2.5 rounded-2xl shadow-md' : 'p-4 sm:p-5 shadow-[0_14px_30px_-8px_rgba(15,23,42,0.34)]'}"
+            style="${vis.bgStyle} color:${vis.textColor}; border:1px solid ${vis.borderColor}; box-shadow:${vis.innerHighlight}, ${mini ? '0 8px 18px -6px rgba(15,23,42,0.22)' : '0 16px 32px -10px rgba(15,23,42,0.36)'};">
+            <!-- Top Row: Bank Logo + Name + Smart Status Pill -->
+            <div class="relative z-10 flex items-start justify-between gap-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <div class="rounded-lg bg-white/95 p-0.5 shadow-2xs shrink-0 flex items-center justify-center ${mini ? 'scale-90 origin-left' : ''}">${logoHtml}</div>
                 <div class="min-w-0">
-                  <p class="text-[11px] font-extrabold tracking-tight leading-tight truncate text-white">${esc(card.nickname)}</p>
-                  <p class="text-[10px] leading-tight truncate" style="color:${skin.muted};">${esc(card.bankName)}</p>
+                  <p class="${mini ? 'text-[10px]' : 'text-xs'} font-extrabold tracking-tight leading-tight truncate" style="color:${vis.textColor};">${esc(card.nickname)}</p>
+                  <p class="${mini ? 'text-[8.5px]' : 'text-[10px]'} leading-tight truncate" style="color:${vis.mutedColor};">${esc(card.bankName)}</p>
                 </div>
               </div>
-              <div class="flex flex-col items-end gap-1 shrink-0">
+              <div class="flex flex-col items-end gap-0.5 shrink-0">
                 ${statusBadge}
                 ${sharedTag}
               </div>
             </div>
 
-            <!-- Middle Row: EMV Chip + Contactless + Masked Last 4 -->
-            <div class="relative z-10 flex items-center justify-between gap-2 my-1">
-              <div class="flex items-center gap-2">
-                ${renderChipSvg()}
-                <span class="material-symbols-outlined text-[18px] text-white/65 rotate-90" aria-hidden="true">wifi</span>
+            <!-- Middle Row: Chip + Contactless + Masked Last 4 -->
+            <div class="relative z-10 flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5">
+                ${renderChipSvg(isDarkText, mini)}
+                ${mini ? '' : `<span class="material-symbols-outlined text-[17px] rotate-90" style="color:${vis.mutedColor};" aria-hidden="true">wifi</span>`}
               </div>
-              <p class="font-mono text-xs sm:text-sm font-bold tracking-[0.2em] text-white/95 whitespace-nowrap">•••• ${esc(card.last4)}</p>
+              <p class="font-mono ${mini ? 'text-[9.5px] tracking-[0.12em]' : 'text-xs sm:text-sm tracking-[0.2em]'} font-bold whitespace-nowrap" style="color:${vis.textColor};">${esc(maskedLast4)}</p>
             </div>
 
-            <!-- Bottom Row: Balance / Limit + Network -->
-            <div class="relative z-10 flex items-end justify-between gap-2">
+            <!-- Bottom Row: Balance / Limit + Card Network -->
+            <div class="relative z-10 flex items-end justify-between gap-1.5">
               <div class="min-w-0">
                 ${card.cardType === 'credit' ? `
-                  <p class="text-[9px] uppercase tracking-wider font-semibold" style="color:${skin.muted};">${limitCtx.isShared ? 'Card Debt (Shared Limit)' : 'Current Debt / Limit'}</p>
-                  <p class="text-xs sm:text-sm font-extrabold tabular-nums truncate">
-                    ${esc(CW.formatMoney(card.currentBalance))}
-                    <span class="text-[10px] font-semibold opacity-75">/ ${esc(CW.formatMoney(limitCtx.effectiveLimit))}</span>
+                  ${mini ? '' : `<p class="text-[9px] uppercase tracking-wider font-semibold truncate" style="color:${vis.mutedColor};">${limitCtx.isShared ? 'Card Debt · Shared Pool' : 'Used / Limit'}</p>`}
+                  <p class="${mini ? 'text-[10px]' : 'text-xs sm:text-sm'} font-extrabold tabular-nums truncate" style="color:${vis.textColor};">
+                    ${esc(CW.formatMoney(card.currentBalance, privacyMode))}
+                    ${mini ? '' : `<span class="text-[10px] font-semibold" style="color:${vis.mutedColor};">/ ${esc(CW.formatMoney(limitCtx.effectiveLimit, privacyMode))}</span>`}
                   </p>
                 ` : `
-                  <p class="text-[9px] uppercase tracking-wider font-semibold" style="color:${skin.muted};">Linked Account</p>
-                  <p class="text-xs sm:text-sm font-extrabold truncate">${esc(card.bankName)}</p>
+                  ${mini ? '' : `<p class="text-[9px] uppercase tracking-wider font-semibold" style="color:${vis.mutedColor};">Linked Account</p>`}
+                  <p class="${mini ? 'text-[10px]' : 'text-xs sm:text-sm'} font-extrabold truncate" style="color:${vis.textColor};">${esc(card.bankName)}</p>
                 `}
               </div>
-              <span class="text-xs sm:text-sm font-black tracking-wider uppercase italic text-white/90 shrink-0">${esc(card.network)}</span>
+              <span class="${mini ? 'text-[9.5px]' : 'text-xs sm:text-sm'} font-black tracking-wider uppercase italic shrink-0" style="color:${vis.textColor};">${esc(card.network)}</span>
             </div>
           </div>
         `;
       }
 
       function renderOverview(metrics) {
-        document.getElementById('walletAvailableCredit').textContent = CW.formatMoney(metrics.availableCredit);
-        document.getElementById('walletTotalLimit').textContent = CW.formatMoney(metrics.totalCreditLimit);
-        document.getElementById('walletTotalUsed').textContent = CW.formatMoney(metrics.totalCreditUsed);
+        document.getElementById('walletAvailableCredit').textContent = CW.formatMoney(metrics.availableCredit, privacyMode);
+        document.getElementById('walletTotalLimit').textContent = CW.formatMoney(metrics.totalCreditLimit, privacyMode);
+        document.getElementById('walletTotalUsed').textContent = CW.formatMoney(metrics.totalCreditUsed, privacyMode);
+
+        const privacyIcon = document.getElementById('walletPrivacyIcon');
+        if (privacyIcon) privacyIcon.textContent = privacyMode ? 'visibility_off' : 'visibility';
 
         const pctEl = document.getElementById('walletUtilPct');
         const barEl = document.getElementById('walletUtilBar');
-        pctEl.textContent = metrics.utilizationPct + '%';
+        pctEl.textContent = privacyMode ? '••%' : (metrics.utilizationPct + '%');
         barEl.style.width = metrics.utilizationPct + '%';
         barEl.className = 'fw-progress-fill h-full rounded-full ' + (
           metrics.utilizationPct >= 75 ? 'bg-rose-400' : metrics.utilizationPct >= 40 ? 'bg-amber-300' : 'bg-emerald-400'
@@ -654,10 +746,9 @@
 
         const dueCount = metrics.activeReminders.length;
         const dueEl = document.getElementById('walletDueAlertsCount');
-        dueEl.textContent = dueCount === 0 ? 'All Paid' : (dueCount + (dueCount === 1 ? ' Due Soon' : ' Due Soon'));
+        dueEl.textContent = dueCount === 0 ? 'All Paid' : (dueCount + ' Due Soon');
         dueEl.className = 'text-xs font-bold truncate mt-0.5 ' + (dueCount === 0 ? 'text-emerald-300' : 'text-amber-200');
 
-        // Shared Pool Counter Badge
         const multiPools = metrics.sharedGroups.filter(g => g.cardCount > 1);
         const poolBadge = document.getElementById('sharedPoolCounterBadge');
         const poolText = document.getElementById('sharedPoolCounterText');
@@ -668,15 +759,15 @@
           poolBadge.classList.add('hidden');
         }
 
-        // Smart Reminders Strip (suppressed completely when all balances <= 0)
+        // Smart Reminders Strip (suppressed when balance <= 0)
         const banner = document.getElementById('smartRemindersBanner');
         const listEl = document.getElementById('smartRemindersList');
         if (metrics.activeReminders.length > 0) {
           banner.classList.remove('hidden');
           listEl.innerHTML = metrics.activeReminders.slice(0, 3).map(({ card, cycle }) => `
             <div class="flex items-center justify-between gap-2 text-[11px]">
-              <span class="font-semibold text-amber-950 dark:text-amber-100 truncate">${esc(card.nickname)} (•••• ${esc(card.last4)})</span>
-              <span class="font-bold tabular-nums text-amber-800 dark:text-amber-200 shrink-0">${esc(CW.formatMoney(card.currentBalance))} · ${esc(cycle.reminderText)}</span>
+              <span class="font-semibold text-amber-950 dark:text-amber-100 truncate">${esc(card.nickname)} (${esc(CW.formatLast4(card.last4, privacyMode))})</span>
+              <span class="font-bold tabular-nums text-amber-800 dark:text-amber-200 shrink-0">${esc(CW.formatMoney(card.currentBalance, privacyMode))} · ${esc(cycle.reminderText)}</span>
             </div>
           `).join('');
         } else {
@@ -693,11 +784,11 @@
             <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 p-3 space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-bold text-text-primary dark:text-slate-100 truncate">${esc(g.name)}</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-primary dark:text-indigo-200 shrink-0">${g.cardCount} cards</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-primary dark:text-indigo-200 shrink-0">${g.cardCount} cards · limit counted once</span>
               </div>
               <div class="flex items-center justify-between text-[11px] text-text-muted dark:text-slate-400 tabular-nums">
-                <span>Combined Debt: <strong class="text-text-primary dark:text-slate-100">${esc(CW.formatMoney(g.used))}</strong></span>
-                <span>Pool Limit: <strong class="text-text-primary dark:text-slate-100">${esc(CW.formatMoney(g.limit))}</strong></span>
+                <span>Combined Debt: <strong class="text-text-primary dark:text-slate-100">${esc(CW.formatMoney(g.used, privacyMode))}</strong></span>
+                <span>Pool Limit: <strong class="text-text-primary dark:text-slate-100">${esc(CW.formatMoney(g.limit, privacyMode))}</strong></span>
               </div>
               <div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
                 <div class="fw-progress-fill h-full rounded-full bg-primary dark:bg-blue-400" style="width:${g.utilizationPct}%;"></div>
@@ -715,69 +806,101 @@
           inspector.innerHTML = '';
           return;
         }
+        inspector.classList.toggle('is-collapsed', !isDetailExpanded);
         const cycle = CW.computeBillingCycle(card);
         const limitCtx = CW.getCardLimitContext(card, metrics);
+        const vis = CW.resolveCardVisual(card);
         const isCredit = card.cardType === 'credit';
+        const txUrl = 'transactions.html?account=' + encodeURIComponent(card.bankName);
 
         inspector.innerHTML = `
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <h3 class="text-sm font-extrabold text-text-primary dark:text-slate-100 truncate">${esc(card.nickname)}</h3>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">•••• ${esc(card.last4)}</span>
+                <button type="button" onclick="toggleWalletPrivacy()" title="Toggle privacy mask"
+                  class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+                  <span class="font-mono">${esc(CW.formatLast4(card.last4, privacyMode))}</span>
+                  <span class="material-symbols-outlined text-[12px]">${privacyMode ? 'visibility_off' : 'visibility'}</span>
+                </button>
               </div>
-              <p class="text-[11px] text-text-muted dark:text-slate-400 mt-0.5">${esc(card.bankName)} · ${esc(card.network)} · ${card.cardType === 'credit' ? 'Credit Card' : card.cardType === 'debit' ? 'Debit Card' : 'Prepaid'}</p>
+              <p class="text-[11px] text-text-muted dark:text-slate-400 mt-0.5 truncate">${esc(card.bankName)} · ${esc(card.network)} · Skin: ${esc(vis.skinLabel)}</p>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" onclick="openCardModal('${esc(card.id)}')" aria-label="Edit card"
-                class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer">
-                <span class="material-symbols-outlined text-[16px]">edit</span>
-              </button>
-              <button type="button" onclick="deleteCard('${esc(card.id)}')" aria-label="Delete card"
-                class="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors cursor-pointer">
-                <span class="material-symbols-outlined text-[16px]">delete</span>
-              </button>
-            </div>
+            <button type="button" onclick="deleteCard('${esc(card.id)}')" aria-label="Delete card"
+              class="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors shrink-0 cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]">delete</span>
+            </button>
           </div>
 
           ${isCredit ? `
             <div class="space-y-1.5">
-              <div class="flex items-center justify-between text-[11px]">
-                <span class="font-semibold text-text-muted dark:text-slate-400">${limitCtx.isShared ? esc(limitCtx.poolName) + ' Utilization' : 'Credit Utilization'}</span>
-                <span class="font-bold text-text-primary dark:text-slate-100 tabular-nums">${limitCtx.utilizationPct}% (${esc(CW.formatMoney(limitCtx.effectiveUsed))} / ${esc(CW.formatMoney(limitCtx.effectiveLimit))})</span>
+              <div class="flex items-center justify-between text-[11px] gap-2">
+                <span class="font-semibold text-text-muted dark:text-slate-400 truncate">${limitCtx.isShared ? esc(limitCtx.poolName) + ' (Shared Pool)' : 'Credit Used / Limit'}</span>
+                <span class="font-bold text-text-primary dark:text-slate-100 tabular-nums shrink-0">${privacyMode ? '••%' : (limitCtx.utilizationPct + '%')} · ${esc(CW.formatMoney(limitCtx.effectiveUsed, privacyMode))} / ${esc(CW.formatMoney(limitCtx.effectiveLimit, privacyMode))}</span>
               </div>
               <div class="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                 <div class="fw-progress-fill h-full rounded-full ${limitCtx.utilizationPct >= 75 ? 'bg-rose-500' : limitCtx.utilizationPct >= 40 ? 'bg-amber-500' : 'bg-emerald-500'}" style="width:${limitCtx.utilizationPct}%;"></div>
               </div>
+              ${limitCtx.isShared ? `
+                <p class="text-[10px] text-indigo-700 dark:text-indigo-300 font-medium flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[13px]">layers</span>
+                  <span>Shared with ${limitCtx.poolCount} ${esc(card.bankName)} cards — combined pool limit counted once (${esc(CW.formatMoney(limitCtx.available, privacyMode))} available).</span>
+                </p>
+              ` : ''}
             </div>
 
             <div class="grid grid-cols-3 gap-2">
-              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-2.5 border border-slate-100 dark:border-slate-700/60">
-                <p class="text-[10px] text-text-muted dark:text-slate-400">Next Statement</p>
-                <p class="text-xs font-bold text-text-primary dark:text-slate-100 mt-0.5">${esc(cycle.statementLabel)}</p>
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-2.5 border border-slate-100 dark:border-slate-700/60 min-w-0">
+                <p class="text-[10px] text-text-muted dark:text-slate-400 truncate">Statement</p>
+                <p class="text-xs font-bold text-text-primary dark:text-slate-100 mt-0.5 truncate">${esc(cycle.statementLabel)}</p>
                 <p class="text-[9px] text-text-muted dark:text-slate-400">Day ${card.statementDay}</p>
               </div>
-              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-2.5 border border-slate-100 dark:border-slate-700/60">
-                <p class="text-[10px] text-text-muted dark:text-slate-400">Payment Due</p>
-                <p class="text-xs font-bold ${cycle.showDueReminder ? 'text-amber-600 dark:text-amber-300' : 'text-emerald-600 dark:text-emerald-400'} mt-0.5">${cycle.showDueReminder ? esc(cycle.dueLabel) : 'Paid Off'}</p>
-                <p class="text-[9px] text-text-muted dark:text-slate-400">${cycle.showDueReminder ? ('In ' + cycle.daysUntilDue + 'd') : 'No balance due'}</p>
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-2.5 border border-slate-100 dark:border-slate-700/60 min-w-0">
+                <p class="text-[10px] text-text-muted dark:text-slate-400 truncate">Due Date</p>
+                <p class="text-xs font-bold ${cycle.showDueReminder ? 'text-amber-600 dark:text-amber-300' : 'text-emerald-600 dark:text-emerald-400'} mt-0.5 truncate">${cycle.showDueReminder ? esc(cycle.dueLabel) : 'Paid Off'}</p>
+                <p class="text-[9px] text-text-muted dark:text-slate-400 truncate">${cycle.showDueReminder ? ('In ' + cycle.daysUntilDue + 'd') : 'Reminder hidden'}</p>
               </div>
-              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-2.5 border border-slate-100 dark:border-slate-700/60">
-                <p class="text-[10px] text-text-muted dark:text-slate-400">Annual Fee</p>
-                <p class="text-xs font-bold text-text-primary dark:text-slate-100 mt-0.5">${card.annualFee > 0 ? esc(CW.formatMoney(card.annualFee)) : 'Free / Waived'}</p>
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-2.5 border border-slate-100 dark:border-slate-700/60 min-w-0">
+                <p class="text-[10px] text-text-muted dark:text-slate-400 truncate">Annual Fee</p>
+                <p class="text-xs font-bold text-text-primary dark:text-slate-100 mt-0.5 truncate">${card.annualFee > 0 ? esc(CW.formatMoney(card.annualFee, privacyMode)) : 'Waived'}</p>
                 <p class="text-[9px] text-text-muted dark:text-slate-400">Yearly</p>
               </div>
             </div>
-
-            ${card.currentBalance > 0 ? `
-              <div class="flex items-center gap-2 pt-0.5">
-                <button type="button" onclick="markCardPaidOff('${esc(card.id)}')"
-                  class="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 dark:hover:bg-emerald-900/60 active:scale-[0.98] transition-all cursor-pointer">
-                  <span class="material-symbols-outlined text-[16px]">task_alt</span>
-                  <span>Mark Paid Off (RM 0)</span>
-                </button>
+          ` : `
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3 border border-slate-100 dark:border-slate-700/60 flex items-center justify-between gap-2">
+              <div>
+                <p class="text-[10px] text-text-muted dark:text-slate-400">Account Type</p>
+                <p class="text-xs font-bold text-text-primary dark:text-slate-100 mt-0.5">${esc(card.bankName)} · ${card.cardType === 'debit' ? 'Debit Card' : 'E-Wallet / Prepaid'}</p>
               </div>
-            ` : ''}
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">Active</span>
+            </div>
+          `}
+
+          <!-- Quick Actions: Edit Card / Change Skin / View Transactions -->
+          <div class="grid grid-cols-3 gap-2 pt-0.5">
+            <button type="button" onclick="openCardModal('${esc(card.id)}')"
+              class="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-[11px] font-bold hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-[0.98] transition-all cursor-pointer">
+              <span class="material-symbols-outlined text-[15px]">edit</span>
+              <span class="truncate">Edit Card</span>
+            </button>
+            <button type="button" onclick="openSkinStudioForCard('${esc(card.id)}')"
+              class="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800/70 text-primary dark:text-indigo-300 text-[11px] font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900/60 active:scale-[0.98] transition-all cursor-pointer">
+              <span class="material-symbols-outlined text-[15px]">palette</span>
+              <span class="truncate">Change Skin</span>
+            </button>
+            <a href="${txUrl}"
+              class="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-[11px] font-bold hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-[0.98] transition-all">
+              <span class="material-symbols-outlined text-[15px]">receipt_long</span>
+              <span class="truncate">Txns</span>
+            </a>
+          </div>
+
+          ${isCredit && card.currentBalance > 0 ? `
+            <button type="button" onclick="markCardPaidOff('${esc(card.id)}')"
+              class="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 dark:hover:bg-emerald-900/60 active:scale-[0.98] transition-all cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]">task_alt</span>
+              <span>Mark Paid Off (RM 0) — Suppress Due Reminder</span>
+            </button>
           ` : ''}
 
           ${card.notes ? `
@@ -795,30 +918,37 @@
         if (activeStackIndex >= cards.length) activeStackIndex = 0;
         if (activeStackIndex < 0) activeStackIndex = Math.max(0, cards.length - 1);
 
-        labelEl.textContent = `Card ${activeStackIndex + 1} of ${cards.length} · Tap or swipe`;
+        labelEl.textContent = `Card ${activeStackIndex + 1} of ${cards.length} · Tap card or swipe to browse`;
 
-        // Put stacked background cards above, active card in front at bottom (Apple Wallet / ArkFlow feel)
+        // Arrange background cards cleanly peeking at top, active card in front at bottom
         const ordered = [];
         for (let i = 0; i < cards.length; i++) {
           if (i !== activeStackIndex) ordered.push({ card: cards[i], idx: i, isActive: false });
         }
         ordered.push({ card: cards[activeStackIndex], idx: activeStackIndex, isActive: true });
 
-        const peekOffset = 52;
-        const topPadding = Math.max(0, ordered.length - 1) * peekOffset;
+        const peekOffset = 54;
+        const deckWidth = Math.min(deckEl.clientWidth || 360, 400);
+        const cardHeight = Math.round(deckWidth / 1.586);
+        const stageHeight = cardHeight + Math.max(0, ordered.length - 1) * peekOffset;
 
         deckEl.innerHTML = `
-          <div id="fwDeckStage" class="relative w-full" style="padding-top:${topPadding}px;">
+          <div id="fwDeckStage" class="relative w-full" style="height:${stageHeight}px;">
             ${ordered.map((entry, stackPos) => {
               const isFront = entry.isActive;
               const yOffset = stackPos * peekOffset;
-              const scale = isFront ? 1 : (0.94 + (stackPos / Math.max(1, ordered.length)) * 0.045);
+              const depthFromFront = (ordered.length - 1) - stackPos;
+              const scale = isFront ? 1 : Math.max(0.90, 1 - depthFromFront * 0.025);
+              const tiltX = isFront ? 0 : Math.min(4.5, depthFromFront * 1.4);
+              const brightness = isFront ? 1 : Math.max(0.86, 1 - depthFromFront * 0.045);
               return `
                 <div role="button" tabindex="0"
-                  onclick="selectStackCard(${entry.idx})"
-                  onkeydown="if(event.key==='Enter'||event.key===' ') selectStackCard(${entry.idx})"
-                  class="fw-stack-item cursor-pointer ${isFront ? 'relative z-20' : 'absolute inset-x-0 top-0'}"
-                  style="${isFront ? '' : `top:${yOffset}px; z-index:${stackPos + 1}; transform:scale(${scale.toFixed(3)}); transform-origin:top center; filter:brightness(0.95);`}">
+                  data-stack-idx="${entry.idx}"
+                  data-is-front="${isFront ? '1' : '0'}"
+                  data-base-y="${yOffset}"
+                  data-base-scale="${scale.toFixed(4)}"
+                  class="fw-stack-card"
+                  style="z-index:${stackPos + 1}; transform: translate3d(0, ${yOffset}px, 0) scale(${scale.toFixed(4)}) rotateX(${tiltX.toFixed(2)}deg); filter: brightness(${brightness.toFixed(3)});">
                   ${renderCardFaceHtml(entry.card, metrics)}
                 </div>
               `;
@@ -834,23 +964,108 @@
           ` : ''}
         `;
 
-        // Attach swipe gestures to deck stage
-        const stage = document.getElementById('fwDeckStage');
-        if (stage) {
-          stage.addEventListener('touchstart', (e) => {
-            if (e.touches && e.touches.length === 1) touchStartX = e.touches[0].clientX;
-          }, { passive: true });
-          stage.addEventListener('touchend', (e) => {
-            if (touchStartX == null || !e.changedTouches || !e.changedTouches.length) return;
-            const dx = e.changedTouches[0].clientX - touchStartX;
-            touchStartX = null;
-            if (Math.abs(dx) > 42) {
-              cycleStack(dx < 0 ? 1 : -1);
-            }
-          }, { passive: true });
-        }
-
+        bindDeckGestures(cards.length);
         renderActiveInspector(cards[activeStackIndex], metrics);
+      }
+
+      function bindDeckGestures(cardCount) {
+        const stage = document.getElementById('fwDeckStage');
+        if (!stage) return;
+
+        const cardEls = Array.from(stage.querySelectorAll('.fw-stack-card'));
+        const frontEl = stage.querySelector('.fw-stack-card[data-is-front="1"]');
+
+        // Pointer drag (works cleanly for both touch & mouse with GPU translate3d)
+        stage.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          const cardTarget = e.target.closest('.fw-stack-card');
+          if (!cardTarget) return;
+          dragState = {
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            dx: 0,
+            dy: 0,
+            moved: false,
+            targetIdx: parseInt(cardTarget.getAttribute('data-stack-idx'), 10),
+            isFront: cardTarget.getAttribute('data-is-front') === '1',
+            baseY: parseFloat(frontEl ? frontEl.getAttribute('data-base-y') : '0') || 0
+          };
+        });
+
+        stage.addEventListener('pointermove', (e) => {
+          if (!dragState || e.pointerId !== dragState.pointerId) return;
+          dragState.dx = e.clientX - dragState.startX;
+          dragState.dy = e.clientY - dragState.startY;
+          if (Math.abs(dragState.dx) > 8 || Math.abs(dragState.dy) > 8) {
+            dragState.moved = true;
+          }
+          if (!frontEl || cardCount <= 1) return;
+
+          // Smooth damped GPU drag transform on active front card
+          const primaryDelta = Math.abs(dragState.dx) > Math.abs(dragState.dy) ? dragState.dx : dragState.dy;
+          const dampedX = Math.max(-72, Math.min(72, dragState.dx * 0.45));
+          const dampedY = Math.max(-48, Math.min(48, dragState.dy * 0.35));
+          const rotZ = (dampedX / 72) * 3.5;
+          if (Math.abs(primaryDelta) > 10) {
+            frontEl.classList.add('is-dragging');
+            frontEl.style.transform = `translate3d(${dampedX.toFixed(1)}px, ${(dragState.baseY + dampedY).toFixed(1)}px, 0) scale(0.995) rotateZ(${rotZ.toFixed(2)}deg)`;
+          }
+        });
+
+        const finishPointer = (e) => {
+          if (!dragState || e.pointerId !== dragState.pointerId) return;
+          const state = dragState;
+          dragState = null;
+
+          if (frontEl) {
+            frontEl.classList.remove('is-dragging');
+          }
+
+          // Check swipe threshold (vertical or horizontal)
+          if (cardCount > 1 && (Math.abs(state.dy) > 42 || Math.abs(state.dx) > 44)) {
+            const forward = Math.abs(state.dx) > Math.abs(state.dy)
+              ? state.dx < 0
+              : state.dy < 0;
+            cycleStack(forward ? 1 : -1);
+            return;
+          }
+
+          // Snap front card back if slight drag didn't cross threshold
+          if (state.moved && frontEl) {
+            frontEl.style.transform = `translate3d(0, ${state.baseY}px, 0) scale(1) rotateX(0deg)`;
+            return;
+          }
+
+          // Clean tap interaction
+          if (state.isFront) {
+            isDetailExpanded = !isDetailExpanded;
+            const inspector = document.getElementById('activeCardInspector');
+            if (inspector) inspector.classList.toggle('is-collapsed', !isDetailExpanded);
+          } else if (Number.isInteger(state.targetIdx)) {
+            isDetailExpanded = true;
+            selectStackCard(state.targetIdx);
+          }
+        };
+
+        stage.addEventListener('pointerup', finishPointer);
+        stage.addEventListener('pointercancel', finishPointer);
+
+        cardEls.forEach(el => {
+          el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              const idx = parseInt(el.getAttribute('data-stack-idx'), 10);
+              if (el.getAttribute('data-is-front') === '1') {
+                isDetailExpanded = !isDetailExpanded;
+                document.getElementById('activeCardInspector').classList.toggle('is-collapsed', !isDetailExpanded);
+              } else {
+                isDetailExpanded = true;
+                selectStackCard(idx);
+              }
+            }
+          });
+        });
       }
 
       function renderCardWall(cards, metrics) {
@@ -859,43 +1074,41 @@
           const cycle = CW.computeBillingCycle(card);
           const limitCtx = CW.getCardLimitContext(card, metrics);
           return `
-            <article class="rounded-2xl bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-800 p-3 shadow-xs space-y-2.5 flex flex-col">
-              <div class="cursor-pointer" onclick="inspectFromWall(${idx})">
-                ${renderCardFaceHtml(card, metrics, { compact: true })}
+            <article class="min-w-0 rounded-2xl bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-800 p-2.5 shadow-xs space-y-2 flex flex-col">
+              <div class="cursor-pointer active:scale-[0.98] transition-transform" onclick="inspectFromWall(${idx})">
+                ${renderCardFaceHtml(card, metrics, { mini: true })}
               </div>
-              <div class="flex items-center justify-between gap-2 px-0.5 text-[11px]">
+              <div class="px-0.5 space-y-1 flex-1 flex flex-col justify-between">
                 <div class="min-w-0">
-                  <p class="font-bold text-text-primary dark:text-slate-100 truncate">${esc(card.nickname)}</p>
-                  <p class="text-[10px] text-text-muted dark:text-slate-400 truncate">
+                  <p class="text-[11px] font-extrabold text-text-primary dark:text-slate-100 truncate">${esc(card.nickname)}</p>
+                  <p class="text-[9.5px] text-text-muted dark:text-slate-400 truncate">
                     ${card.cardType === 'credit'
-                      ? (cycle.showDueReminder ? esc(cycle.reminderText) : 'Paid Off · Stmt day ' + card.statementDay)
-                      : esc(card.bankName + ' · ' + card.network)}
+                      ? (cycle.showDueReminder ? esc(cycle.reminderText) : 'Paid Off · Stmt ' + card.statementDay)
+                      : esc(card.bankName)}
                   </p>
                 </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  ${card.cardType === 'credit' && card.currentBalance > 0 ? `
-                    <button type="button" onclick="markCardPaidOff('${esc(card.id)}')" title="Mark Paid Off"
-                      class="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition-colors cursor-pointer">
-                      <span class="material-symbols-outlined text-[15px]">task_alt</span>
-                    </button>
-                  ` : ''}
-                  <button type="button" onclick="openCardModal('${esc(card.id)}')" title="Edit card"
-                    class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer">
-                    <span class="material-symbols-outlined text-[15px]">edit</span>
+                ${card.cardType === 'credit' ? `
+                  <div class="space-y-1 pt-0.5">
+                    <div class="flex items-center justify-between text-[9px] text-text-muted dark:text-slate-400 tabular-nums">
+                      <span class="truncate">${limitCtx.isShared ? 'Shared Pool' : 'Limit'}</span>
+                      <span class="font-bold text-text-primary dark:text-slate-200">${privacyMode ? '••%' : (limitCtx.utilizationPct + '%')}</span>
+                    </div>
+                    <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div class="fw-progress-fill h-full rounded-full ${limitCtx.utilizationPct >= 75 ? 'bg-rose-500' : limitCtx.utilizationPct >= 40 ? 'bg-amber-500' : 'bg-emerald-500'}" style="width:${limitCtx.utilizationPct}%;"></div>
+                    </div>
+                  </div>
+                ` : ''}
+                <div class="flex items-center gap-1 pt-1">
+                  <button type="button" onclick="openSkinStudioForCard('${esc(card.id)}')" title="Change Skin"
+                    class="flex-1 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-primary dark:text-indigo-300 text-[10px] font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer truncate">
+                    Skin
+                  </button>
+                  <button type="button" onclick="openCardModal('${esc(card.id)}')" title="Edit Card"
+                    class="flex-1 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[10px] font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer truncate">
+                    Edit
                   </button>
                 </div>
               </div>
-              ${card.cardType === 'credit' ? `
-                <div class="px-0.5 space-y-1">
-                  <div class="flex items-center justify-between text-[10px] text-text-muted dark:text-slate-400 tabular-nums">
-                    <span>${limitCtx.isShared ? 'Shared Pool' : 'Limit Usage'}</span>
-                    <span class="font-bold text-text-primary dark:text-slate-200">${limitCtx.utilizationPct}%</span>
-                  </div>
-                  <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                    <div class="fw-progress-fill h-full rounded-full ${limitCtx.utilizationPct >= 75 ? 'bg-rose-500' : limitCtx.utilizationPct >= 40 ? 'bg-amber-500' : 'bg-emerald-500'}" style="width:${limitCtx.utilizationPct}%;"></div>
-                  </div>
-                </div>
-              ` : ''}
             </article>
           `;
         }).join('');
@@ -907,8 +1120,8 @@
         const activeCls = 'bg-primary dark:bg-blue-600 text-white shadow-xs';
         const inactiveCls = 'text-text-muted dark:text-slate-300 hover:text-text-primary dark:hover:text-white';
 
-        stackedBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ' + (viewMode === 'stacked' ? activeCls : inactiveCls);
-        gridBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ' + (viewMode === 'grid' ? activeCls : inactiveCls);
+        stackedBtn.className = 'inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ' + (viewMode === 'stacked' ? activeCls : inactiveCls);
+        gridBtn.className = 'inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ' + (viewMode === 'grid' ? activeCls : inactiveCls);
 
         document.querySelectorAll('[data-card-filter]').forEach(btn => {
           const isSelected = btn.getAttribute('data-card-filter') === activeFilter;
@@ -949,6 +1162,12 @@
         }
       }
 
+      window.toggleWalletPrivacy = function () {
+        privacyMode = CW.setPrivacyMode(!privacyMode);
+        renderWallet();
+        showToast(privacyMode ? 'Privacy mode on — balances & digits masked' : 'Privacy mode off');
+      };
+
       window.setWalletViewMode = function (mode) {
         viewMode = mode === 'grid' ? 'grid' : 'stacked';
         renderWallet();
@@ -962,6 +1181,7 @@
 
       window.selectStackCard = function (idx) {
         activeStackIndex = idx;
+        isDetailExpanded = true;
         renderWallet();
       };
 
@@ -969,11 +1189,13 @@
         const filtered = getFilteredCards();
         if (filtered.length <= 1) return;
         activeStackIndex = (activeStackIndex + delta + filtered.length) % filtered.length;
+        isDetailExpanded = true;
         renderWallet();
       };
 
       window.inspectFromWall = function (idx) {
         activeStackIndex = idx;
+        isDetailExpanded = true;
         viewMode = 'stacked';
         renderWallet();
       };
@@ -994,7 +1216,310 @@
         showToast('Card removed from wallet');
       };
 
-      // Modal Helpers
+      // ============================================================
+      // INTERACTIVE CARD DESIGN PICKER ("Card Skins" Library + DIY)
+      // ============================================================
+      function getStudioPreviewCard() {
+        if (studioTarget && studioTarget.mode === 'card') {
+          const found = allCards.find(c => c.id === studioTarget.cardId);
+          if (found) {
+            return {
+              ...found,
+              skinId: studioDraftSkinId,
+              customSkin: studioDraftSkinId === 'custom-diy' ? { ...studioDraftCustom } : found.customSkin
+            };
+          }
+        }
+        return {
+          id: 'preview',
+          bankName: document.getElementById('cardBankSelect').value || 'Maybank',
+          nickname: document.getElementById('cardNicknameInput').value.trim() || 'My Card',
+          cardType: document.getElementById('cardTypeSelect').value || 'credit',
+          network: document.getElementById('cardNetworkSelect').value || 'Visa',
+          last4: (document.getElementById('cardLast4Input').value || '4821').padStart(4, '0'),
+          creditLimit: Number(document.getElementById('cardLimitInput').value) || 10000,
+          currentBalance: Number(document.getElementById('cardBalanceInput').value) || 0,
+          statementDay: 15,
+          dueDay: 5,
+          skinId: studioDraftSkinId,
+          customSkin: studioDraftSkinId === 'custom-diy' ? { ...studioDraftCustom } : null
+        };
+      }
+
+      function renderSkinStudio() {
+        const previewCard = getStudioPreviewCard();
+        const metrics = CW.computePortfolioMetrics(allCards);
+        document.getElementById('skinStudioLivePreview').innerHTML = renderCardFaceHtml(previewCard, metrics);
+
+        // Render Category Tabs
+        const tabsEl = document.getElementById('skinCategoryTabs');
+        tabsEl.innerHTML = CW.SKIN_CATEGORIES.map(cat => {
+          const active = cat.id === studioCategory;
+          return `
+            <button type="button" onclick="setSkinStudioCategory('${cat.id}')"
+              class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all shrink-0 cursor-pointer ${active
+                ? 'bg-primary dark:bg-blue-600 text-white border-primary dark:border-blue-600 shadow-2xs'
+                : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'}">
+              ${esc(cat.label)}
+            </button>
+          `;
+        }).join('');
+
+        const bodyEl = document.getElementById('skinStudioBody');
+        if (studioCategory !== 'diy') {
+          const skins = CW.CARD_SKINS.filter(s => s.category === studioCategory);
+          bodyEl.innerHTML = `
+            <div class="grid grid-cols-2 gap-3">
+              ${skins.map(skin => {
+                const isSelected = studioDraftSkinId === skin.id;
+                const vis = CW.resolveCardVisual({ skinId: skin.id });
+                return `
+                  <button type="button" onclick="pickStudioPresetSkin('${skin.id}')"
+                    class="text-left rounded-2xl p-1.5 border-2 transition-all cursor-pointer active:scale-[0.98] ${isSelected
+                      ? 'border-primary dark:border-blue-400 bg-indigo-50/50 dark:bg-indigo-950/30 shadow-sm'
+                      : 'border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-600'}">
+                    <div class="fw-card-aspect fw-card-gloss ${skin.metallicSheen ? 'fw-card-metallic' : ''} rounded-xl p-2.5 flex flex-col justify-between"
+                      style="${vis.bgStyle} color:${vis.textColor}; border:1px solid ${vis.borderColor};">
+                      <div class="flex items-center justify-between">
+                        <span class="w-4 h-3 rounded-xs opacity-85" style="background:${skin.accent};"></span>
+                        ${isSelected ? '<span class="material-symbols-outlined text-[16px]">check_circle</span>' : ''}
+                      </div>
+                      <span class="text-[10px] font-extrabold truncate">${esc(skin.name)}</span>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `;
+        } else {
+          // Custom DIY Tab: 2-Color Gradient OR Local Image Upload + Light/Dark Text Contrast Toggle
+          const isImg = studioDraftCustom.mode === 'image';
+          const isDarkTxt = studioDraftCustom.textTone === 'dark';
+          const quickPairs = [
+            ['#0B2559', '#059669'],
+            ['#4F46E5', '#EC4899'],
+            ['#0F172A', '#CA8A04'],
+            ['#7C2D12', '#EA580C'],
+            ['#F8FAFC', '#CBD5E1']
+          ];
+          bodyEl.innerHTML = `
+            <div class="space-y-4">
+              <!-- Gradient vs Upload Image Mode -->
+              <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+                <button type="button" onclick="setDiyMode('gradient')"
+                  class="py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${!isImg ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs' : 'text-slate-500 dark:text-slate-400'}">
+                  2-Color Gradient
+                </button>
+                <button type="button" onclick="setDiyMode('image')"
+                  class="py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${isImg ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs' : 'text-slate-500 dark:text-slate-400'}">
+                  Upload Image
+                </button>
+              </div>
+
+              ${!isImg ? `
+                <div class="space-y-3">
+                  <div class="grid grid-cols-2 gap-3">
+                    <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 cursor-pointer">
+                      <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Color 1</span>
+                      <input type="color" value="${esc(studioDraftCustom.color1)}" oninput="updateDiyColor(1, this.value)"
+                        class="w-8 h-7 rounded-md border-0 bg-transparent cursor-pointer" />
+                    </label>
+                    <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 cursor-pointer">
+                      <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Color 2</span>
+                      <input type="color" value="${esc(studioDraftCustom.color2)}" oninput="updateDiyColor(2, this.value)"
+                        class="w-8 h-7 rounded-md border-0 bg-transparent cursor-pointer" />
+                    </label>
+                  </div>
+
+                  <div>
+                    <p class="text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5">Angle &amp; Quick Palettes</p>
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                      <div class="flex items-center gap-1">
+                        ${[135, 90, 180, 45].map(deg => `
+                          <button type="button" onclick="updateDiyAngle(${deg})"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${studioDraftCustom.angle === deg
+                              ? 'bg-primary dark:bg-blue-600 text-white border-primary dark:border-blue-600'
+                              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">${deg}°</button>
+                        `).join('')}
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        ${quickPairs.map(([c1, c2]) => `
+                          <button type="button" onclick="applyDiyQuickPair('${c1}','${c2}')" title="${c1} to ${c2}"
+                            class="w-6 h-6 rounded-full border border-slate-300 dark:border-slate-600 shadow-2xs cursor-pointer"
+                            style="background:linear-gradient(135deg, ${c1}, ${c2});"></button>
+                        `).join('')}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ` : `
+                <div class="space-y-2.5">
+                  <label class="flex flex-col items-center justify-center gap-1.5 p-4 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-600 bg-slate-50/70 dark:bg-slate-800/50 hover:border-primary dark:hover:border-blue-400 transition-colors cursor-pointer text-center">
+                    <span class="material-symbols-outlined text-[24px] text-primary dark:text-indigo-300">add_photo_alternate</span>
+                    <span class="text-xs font-bold text-slate-800 dark:text-slate-100">${studioDraftCustom.imageDataUrl ? 'Replace Card Background Photo' : 'Upload Local Card Image'}</span>
+                    <span class="text-[10px] text-slate-500 dark:text-slate-400">Auto-cropped to 1.586:1 &amp; compressed for fast offline loading</span>
+                    <input type="file" accept="image/*" class="hidden" onchange="handleDiyImageUpload(event)" />
+                  </label>
+                  ${studioDraftCustom.imageDataUrl ? `
+                    <button type="button" onclick="clearDiyImage()"
+                      class="w-full py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-[11px] font-bold hover:bg-rose-100 transition-colors cursor-pointer">
+                      Remove Uploaded Image
+                    </button>
+                  ` : ''}
+                </div>
+              `}
+
+              <!-- Light / Dark Text Contrast Toggle -->
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 p-3 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Card Text Contrast</p>
+                  <p class="text-[10px] text-slate-500 dark:text-slate-400">Ensure numbers &amp; balances stay crisp</p>
+                </div>
+                <div class="inline-flex p-0.5 rounded-lg bg-slate-200/80 dark:bg-slate-900 shrink-0">
+                  <button type="button" onclick="setDiyTextTone('light')"
+                    class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${!isDarkTxt ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 dark:text-slate-400'}">
+                    Light
+                  </button>
+                  <button type="button" onclick="setDiyTextTone('dark')"
+                    class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${isDarkTxt ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 dark:text-slate-400'}">
+                    Dark
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      window.openSkinStudioForCard = function (cardId) {
+        const card = allCards.find(c => c.id === cardId);
+        if (!card) return;
+        studioTarget = { mode: 'card', cardId: card.id };
+        studioDraftSkinId = card.skinId || CW.CARD_SKINS[0].id;
+        studioDraftCustom = card.customSkin
+          ? { ...card.customSkin }
+          : { mode: 'gradient', color1: '#0B2559', color2: '#0D9488', angle: 135, imageDataUrl: '', textTone: 'light' };
+
+        if (studioDraftSkinId === 'custom-diy') {
+          studioCategory = 'diy';
+        } else {
+          const skinObj = CW.getSkin(studioDraftSkinId);
+          studioCategory = skinObj ? skinObj.category : 'classic';
+        }
+        document.getElementById('skinStudioSubtitle').textContent = `Customizing "${card.nickname}"`;
+        renderSkinStudio();
+        document.getElementById('skinStudioModal').classList.remove('hidden');
+      };
+
+      window.openSkinStudioForEditor = function () {
+        studioTarget = { mode: 'editor' };
+        studioDraftSkinId = editorSkinId || CW.CARD_SKINS[0].id;
+        studioDraftCustom = editorCustomSkin
+          ? { ...editorCustomSkin }
+          : { mode: 'gradient', color1: '#0B2559', color2: '#0D9488', angle: 135, imageDataUrl: '', textTone: 'light' };
+
+        if (studioDraftSkinId === 'custom-diy') {
+          studioCategory = 'diy';
+        } else {
+          const skinObj = CW.getSkin(studioDraftSkinId);
+          studioCategory = skinObj ? skinObj.category : 'classic';
+        }
+        document.getElementById('skinStudioSubtitle').textContent = 'Live preview · 18 curated skins + Custom DIY';
+        renderSkinStudio();
+        document.getElementById('skinStudioModal').classList.remove('hidden');
+      };
+
+      window.closeSkinStudio = function () {
+        document.getElementById('skinStudioModal').classList.add('hidden');
+      };
+
+      window.setSkinStudioCategory = function (catId) {
+        studioCategory = catId;
+        if (catId === 'diy') {
+          studioDraftSkinId = 'custom-diy';
+        }
+        renderSkinStudio();
+      };
+
+      window.pickStudioPresetSkin = function (skinId) {
+        studioDraftSkinId = skinId;
+        renderSkinStudio();
+      };
+
+      window.setDiyMode = function (mode) {
+        studioDraftSkinId = 'custom-diy';
+        studioDraftCustom.mode = mode === 'image' ? 'image' : 'gradient';
+        renderSkinStudio();
+      };
+
+      window.updateDiyColor = function (idx, val) {
+        studioDraftSkinId = 'custom-diy';
+        if (idx === 1) studioDraftCustom.color1 = val;
+        else studioDraftCustom.color2 = val;
+        renderSkinStudio();
+      };
+
+      window.updateDiyAngle = function (deg) {
+        studioDraftSkinId = 'custom-diy';
+        studioDraftCustom.angle = deg;
+        renderSkinStudio();
+      };
+
+      window.applyDiyQuickPair = function (c1, c2) {
+        studioDraftSkinId = 'custom-diy';
+        studioDraftCustom.mode = 'gradient';
+        studioDraftCustom.color1 = c1;
+        studioDraftCustom.color2 = c2;
+        studioDraftCustom.textTone = (c1.toUpperCase() === '#F8FAFC') ? 'dark' : 'light';
+        renderSkinStudio();
+      };
+
+      window.setDiyTextTone = function (tone) {
+        studioDraftSkinId = 'custom-diy';
+        studioDraftCustom.textTone = tone === 'dark' ? 'dark' : 'light';
+        renderSkinStudio();
+      };
+
+      window.handleDiyImageUpload = async function (event) {
+        const file = event.target && event.target.files && event.target.files[0];
+        if (!file) return;
+        try {
+          const dataUrl = await CW.compressCardImage(file);
+          studioDraftSkinId = 'custom-diy';
+          studioDraftCustom.mode = 'image';
+          studioDraftCustom.imageDataUrl = dataUrl;
+          renderSkinStudio();
+          showToast('Custom card image ready');
+        } catch (err) {
+          showToast(err && err.message ? err.message : 'Image upload failed');
+        }
+      };
+
+      window.clearDiyImage = function () {
+        studioDraftCustom.imageDataUrl = '';
+        renderSkinStudio();
+      };
+
+      window.applySkinStudioSelection = function () {
+        const appliedCustom = studioDraftSkinId === 'custom-diy' ? { ...studioDraftCustom } : null;
+        if (studioTarget && studioTarget.mode === 'card') {
+          allCards = CW.saveCards(allCards.map(c => c.id === studioTarget.cardId
+            ? { ...c, skinId: studioDraftSkinId, customSkin: appliedCustom }
+            : c));
+          closeSkinStudio();
+          renderWallet();
+          showToast('Card design updated');
+          return;
+        }
+        editorSkinId = studioDraftSkinId;
+        editorCustomSkin = appliedCustom;
+        closeSkinStudio();
+        updateCardPreview();
+      };
+
+      // ============================================================
+      // ADD / EDIT CARD MODAL
+      // ============================================================
       function populateBankOptions(selectedBank) {
         const sel = document.getElementById('cardBankSelect');
         const banks = CW.getAvailableBanks();
@@ -1038,23 +1563,6 @@
         }
       };
 
-      function renderSkinSwatches() {
-        const container = document.getElementById('skinSwatchesContainer');
-        container.innerHTML = CW.CARD_SKINS.map(skin => `
-          <button type="button" onclick="selectCardSkin('${skin.id}')" title="${esc(skin.name)}"
-            class="h-10 rounded-xl border-2 transition-all cursor-pointer flex items-end justify-start p-1.5 ${selectedSkinId === skin.id ? 'border-primary dark:border-blue-400 scale-[1.03] shadow-sm' : 'border-transparent opacity-85 hover:opacity-100'}"
-            style="background:${skin.bg};">
-            <span class="text-[9px] font-bold text-white/95 truncate leading-none">${esc(skin.name.split(' ')[0])}</span>
-          </button>
-        `).join('');
-      }
-
-      window.selectCardSkin = function (skinId) {
-        selectedSkinId = skinId;
-        renderSkinSwatches();
-        updateCardPreview();
-      };
-
       window.toggleCreditFields = function () {
         const isCredit = document.getElementById('cardTypeSelect').value === 'credit';
         document.getElementById('creditOnlyFields').classList.toggle('hidden', !isCredit);
@@ -1062,32 +1570,21 @@
 
       window.updateCardPreview = function () {
         const previewEl = document.getElementById('liveCardPreview');
-        const bankName = document.getElementById('cardBankSelect').value || 'Maybank';
-        const nickname = document.getElementById('cardNicknameInput').value.trim() || (bankName + ' Card');
-        const network = document.getElementById('cardNetworkSelect').value || 'Visa';
-        const last4 = (document.getElementById('cardLast4Input').value || '4821').padStart(4, '0');
-        const skin = CW.getSkin(selectedSkinId);
-        const logoHtml = CW.renderBankBadgeHtml(bankName, 'sm');
-
-        previewEl.style.background = skin.bg;
-        previewEl.style.border = '1px solid ' + skin.border;
-        previewEl.innerHTML = `
-          <div class="relative z-10 flex items-center gap-2 min-w-0">
-            <div class="rounded-lg bg-white/95 p-0.5 shrink-0 flex items-center justify-center">${logoHtml}</div>
-            <div class="min-w-0">
-              <p class="text-[11px] font-extrabold truncate text-white">${esc(nickname)}</p>
-              <p class="text-[9px] truncate" style="color:${skin.muted};">${esc(bankName)}</p>
-            </div>
-          </div>
-          <div class="relative z-10 flex items-center justify-between">
-            ${renderChipSvg()}
-            <span class="font-mono text-xs font-bold tracking-[0.18em]">•••• ${esc(last4)}</span>
-          </div>
-          <div class="relative z-10 flex items-center justify-between">
-            <span class="text-[9px] uppercase tracking-wider font-semibold" style="color:${skin.muted};">FinWise Wallet</span>
-            <span class="text-xs font-black italic uppercase">${esc(network)}</span>
-          </div>
-        `;
+        const draftCard = {
+          id: 'editor_preview',
+          bankName: document.getElementById('cardBankSelect').value || 'Maybank',
+          nickname: document.getElementById('cardNicknameInput').value.trim() || ((document.getElementById('cardBankSelect').value || 'Maybank') + ' Card'),
+          cardType: document.getElementById('cardTypeSelect').value || 'credit',
+          network: document.getElementById('cardNetworkSelect').value || 'Visa',
+          last4: (document.getElementById('cardLast4Input').value || '4821').padStart(4, '0'),
+          creditLimit: Number(document.getElementById('cardLimitInput').value) || 10000,
+          currentBalance: Number(document.getElementById('cardBalanceInput').value) || 0,
+          statementDay: Number(document.getElementById('cardStatementDayInput').value) || 15,
+          dueDay: Number(document.getElementById('cardDueDayInput').value) || 5,
+          skinId: editorSkinId,
+          customSkin: editorCustomSkin
+        };
+        previewEl.innerHTML = renderCardFaceHtml(draftCard, CW.computePortfolioMetrics(allCards), { mini: false });
       };
 
       window.openCardModal = function (cardId) {
@@ -1107,19 +1604,17 @@
         document.getElementById('cardAnnualFeeInput').value = existing ? existing.annualFee : 0;
         document.getElementById('cardNotesInput').value = existing ? existing.notes : '';
 
-        selectedSkinId = existing ? existing.skinId : CW.CARD_SKINS[0].id;
+        editorSkinId = existing ? existing.skinId : CW.CARD_SKINS[0].id;
+        editorCustomSkin = existing && existing.customSkin ? { ...existing.customSkin } : null;
         populateSharedGroupOptions(existing ? existing.sharedLimitGroupId : '');
-        renderSkinSwatches();
         toggleCreditFields();
         updateCardPreview();
 
-        const modal = document.getElementById('cardEditorModal');
-        modal.classList.remove('hidden', 'fw-modal-closing');
+        document.getElementById('cardEditorModal').classList.remove('hidden');
       };
 
       window.closeCardModal = function () {
-        const modal = document.getElementById('cardEditorModal');
-        modal.classList.add('hidden');
+        document.getElementById('cardEditorModal').classList.add('hidden');
       };
 
       window.handleSaveCard = function (event) {
@@ -1160,7 +1655,8 @@
           cardType,
           network,
           last4,
-          skinId: selectedSkinId,
+          skinId: editorSkinId,
+          customSkin: editorSkinId === 'custom-diy' ? editorCustomSkin : null,
           creditLimit,
           currentBalance,
           statementDay,
@@ -1177,6 +1673,7 @@
         } else {
           allCards = CW.saveCards([...allCards, payload]);
           activeStackIndex = getFilteredCards().length - 1;
+          isDetailExpanded = true;
           showToast('Card added to wallet');
         }
 
@@ -1184,24 +1681,13 @@
         renderWallet();
       };
 
-      window.openPhase2Preview = function (extKey) {
-        const ext = CW.extensions[extKey];
-        if (!ext) return;
-        if (typeof ext.handler === 'function') {
-          ext.handler();
-          return;
+      // Re-compute stacked deck stage height smoothly on viewport resize
+      window.addEventListener('resize', () => {
+        if (viewMode === 'stacked' && getFilteredCards().length > 0) {
+          renderWallet();
         }
-        document.getElementById('phase2Title').textContent = ext.label;
-        document.getElementById('phase2Description').textContent = ext.description;
-        document.getElementById('phase2Icon').textContent = extKey === 'ocrScanner' ? 'document_scanner' : 'palette';
-        document.getElementById('phase2Modal').classList.remove('hidden');
-      };
+      });
 
-      window.closePhase2Modal = function () {
-        document.getElementById('phase2Modal').classList.add('hidden');
-      };
-
-      // Init: ensure authenticated session exists
       document.addEventListener('DOMContentLoaded', () => {
         const activeEmail = localStorage.getItem('finwise_user_email');
         const activeSession = localStorage.getItem('finwise_session');

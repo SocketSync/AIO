@@ -1,92 +1,242 @@
 /**
- * FinWise ArkFlow-Style Digital Card Wallet Module (Phase 1 MVP)
- * - ISO/IEC 7810 ID-1 card proportions (~1.586:1)
- * - Stacked Wallet View (tap/swipe) + Card Wall Grid View
+ * FinWise ArkFlow-Style Digital Card Wallet Engine (Upgraded Interactive Edition)
+ * - 18 curated original SVG/CSS card skins across 4 categories + Custom DIY (2-color gradient / local image + contrast toggle)
+ * - Realistic ISO/IEC 7810 ID-1 card proportions (1.586:1)
  * - Shared Credit Limit Grouping (sharedLimitGroupId: limit counted once, balances summed)
- * - Dynamic Recurring Billing Cycle & Smart Due Reminders (suppressed when balance <= 0)
- * - Per-user localStorage isolation (demo@finwise-app.xyz seeded cleanly)
- * - Clean Phase 2 extension registry (Card OCR Scan & DIY Card Studio export)
+ * - Dynamic Recurring Billing Cycle & Smart Due Reminders (suppressed automatically when currentBalance <= 0)
+ * - Privacy Mode (masks balances & last 4 digits)
+ * - Strict per-user localStorage isolation (demo@finwise-app.xyz seeded cleanly)
  */
 (function (global) {
   'use strict';
 
   const STORAGE_PREFIX = 'finwise_card_wallet_v1_';
+  const PRIVACY_KEY = 'finwise_card_wallet_privacy_v1';
   const DEMO_EMAIL = 'demo@finwise-app.xyz';
 
+  const SKIN_CATEGORIES = [
+    { id: 'classic', label: 'Classic & Banks' },
+    { id: 'metallic', label: 'Metallic / Titanium' },
+    { id: 'mesh', label: 'Mesh Gradients' },
+    { id: 'minimal', label: 'Minimal Solid' },
+    { id: 'diy', label: 'Custom DIY' }
+  ];
+
+  // Original subtle inline SVG textures for card faces (data-URI encoded, zero external assets)
+  const SVG_PATTERNS = {
+    waves: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 252'%3E%3Cpath d='M-20 190 Q100 110 220 175 T420 140 L420 260 L-20 260 Z' fill='rgba(255,255,255,0.08)'/%3E%3Cpath d='M-20 220 Q130 145 250 205 T420 175 L420 260 L-20 260 Z' fill='rgba(255,255,255,0.06)'/%3E%3C/svg%3E")`,
+    brushed: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg stroke='rgba(255,255,255,0.09)' stroke-width='0.6'%3E%3Cline x1='0' y1='10' x2='120' y2='10'/%3E%3Cline x1='0' y1='26' x2='120' y2='26'/%3E%3Cline x1='0' y1='44' x2='120' y2='44'/%3E%3Cline x1='0' y1='64' x2='120' y2='64'/%3E%3Cline x1='0' y1='82' x2='120' y2='82'/%3E%3Cline x1='0' y1='104' x2='120' y2='104'/%3E%3C/g%3E%3C/svg%3E")`,
+    arcs: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 252'%3E%3Ccircle cx='330' cy='30' r='135' fill='none' stroke='rgba(255,255,255,0.14)' stroke-width='1.5'/%3E%3Ccircle cx='330' cy='30' r='95' fill='none' stroke='rgba(255,255,255,0.10)' stroke-width='1.2'/%3E%3Ccircle cx='330' cy='30' r='55' fill='none' stroke='rgba(255,255,255,0.08)' stroke-width='1'/%3E%3C/svg%3E")`,
+    guilloche: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 252'%3E%3Cpath d='M0 60 C100 10 300 110 400 60 M0 95 C100 45 300 145 400 95 M0 130 C100 80 300 180 400 130 M0 165 C100 115 300 215 400 165' fill='none' stroke='rgba(255,255,255,0.10)' stroke-width='1.2'/%3E%3C/svg%3E")`,
+    diagonal: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 252'%3E%3Cpolygon points='230,0 400,0 400,252 140,252' fill='rgba(255,255,255,0.06)'/%3E%3Cpolygon points='300,0 400,0 400,190' fill='rgba(255,255,255,0.05)'/%3E%3C/svg%3E")`
+  };
+
+  // 18 Curated Original Skins across 4 Categories
   const CARD_SKINS = [
+    // a) Classic & Bank-Inspired (7)
     {
-      id: 'obsidian-gold',
-      name: 'Obsidian Gold',
-      bg: 'linear-gradient(135deg, #111827 0%, #1F2937 52%, #785A28 100%)',
-      accent: '#FCD34D',
-      text: '#FFFFFF',
-      muted: 'rgba(255,255,255,0.74)',
-      border: 'rgba(252,211,77,0.32)'
+      id: 'bank-maybank',
+      category: 'classic',
+      name: 'Maybank Gold',
+      bg: 'linear-gradient(135deg, #111827 0%, #1F2937 46%, #A16207 82%, #EAB308 100%)',
+      pattern: SVG_PATTERNS.diagonal,
+      textTone: 'light',
+      accent: '#FDE047',
+      border: 'rgba(253,224,71,0.38)'
     },
     {
-      id: 'midnight-sapphire',
-      name: 'Midnight Sapphire',
-      bg: 'linear-gradient(135deg, #0B2559 0%, #1E3A8A 55%, #1D4ED8 100%)',
-      accent: '#93C5FD',
-      text: '#FFFFFF',
-      muted: 'rgba(255,255,255,0.76)',
-      border: 'rgba(147,197,253,0.32)'
-    },
-    {
-      id: 'crimson-reserve',
-      name: 'Crimson Reserve',
-      bg: 'linear-gradient(135deg, #7F1D1D 0%, #B91C1C 55%, #DC2626 100%)',
+      id: 'bank-cimb',
+      category: 'classic',
+      name: 'CIMB Crimson',
+      bg: 'linear-gradient(135deg, #6B0F1A 0%, #B91C1C 52%, #DC2626 100%)',
+      pattern: SVG_PATTERNS.arcs,
+      textTone: 'light',
       accent: '#FCA5A5',
-      text: '#FFFFFF',
-      muted: 'rgba(255,255,255,0.78)',
-      border: 'rgba(252,165,165,0.3)'
+      border: 'rgba(252,165,165,0.34)'
     },
     {
-      id: 'emerald-wealth',
-      name: 'Emerald Wealth',
-      bg: 'linear-gradient(135deg, #064E3B 0%, #047857 52%, #0D9488 100%)',
+      id: 'bank-public',
+      category: 'classic',
+      name: 'Public Heritage',
+      bg: 'linear-gradient(135deg, #450A0A 0%, #881337 54%, #BE123C 100%)',
+      pattern: SVG_PATTERNS.waves,
+      textTone: 'light',
+      accent: '#FDA4AF',
+      border: 'rgba(253,164,175,0.32)'
+    },
+    {
+      id: 'bank-hlb',
+      category: 'classic',
+      name: 'HLB Cobalt',
+      bg: 'linear-gradient(135deg, #0B2559 0%, #1D4ED8 55%, #0284C7 100%)',
+      pattern: SVG_PATTERNS.diagonal,
+      textTone: 'light',
+      accent: '#93C5FD',
+      border: 'rgba(147,197,253,0.36)'
+    },
+    {
+      id: 'bank-rhb',
+      category: 'classic',
+      name: 'RHB Horizon',
+      bg: 'linear-gradient(135deg, #0C4A6E 0%, #0284C7 55%, #38BDF8 100%)',
+      pattern: SVG_PATTERNS.waves,
+      textTone: 'light',
+      accent: '#BAE6FD',
+      border: 'rgba(186,230,253,0.36)'
+    },
+    {
+      id: 'bank-tng',
+      category: 'classic',
+      name: 'TNG Azure',
+      bg: 'linear-gradient(135deg, #075985 0%, #0070BA 52%, #06B6D4 100%)',
+      pattern: SVG_PATTERNS.arcs,
+      textTone: 'light',
+      accent: '#A5F3FC',
+      border: 'rgba(165,243,252,0.38)'
+    },
+    {
+      id: 'bank-cash',
+      category: 'classic',
+      name: 'Cash Emerald',
+      bg: 'linear-gradient(135deg, #064E3B 0%, #047857 52%, #10B981 100%)',
+      pattern: SVG_PATTERNS.guilloche,
+      textTone: 'light',
       accent: '#6EE7B7',
-      text: '#FFFFFF',
-      muted: 'rgba(255,255,255,0.78)',
-      border: 'rgba(110,231,183,0.32)'
+      border: 'rgba(110,231,183,0.36)'
+    },
+
+    // b) Metallic / Titanium (4)
+    {
+      id: 'metal-silver',
+      category: 'metallic',
+      name: 'Brushed Silver',
+      bg: 'linear-gradient(135deg, #E2E8F0 0%, #F8FAFC 38%, #CBD5E1 68%, #94A3B8 100%)',
+      pattern: SVG_PATTERNS.brushed,
+      textTone: 'dark',
+      metallicSheen: true,
+      accent: '#0F172A',
+      border: 'rgba(15,23,42,0.18)'
     },
     {
-      id: 'titanium-silver',
-      name: 'Titanium Silver',
-      bg: 'linear-gradient(135deg, #334155 0%, #64748B 52%, #94A3B8 100%)',
-      accent: '#F8FAFC',
-      text: '#FFFFFF',
-      muted: 'rgba(255,255,255,0.82)',
-      border: 'rgba(248,250,252,0.35)'
+      id: 'metal-black',
+      category: 'metallic',
+      name: 'Matte Black',
+      bg: 'linear-gradient(135deg, #09090B 0%, #18181B 48%, #27272A 82%, #0F172A 100%)',
+      pattern: SVG_PATTERNS.brushed,
+      textTone: 'light',
+      metallicSheen: true,
+      accent: '#E4E4E7',
+      border: 'rgba(255,255,255,0.2)'
     },
     {
-      id: 'sunset-copper',
-      name: 'Sunset Copper',
-      bg: 'linear-gradient(135deg, #7C2D12 0%, #C2410C 52%, #EA580C 100%)',
-      accent: '#FDBA74',
-      text: '#FFFFFF',
-      muted: 'rgba(255,255,255,0.8)',
-      border: 'rgba(253,186,116,0.32)'
+      id: 'metal-rosegold',
+      category: 'metallic',
+      name: 'Rose Gold',
+      bg: 'linear-gradient(135deg, #884A4A 0%, #C88B83 45%, #E8BFB8 75%, #9D635C 100%)',
+      pattern: SVG_PATTERNS.brushed,
+      textTone: 'light',
+      metallicSheen: true,
+      accent: '#FFF1F2',
+      border: 'rgba(255,241,242,0.38)'
     },
     {
-      id: 'royal-amethyst',
-      name: 'Royal Amethyst',
-      bg: 'linear-gradient(135deg, #3B0764 0%, #6D28D9 54%, #7C3AED 100%)',
-      accent: '#DDD6FE',
-      text: '#FFFFFF',
-      muted: 'rgba(255,255,255,0.78)',
-      border: 'rgba(221,214,254,0.32)'
+      id: 'metal-graphite',
+      category: 'metallic',
+      name: 'Deep Graphite',
+      bg: 'linear-gradient(135deg, #1E293B 0%, #334155 48%, #475569 78%, #1E293B 100%)',
+      pattern: SVG_PATTERNS.brushed,
+      textTone: 'light',
+      metallicSheen: true,
+      accent: '#CBD5E1',
+      border: 'rgba(203,213,225,0.32)'
+    },
+
+    // c) Mesh Gradients (4)
+    {
+      id: 'mesh-ocean',
+      category: 'mesh',
+      name: 'Ocean Blue',
+      bg: 'radial-gradient(at 15% 15%, #38BDF8 0px, transparent 52%), radial-gradient(at 88% 20%, #6366F1 0px, transparent 50%), radial-gradient(at 72% 90%, #0EA5E9 0px, transparent 55%), linear-gradient(135deg, #0B2559 0%, #0F172A 100%)',
+      pattern: '',
+      textTone: 'light',
+      accent: '#BAE6FD',
+      border: 'rgba(186,230,253,0.34)'
     },
     {
-      id: 'carbon-stealth',
-      name: 'Carbon Stealth',
-      bg: 'linear-gradient(135deg, #090D16 0%, #1E293B 60%, #0F172A 100%)',
-      accent: '#38BDF8',
-      text: '#FFFFFF',
-      muted: 'rgba(226,232,240,0.74)',
-      border: 'rgba(148,163,184,0.28)'
+      id: 'mesh-aurora',
+      category: 'mesh',
+      name: 'Aurora Violet',
+      bg: 'radial-gradient(at 18% 18%, #A855F7 0px, transparent 54%), radial-gradient(at 86% 24%, #EC4899 0px, transparent 50%), radial-gradient(at 40% 95%, #22D3EE 0px, transparent 54%), linear-gradient(135deg, #1E1B4B 0%, #312E81 100%)',
+      pattern: '',
+      textTone: 'light',
+      accent: '#F5D0FE',
+      border: 'rgba(245,208,254,0.36)'
+    },
+    {
+      id: 'mesh-sunset',
+      category: 'mesh',
+      name: 'Sunset Coral',
+      bg: 'radial-gradient(at 16% 18%, #FB923C 0px, transparent 55%), radial-gradient(at 85% 22%, #F43F5E 0px, transparent 52%), radial-gradient(at 70% 92%, #A855F7 0px, transparent 54%), linear-gradient(135deg, #7C2D12 0%, #4C1D95 100%)',
+      pattern: '',
+      textTone: 'light',
+      accent: '#FED7AA',
+      border: 'rgba(254,215,170,0.36)'
+    },
+    {
+      id: 'mesh-jade',
+      category: 'mesh',
+      name: 'Emerald Jade',
+      bg: 'radial-gradient(at 18% 20%, #34D399 0px, transparent 54%), radial-gradient(at 85% 22%, #14B8A6 0px, transparent 52%), radial-gradient(at 70% 90%, #0284C7 0px, transparent 56%), linear-gradient(135deg, #022C22 0%, #064E3B 100%)',
+      pattern: '',
+      textTone: 'light',
+      accent: '#A7F3D0',
+      border: 'rgba(167,243,208,0.35)'
+    },
+
+    // d) Minimal Solid (3)
+    {
+      id: 'minimal-ivory',
+      category: 'minimal',
+      name: 'Warm Ivory',
+      bg: 'linear-gradient(180deg, #FDFBF7 0%, #F3EFE6 100%)',
+      pattern: '',
+      textTone: 'dark',
+      accent: '#1E293B',
+      border: 'rgba(15,23,42,0.14)'
+    },
+    {
+      id: 'minimal-navy',
+      category: 'minimal',
+      name: 'FinWise Ink',
+      bg: 'linear-gradient(180deg, #0B2559 0%, #081C44 100%)',
+      pattern: '',
+      textTone: 'light',
+      accent: '#93C5FD',
+      border: 'rgba(255,255,255,0.18)'
+    },
+    {
+      id: 'minimal-slate',
+      category: 'minimal',
+      name: 'Nordic Slate',
+      bg: 'linear-gradient(180deg, #334155 0%, #1E293B 100%)',
+      pattern: '',
+      textTone: 'light',
+      accent: '#CBD5E1',
+      border: 'rgba(255,255,255,0.18)'
     }
   ];
+
+  // Legacy skin ID fallback mapping so existing saved cards upgrade seamlessly
+  const LEGACY_SKIN_MAP = {
+    'obsidian-gold': 'bank-maybank',
+    'midnight-sapphire': 'bank-hlb',
+    'crimson-reserve': 'bank-cimb',
+    'emerald-wealth': 'bank-cash',
+    'titanium-silver': 'metal-silver',
+    'sunset-copper': 'mesh-sunset',
+    'royal-amethyst': 'mesh-aurora',
+    'carbon-stealth': 'metal-black'
+  };
 
   const NETWORK_OPTIONS = ['Visa', 'Mastercard', 'Amex', 'MyDebit', 'UnionPay'];
 
@@ -114,6 +264,21 @@
     return STORAGE_PREFIX + email.replace(/[^a-z0-9]/g, '_');
   }
 
+  function isPrivacyMode() {
+    try {
+      return localStorage.getItem(PRIVACY_KEY) === 'true';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function setPrivacyMode(enabled) {
+    try {
+      localStorage.setItem(PRIVACY_KEY, enabled ? 'true' : 'false');
+    } catch (_) {}
+    return Boolean(enabled);
+  }
+
   function buildDemoCards() {
     return [
       {
@@ -123,7 +288,8 @@
         cardType: 'credit',
         network: 'Amex',
         last4: '4821',
-        skinId: 'obsidian-gold',
+        skinId: 'bank-maybank',
+        customSkin: null,
         creditLimit: 12000,
         currentBalance: 1420.50,
         statementDay: 15,
@@ -140,7 +306,8 @@
         cardType: 'credit',
         network: 'Visa',
         last4: '9034',
-        skinId: 'midnight-sapphire',
+        skinId: 'mesh-ocean',
+        customSkin: null,
         creditLimit: 12000,
         currentBalance: 680.00,
         statementDay: 15,
@@ -157,7 +324,8 @@
         cardType: 'credit',
         network: 'Mastercard',
         last4: '3319',
-        skinId: 'crimson-reserve',
+        skinId: 'bank-cimb',
+        customSkin: null,
         creditLimit: 8000,
         currentBalance: 0,
         statementDay: 20,
@@ -170,11 +338,12 @@
       {
         id: 'card_demo_gx_debit',
         bankName: 'GXBank',
-        nickname: 'GX Card',
+        nickname: 'GX Titanium Debit',
         cardType: 'debit',
         network: 'Mastercard',
         last4: '7712',
-        skinId: 'royal-amethyst',
+        skinId: 'metal-silver',
+        customSkin: null,
         creditLimit: 0,
         currentBalance: 0,
         statementDay: 1,
@@ -183,6 +352,24 @@
         sharedLimitGroupId: '',
         sharedLimitGroupName: '',
         notes: '1% unlimited cashback on overseas & local debit spend.'
+      },
+      {
+        id: 'card_demo_tng_ewallet',
+        bankName: "Touch 'n Go eWallet",
+        nickname: 'TNG Visa Card',
+        cardType: 'prepaid',
+        network: 'Visa',
+        last4: '2058',
+        skinId: 'bank-tng',
+        customSkin: null,
+        creditLimit: 0,
+        currentBalance: 0,
+        statementDay: 1,
+        dueDay: 1,
+        annualFee: 0,
+        sharedLimitGroupId: '',
+        sharedLimitGroupName: '',
+        notes: 'Numberless prepaid Visa linked directly to TNG eWallet balance.'
       }
     ];
   }
@@ -199,10 +386,35 @@
     return Math.round(n * 100) / 100;
   }
 
+  function normalizeCustomSkin(cs) {
+    if (!cs || typeof cs !== 'object') return null;
+    const mode = cs.mode === 'image' ? 'image' : 'gradient';
+    const textTone = cs.textTone === 'dark' ? 'dark' : 'light';
+    const angle = Number.isFinite(Number(cs.angle)) ? Number(cs.angle) : 135;
+    return {
+      mode,
+      color1: /^#[0-9a-f]{3,8}$/i.test(String(cs.color1 || '')) ? String(cs.color1) : '#0B2559',
+      color2: /^#[0-9a-f]{3,8}$/i.test(String(cs.color2 || '')) ? String(cs.color2) : '#0D9488',
+      angle,
+      imageDataUrl: typeof cs.imageDataUrl === 'string' && cs.imageDataUrl.startsWith('data:image/')
+        ? cs.imageDataUrl
+        : '',
+      textTone
+    };
+  }
+
+  function resolveSkinId(rawSkinId, idx) {
+    if (rawSkinId === 'custom-diy') return 'custom-diy';
+    if (LEGACY_SKIN_MAP[rawSkinId]) return LEGACY_SKIN_MAP[rawSkinId];
+    if (CARD_SKINS.some(s => s.id === rawSkinId)) return rawSkinId;
+    return CARD_SKINS[idx % CARD_SKINS.length].id;
+  }
+
   function normalizeCard(raw, idx) {
     if (!raw || typeof raw !== 'object') return null;
     const cardType = ['credit', 'debit', 'prepaid'].includes(raw.cardType) ? raw.cardType : 'credit';
-    const skinId = CARD_SKINS.some(s => s.id === raw.skinId) ? raw.skinId : CARD_SKINS[idx % CARD_SKINS.length].id;
+    const skinId = resolveSkinId(raw.skinId, idx);
+    const customSkin = normalizeCustomSkin(raw.customSkin);
     const last4Clean = String(raw.last4 || '').replace(/\D/g, '').slice(-4).padStart(4, '0');
     const sharedId = String(raw.sharedLimitGroupId || '').trim();
     return {
@@ -212,7 +424,8 @@
       cardType: cardType,
       network: NETWORK_OPTIONS.includes(raw.network) ? raw.network : 'Visa',
       last4: last4Clean || '0000',
-      skinId: skinId,
+      skinId: (skinId === 'custom-diy' && !customSkin) ? CARD_SKINS[0].id : skinId,
+      customSkin: customSkin,
       creditLimit: cardType === 'credit' ? sanitizeMoney(raw.creditLimit) : 0,
       currentBalance: sanitizeMoney(raw.currentBalance),
       statementDay: clampDay(raw.statementDay, 15),
@@ -255,13 +468,101 @@
   }
 
   function getSkin(skinId) {
-    return CARD_SKINS.find(s => s.id === skinId) || CARD_SKINS[0];
+    const mapped = LEGACY_SKIN_MAP[skinId] || skinId;
+    return CARD_SKINS.find(s => s.id === mapped) || CARD_SKINS[0];
   }
 
-  function formatMoney(amount) {
+  /**
+   * Resolves concrete CSS styling + text contrast tokens for any card (preset or Custom DIY).
+   */
+  function resolveCardVisual(card) {
+    const useCustom = card && card.skinId === 'custom-diy' && card.customSkin;
+    if (useCustom) {
+      const cs = normalizeCustomSkin(card.customSkin);
+      const isDarkText = cs.textTone === 'dark';
+      const hasImage = cs.mode === 'image' && Boolean(cs.imageDataUrl);
+      const bgStyle = hasImage
+        ? `background-image: linear-gradient(135deg, ${isDarkText ? 'rgba(255,255,255,0.48), rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.52), rgba(15,23,42,0.28)'}), url('${cs.imageDataUrl}'); background-size: cover; background-position: center;`
+        : `background: linear-gradient(${cs.angle}deg, ${cs.color1} 0%, ${cs.color2} 100%);`;
+      return {
+        bgStyle,
+        pattern: '',
+        metallicSheen: false,
+        isDarkText,
+        textColor: isDarkText ? '#0F172A' : '#FFFFFF',
+        mutedColor: isDarkText ? 'rgba(15,23,42,0.72)' : 'rgba(255,255,255,0.78)',
+        borderColor: isDarkText ? 'rgba(15,23,42,0.18)' : 'rgba(255,255,255,0.26)',
+        innerHighlight: isDarkText ? 'inset 0 1px 0 rgba(255,255,255,0.65)' : 'inset 0 1px 0 rgba(255,255,255,0.28)',
+        skinLabel: hasImage ? 'Custom Photo' : 'Custom Gradient'
+      };
+    }
+
+    const skin = getSkin(card ? card.skinId : CARD_SKINS[0].id);
+    const isDarkText = skin.textTone === 'dark';
+    const bgStyle = skin.pattern
+      ? `background-image: ${skin.pattern}, ${skin.bg}; background-size: cover, cover; background-position: center, center;`
+      : `background: ${skin.bg};`;
+
+    return {
+      bgStyle,
+      pattern: skin.pattern || '',
+      metallicSheen: Boolean(skin.metallicSheen),
+      isDarkText,
+      textColor: isDarkText ? '#0F172A' : '#FFFFFF',
+      mutedColor: isDarkText ? 'rgba(15,23,42,0.68)' : 'rgba(255,255,255,0.78)',
+      borderColor: skin.border || (isDarkText ? 'rgba(15,23,42,0.16)' : 'rgba(255,255,255,0.24)'),
+      innerHighlight: isDarkText ? 'inset 0 1px 0 rgba(255,255,255,0.75)' : 'inset 0 1px 0 rgba(255,255,255,0.28)',
+      skinLabel: skin.name
+    };
+  }
+
+  /**
+   * Compresses a user-selected local image file to a lightweight 1.586:1 JPEG data URL
+   * so custom DIY card photos stay crisp without exceeding localStorage quotas.
+   */
+  function compressCardImage(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type || !file.type.startsWith('image/')) {
+        reject(new Error('Please select a valid image file.'));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Unable to read selected image.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Unable to decode selected image.'));
+        img.onload = () => {
+          const targetW = 720;
+          const targetH = Math.round(targetW / 1.586);
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext('2d');
+          // Center-crop cover fit
+          const imgRatio = img.width / img.height;
+          const targetRatio = targetW / targetH;
+          let sx = 0, sy = 0, sw = img.width, sh = img.height;
+          if (imgRatio > targetRatio) {
+            sw = img.height * targetRatio;
+            sx = (img.width - sw) / 2;
+          } else {
+            sh = img.width / targetRatio;
+            sy = (img.height - sh) / 2;
+          }
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+          resolve(canvas.toDataURL('image/jpeg', 0.78));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function formatMoney(amount, masked) {
+    const currency = localStorage.getItem('finwise_currency') || 'RM';
+    if (masked) return currency + ' •••••';
     const val = Number(amount);
     const safe = Number.isFinite(val) ? val : 0;
-    const currency = localStorage.getItem('finwise_currency') || 'RM';
     if (global.FinWiseCurrency && typeof global.FinWiseCurrency.formatCurrency === 'function') {
       return global.FinWiseCurrency.formatCurrency(safe, currency);
     }
@@ -269,6 +570,11 @@
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     });
+  }
+
+  function formatLast4(last4, masked) {
+    if (masked) return '•••• ••••';
+    return '•••• ' + String(last4 || '0000').slice(-4).padStart(4, '0');
   }
 
   function daysInMonth(year, monthIndex) {
@@ -296,10 +602,6 @@
     return date.toLocaleDateString('en-MY', { month: 'short', day: 'numeric' });
   }
 
-  /**
-   * Computes recurring billing cycle dates & smart due-date reminder state.
-   * When currentBalance <= 0, due-date reminders are suppressed ("Paid Off").
-   */
   function computeBillingCycle(card, referenceDate) {
     if (!card || card.cardType !== 'credit') {
       return {
@@ -356,12 +658,6 @@
     };
   }
 
-  /**
-   * Aggregates portfolio metrics respecting sharedLimitGroupId:
-   * - Each unique sharedLimitGroupId counts its credit limit ONCE (max limit in group)
-   * - Balances of all cards in the same shared group are SUMMED
-   * - Ungrouped credit cards contribute their individual limit and balance
-   */
   function computePortfolioMetrics(cards, referenceDate) {
     const list = Array.isArray(cards) ? cards : [];
     const creditCards = list.filter(c => c.cardType === 'credit');
@@ -439,6 +735,7 @@
     if (!card || card.cardType !== 'credit') {
       return {
         isShared: false,
+        hasGroupId: false,
         poolName: '',
         poolCount: 1,
         effectiveLimit: 0,
@@ -478,28 +775,29 @@
     if (global.FinWiseAccountPicker && typeof global.FinWiseAccountPicker.findAccountByName === 'function') {
       const acc = global.FinWiseAccountPicker.findAccountByName(bankName);
       if (acc && typeof global.FinWiseAccountPicker.renderLogoHtml === 'function') {
-        return global.FinWiseAccountPicker.renderLogoHtml(acc, size || 'md');
+        return global.FinWiseAccountPicker.renderLogoHtml(acc, size || 'sm');
       }
     }
     const initials = String(bankName || 'BK').trim().slice(0, 2).toUpperCase();
-    return `<span class="w-8 h-8 rounded-lg bg-white/20 border border-white/30 text-white text-xs font-extrabold flex items-center justify-center shrink-0">${initials}</span>`;
+    return `<span class="w-6 h-6 rounded-md bg-slate-900 text-white text-[10px] font-extrabold flex items-center justify-center shrink-0">${initials}</span>`;
   }
 
   function getAvailableBanks() {
     if (global.FinWiseAccountPicker && typeof global.FinWiseAccountPicker.getAccounts === 'function') {
-      return global.FinWiseAccountPicker.getAccounts().filter(a => a && a.type !== 'Cash');
+      return global.FinWiseAccountPicker.getAccounts();
     }
     return [
+      { id: 'acc_cash', name: 'Cash', type: 'Cash' },
       { id: 'acc_bank_mbb', name: 'Maybank', type: 'Bank' },
       { id: 'acc_bank_cimb', name: 'CIMB Bank', type: 'Bank' },
       { id: 'acc_bank_pbb', name: 'Public Bank', type: 'Bank' },
       { id: 'acc_bank_rhb', name: 'RHB Bank', type: 'Bank' },
       { id: 'acc_bank_hlb', name: 'Hong Leong Bank', type: 'Bank' },
+      { id: 'acc_ewallet_tng', name: "Touch 'n Go eWallet", type: 'E-Wallet' },
       { id: 'acc_digibank_gx', name: 'GXBank', type: 'Digital Bank' }
     ];
   }
 
-  // Phase 2 Extension Hooks (Card OCR & DIY Card Studio Export)
   const extensions = {
     ocrScanner: {
       status: 'phase-2',
@@ -509,20 +807,26 @@
     },
     cardStudio: {
       status: 'phase-2',
-      label: 'DIY Card Studio',
-      description: 'Design bespoke card artwork with custom background photos, typography presets, holographic foils, and 1-tap high-res PNG export.',
+      label: 'DIY Card Studio Export',
+      description: 'Export your custom-designed digital card as a high-resolution PNG share card or Apple Wallet style pass.',
       handler: null
     }
   };
 
   global.FinWiseCardWallet = {
+    SKIN_CATEGORIES,
     CARD_SKINS,
     NETWORK_OPTIONS,
     loadCards,
     saveCards,
     buildDemoCards,
     getSkin,
+    resolveCardVisual,
+    compressCardImage,
+    isPrivacyMode,
+    setPrivacyMode,
     formatMoney,
+    formatLast4,
     computeBillingCycle,
     computePortfolioMetrics,
     getCardLimitContext,
