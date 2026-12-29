@@ -15,6 +15,7 @@ import 'screens/main_navigation_shell.dart';
 import 'screens/add_transaction_screen.dart';
 import 'screens/receipt_scanner_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/privacy_policy_screen.dart';
 import 'screens/card_wallet_screen.dart';
 
 /// Application entry point (AIO-67, AIO-79).
@@ -238,6 +239,11 @@ class _FinWiseAppState extends State<FinWiseApp> {
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => const ForgotPasswordScreen(),
+        );
+      case '/privacy-policy':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const PrivacyPolicyScreen(),
         );
       case '/dashboard':
         return MaterialPageRoute<void>(

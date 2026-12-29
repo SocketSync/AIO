@@ -744,6 +744,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ],
                                   ),
                                 ),
+                                ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 14),
+                                  leading: Icon(
+                                    Icons.privacy_tip_outlined,
+                                    color: isDark
+                                        ? const Color(0xFF93C5FD)
+                                        : AppColors.primary,
+                                  ),
+                                  title: const Text(
+                                    'Privacy Policy',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  subtitle: const Text(
+                                    'How FinWise collects and uses your data',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                  trailing:
+                                      const Icon(Icons.chevron_right_rounded),
+                                  onTap: () => Navigator.of(context)
+                                      .pushNamed('/privacy-policy'),
+                                ),
 
                                 // Row 7: Danger Zone (Clean Dark-Rose Styling in Dark Mode)
                                 _AccordionRow(
