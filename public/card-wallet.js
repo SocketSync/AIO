@@ -1,11 +1,13 @@
 /**
- * FinWise ArkFlow-Style Digital Card Wallet Engine
- * - Starts cleanly empty (0 cards / RM 0.00) — no hardcoded mock cards on load
- * - 18 curated 100% OPAQUE card skins across 4 categories + Custom DIY (2-color gradient / local image + contrast toggle)
- * - Strict solid opaque baseColor + zero attribute-breaking quotes in inline styles
+ * FinWise Luxury Digital Card Wallet Engine (arkLab / Apple Wallet Edition)
+ * - Starts cleanly empty (0 cards / RM 0.00) — zero hardcoded sample cards
+ * - Centralized CARD_SKIN_CATALOG supporting full-bleed /card-skins/<filename>.png artwork
+ * - Graceful high-class procedural metallic/matte fallback textures (Brushed Titanium, Obsidian Matte Black,
+ *   Brushed Gold Foil, Midnight Carbon, Pearl Silver) — zero cheap bright gradients, zero broken images
+ * - Custom DIY Gallery upload (supports arkLab cards) + "Show Artwork Only (Minimal)" toggle
  * - Shared Credit Limit Grouping (sharedLimitGroupId: limit counted once, balances summed)
- * - Dynamic Recurring Billing Cycle & Smart Due Reminders (suppressed when currentBalance <= 0)
- * - Privacy Mode (masks balances & last 4 digits) & per-user localStorage isolation
+ * - Recurring Billing Cycle & Smart Due Reminders (suppressed automatically when currentBalance <= 0)
+ * - Privacy Mode & strict per-user localStorage isolation
  */
 (function (global) {
   'use strict';
@@ -22,245 +24,324 @@
     'card_demo_tng_ewallet'
   ]);
 
+  // Tracks missing /card-skins/*.png paths once per session to avoid repeated 404 requests
+  const failedSkinUrls = new Set();
+
   const SKIN_CATEGORIES = [
-    { id: 'classic', label: 'Classic & Banks' },
-    { id: 'metallic', label: 'Metallic / Titanium' },
-    { id: 'mesh', label: 'Mesh Gradients' },
-    { id: 'minimal', label: 'Minimal Solid' },
-    { id: 'diy', label: 'Custom DIY' }
+    { id: 'malaysia', label: 'Malaysia Luxury' },
+    { id: 'global', label: 'Global Prestige' },
+    { id: 'textures', label: 'Metal & Matte' },
+    { id: 'diy', label: 'Upload Custom' }
   ];
 
-  // Subtle decorative SVG overlays rendered inside dedicated inner overlay layers (never breaking inline style quotes)
-  const SVG_OVERLAY_MARKUP = {
-    waves: `<svg viewBox="0 0 400 252" preserveAspectRatio="none" class="w-full h-full" aria-hidden="true"><path d="M-20 190 Q100 110 220 175 T420 140 L420 260 L-20 260 Z" fill="rgba(255,255,255,0.08)"/><path d="M-20 220 Q130 145 250 205 T420 175 L420 260 L-20 260 Z" fill="rgba(255,255,255,0.06)"/></svg>`,
-    brushed: `<svg viewBox="0 0 400 252" preserveAspectRatio="none" class="w-full h-full" aria-hidden="true"><g stroke="rgba(255,255,255,0.09)" stroke-width="1"><line x1="0" y1="22" x2="400" y2="22"/><line x1="0" y1="54" x2="400" y2="54"/><line x1="0" y1="88" x2="400" y2="88"/><line x1="0" y1="126" x2="400" y2="126"/><line x1="0" y1="164" x2="400" y2="164"/><line x1="0" y1="202" x2="400" y2="202"/><line x1="0" y1="234" x2="400" y2="234"/></g></svg>`,
-    arcs: `<svg viewBox="0 0 400 252" preserveAspectRatio="none" class="w-full h-full" aria-hidden="true"><circle cx="330" cy="30" r="135" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/><circle cx="330" cy="30" r="95" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="1.2"/><circle cx="330" cy="30" r="55" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1"/></svg>`,
-    guilloche: `<svg viewBox="0 0 400 252" preserveAspectRatio="none" class="w-full h-full" aria-hidden="true"><path d="M0 60 C100 10 300 110 400 60 M0 95 C100 45 300 145 400 95 M0 130 C100 80 300 180 400 130 M0 165 C100 115 300 215 400 165" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="1.2"/></svg>`,
-    diagonal: `<svg viewBox="0 0 400 252" preserveAspectRatio="none" class="w-full h-full" aria-hidden="true"><polygon points="230,0 400,0 400,252 140,252" fill="rgba(255,255,255,0.07)"/><polygon points="300,0 400,0 400,190" fill="rgba(255,255,255,0.05)"/></svg>`
+  /**
+   * High-class procedural luxury material presets (100% opaque, fine metallic/matte finishes).
+   * Used both as standalone finishes and as graceful fallbacks when a /card-skins/*.png file
+   * has not been added to public/card-skins/ yet.
+   */
+  const PROCEDURAL_FINISHES = {
+    'obsidian-matte': {
+      baseColor: '#0C0E12',
+      bg: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.014) 0px, rgba(255,255,255,0.014) 1px, transparent 1px, transparent 3px), linear-gradient(145deg, #181B22 0%, #0E1015 48%, #07080B 100%)',
+      textTone: 'light',
+      chipTone: 'gold',
+      accent: '#D4AF37',
+      border: '#2A2F3A',
+      foilSheen: true
+    },
+    'brushed-titanium': {
+      baseColor: '#C5CCD4',
+      bg: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.22) 0px, rgba(255,255,255,0.22) 1px, rgba(15,23,42,0.03) 1px, rgba(15,23,42,0.03) 2px), linear-gradient(135deg, #B8C0CA 0%, #E2E7ED 36%, #C3CBD4 66%, #9AA4B0 100%)',
+      textTone: 'dark',
+      chipTone: 'silver',
+      accent: '#1E293B',
+      border: '#8E99A7',
+      foilSheen: true
+    },
+    'brushed-gold': {
+      baseColor: '#9E7B34',
+      bg: 'repeating-linear-gradient(90deg, rgba(255,250,230,0.16) 0px, rgba(255,250,230,0.16) 1px, rgba(70,45,5,0.04) 1px, rgba(70,45,5,0.04) 2px), linear-gradient(135deg, #8B6926 0%, #C7A455 38%, #DEC078 62%, #8F6C28 100%)',
+      textTone: 'dark',
+      chipTone: 'gold',
+      accent: '#231907',
+      border: '#D4B46A',
+      foilSheen: true
+    },
+    'midnight-carbon': {
+      baseColor: '#101521',
+      bg: 'repeating-linear-gradient(135deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 2px, transparent 2px, transparent 6px), linear-gradient(145deg, #1B2436 0%, #101624 52%, #090D16 100%)',
+      textTone: 'light',
+      chipTone: 'silver',
+      accent: '#94A3B8',
+      border: '#2B3548',
+      foilSheen: true
+    },
+    'pearl-silver': {
+      baseColor: '#DCE1E8',
+      bg: 'repeating-linear-gradient(120deg, rgba(255,255,255,0.28) 0px, rgba(255,255,255,0.28) 1px, transparent 1px, transparent 4px), linear-gradient(145deg, #EEF1F5 0%, #DCE1E8 50%, #C7CFD9 100%)',
+      textTone: 'dark',
+      chipTone: 'silver',
+      accent: '#0F172A',
+      border: '#B6C0CE',
+      foilSheen: true
+    },
+    'bordeaux-velvet': {
+      baseColor: '#2B0B12',
+      bg: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.018) 0px, rgba(255,255,255,0.018) 1px, transparent 1px, transparent 3px), linear-gradient(145deg, #4A111D 0%, #2B0B12 54%, #1A060A 100%)',
+      textTone: 'light',
+      chipTone: 'gold',
+      accent: '#E2B890',
+      border: '#68202F',
+      foilSheen: true
+    },
+    'sapphire-reserve': {
+      baseColor: '#0C1A34',
+      bg: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.018) 0px, rgba(255,255,255,0.018) 1px, transparent 1px, transparent 3px), linear-gradient(145deg, #162E5C 0%, #0C1A34 55%, #071022 100%)',
+      textTone: 'light',
+      chipTone: 'silver',
+      accent: '#93C5FD',
+      border: '#26437A',
+      foilSheen: true
+    },
+    'palladium-gunmetal': {
+      baseColor: '#1B1F26',
+      bg: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 1px, transparent 1px, transparent 3px), linear-gradient(135deg, #2D333D 0%, #1C2028 48%, #101318 100%)',
+      textTone: 'light',
+      chipTone: 'silver',
+      accent: '#CBD5E1',
+      border: '#3F4754',
+      foilSheen: true
+    }
   };
 
-  // 18 Curated 100% Opaque Skins across 4 Categories
-  const CARD_SKINS = [
-    // Classic & Bank-Inspired (7)
+  /**
+   * Centralized CARD_SKIN_CATALOG:
+   * Drop real PNG artwork into public/card-skins/<filename> and it automatically renders
+   * full-bleed (object-cover). If absent, renders the paired luxury procedural finish.
+   */
+  const CARD_SKIN_CATALOG = [
+    // Malaysia Luxury (5)
     {
-      id: 'bank-maybank',
-      category: 'classic',
-      name: 'Maybank Gold',
-      baseColor: '#111827',
-      bg: 'linear-gradient(135deg, #111827 0%, #1F2937 46%, #A16207 82%, #D97706 100%)',
-      overlayKey: 'diagonal',
-      textTone: 'light',
-      accent: '#FDE047',
-      border: '#CA8A04'
+      id: 'maybank-world-elite',
+      category: 'malaysia',
+      name: 'Maybank World Elite',
+      issuer: 'Maybank',
+      tier: 'World Elite Mastercard',
+      imageUrl: '/card-skins/maybank-world-elite.png',
+      fallbackFinish: 'obsidian-matte',
+      accentColor: '#E5C158',
+      defaultNetwork: 'Mastercard'
     },
     {
-      id: 'bank-cimb',
-      category: 'classic',
-      name: 'CIMB Crimson',
-      baseColor: '#7F1D1D',
-      bg: 'linear-gradient(135deg, #6B0F1A 0%, #B91C1C 52%, #DC2626 100%)',
-      overlayKey: 'arcs',
-      textTone: 'light',
-      accent: '#FCA5A5',
-      border: '#EF4444'
+      id: 'cimb-preferred-world',
+      category: 'malaysia',
+      name: 'CIMB Preferred World',
+      issuer: 'CIMB Bank',
+      tier: 'Preferred World Debit',
+      imageUrl: '/card-skins/cimb-preferred-world.png',
+      fallbackFinish: 'bordeaux-velvet',
+      accentColor: '#E5B887',
+      defaultNetwork: 'Mastercard'
     },
     {
-      id: 'bank-public',
-      category: 'classic',
-      name: 'Public Heritage',
-      baseColor: '#4C0519',
-      bg: 'linear-gradient(135deg, #450A0A 0%, #881337 54%, #BE123C 100%)',
-      overlayKey: 'waves',
-      textTone: 'light',
-      accent: '#FDA4AF',
-      border: '#E11D48'
+      id: 'hsbc-premier',
+      category: 'malaysia',
+      name: 'HSBC Premier',
+      issuer: 'HSBC Bank Malaysia',
+      tier: 'Premier World',
+      imageUrl: '/card-skins/hsbc-premier.png',
+      fallbackFinish: 'palladium-gunmetal',
+      accentColor: '#DC2626',
+      defaultNetwork: 'Mastercard'
     },
     {
-      id: 'bank-hlb',
-      category: 'classic',
-      name: 'HLB Cobalt',
-      baseColor: '#0B2559',
-      bg: 'linear-gradient(135deg, #0B2559 0%, #1D4ED8 55%, #0284C7 100%)',
-      overlayKey: 'diagonal',
-      textTone: 'light',
-      accent: '#93C5FD',
-      border: '#3B82F6'
+      id: 'public-bank-infinite',
+      category: 'malaysia',
+      name: 'Public Bank Infinite',
+      issuer: 'Public Bank',
+      tier: 'Visa Infinite',
+      imageUrl: '/card-skins/public-bank-infinite.png',
+      fallbackFinish: 'midnight-carbon',
+      accentColor: '#E2E8F0',
+      defaultNetwork: 'Visa'
     },
     {
-      id: 'bank-rhb',
-      category: 'classic',
-      name: 'RHB Horizon',
-      baseColor: '#0C4A6E',
-      bg: 'linear-gradient(135deg, #0C4A6E 0%, #0284C7 55%, #0EA5E9 100%)',
-      overlayKey: 'waves',
-      textTone: 'light',
-      accent: '#BAE6FD',
-      border: '#38BDF8'
-    },
-    {
-      id: 'bank-tng',
-      category: 'classic',
-      name: 'TNG Azure',
-      baseColor: '#075985',
-      bg: 'linear-gradient(135deg, #075985 0%, #0070BA 52%, #0891B2 100%)',
-      overlayKey: 'arcs',
-      textTone: 'light',
-      accent: '#A5F3FC',
-      border: '#06B6D4'
-    },
-    {
-      id: 'bank-cash',
-      category: 'classic',
-      name: 'Cash Emerald',
-      baseColor: '#064E3B',
-      bg: 'linear-gradient(135deg, #064E3B 0%, #047857 52%, #10B981 100%)',
-      overlayKey: 'guilloche',
-      textTone: 'light',
-      accent: '#6EE7B7',
-      border: '#10B981'
+      id: 'uob-privimiles-elite',
+      category: 'malaysia',
+      name: 'UOB PRVI Miles Elite',
+      issuer: 'UOB Malaysia',
+      tier: 'World Mastercard',
+      imageUrl: '/card-skins/uob-privimiles-elite.png',
+      fallbackFinish: 'sapphire-reserve',
+      accentColor: '#93C5FD',
+      defaultNetwork: 'Mastercard'
     },
 
-    // Metallic / Titanium (4)
+    // Global Prestige (7)
     {
-      id: 'metal-silver',
-      category: 'metallic',
-      name: 'Brushed Silver',
-      baseColor: '#CBD5E1',
-      bg: 'linear-gradient(135deg, #CBD5E1 0%, #F1F5F9 38%, #CBD5E1 68%, #94A3B8 100%)',
-      overlayKey: 'brushed',
-      textTone: 'dark',
-      metallicSheen: true,
-      accent: '#0F172A',
-      border: '#94A3B8'
+      id: 'amex-centurion',
+      category: 'global',
+      name: 'Amex Centurion',
+      issuer: 'American Express',
+      tier: 'Centurion Black',
+      imageUrl: '/card-skins/amex-centurion.png',
+      fallbackFinish: 'obsidian-matte',
+      accentColor: '#CBD5E1',
+      defaultNetwork: 'Amex'
     },
     {
-      id: 'metal-black',
-      category: 'metallic',
-      name: 'Matte Black',
-      baseColor: '#09090B',
-      bg: 'linear-gradient(135deg, #09090B 0%, #18181B 48%, #27272A 82%, #0F172A 100%)',
-      overlayKey: 'brushed',
-      textTone: 'light',
-      metallicSheen: true,
-      accent: '#E4E4E7',
-      border: '#3F3F46'
+      id: 'amex-platinum',
+      category: 'global',
+      name: 'Amex Platinum',
+      issuer: 'American Express',
+      tier: 'The Platinum Card',
+      imageUrl: '/card-skins/amex-platinum.png',
+      fallbackFinish: 'brushed-titanium',
+      accentColor: '#1E293B',
+      defaultNetwork: 'Amex'
     },
     {
-      id: 'metal-rosegold',
-      category: 'metallic',
-      name: 'Rose Gold',
-      baseColor: '#884A4A',
-      bg: 'linear-gradient(135deg, #7F4444 0%, #C07F77 45%, #DDB1AA 75%, #965B54 100%)',
-      overlayKey: 'brushed',
-      textTone: 'light',
-      metallicSheen: true,
-      accent: '#FFF1F2',
-      border: '#E2B4AD'
+      id: 'amex-gold',
+      category: 'global',
+      name: 'Amex Gold',
+      issuer: 'American Express',
+      tier: 'Gold Card',
+      imageUrl: '/card-skins/amex-gold.png',
+      fallbackFinish: 'brushed-gold',
+      accentColor: '#231907',
+      defaultNetwork: 'Amex'
     },
     {
-      id: 'metal-graphite',
-      category: 'metallic',
-      name: 'Deep Graphite',
-      baseColor: '#1E293B',
-      bg: 'linear-gradient(135deg, #1E293B 0%, #334155 48%, #475569 78%, #1E293B 100%)',
-      overlayKey: 'brushed',
-      textTone: 'light',
-      metallicSheen: true,
-      accent: '#CBD5E1',
-      border: '#64748B'
-    },
-
-    // Mesh Gradients (4)
-    {
-      id: 'mesh-ocean',
-      category: 'mesh',
-      name: 'Ocean Blue',
-      baseColor: '#0B2559',
-      bg: 'radial-gradient(at 15% 15%, #38BDF8 0px, transparent 52%), radial-gradient(at 88% 20%, #6366F1 0px, transparent 50%), radial-gradient(at 72% 90%, #0EA5E9 0px, transparent 55%), linear-gradient(135deg, #0B2559 0%, #0F172A 100%)',
-      overlayKey: '',
-      textTone: 'light',
-      accent: '#BAE6FD',
-      border: '#38BDF8'
+      id: 'chase-sapphire-reserve',
+      category: 'global',
+      name: 'Chase Sapphire Reserve',
+      issuer: 'Chase',
+      tier: 'Visa Infinite',
+      imageUrl: '/card-skins/chase-sapphire-reserve.png',
+      fallbackFinish: 'sapphire-reserve',
+      accentColor: '#93C5FD',
+      defaultNetwork: 'Visa'
     },
     {
-      id: 'mesh-aurora',
-      category: 'mesh',
-      name: 'Aurora Violet',
-      baseColor: '#1E1B4B',
-      bg: 'radial-gradient(at 18% 18%, #A855F7 0px, transparent 54%), radial-gradient(at 86% 24%, #EC4899 0px, transparent 50%), radial-gradient(at 40% 95%, #22D3EE 0px, transparent 54%), linear-gradient(135deg, #1E1B4B 0%, #312E81 100%)',
-      overlayKey: '',
-      textTone: 'light',
-      accent: '#F5D0FE',
-      border: '#A855F7'
+      id: 'revolut-ultra',
+      category: 'global',
+      name: 'Revolut Ultra',
+      issuer: 'Revolut',
+      tier: 'Platinum-Plated',
+      imageUrl: '/card-skins/revolut-ultra.png',
+      fallbackFinish: 'pearl-silver',
+      accentColor: '#0F172A',
+      defaultNetwork: 'Visa'
     },
     {
-      id: 'mesh-sunset',
-      category: 'mesh',
-      name: 'Sunset Coral',
-      baseColor: '#7C2D12',
-      bg: 'radial-gradient(at 16% 18%, #FB923C 0px, transparent 55%), radial-gradient(at 85% 22%, #F43F5E 0px, transparent 52%), radial-gradient(at 70% 92%, #A855F7 0px, transparent 54%), linear-gradient(135deg, #7C2D12 0%, #4C1D95 100%)',
-      overlayKey: '',
-      textTone: 'light',
-      accent: '#FED7AA',
-      border: '#FB923C'
+      id: 'jp-morgan-reserve',
+      category: 'global',
+      name: 'J.P. Morgan Reserve',
+      issuer: 'J.P. Morgan',
+      tier: 'Palladium Reserve',
+      imageUrl: '/card-skins/jp-morgan-reserve.png',
+      fallbackFinish: 'palladium-gunmetal',
+      accentColor: '#E2E8F0',
+      defaultNetwork: 'Visa'
     },
     {
-      id: 'mesh-jade',
-      category: 'mesh',
-      name: 'Emerald Jade',
-      baseColor: '#022C22',
-      bg: 'radial-gradient(at 18% 20%, #34D399 0px, transparent 54%), radial-gradient(at 85% 22%, #14B8A6 0px, transparent 52%), radial-gradient(at 70% 90%, #0284C7 0px, transparent 56%), linear-gradient(135deg, #022C22 0%, #064E3B 100%)',
-      overlayKey: '',
-      textTone: 'light',
-      accent: '#A7F3D0',
-      border: '#34D399'
+      id: 'ubs-visa-platinum',
+      category: 'global',
+      name: 'UBS Visa Platinum',
+      issuer: 'UBS',
+      tier: 'Private Wealth',
+      imageUrl: '/card-skins/ubs-visa-platinum.png',
+      fallbackFinish: 'midnight-carbon',
+      accentColor: '#E2E8F0',
+      defaultNetwork: 'Visa'
     },
 
-    // Minimal Solid (3)
+    // Bespoke Metal & Matte Procedural Finishes (5)
     {
-      id: 'minimal-ivory',
-      category: 'minimal',
-      name: 'Warm Ivory',
-      baseColor: '#F5F1E8',
-      bg: 'linear-gradient(180deg, #FDFBF7 0%, #EFEAE0 100%)',
-      overlayKey: '',
-      textTone: 'dark',
-      accent: '#1E293B',
-      border: '#CBD5E1'
+      id: 'finish-obsidian-matte',
+      category: 'textures',
+      name: 'Obsidian Matte Black',
+      issuer: 'Bespoke Finish',
+      tier: 'Anodized Matte',
+      imageUrl: '',
+      fallbackFinish: 'obsidian-matte',
+      accentColor: '#D4AF37',
+      defaultNetwork: 'Visa'
     },
     {
-      id: 'minimal-navy',
-      category: 'minimal',
-      name: 'FinWise Ink',
-      baseColor: '#0B2559',
-      bg: 'linear-gradient(180deg, #0B2559 0%, #081C44 100%)',
-      overlayKey: '',
-      textTone: 'light',
-      accent: '#93C5FD',
-      border: '#1E3A8A'
+      id: 'finish-brushed-titanium',
+      category: 'textures',
+      name: 'Brushed Titanium',
+      issuer: 'Bespoke Finish',
+      tier: 'Satin Metal',
+      imageUrl: '',
+      fallbackFinish: 'brushed-titanium',
+      accentColor: '#1E293B',
+      defaultNetwork: 'Mastercard'
     },
     {
-      id: 'minimal-slate',
-      category: 'minimal',
-      name: 'Nordic Slate',
-      baseColor: '#1E293B',
-      bg: 'linear-gradient(180deg, #334155 0%, #1E293B 100%)',
-      overlayKey: '',
-      textTone: 'light',
-      accent: '#CBD5E1',
-      border: '#475569'
+      id: 'finish-brushed-gold',
+      category: 'textures',
+      name: 'Brushed Gold Foil',
+      issuer: 'Bespoke Finish',
+      tier: '24K Satin Foil',
+      imageUrl: '',
+      fallbackFinish: 'brushed-gold',
+      accentColor: '#231907',
+      defaultNetwork: 'Amex'
+    },
+    {
+      id: 'finish-midnight-carbon',
+      category: 'textures',
+      name: 'Midnight Carbon',
+      issuer: 'Bespoke Finish',
+      tier: 'Micro-Woven Carbon',
+      imageUrl: '',
+      fallbackFinish: 'midnight-carbon',
+      accentColor: '#94A3B8',
+      defaultNetwork: 'Visa'
+    },
+    {
+      id: 'finish-pearl-silver',
+      category: 'textures',
+      name: 'Pearl Silver',
+      issuer: 'Bespoke Finish',
+      tier: 'Architectural Satin',
+      imageUrl: '',
+      fallbackFinish: 'pearl-silver',
+      accentColor: '#0F172A',
+      defaultNetwork: 'Mastercard'
     }
   ];
 
+  // Backward-compatible mapping from older gradient skin IDs to luxury equivalents
   const LEGACY_SKIN_MAP = {
-    'obsidian-gold': 'bank-maybank',
-    'midnight-sapphire': 'bank-hlb',
-    'crimson-reserve': 'bank-cimb',
-    'emerald-wealth': 'bank-cash',
-    'titanium-silver': 'metal-silver',
-    'sunset-copper': 'mesh-sunset',
-    'royal-amethyst': 'mesh-aurora',
-    'carbon-stealth': 'metal-black'
+    'bank-maybank': 'maybank-world-elite',
+    'bank-cimb': 'cimb-preferred-world',
+    'bank-public': 'public-bank-infinite',
+    'bank-hlb': 'uob-privimiles-elite',
+    'bank-rhb': 'chase-sapphire-reserve',
+    'bank-tng': 'finish-midnight-carbon',
+    'bank-cash': 'finish-obsidian-matte',
+    'metal-silver': 'finish-brushed-titanium',
+    'metal-black': 'finish-obsidian-matte',
+    'metal-rosegold': 'finish-brushed-gold',
+    'metal-graphite': 'jp-morgan-reserve',
+    'mesh-ocean': 'chase-sapphire-reserve',
+    'mesh-aurora': 'finish-midnight-carbon',
+    'mesh-sunset': 'cimb-preferred-world',
+    'mesh-jade': 'finish-obsidian-matte',
+    'minimal-ivory': 'finish-pearl-silver',
+    'minimal-navy': 'uob-privimiles-elite',
+    'minimal-slate': 'ubs-visa-platinum',
+    'obsidian-gold': 'maybank-world-elite',
+    'midnight-sapphire': 'chase-sapphire-reserve',
+    'crimson-reserve': 'cimb-preferred-world',
+    'emerald-wealth': 'finish-obsidian-matte',
+    'titanium-silver': 'finish-brushed-titanium',
+    'sunset-copper': 'finish-brushed-gold',
+    'royal-amethyst': 'finish-midnight-carbon',
+    'carbon-stealth': 'amex-centurion'
   };
 
   const NETWORK_OPTIONS = ['Visa', 'Mastercard', 'Amex', 'MyDebit', 'UnionPay'];
@@ -317,26 +398,23 @@
 
   function normalizeCustomSkin(cs) {
     if (!cs || typeof cs !== 'object') return null;
-    const mode = cs.mode === 'image' ? 'image' : 'gradient';
     const textTone = cs.textTone === 'dark' ? 'dark' : 'light';
-    const angle = Number.isFinite(Number(cs.angle)) ? Number(cs.angle) : 135;
+    const imageDataUrl = typeof cs.imageDataUrl === 'string' && cs.imageDataUrl.startsWith('data:image/')
+      ? cs.imageDataUrl
+      : '';
     return {
-      mode,
-      color1: /^#[0-9a-f]{3,8}$/i.test(String(cs.color1 || '')) ? String(cs.color1) : '#0B2559',
-      color2: /^#[0-9a-f]{3,8}$/i.test(String(cs.color2 || '')) ? String(cs.color2) : '#0D9488',
-      angle,
-      imageDataUrl: typeof cs.imageDataUrl === 'string' && cs.imageDataUrl.startsWith('data:image/')
-        ? cs.imageDataUrl
-        : '',
-      textTone
+      mode: 'image',
+      imageDataUrl,
+      textTone,
+      artworkOnly: Boolean(cs.artworkOnly)
     };
   }
 
   function resolveSkinId(rawSkinId, idx) {
     if (rawSkinId === 'custom-diy') return 'custom-diy';
     if (LEGACY_SKIN_MAP[rawSkinId]) return LEGACY_SKIN_MAP[rawSkinId];
-    if (CARD_SKINS.some(s => s.id === rawSkinId)) return rawSkinId;
-    return CARD_SKINS[idx % CARD_SKINS.length].id;
+    if (CARD_SKIN_CATALOG.some(s => s.id === rawSkinId)) return rawSkinId;
+    return CARD_SKIN_CATALOG[idx % CARD_SKIN_CATALOG.length].id;
   }
 
   function normalizeCard(raw, idx) {
@@ -344,6 +422,7 @@
     const cardType = ['credit', 'debit', 'prepaid'].includes(raw.cardType) ? raw.cardType : 'credit';
     const skinId = resolveSkinId(raw.skinId, idx);
     const customSkin = normalizeCustomSkin(raw.customSkin);
+    const artworkOnly = Boolean(raw.artworkOnly || (customSkin && customSkin.artworkOnly));
     const last4Clean = String(raw.last4 || '').replace(/\D/g, '').slice(-4).padStart(4, '0');
     const sharedId = String(raw.sharedLimitGroupId || '').trim();
     return {
@@ -353,8 +432,9 @@
       cardType: cardType,
       network: NETWORK_OPTIONS.includes(raw.network) ? raw.network : 'Visa',
       last4: last4Clean || '0000',
-      skinId: (skinId === 'custom-diy' && !customSkin) ? CARD_SKINS[0].id : skinId,
+      skinId: (skinId === 'custom-diy' && (!customSkin || !customSkin.imageDataUrl)) ? 'finish-obsidian-matte' : skinId,
       customSkin: customSkin,
+      artworkOnly: artworkOnly,
       creditLimit: cardType === 'credit' ? sanitizeMoney(raw.creditLimit) : 0,
       currentBalance: sanitizeMoney(raw.currentBalance),
       statementDay: clampDay(raw.statementDay, 15),
@@ -369,9 +449,7 @@
   }
 
   /**
-   * Loads user's saved cards. Always defaults to [] (0 cards / RM 0.00) on fresh load.
-   * Performs a one-time purge of previously auto-seeded legacy mock cards so existing
-   * sessions also start clean without hardcoded sample cards.
+   * Loads user's saved cards. Always starts empty ([] -> 0 cards / RM 0.00).
    */
   function loadCards() {
     const key = getStorageKey();
@@ -409,59 +487,91 @@
 
   function getSkin(skinId) {
     const mapped = LEGACY_SKIN_MAP[skinId] || skinId;
-    return CARD_SKINS.find(s => s.id === mapped) || CARD_SKINS[0];
+    return CARD_SKIN_CATALOG.find(s => s.id === mapped) || CARD_SKIN_CATALOG[0];
+  }
+
+  function markImageFailed(url) {
+    if (url) failedSkinUrls.add(url);
+  }
+
+  function hasImageFailed(url) {
+    return Boolean(url && failedSkinUrls.has(url));
   }
 
   /**
-   * Resolves 100% OPAQUE card styling + optional inner SVG overlay markup.
-   * Never emits double quotes inside style strings so HTML style attributes stay valid.
+   * Resolves 100% OPAQUE card surface visual properties:
+   * - Full-bleed custom uploaded artwork OR /card-skins/<filename>.png with seamless procedural metallic fallback
+   * - Crisp inner bevel highlight & guaranteed text contrast
    */
   function resolveCardVisual(card) {
-    const useCustom = card && card.skinId === 'custom-diy' && card.customSkin;
-    if (useCustom) {
-      const cs = normalizeCustomSkin(card.customSkin);
+    const isCustom = card && card.skinId === 'custom-diy' && card.customSkin && card.customSkin.imageDataUrl;
+    if (isCustom) {
+      const cs = card.customSkin;
       const isDarkText = cs.textTone === 'dark';
-      const hasImage = cs.mode === 'image' && Boolean(cs.imageDataUrl);
-      const baseColor = hasImage ? (isDarkText ? '#E2E8F0' : '#0F172A') : cs.color1;
-      const bgStyle = hasImage
-        ? `background-color:${baseColor}; background-image:linear-gradient(135deg, ${isDarkText ? 'rgba(255,255,255,0.42), rgba(255,255,255,0.20)' : 'rgba(15,23,42,0.52), rgba(15,23,42,0.28)'}), url('${cs.imageDataUrl}'); background-size:cover; background-position:center;`
-        : `background-color:${baseColor}; background-image:linear-gradient(${cs.angle}deg, ${cs.color1} 0%, ${cs.color2} 100%);`;
+      const artworkOnly = Boolean(card.artworkOnly || cs.artworkOnly);
+      const baseColor = isDarkText ? '#E2E8F0' : '#0C0E12';
       return {
+        isCustomImage: true,
+        imageUrl: cs.imageDataUrl,
         baseColor,
-        bgStyle,
-        overlaySvg: '',
-        metallicSheen: false,
+        bgStyle: `background-color:${baseColor};`,
+        scrimStyle: artworkOnly
+          ? ''
+          : (isDarkText
+            ? 'background:linear-gradient(180deg, rgba(255,255,255,0.46) 0%, rgba(255,255,255,0.16) 50%, rgba(255,255,255,0.52) 100%);'
+            : 'background:linear-gradient(180deg, rgba(8,10,16,0.56) 0%, rgba(8,10,16,0.18) 50%, rgba(8,10,16,0.62) 100%);'),
+        foilSheen: false,
         isDarkText,
+        chipTone: isDarkText ? 'silver' : 'gold',
         textColor: isDarkText ? '#0F172A' : '#FFFFFF',
         mutedColor: isDarkText ? '#334155' : '#E2E8F0',
-        borderColor: isDarkText ? '#94A3B8' : '#475569',
-        innerHighlight: isDarkText ? 'inset 0 1px 0 rgba(255,255,255,0.75)' : 'inset 0 1px 0 rgba(255,255,255,0.32)',
-        skinLabel: hasImage ? 'Custom Photo' : 'Custom Gradient'
+        borderColor: isDarkText ? '#94A3B8' : '#334155',
+        innerBevel: 'inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(0,0,0,0.32)',
+        artworkOnly,
+        skinLabel: 'Custom Artwork',
+        tierLabel: ''
       };
     }
 
-    const skin = getSkin(card ? card.skinId : CARD_SKINS[0].id);
-    const isDarkText = skin.textTone === 'dark';
-    const bgStyle = `background-color:${skin.baseColor}; background-image:${skin.bg};`;
+    const skin = getSkin(card ? card.skinId : 'finish-obsidian-matte');
+    const finish = PROCEDURAL_FINISHES[skin.fallbackFinish] || PROCEDURAL_FINISHES['obsidian-matte'];
+    const isDarkText = finish.textTone === 'dark';
+    const hasLocalAsset = Boolean(skin.imageUrl && !hasImageFailed(skin.imageUrl));
+    const artworkOnly = Boolean(card && card.artworkOnly);
 
     return {
-      baseColor: skin.baseColor,
-      bgStyle,
-      overlaySvg: skin.overlayKey ? (SVG_OVERLAY_MARKUP[skin.overlayKey] || '') : '',
-      metallicSheen: Boolean(skin.metallicSheen),
+      isCustomImage: false,
+      imageUrl: hasLocalAsset ? skin.imageUrl : '',
+      baseColor: finish.baseColor,
+      bgStyle: `background-color:${finish.baseColor}; background-image:${finish.bg};`,
+      scrimStyle: hasLocalAsset && !artworkOnly
+        ? (isDarkText
+          ? 'background:linear-gradient(180deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.08) 55%, rgba(255,255,255,0.42) 100%);'
+          : 'background:linear-gradient(180deg, rgba(8,10,16,0.44) 0%, rgba(8,10,16,0.12) 55%, rgba(8,10,16,0.52) 100%);')
+        : '',
+      foilSheen: Boolean(finish.foilSheen),
       isDarkText,
+      chipTone: finish.chipTone || 'gold',
       textColor: isDarkText ? '#0F172A' : '#FFFFFF',
-      mutedColor: isDarkText ? '#334155' : '#E2E8F0',
-      borderColor: skin.border || (isDarkText ? '#94A3B8' : '#334155'),
-      innerHighlight: isDarkText ? 'inset 0 1px 0 rgba(255,255,255,0.82)' : 'inset 0 1px 0 rgba(255,255,255,0.32)',
-      skinLabel: skin.name
+      mutedColor: isDarkText ? '#334155' : '#D5DCE6',
+      borderColor: finish.border,
+      innerBevel: isDarkText
+        ? 'inset 0 1px 0 rgba(255,255,255,0.82), inset 0 -1px 0 rgba(15,23,42,0.18)'
+        : 'inset 0 1px 0 rgba(255,255,255,0.26), inset 0 -1px 0 rgba(0,0,0,0.45)',
+      artworkOnly,
+      skinLabel: skin.name,
+      tierLabel: skin.tier || ''
     };
   }
 
+  /**
+   * Compresses uploaded arkLab / custom bank card images cleanly to 960x605 (1.586:1 ratio)
+   * at crisp quality (JPEG 0.86) while staying lightweight for localStorage.
+   */
   function compressCardImage(file) {
     return new Promise((resolve, reject) => {
       if (!file || !file.type || !file.type.startsWith('image/')) {
-        reject(new Error('Please select a valid image file.'));
+        reject(new Error('Please select a PNG, JPG, or WebP card image.'));
         return;
       }
       const reader = new FileReader();
@@ -470,12 +580,15 @@
         const img = new Image();
         img.onerror = () => reject(new Error('Unable to decode selected image.'));
         img.onload = () => {
-          const targetW = 720;
+          const targetW = 960;
           const targetH = Math.round(targetW / 1.586);
           const canvas = document.createElement('canvas');
           canvas.width = targetW;
           canvas.height = targetH;
           const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#0C0E12';
+          ctx.fillRect(0, 0, targetW, targetH);
+
           const imgRatio = img.width / img.height;
           const targetRatio = targetW / targetH;
           let sx = 0, sy = 0, sw = img.width, sh = img.height;
@@ -487,7 +600,7 @@
             sy = (img.height - sh) / 2;
           }
           ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
-          resolve(canvas.toDataURL('image/jpeg', 0.78));
+          resolve(canvas.toDataURL('image/jpeg', 0.86));
         };
         img.src = reader.result;
       };
@@ -730,6 +843,8 @@
       { id: 'acc_bank_pbb', name: 'Public Bank', type: 'Bank' },
       { id: 'acc_bank_rhb', name: 'RHB Bank', type: 'Bank' },
       { id: 'acc_bank_hlb', name: 'Hong Leong Bank', type: 'Bank' },
+      { id: 'acc_bank_hsbc', name: 'HSBC Bank Malaysia', type: 'Bank' },
+      { id: 'acc_bank_uob', name: 'UOB Malaysia', type: 'Bank' },
       { id: 'acc_ewallet_tng', name: "Touch 'n Go eWallet", type: 'E-Wallet' },
       { id: 'acc_digibank_gx', name: 'GXBank', type: 'Digital Bank' }
     ];
@@ -745,19 +860,23 @@
     cardStudio: {
       status: 'phase-2',
       label: 'DIY Card Studio Export',
-      description: 'Export your custom-designed digital card as a high-resolution PNG share card or Apple Wallet style pass.',
+      description: 'Export your custom-designed digital card as a high-resolution PNG share card.',
       handler: null
     }
   };
 
   global.FinWiseCardWallet = {
     SKIN_CATEGORIES,
-    CARD_SKINS,
+    CARD_SKIN_CATALOG,
+    CARD_SKINS: CARD_SKIN_CATALOG,
+    PROCEDURAL_FINISHES,
     NETWORK_OPTIONS,
     loadCards,
     saveCards,
     getSkin,
     resolveCardVisual,
+    markImageFailed,
+    hasImageFailed,
     compressCardImage,
     isPrivacyMode,
     setPrivacyMode,
