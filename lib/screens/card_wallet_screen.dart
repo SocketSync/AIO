@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/wallet_card.dart';
-import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 
 /// ArkFlow-style Digital Card Wallet Screen (Phase 1 MVP).
@@ -48,11 +47,8 @@ class _CardWalletScreenState extends State<CardWalletScreen> {
   @override
   void initState() {
     super.initState();
-    final email =
-        (AuthService().currentUser?.email ?? '').toLowerCase().trim();
-    _cards = email == AuthService.demoEmail
-        ? List<WalletCard>.from(WalletCard.demoSeedCards())
-        : <WalletCard>[];
+    // Always start clean with 0 cards (RM 0.00) — no hardcoded mock cards
+    _cards = <WalletCard>[];
   }
 
   void _cycleCard(int delta) {
@@ -405,7 +401,8 @@ class _CardWalletScreenState extends State<CardWalletScreen> {
     );
   }
 
-  Widget _buildCardFace(WalletCard card, WalletPortfolioMetrics metrics) {
+  Widget _buildCardFace(WalletCard card, WalletPortfolioMetrics metrics,
+      {bool peekOnly = false}) {
     final skin = CardSkin.byId(card.skinId);
     final cycle = card.computeBillingCycle();
     final pool = card.sharedLimitGroupId != null
@@ -415,147 +412,155 @@ class _CardWalletScreenState extends State<CardWalletScreen> {
 
     return AspectRatio(
       aspectRatio: 1.586,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: skin.gradientColors,
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: skin.accentColor.withValues(alpha: 0.35),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.22),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: skin.gradientColors.first,
+            gradient: LinearGradient(
+              colors: skin.gradientColors,
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        card.nickname,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: skin.accentColor.withValues(alpha: 0.45),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.28),
+                blurRadius: 16,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          card.nickname,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                      Text(
-                        card.bankName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.78),
-                          fontSize: 11,
+                        Text(
+                          card.bankName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFFE2E8F0),
+                            fontSize: 11,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (card.isCredit)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: cycle.showDueReminder
-                          ? Colors.amber.withValues(alpha: 0.9)
-                          : const Color(0xFF10B981).withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(12),
+                      ],
                     ),
-                    child: Text(
-                      cycle.showDueReminder ? cycle.reminderLabel : 'Paid Off',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
+                  ),
+                  const SizedBox(width: 8),
+                  if (card.isCredit)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
                         color: cycle.showDueReminder
-                            ? const Color(0xFF0F172A)
-                            : Colors.white,
+                            ? Colors.amber
+                            : const Color(0xFF047857),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        cycle.showDueReminder
+                            ? cycle.reminderLabel
+                            : 'Paid Off',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: cycle.showDueReminder
+                              ? const Color(0xFF0F172A)
+                              : Colors.white,
+                        ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Icon(Icons.memory_rounded,
-                    color: skin.accentColor.withValues(alpha: 0.9), size: 24),
-                Text(
-                  '•••• ${card.last4}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontFamily: 'monospace',
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 2.2,
-                  ),
-                ),
-              ],
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        card.isCredit
-                            ? (pool != null && pool.cardCount > 1
-                                ? 'Shared Pool (${pool.cardCount} cards)'
-                                : 'Current Debt / Limit')
-                            : 'Linked Account',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.74),
-                          fontSize: 10,
-                        ),
+                ],
+              ),
+              if (!peekOnly) ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Icon(Icons.memory_rounded,
+                        color: skin.accentColor, size: 24),
+                    Text(
+                      '•••• ${card.last4}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontFamily: 'monospace',
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 2.2,
                       ),
-                      Text(
-                        card.isCredit
-                            ? '${_rmFormat.format(card.currentBalance)} / ${_rmFormat.format(effectiveLimit)}'
-                            : card.bankName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                Text(
-                  card.network.toUpperCase(),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w900,
-                    fontStyle: FontStyle.italic,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            card.isCredit
+                                ? (pool != null && pool.cardCount > 1
+                                    ? 'Shared Pool (${pool.cardCount} cards)'
+                                    : 'Current Debt / Limit')
+                                : 'Linked Account',
+                            style: const TextStyle(
+                              color: Color(0xFFE2E8F0),
+                              fontSize: 10,
+                            ),
+                          ),
+                          Text(
+                            card.isCredit
+                                ? '${_rmFormat.format(card.currentBalance)} / ${_rmFormat.format(effectiveLimit)}'
+                                : card.bankName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      card.network.toUpperCase(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ],
                 ),
               ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -725,28 +730,26 @@ class _CardWalletScreenState extends State<CardWalletScreen> {
             )
           else if (_isStackedView) ...[
             GestureDetector(
-              onHorizontalDragEnd: (details) {
-                final vx = details.primaryVelocity ?? 0;
-                if (vx < -150) _cycleCard(1);
-                if (vx > 150) _cycleCard(-1);
+              onVerticalDragEnd: (details) {
+                final vy = details.primaryVelocity ?? 0;
+                if (vy < -140) _cycleCard(1);
+                if (vy > 140) _cycleCard(-1);
               },
               child: Stack(
                 children: [
                   for (int i = 0; i < _cards.length; i++)
                     if (i != _activeIndex)
                       Padding(
-                        padding: EdgeInsets.only(top: (i * 44).toDouble()),
+                        padding: EdgeInsets.only(top: (i * 52).toDouble()),
                         child: GestureDetector(
                           onTap: () => setState(() => _activeIndex = i),
-                          child: Opacity(
-                            opacity: 0.9,
-                            child: _buildCardFace(_cards[i], metrics),
-                          ),
+                          child: _buildCardFace(_cards[i], metrics,
+                              peekOnly: true),
                         ),
                       ),
                   Padding(
                     padding: EdgeInsets.only(
-                      top: ((_cards.length - 1) * 44).toDouble(),
+                      top: ((_cards.length - 1) * 52).toDouble(),
                     ),
                     child: _buildCardFace(_cards[_activeIndex], metrics),
                   ),

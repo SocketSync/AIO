@@ -83,6 +83,8 @@
       position: relative;
       overflow: hidden;
       border-radius: 1.1rem;
+      opacity: 1 !important;
+      isolation: isolate;
       user-select: none;
       -webkit-user-select: none;
       backface-visibility: hidden;
@@ -94,8 +96,9 @@
       content: '';
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 44%, transparent 72%);
+      background: radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.03) 44%, transparent 72%);
       pointer-events: none;
+      z-index: 2;
     }
 
     /* Extra metallic diagonal specular sheen for Metallic / Titanium skins */
@@ -103,16 +106,23 @@
       content: '';
       position: absolute;
       inset: -25%;
-      background: linear-gradient(115deg, transparent 34%, rgba(255, 255, 255, 0.26) 49%, rgba(255, 255, 255, 0.05) 56%, transparent 70%);
+      background: linear-gradient(115deg, transparent 34%, rgba(255, 255, 255, 0.22) 49%, rgba(255, 255, 255, 0.04) 56%, transparent 70%);
       pointer-events: none;
-      z-index: 1;
+      z-index: 2;
     }
 
     /* GPU-Accelerated 60fps Stacked Card Physics */
     .fw-deck-perspective {
       perspective: 1200px;
       -webkit-perspective: 1200px;
-      touch-action: pan-y;
+    }
+
+    /* Dedicated vertical swipe surface: prevents Safari/Chrome page-scroll hijack during card drag */
+    .fw-deck-stage {
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      overscroll-behavior: contain;
     }
 
     .fw-stack-card {
@@ -120,12 +130,18 @@
       left: 0;
       right: 0;
       top: 0;
-      will-change: transform, opacity;
+      opacity: 1;
+      overflow: hidden;
+      border-radius: 1.1rem;
+      will-change: transform;
       transform-origin: center top;
       transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
-                  opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
-                  filter 280ms ease;
-      cursor: pointer;
+                  box-shadow 280ms ease;
+      cursor: grab;
+    }
+
+    .fw-stack-card:active {
+      cursor: grabbing;
     }
 
     .fw-stack-card.is-dragging {
@@ -300,21 +316,21 @@
         </div>
       </section>
 
-      <!-- Empty State -->
-      <section id="walletEmptyState" class="hidden rounded-2xl bg-white dark:bg-[#131C31] border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center space-y-3">
-        <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-primary dark:text-indigo-300 flex items-center justify-center">
-          <span class="material-symbols-outlined text-[26px]">credit_card</span>
+      <!-- Empty State (Default 0 Cards / RM 0.00) -->
+      <section id="walletEmptyState" class="hidden rounded-2xl bg-white dark:bg-[#131C31] border border-dashed border-slate-300 dark:border-slate-700 p-7 text-center space-y-3.5 shadow-2xs">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-primary dark:text-indigo-300 flex items-center justify-center">
+          <span class="material-symbols-outlined text-[28px]">credit_card</span>
         </div>
-        <div>
-          <h2 class="text-sm font-bold text-text-primary dark:text-slate-100">Your Digital Card Wallet is Empty</h2>
-          <p class="text-xs text-text-muted dark:text-slate-400 mt-1 max-w-xs mx-auto leading-relaxed">
-            Add your Malaysian bank cards or e-wallet cards to customize card skins, track shared credit limits, and manage billing cycles.
+        <div class="space-y-1">
+          <h2 class="text-sm font-extrabold text-text-primary dark:text-slate-100">No Cards in Your Wallet Yet</h2>
+          <p class="text-xs text-text-muted dark:text-slate-400 max-w-xs mx-auto leading-relaxed">
+            Your wallet starts clean at 0 cards (RM 0.00). Add your credit cards, debit cards, or e-wallets to track limits, shared pools, and due dates.
           </p>
         </div>
         <button type="button" onclick="openCardModal()"
-          class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary dark:bg-blue-600 text-white text-xs font-bold shadow-sm hover:bg-primary-container dark:hover:bg-blue-500 active:scale-[0.98] transition-all cursor-pointer">
-          <span class="material-symbols-outlined text-[16px]">add_card</span>
-          <span>Add Your First Card</span>
+          class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary dark:bg-blue-600 text-white text-xs font-bold shadow-sm hover:bg-primary-container dark:hover:bg-blue-500 active:scale-[0.98] transition-all cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]">add</span>
+          <span>+ Add Card</span>
         </button>
       </section>
 
@@ -650,44 +666,49 @@
         const cycle = CW.computeBillingCycle(card);
         const limitCtx = CW.getCardLimitContext(card, metrics);
         const mini = Boolean(options.mini);
+        const peekOnly = Boolean(options.peekOnly);
         const isDarkText = vis.isDarkText;
 
         let statusBadge = '';
         if (card.cardType === 'credit') {
           if (cycle.showDueReminder) {
             const pillClass = cycle.urgency === 'urgent'
-              ? 'bg-rose-500/95 text-white border-rose-300/60'
+              ? 'bg-rose-600 text-white border-rose-400'
               : cycle.urgency === 'soon'
-                ? 'bg-amber-400/95 text-slate-950 border-amber-200/70'
-                : (isDarkText ? 'bg-slate-900/12 text-slate-900 border-slate-900/20' : 'bg-white/20 text-white border-white/30');
-            statusBadge = `<span class="inline-flex items-center px-1.5 py-0.5 rounded-full border ${mini ? 'text-[8px]' : 'text-[10px] px-2'} font-bold backdrop-blur-xs whitespace-nowrap ${pillClass}">${esc(mini ? ('Due ' + cycle.daysUntilDue + 'd') : cycle.reminderText)}</span>`;
+                ? 'bg-amber-400 text-slate-950 border-amber-300'
+                : (isDarkText ? 'bg-slate-200 text-slate-900 border-slate-300' : 'bg-slate-900/75 text-white border-white/30');
+            statusBadge = `<span class="inline-flex items-center px-1.5 py-0.5 rounded-full border ${mini ? 'text-[8px]' : 'text-[10px] px-2'} font-bold whitespace-nowrap ${pillClass}">${esc(mini ? ('Due ' + cycle.daysUntilDue + 'd') : cycle.reminderText)}</span>`;
           } else {
             const paidCls = isDarkText
-              ? 'bg-emerald-600/15 border-emerald-700/30 text-emerald-900'
-              : 'bg-emerald-400/25 border-emerald-300/45 text-emerald-100';
+              ? 'bg-emerald-100 border-emerald-300 text-emerald-900'
+              : 'bg-emerald-700 border-emerald-400 text-white';
             statusBadge = `<span class="inline-flex items-center px-1.5 py-0.5 rounded-full border ${mini ? 'text-[8px]' : 'text-[10px] px-2'} font-bold whitespace-nowrap ${paidCls}">Paid Off</span>`;
           }
         } else {
           const typeCls = isDarkText
-            ? 'bg-slate-900/10 border-slate-900/20 text-slate-800'
-            : 'bg-white/15 border-white/25 text-white/95';
+            ? 'bg-slate-200 border-slate-300 text-slate-900'
+            : 'bg-slate-900/70 border-white/30 text-white';
           statusBadge = `<span class="inline-flex items-center px-1.5 py-0.5 rounded-full border ${mini ? 'text-[8px]' : 'text-[10px] px-2'} font-bold uppercase whitespace-nowrap ${typeCls}">${esc(card.cardType)}</span>`;
         }
 
-        const sharedTag = !mini && limitCtx.isShared
-          ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md ${isDarkText ? 'bg-slate-900/10 text-slate-800 border-slate-900/15' : 'bg-black/25 text-white/95 border-white/20'} border text-[9px] font-bold whitespace-nowrap"><span class="material-symbols-outlined text-[11px]">layers</span>Shared</span>`
+        const sharedTag = !mini && !peekOnly && limitCtx.isShared
+          ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md ${isDarkText ? 'bg-slate-200 text-slate-900 border-slate-300' : 'bg-slate-900/75 text-white border-white/25'} border text-[9px] font-bold whitespace-nowrap"><span class="material-symbols-outlined text-[11px]">layers</span>Shared</span>`
           : '';
 
         const logoHtml = CW.renderBankBadgeHtml(card.bankName, 'sm');
         const maskedLast4 = CW.formatLast4(card.last4, privacyMode);
+        const overlayHtml = vis.overlaySvg
+          ? `<div class="absolute inset-0 pointer-events-none z-0 overflow-hidden">${vis.overlaySvg}</div>`
+          : '';
 
         return `
-          <div class="fw-card-aspect fw-card-gloss ${vis.metallicSheen ? 'fw-card-metallic' : ''} flex flex-col justify-between ${mini ? 'p-2.5 rounded-2xl shadow-md' : 'p-4 sm:p-5 shadow-[0_14px_30px_-8px_rgba(15,23,42,0.34)]'}"
-            style="${vis.bgStyle} color:${vis.textColor}; border:1px solid ${vis.borderColor}; box-shadow:${vis.innerHighlight}, ${mini ? '0 8px 18px -6px rgba(15,23,42,0.22)' : '0 16px 32px -10px rgba(15,23,42,0.36)'};">
-            <!-- Top Row: Bank Logo + Name + Smart Status Pill -->
+          <div class="fw-card-aspect fw-card-gloss ${vis.metallicSheen ? 'fw-card-metallic' : ''} flex flex-col justify-between ${mini ? 'p-2.5 rounded-2xl' : 'p-4 sm:p-5'}"
+            style="${vis.bgStyle} opacity:1; color:${vis.textColor}; border:1px solid ${vis.borderColor}; box-shadow:${vis.innerHighlight}, ${mini ? '0 8px 18px -6px rgba(15,23,42,0.28)' : '0 16px 32px -10px rgba(15,23,42,0.42)'};">
+            ${overlayHtml}
+            <!-- Top Row: Bank Logo + Name + Smart Status Pill (cleanly visible even when peeked in stack) -->
             <div class="relative z-10 flex items-start justify-between gap-1.5">
               <div class="flex items-center gap-1.5 min-w-0">
-                <div class="rounded-lg bg-white/95 p-0.5 shadow-2xs shrink-0 flex items-center justify-center ${mini ? 'scale-90 origin-left' : ''}">${logoHtml}</div>
+                <div class="rounded-lg bg-white p-0.5 shadow-2xs shrink-0 flex items-center justify-center ${mini ? 'scale-90 origin-left' : ''}">${logoHtml}</div>
                 <div class="min-w-0">
                   <p class="${mini ? 'text-[10px]' : 'text-xs'} font-extrabold tracking-tight leading-tight truncate" style="color:${vis.textColor};">${esc(card.nickname)}</p>
                   <p class="${mini ? 'text-[8.5px]' : 'text-[10px]'} leading-tight truncate" style="color:${vis.mutedColor};">${esc(card.bankName)}</p>
@@ -699,31 +720,33 @@
               </div>
             </div>
 
-            <!-- Middle Row: Chip + Contactless + Masked Last 4 -->
-            <div class="relative z-10 flex items-center justify-between gap-1.5">
-              <div class="flex items-center gap-1.5">
-                ${renderChipSvg(isDarkText, mini)}
-                ${mini ? '' : `<span class="material-symbols-outlined text-[17px] rotate-90" style="color:${vis.mutedColor};" aria-hidden="true">wifi</span>`}
+            ${peekOnly ? '<div class="relative z-10 flex-1"></div>' : `
+              <!-- Middle Row: Chip + Contactless + Masked Last 4 -->
+              <div class="relative z-10 flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5">
+                  ${renderChipSvg(isDarkText, mini)}
+                  ${mini ? '' : `<span class="material-symbols-outlined text-[17px] rotate-90" style="color:${vis.mutedColor};" aria-hidden="true">wifi</span>`}
+                </div>
+                <p class="font-mono ${mini ? 'text-[9.5px] tracking-[0.12em]' : 'text-xs sm:text-sm tracking-[0.2em]'} font-bold whitespace-nowrap" style="color:${vis.textColor};">${esc(maskedLast4)}</p>
               </div>
-              <p class="font-mono ${mini ? 'text-[9.5px] tracking-[0.12em]' : 'text-xs sm:text-sm tracking-[0.2em]'} font-bold whitespace-nowrap" style="color:${vis.textColor};">${esc(maskedLast4)}</p>
-            </div>
 
-            <!-- Bottom Row: Balance / Limit + Card Network -->
-            <div class="relative z-10 flex items-end justify-between gap-1.5">
-              <div class="min-w-0">
-                ${card.cardType === 'credit' ? `
-                  ${mini ? '' : `<p class="text-[9px] uppercase tracking-wider font-semibold truncate" style="color:${vis.mutedColor};">${limitCtx.isShared ? 'Card Debt · Shared Pool' : 'Used / Limit'}</p>`}
-                  <p class="${mini ? 'text-[10px]' : 'text-xs sm:text-sm'} font-extrabold tabular-nums truncate" style="color:${vis.textColor};">
-                    ${esc(CW.formatMoney(card.currentBalance, privacyMode))}
-                    ${mini ? '' : `<span class="text-[10px] font-semibold" style="color:${vis.mutedColor};">/ ${esc(CW.formatMoney(limitCtx.effectiveLimit, privacyMode))}</span>`}
-                  </p>
-                ` : `
-                  ${mini ? '' : `<p class="text-[9px] uppercase tracking-wider font-semibold" style="color:${vis.mutedColor};">Linked Account</p>`}
-                  <p class="${mini ? 'text-[10px]' : 'text-xs sm:text-sm'} font-extrabold truncate" style="color:${vis.textColor};">${esc(card.bankName)}</p>
-                `}
+              <!-- Bottom Row: Balance / Limit + Card Network -->
+              <div class="relative z-10 flex items-end justify-between gap-1.5">
+                <div class="min-w-0">
+                  ${card.cardType === 'credit' ? `
+                    ${mini ? '' : `<p class="text-[9px] uppercase tracking-wider font-semibold truncate" style="color:${vis.mutedColor};">${limitCtx.isShared ? 'Card Debt · Shared Pool' : 'Used / Limit'}</p>`}
+                    <p class="${mini ? 'text-[10px]' : 'text-xs sm:text-sm'} font-extrabold tabular-nums truncate" style="color:${vis.textColor};">
+                      ${esc(CW.formatMoney(card.currentBalance, privacyMode))}
+                      ${mini ? '' : `<span class="text-[10px] font-semibold" style="color:${vis.mutedColor};">/ ${esc(CW.formatMoney(limitCtx.effectiveLimit, privacyMode))}</span>`}
+                    </p>
+                  ` : `
+                    ${mini ? '' : `<p class="text-[9px] uppercase tracking-wider font-semibold" style="color:${vis.mutedColor};">Linked Account</p>`}
+                    <p class="${mini ? 'text-[10px]' : 'text-xs sm:text-sm'} font-extrabold truncate" style="color:${vis.textColor};">${esc(card.bankName)}</p>
+                  `}
+                </div>
+                <span class="${mini ? 'text-[9.5px]' : 'text-xs sm:text-sm'} font-black tracking-wider uppercase italic shrink-0" style="color:${vis.textColor};">${esc(card.network)}</span>
               </div>
-              <span class="${mini ? 'text-[9.5px]' : 'text-xs sm:text-sm'} font-black tracking-wider uppercase italic shrink-0" style="color:${vis.textColor};">${esc(card.network)}</span>
-            </div>
+            `}
           </div>
         `;
       }
@@ -918,29 +941,28 @@
         if (activeStackIndex >= cards.length) activeStackIndex = 0;
         if (activeStackIndex < 0) activeStackIndex = Math.max(0, cards.length - 1);
 
-        labelEl.textContent = `Card ${activeStackIndex + 1} of ${cards.length} · Tap card or swipe to browse`;
+        labelEl.textContent = `Card ${activeStackIndex + 1} of ${cards.length} · Swipe up/down or tap a card`;
 
-        // Arrange background cards cleanly peeking at top, active card in front at bottom
+        // Arrange background cards cleanly peeking at top (header strip only), active card 100% opaque in front
         const ordered = [];
         for (let i = 0; i < cards.length; i++) {
           if (i !== activeStackIndex) ordered.push({ card: cards[i], idx: i, isActive: false });
         }
         ordered.push({ card: cards[activeStackIndex], idx: activeStackIndex, isActive: true });
 
-        const peekOffset = 54;
+        const peekOffset = 58;
         const deckWidth = Math.min(deckEl.clientWidth || 360, 400);
         const cardHeight = Math.round(deckWidth / 1.586);
         const stageHeight = cardHeight + Math.max(0, ordered.length - 1) * peekOffset;
 
         deckEl.innerHTML = `
-          <div id="fwDeckStage" class="relative w-full" style="height:${stageHeight}px;">
+          <div id="fwDeckStage" class="fw-deck-stage relative w-full" style="height:${stageHeight}px;">
             ${ordered.map((entry, stackPos) => {
               const isFront = entry.isActive;
               const yOffset = stackPos * peekOffset;
               const depthFromFront = (ordered.length - 1) - stackPos;
-              const scale = isFront ? 1 : Math.max(0.90, 1 - depthFromFront * 0.025);
-              const tiltX = isFront ? 0 : Math.min(4.5, depthFromFront * 1.4);
-              const brightness = isFront ? 1 : Math.max(0.86, 1 - depthFromFront * 0.045);
+              const scale = isFront ? 1 : Math.max(0.92, 1 - depthFromFront * 0.022);
+              const tiltX = isFront ? 0 : Math.min(3.5, depthFromFront * 1.1);
               return `
                 <div role="button" tabindex="0"
                   data-stack-idx="${entry.idx}"
@@ -948,8 +970,8 @@
                   data-base-y="${yOffset}"
                   data-base-scale="${scale.toFixed(4)}"
                   class="fw-stack-card"
-                  style="z-index:${stackPos + 1}; transform: translate3d(0, ${yOffset}px, 0) scale(${scale.toFixed(4)}) rotateX(${tiltX.toFixed(2)}deg); filter: brightness(${brightness.toFixed(3)});">
-                  ${renderCardFaceHtml(entry.card, metrics)}
+                  style="z-index:${(stackPos + 1) * 10}; opacity:1; transform: translate3d(0, ${yOffset}px, 0) scale(${scale.toFixed(4)}) rotateX(${tiltX.toFixed(2)}deg);">
+                  ${renderCardFaceHtml(entry.card, metrics, { peekOnly: !isFront })}
                 </div>
               `;
             }).join('')}
@@ -975,11 +997,19 @@
         const cardEls = Array.from(stage.querySelectorAll('.fw-stack-card'));
         const frontEl = stage.querySelector('.fw-stack-card[data-is-front="1"]');
 
-        // Pointer drag (works cleanly for both touch & mouse with GPU translate3d)
+        // Prevent iOS Safari scroll hijack when dragging vertically directly on the card deck
+        stage.addEventListener('touchmove', (e) => {
+          if (dragState && cardCount > 1) {
+            e.preventDefault();
+          }
+        }, { passive: false });
+
+        // ArkFlow-style Vertical Swipe + Tap via Pointer Events (GPU translate3d @ 60fps)
         stage.addEventListener('pointerdown', (e) => {
           if (e.button !== undefined && e.button !== 0) return;
           const cardTarget = e.target.closest('.fw-stack-card');
           if (!cardTarget) return;
+          try { stage.setPointerCapture(e.pointerId); } catch (_) {}
           dragState = {
             pointerId: e.pointerId,
             startX: e.clientX,
@@ -997,19 +1027,19 @@
           if (!dragState || e.pointerId !== dragState.pointerId) return;
           dragState.dx = e.clientX - dragState.startX;
           dragState.dy = e.clientY - dragState.startY;
-          if (Math.abs(dragState.dx) > 8 || Math.abs(dragState.dy) > 8) {
+          if (Math.abs(dragState.dy) > 7 || Math.abs(dragState.dx) > 7) {
             dragState.moved = true;
           }
           if (!frontEl || cardCount <= 1) return;
 
-          // Smooth damped GPU drag transform on active front card
-          const primaryDelta = Math.abs(dragState.dx) > Math.abs(dragState.dy) ? dragState.dx : dragState.dy;
-          const dampedX = Math.max(-72, Math.min(72, dragState.dx * 0.45));
-          const dampedY = Math.max(-48, Math.min(48, dragState.dy * 0.35));
-          const rotZ = (dampedX / 72) * 3.5;
-          if (Math.abs(primaryDelta) > 10) {
+          // Smooth vertical GPU drag tracking on the active front card
+          const clampedY = Math.max(-88, Math.min(88, dragState.dy * 0.72));
+          const progress = Math.min(1, Math.abs(clampedY) / 88);
+          const scale = 1 - progress * 0.035;
+          const tiltX = (clampedY / 88) * -4.5;
+          if (Math.abs(dragState.dy) > 6) {
             frontEl.classList.add('is-dragging');
-            frontEl.style.transform = `translate3d(${dampedX.toFixed(1)}px, ${(dragState.baseY + dampedY).toFixed(1)}px, 0) scale(0.995) rotateZ(${rotZ.toFixed(2)}deg)`;
+            frontEl.style.transform = `translate3d(0, ${(dragState.baseY + clampedY).toFixed(1)}px, 0) scale(${scale.toFixed(4)}) rotateX(${tiltX.toFixed(2)}deg)`;
           }
         });
 
@@ -1017,27 +1047,32 @@
           if (!dragState || e.pointerId !== dragState.pointerId) return;
           const state = dragState;
           dragState = null;
+          try { stage.releasePointerCapture(e.pointerId); } catch (_) {}
 
           if (frontEl) {
             frontEl.classList.remove('is-dragging');
           }
 
-          // Check swipe threshold (vertical or horizontal)
-          if (cardCount > 1 && (Math.abs(state.dy) > 42 || Math.abs(state.dx) > 44)) {
-            const forward = Math.abs(state.dx) > Math.abs(state.dy)
-              ? state.dx < 0
-              : state.dy < 0;
-            cycleStack(forward ? 1 : -1);
+          // Vertical Swipe Threshold: Swipe UP (dy < -36) -> next card; Swipe DOWN (dy > 36) -> previous card
+          if (cardCount > 1 && Math.abs(state.dy) > 36) {
+            const swipeUp = state.dy < 0;
+            if (frontEl) {
+              const flyOutY = state.baseY + (swipeUp ? -96 : 96);
+              frontEl.style.transform = `translate3d(0, ${flyOutY.toFixed(1)}px, 0) scale(0.95)`;
+            }
+            setTimeout(() => {
+              cycleStack(swipeUp ? 1 : -1);
+            }, 110);
             return;
           }
 
-          // Snap front card back if slight drag didn't cross threshold
+          // Spring back smoothly if drag didn't pass threshold
           if (state.moved && frontEl) {
             frontEl.style.transform = `translate3d(0, ${state.baseY}px, 0) scale(1) rotateX(0deg)`;
             return;
           }
 
-          // Clean tap interaction
+          // Direct tap interaction: tap peeked background card -> bring to front; tap front card -> toggle detail panel
           if (state.isFront) {
             isDetailExpanded = !isDetailExpanded;
             const inspector = document.getElementById('activeCardInspector');
@@ -1279,12 +1314,13 @@
                       ? 'border-primary dark:border-blue-400 bg-indigo-50/50 dark:bg-indigo-950/30 shadow-sm'
                       : 'border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-600'}">
                     <div class="fw-card-aspect fw-card-gloss ${skin.metallicSheen ? 'fw-card-metallic' : ''} rounded-xl p-2.5 flex flex-col justify-between"
-                      style="${vis.bgStyle} color:${vis.textColor}; border:1px solid ${vis.borderColor};">
-                      <div class="flex items-center justify-between">
-                        <span class="w-4 h-3 rounded-xs opacity-85" style="background:${skin.accent};"></span>
+                      style="${vis.bgStyle} opacity:1; color:${vis.textColor}; border:1px solid ${vis.borderColor};">
+                      ${vis.overlaySvg ? `<div class="absolute inset-0 pointer-events-none z-0 overflow-hidden">${vis.overlaySvg}</div>` : ''}
+                      <div class="relative z-10 flex items-center justify-between">
+                        <span class="w-4 h-3 rounded-xs" style="background:${skin.accent};"></span>
                         ${isSelected ? '<span class="material-symbols-outlined text-[16px]">check_circle</span>' : ''}
                       </div>
-                      <span class="text-[10px] font-extrabold truncate">${esc(skin.name)}</span>
+                      <span class="relative z-10 text-[10px] font-extrabold truncate">${esc(skin.name)}</span>
                     </div>
                   </button>
                 `;
