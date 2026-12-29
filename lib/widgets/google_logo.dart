@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// Vector-painted Google "G" mark used on the Google Sign-In button (AIO-72).
@@ -18,56 +20,56 @@ class GoogleLogo extends StatelessWidget {
 class _GoogleLogoPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final double w = size.width;
-    final double h = size.height;
-    final double cx = w / 2;
-    final double cy = h / 2;
-    final double r = w * 0.46;
-    final double strokeWidth = w * 0.22;
+    final double side = size.shortestSide;
+    final Offset center = Offset(size.width / 2, size.height / 2);
+    final double strokeWidth = side * 0.21; // 与参考图一致的圆环厚度
+    final double radius = (side - strokeWidth) / 2;
+    final double outerRadius = radius + strokeWidth / 2;
+    final Rect circle = Rect.fromCircle(center: center, radius: radius);
 
-    final rect = Rect.fromCircle(center: Offset(cx, cy), radius: r);
+    // 1. 按外圆裁切，确保蓝色横杠右端顺着圆弧收边
+    canvas.save();
+    canvas.clipPath(
+      Path()..addOval(Rect.fromCircle(center: center, radius: outerRadius)),
+    );
 
-    // Blue arc (Right & top-right)
-    final bluePaint = Paint()
-      ..color = const Color(0xFF4285F4)
+    final Paint arcPaint = Paint()
+      ..isAntiAlias = true
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.butt;
-    canvas.drawArc(rect, -0.7, 1.4, false, bluePaint);
 
-    // Green arc (Bottom)
-    final greenPaint = Paint()
-      ..color = const Color(0xFF34A853)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.butt;
-    canvas.drawArc(rect, 0.7, 1.6, false, greenPaint);
+    double deg(double d) => d * math.pi / 180;
 
-    // Yellow arc (Bottom-left & left)
-    final yellowPaint = Paint()
-      ..color = const Color(0xFFFBBC05)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.butt;
-    canvas.drawArc(rect, 2.3, 1.4, false, yellowPaint);
+    void drawSegment(Color color, double startDeg, double sweepDeg) {
+      arcPaint.color = color;
+      canvas.drawArc(circle, deg(startDeg), deg(sweepDeg), false, arcPaint);
+    }
 
-    // Red arc (Top & top-left)
-    final redPaint = Paint()
-      ..color = const Color(0xFFEA4335)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.butt;
-    canvas.drawArc(rect, 3.7, 1.3, false, redPaint);
+    // 2. 四段无缝衔接（上一段终点 = 下一段起点）
+    drawSegment(const Color(0xFF4285F4), -10, 55);   // 蓝：-10° → 45°
+    drawSegment(const Color(0xFF34A853), 45, 100);   // 绿：45° → 145°
+    drawSegment(const Color(0xFFFBBC05), 145, 70);   // 黄：145° → 215°
+    drawSegment(const Color(0xFFEA4335), 215, 100);  // 红：215° → 315°
 
-    // Blue horizontal bar in the middle
-    final barPaint = Paint()
-      ..color = const Color(0xFF4285F4)
-      ..style = PaintingStyle.fill;
-    final barRect = Rect.fromLTWH(cx - w * 0.05, cy - strokeWidth / 2, w * 0.48, strokeWidth);
-    canvas.drawRect(barRect, barPaint);
+    // 3. 蓝色横杠（与圆环同粗，顶部略低于圆心一点更贴近参考图）
+    final Paint barPaint = Paint()
+      ..isAntiAlias = true
+      ..color = const Color(0xFF4285F4);
+
+    canvas.drawRect(
+      Rect.fromLTRB(
+        center.dx,
+        center.dy - strokeWidth * 0.48,
+        center.dx + outerRadius,
+        center.dy + strokeWidth * 0.52,
+      ),
+      barPaint,
+    );
+
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
-
