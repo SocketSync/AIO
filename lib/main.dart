@@ -8,6 +8,7 @@ import 'services/supabase_service.dart';
 import 'providers/transaction_provider.dart';
 import 'providers/savings_goal_provider.dart';
 import 'providers/theme_provider.dart';
+import 'providers/smart_ledger_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/forgot_password_screen.dart';
@@ -17,6 +18,7 @@ import 'screens/receipt_scanner_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/privacy_policy_screen.dart';
 import 'screens/card_wallet_screen.dart';
+import 'screens/smart_ledger_screen.dart';
 
 /// Application entry point (AIO-67, AIO-79).
 ///
@@ -69,6 +71,7 @@ class FinWiseApp extends StatefulWidget {
     '/budgets',
     '/goals',
     '/cards',
+    '/smart-ledger',
     '/insights',
     '/simulator',
     '/profile',
@@ -130,6 +133,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
   late final AuthService _authService;
   late final TransactionProvider _transactionProvider;
   late final SavingsGoalProvider _savingsGoalProvider;
+  late final SmartLedgerProvider _smartLedgerProvider;
   late final ThemeProvider _themeProvider;
   late final bool _ownsTransactionProvider;
   late final bool _ownsSavingsGoalProvider;
@@ -143,6 +147,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
     _transactionProvider = widget.transactionProvider ?? TransactionProvider();
     _ownsSavingsGoalProvider = widget.savingsGoalProvider == null;
     _savingsGoalProvider = widget.savingsGoalProvider ?? SavingsGoalProvider();
+    _smartLedgerProvider = SmartLedgerProvider();
     _themeProvider = ThemeProvider();
     _themeProvider.load();
 
@@ -161,6 +166,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
     if (_ownsSavingsGoalProvider) {
       _savingsGoalProvider.dispose();
     }
+    _smartLedgerProvider.dispose();
     _themeProvider.dispose();
     super.dispose();
   }
@@ -168,6 +174,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
   void _resetProviderCaches() {
     _transactionProvider.clear();
     _savingsGoalProvider.clear();
+    _smartLedgerProvider.clear();
   }
 
   /// AIO-93: Handles session lifecycle transitions (sign-in, sign-out, expiry) and resets caches.
@@ -261,6 +268,11 @@ class _FinWiseAppState extends State<FinWiseApp> {
           settings: settings,
           builder: (_) => const CardWalletScreen(),
         );
+      case '/smart-ledger':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const SmartLedgerScreen(),
+        );
       case '/insights':
         return MaterialPageRoute<void>(
           settings: settings,
@@ -307,6 +319,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
         ChangeNotifierProvider.value(value: _authService),
         ChangeNotifierProvider.value(value: _transactionProvider),
         ChangeNotifierProvider.value(value: _savingsGoalProvider),
+        ChangeNotifierProvider.value(value: _smartLedgerProvider),
       ],
       child: ChangeNotifierProvider.value(
         value: _themeProvider,

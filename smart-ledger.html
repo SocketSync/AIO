@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinWise — Smart Ledger Hub</title>
+  <link rel="icon" type="image/jpeg" href="/FinwiseLogo.jpeg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/finwise-theme.css" />
+  <script src="/theme-manager.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: '#00236F',
+            'primary-container': '#1E3A8A',
+            secondary: '#006C49',
+            'growth-mint-subtle': '#DCFCE7',
+            'alert-coral': '#EF4444',
+            'alert-coral-subtle': '#FEE2E2',
+            'border-neutral': '#E2E8F0',
+            'text-primary': '#0F172A',
+            'text-muted': '#64748B'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 dark:bg-[#0B1120] text-text-primary dark:text-slate-100 font-sans min-h-screen pb-14">
+  <div class="max-w-[640px] mx-auto min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/95 dark:bg-[#131C31]/95 backdrop-blur border-b border-border-neutral dark:border-slate-800 px-4 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <a href="dashboard.html" aria-label="Back to Dashboard"
+          class="w-9 h-9 rounded-xl border border-border-neutral dark:border-slate-700 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0">
+          <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+        </a>
+        <div class="min-w-0">
+          <h1 class="text-base font-extrabold text-primary dark:text-slate-100 truncate">Smart Ledger Hub</h1>
+          <p class="text-[10.5px] text-text-muted dark:text-slate-400 truncate">Additive • Zero impact on existing records</p>
+        </div>
+      </div>
+      <span id="slSyncBadge" class="px-2.5 py-1 rounded-full bg-growth-mint-subtle text-secondary text-[10px] font-bold whitespace-nowrap">Ready</span>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="sticky top-16 z-20 bg-slate-50/95 dark:bg-[#0B1120]/95 backdrop-blur border-b border-border-neutral dark:border-slate-800 px-3 py-2 grid grid-cols-4 gap-1.5" role="tablist">
+      <button type="button" data-sl-tab="trips" onclick="SmartLedger.switchTab('trips')"
+        class="sl-tab-btn py-2 rounded-xl text-[11px] font-bold transition-all bg-primary text-white">Trips</button>
+      <button type="button" data-sl-tab="paybacks" onclick="SmartLedger.switchTab('paybacks')"
+        class="sl-tab-btn py-2 rounded-xl text-[11px] font-bold transition-all bg-white dark:bg-[#131C31] text-text-muted dark:text-slate-300 border border-border-neutral dark:border-slate-700">Paybacks</button>
+      <button type="button" data-sl-tab="accounts" onclick="SmartLedger.switchTab('accounts')"
+        class="sl-tab-btn py-2 rounded-xl text-[11px] font-bold transition-all bg-white dark:bg-[#131C31] text-text-muted dark:text-slate-300 border border-border-neutral dark:border-slate-700">Accounts</button>
+      <button type="button" data-sl-tab="moomoo" onclick="SmartLedger.switchTab('moomoo')"
+        class="sl-tab-btn py-2 rounded-xl text-[11px] font-bold transition-all bg-white dark:bg-[#131C31] text-text-muted dark:text-slate-300 border border-border-neutral dark:border-slate-700">Moomoo</button>
+    </nav>
+
+    <main class="p-4 space-y-4 flex-1">
+      <!-- TAB 1: TRIPS -->
+      <section id="sl-panel-trips" class="space-y-4">
+        <div class="bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="slMonthHeading" class="text-sm font-bold text-primary dark:text-slate-100">Monthly Expense View</h2>
+            <label class="flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer">
+              <input id="slExcludeTripsToggle" type="checkbox" checked onchange="SmartLedger.toggleGlobalExclude(this.checked)" class="accent-primary" />
+              <span>Pull Trips Out</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="rounded-xl bg-slate-50 dark:bg-[#0F172A] p-2.5">
+              <p class="text-[10px] text-text-muted dark:text-slate-400">Raw Spend</p>
+              <p id="slRawSpend" class="text-sm font-extrabold mt-0.5">RM 0.00</p>
+            </div>
+            <div class="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 p-2.5">
+              <p class="text-[10px] text-primary dark:text-indigo-300">Pulled to Trips</p>
+              <p id="slTripExcluded" class="text-sm font-extrabold text-primary dark:text-indigo-300 mt-0.5">-RM 0.00</p>
+            </div>
+            <div class="rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 p-2.5">
+              <p class="text-[10px] text-secondary dark:text-emerald-300">Daily Net</p>
+              <p id="slDailyNet" class="text-sm font-extrabold text-secondary dark:text-emerald-300 mt-0.5">RM 0.00</p>
+            </div>
+          </div>
+        </div>
+
+        <form onsubmit="SmartLedger.createTrip(event)" class="bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-800 rounded-2xl p-4 space-y-2.5 shadow-sm">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-text-muted dark:text-slate-400">Create Trip / Event</h3>
+          <div class="flex gap-2">
+            <input id="slTripName" type="text" required placeholder="e.g., Feb Japan Trip or CNY Shopping"
+              class="flex-1 min-w-0 h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs outline-none focus:border-primary" />
+            <button type="submit" class="h-10 px-4 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-container shrink-0">Add</button>
+          </div>
+        </form>
+
+        <div id="slTripsList" class="space-y-3"></div>
+      </section>
+
+      <!-- TAB 2: PAYBACKS -->
+      <section id="sl-panel-paybacks" class="hidden space-y-4">
+        <div class="bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+          <h2 class="text-sm font-bold text-primary dark:text-slate-100 mb-2">Paid − Recovered = Your Real Net Expense</h2>
+          <div class="grid grid-cols-4 gap-1.5 text-center">
+            <div class="rounded-xl bg-slate-50 dark:bg-[#0F172A] p-2">
+              <p class="text-[9.5px] text-text-muted">Paid</p>
+              <p id="slPbPaid" class="text-xs font-extrabold mt-0.5">RM 0.00</p>
+            </div>
+            <div class="rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 p-2">
+              <p class="text-[9.5px] text-secondary">Recovered</p>
+              <p id="slPbRecovered" class="text-xs font-extrabold text-secondary mt-0.5">RM 0.00</p>
+            </div>
+            <div class="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 p-2">
+              <p class="text-[9.5px] text-primary dark:text-indigo-300">Net</p>
+              <p id="slPbNet" class="text-xs font-extrabold text-primary dark:text-indigo-300 mt-0.5">RM 0.00</p>
+            </div>
+            <div class="rounded-xl bg-rose-50 dark:bg-rose-950/40 p-2">
+              <p class="text-[9.5px] text-alert-coral">Still Owed</p>
+              <p id="slPbOwed" class="text-xs font-extrabold text-alert-coral mt-0.5">RM 0.00</p>
+            </div>
+          </div>
+        </div>
+
+        <form onsubmit="SmartLedger.createOffset(event)" class="bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-800 rounded-2xl p-4 space-y-2.5 shadow-sm">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-text-muted dark:text-slate-400">Track Shared / Advance Payment</h3>
+          <select id="slOffsetTxSelect" onchange="SmartLedger.prefillOffsetFromTx(this.value)"
+            class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-xs outline-none">
+            <option value="">Manual / New Entry</option>
+          </select>
+          <input id="slOffsetTitle" type="text" required placeholder="Description (e.g., Dinner for group)"
+            class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs outline-none focus:border-primary" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="slOffsetPaid" type="number" step="0.01" min="0.01" required placeholder="Paid (e.g., 40.00)"
+              class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs outline-none focus:border-primary" />
+            <input id="slOffsetExpected" type="number" step="0.01" min="0" value="0" placeholder="Expected Owed (e.g., 29.00)"
+              class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs outline-none focus:border-primary" />
+          </div>
+          <button type="submit" class="w-full h-10 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-container">Track Payback</button>
+        </form>
+
+        <div id="slOffsetsList" class="space-y-3"></div>
+      </section>
+
+      <!-- TAB 3: ACCOUNTS, TRANSFERS & AI RECONCILE -->
+      <section id="sl-panel-accounts" class="hidden space-y-4">
+        <div class="bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+          <p class="text-[11px] text-text-muted dark:text-slate-400">Total Tracked Cash (Internal Transfers = RM 0 Expense)</p>
+          <p id="slTotalCash" class="text-2xl font-extrabold text-primary dark:text-slate-100 mt-1">RM 0.00</p>
+        </div>
+
+        <form onsubmit="SmartLedger.createTransfer(event)" class="bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-800 rounded-2xl p-4 space-y-2.5 shadow-sm">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-text-muted dark:text-slate-400">Internal Account Transfer (e.g., MAE → TNG)</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="slTransferFrom" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-xs"></select>
+            <select id="slTransferTo" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-xs"></select>
+          </div>
+          <div class="flex gap-2">
+            <input id="slTransferAmount" type="number" step="0.01" min="0.01" required placeholder="Amount (RM)"
+              class="flex-1 min-w-0 h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs outline-none focus:border-primary" />
+            <button type="submit" class="h-10 px-4 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-container shrink-0">Transfer</button>
+          </div>
+        </form>
+
+        <div id="slAccountsList" class="space-y-2.5"></div>
+        <div id="slTransfersList" class="space-y-2"></div>
+      </section>
+
+      <!-- TAB 4: MOOMOO EOD PORTFOLIO -->
+      <section id="sl-panel-moomoo" class="hidden space-y-4">
+        <div class="bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-800 rounded-2xl p-4 space-y-2 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[11px] text-text-muted dark:text-slate-400">Moomoo Portfolio (Daily Close EOD)</p>
+              <p id="slPortfolioValue" class="text-2xl font-extrabold text-primary dark:text-slate-100 mt-0.5">RM 0.00</p>
+            </div>
+            <button type="button" id="slSyncEodBtn" onclick="SmartLedger.syncEodPrices(true)"
+              class="px-3 py-2 rounded-xl border border-primary/30 text-primary dark:text-indigo-300 text-xs font-bold hover:bg-primary/5 shrink-0">Sync EOD</button>
+          </div>
+          <p id="slPortfolioPnl" class="text-xs font-bold text-secondary">Unrealized P&amp;L: RM 0.00 (0.00%)</p>
+          <p id="slPortfolioMeta" class="text-[10.5px] text-text-muted dark:text-slate-400">1 USD = RM 4.45 • Isolated from daily spending</p>
+        </div>
+
+        <form onsubmit="SmartLedger.addHolding(event)" class="bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-800 rounded-2xl p-4 space-y-2.5 shadow-sm">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-text-muted dark:text-slate-400">Add Moomoo Holding</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="slStockSymbol" type="text" required placeholder="Ticker (AAPL, 1155.KL)"
+              class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs uppercase outline-none focus:border-primary" />
+            <select id="slStockCurrency" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0F172A] text-xs">
+              <option value="USD">USD</option>
+              <option value="MYR">MYR</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="slStockShares" type="number" step="0.0001" min="0" required placeholder="Shares"
+              class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs outline-none focus:border-primary" />
+            <input id="slStockCost" type="number" step="0.0001" min="0" required placeholder="Avg Cost"
+              class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs outline-none focus:border-primary" />
+          </div>
+          <button type="submit" class="w-full h-10 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-container">Save Holding</button>
+        </form>
+
+        <div id="slHoldingsList" class="space-y-2.5"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Assign Trip Transactions Modal -->
+  <div id="slAssignModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+    <div class="w-full max-w-md bg-white dark:bg-[#131C31] rounded-2xl border border-border-neutral dark:border-slate-700 p-4 space-y-3 max-h-[80vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <h3 id="slAssignModalTitle" class="text-sm font-bold">Assign Expenses</h3>
+        <button type="button" onclick="SmartLedger.closeAssignModal()" class="text-text-muted hover:text-text-primary">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div id="slAssignModalBody" class="overflow-y-auto space-y-1.5 flex-1"></div>
+      <button type="button" onclick="SmartLedger.closeAssignModal()" class="w-full h-10 rounded-xl bg-primary text-white text-xs font-bold">Done</button>
+    </div>
+  </div>
+
+  <!-- AI Reconcile Modal -->
+  <div id="slReconcileModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+    <div class="w-full max-w-md bg-white dark:bg-[#131C31] rounded-2xl border border-border-neutral dark:border-slate-700 p-4 space-y-3 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="slReconcileTitle" class="text-sm font-bold">Reconcile Account</h3>
+        <button type="button" onclick="SmartLedger.closeReconcileModal()" class="text-text-muted hover:text-text-primary">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <p id="slReconcileLedgerInfo" class="text-xs text-text-muted dark:text-slate-300"></p>
+      <div class="flex gap-2">
+        <input id="slReconcileActualInput" type="number" step="0.01" placeholder="Real App/Bank Balance (RM)"
+          class="flex-1 min-w-0 h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs outline-none focus:border-primary" />
+        <button type="button" id="slReconcileRunBtn" onclick="SmartLedger.runReconcileAi()"
+          class="h-10 px-4 rounded-xl bg-primary text-white text-xs font-bold shrink-0">Ask AI</button>
+      </div>
+      <div id="slReconcileResult" class="hidden rounded-xl p-3 text-xs space-y-2 border"></div>
+    </div>
+  </div>
+
+  <script src="/smart-ledger.js"></script>
+</body>
+</html>

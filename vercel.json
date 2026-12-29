@@ -5,7 +5,9 @@
   "functions": {
     "api/scan-receipt.js": { "maxDuration": 30 },
     "api/ai-purchase-insights.js": { "maxDuration": 30 },
-    "api/ai-chat.js": { "maxDuration": 30 }
+    "api/ai-chat.js": { "maxDuration": 30 },
+    "api/reconcile-ai.js": { "maxDuration": 30 },
+    "api/market-eod.js": { "maxDuration": 20 }
   },
   "rewrites": [
     { "source": "/api/transactions/version", "destination": "/api/version" },
@@ -22,7 +24,8 @@
     { "source": "/scanner", "destination": "/transactions.html?add=true" },
     { "source": "/transactions", "destination": "/transactions.html" },
     { "source": "/summary", "destination": "/summary.html" },
-    { "source": "/profile", "destination": "/profile.html" }
+    { "source": "/profile", "destination": "/profile.html" },
+    { "source": "/smart-ledger", "destination": "/smart-ledger.html" }
   ],
   "headers": [
     {
