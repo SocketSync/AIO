@@ -286,15 +286,6 @@
             SMART</span>
         </div>
         <div class="flex items-center gap-1.5 relative shrink-0">
-          <!-- Docked Quick AI Assistant Trigger (replaces overlapping floating FAB) -->
-          <button type="button" id="headerQuickAiBtn" onclick="toggleAiAssistant()" aria-label="Open Quick AI Assistant" title="Quick AI Assistant"
-            class="h-9 px-2.5 inline-flex items-center gap-1 rounded-full bg-primary dark:bg-blue-600 text-white text-[11px] font-bold shadow-xs hover:bg-primary-container dark:hover:bg-blue-500 active:scale-95 transition-all shrink-0 cursor-pointer">
-            <svg class="w-3.5 h-3.5 text-white shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 2L13.09 8.26L18 6L14.74 10.91L21 12L14.74 13.09L18 18L13.09 15.74L12 22L10.91 15.74L6 18L9.26 13.09L3 12L9.26 10.91L6 6L10.91 8.26L12 2Z"/>
-            </svg>
-            <span>AI</span>
-          </button>
-
           <!-- Eye-Friendly Soft Light / Dark Theme Toggle -->
           <button type="button" data-theme-toggle onclick="FinWiseTheme.toggleTheme(event)" aria-label="Toggle light and dark theme"
             class="fw-theme-toggle-btn shrink-0">
@@ -623,7 +614,7 @@
       </section>
 
       <!-- Monthly Summary & Category Breakdown -->
-      <section id="monthlySummary" class="rounded-2xl bg-white p-4 pr-14 sm:pr-16 mb-8 shadow-sm border border-border-neutral">
+      <section id="monthlySummary" class="rounded-2xl bg-white dark:bg-[#131C31] p-4 mb-24 shadow-sm border border-border-neutral dark:border-slate-800">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h2 class="text-sm font-bold text-text-primary truncate">Monthly Breakdown</h2>
           <span id="monthlyTitle" class="text-xs text-text-muted font-medium shrink-0 whitespace-nowrap"></span>
@@ -1440,27 +1431,32 @@
     </symbol>
   </svg>
 
-  <!-- Quick AI Assistant docked cleanly in the top header (#headerQuickAiBtn) so it never overlaps Recent Transactions -->
+  <!-- Bottom-Right Floating Quick AI Assistant FAB (Safe Spacing Above Bottom Nav) -->
+  <button type="button" id="aiAssistantFAB" onclick="openAiAssistant()" aria-label="Open Quick AI Assistant" title="Quick AI Assistant"
+    class="fixed right-4 sm:right-6 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-40 h-12 px-4 rounded-full bg-gradient-to-br from-primary to-indigo-600 dark:from-blue-600 dark:to-indigo-600 text-white shadow-lg shadow-primary/25 hover:shadow-xl hover:brightness-110 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer border border-white/20">
+    <svg class="w-4 h-4 text-white shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#gemini-sparkle"/></svg>
+    <span class="text-xs font-bold tracking-tight whitespace-nowrap">Quick AI</span>
+  </button>
 
   <!-- Chat Interface Overlay -->
-  <div id="aiAssistantChat" class="hidden fixed inset-0 z-[80] flex flex-col items-center justify-end bg-black/40 backdrop-blur-[2px]" onclick="if(event.target===this)toggleAiAssistant()">
-    <div id="aiAssistantPanel" class="fw-chat-panel w-full max-w-[640px] h-[92vh] bg-slate-100 rounded-t-2xl flex flex-col shadow-2xl overflow-hidden animate-slideUp" style="animation: slideUp 0.3s ease-out">
+  <div id="aiAssistantChat" class="hidden pointer-events-none fixed inset-0 z-[80] flex-col items-center justify-end bg-slate-950/55 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label="Quick AI Assistant" onclick="if(event.target===this) closeAiAssistant()">
+    <div id="aiAssistantPanel" class="fw-chat-panel w-full max-w-[640px] h-[90vh] sm:h-[88vh] bg-slate-100 dark:bg-[#0B1120] rounded-t-2xl flex flex-col shadow-2xl overflow-hidden animate-slideUp border-t border-slate-200 dark:border-slate-800" style="animation: slideUp 0.25s ease-out" onclick="event.stopPropagation()">
 
       <!-- ─── HEADER ─── -->
-      <div class="bg-white px-4 py-3 flex items-center justify-between border-b border-slate-200 shrink-0">
+      <div class="bg-white dark:bg-[#131C31] px-4 py-3 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
         <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-full bg-blue-900 flex items-center justify-center shrink-0">
+          <div class="w-9 h-9 rounded-full bg-blue-900 dark:bg-blue-600 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor"><use href="#gemini-sparkle"/></svg>
           </div>
           <div>
-            <h2 class="text-sm font-bold text-slate-900 leading-tight">Quick AI Assistant</h2>
-            <p class="text-[10px] text-slate-500 font-medium">Smart finance • Instant logging</p>
+            <h2 class="text-sm font-bold text-slate-900 dark:text-slate-100 leading-tight">Quick AI Assistant</h2>
+            <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Smart finance • Instant logging</p>
           </div>
         </div>
         <div class="flex items-center gap-2">
           <!-- User avatar -->
-          <div id="aiChatAvatar" class="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-[11px] font-bold overflow-hidden">U</div>
-          <button type="button" aria-label="Close AI Assistant" onclick="toggleAiAssistant()" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+          <div id="aiChatAvatar" class="w-7 h-7 rounded-full bg-primary dark:bg-blue-600 text-white flex items-center justify-center text-[11px] font-bold overflow-hidden">U</div>
+          <button type="button" id="aiAssistantCloseBtn" aria-label="Close AI Assistant" onclick="closeAiAssistant()" class="w-9 h-9 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
           </button>
         </div>
@@ -5445,41 +5441,77 @@
     // AI FINANCE ASSISTANT — Logic
     // ═══════════════════════════════════════════════════════════════
 
+    let isAiOpen = false;
     let aiChatOpen = false;
+    let aiCloseTimer = null;
 
-    function toggleAiAssistant() {
+    function openAiAssistant() {
+      const chat = document.getElementById('aiAssistantChat');
+      const fab = document.getElementById('aiAssistantFAB');
+      const panel = document.getElementById('aiAssistantPanel') || chat?.querySelector('.fw-chat-panel');
+      if (!chat) return;
+      if (aiCloseTimer) { clearTimeout(aiCloseTimer); aiCloseTimer = null; }
+
+      isAiOpen = true;
+      aiChatOpen = true;
+      chat.classList.remove('hidden', 'pointer-events-none');
+      chat.classList.add('flex', 'pointer-events-auto');
+      if (panel) {
+        panel.classList.remove('animate-slideDown');
+        panel.classList.add('animate-slideUp');
+      }
+      if (fab) fab.classList.add('hidden');
+      updateAiBudgetWidget();
+      syncAiAssistantAvatar();
+      setTimeout(() => {
+        const body = document.getElementById('aiChatBody');
+        if (body) body.scrollTop = body.scrollHeight;
+      }, 100);
+    }
+
+    function closeAiAssistant() {
       const chat = document.getElementById('aiAssistantChat');
       const fab = document.getElementById('aiAssistantFAB');
       const panel = document.getElementById('aiAssistantPanel') || chat?.querySelector('.fw-chat-panel');
 
-      if (aiChatOpen) {
-        // Close
-        if (panel) {
-          panel.classList.remove('animate-slideUp');
-          panel.classList.add('animate-slideDown');
-        }
-        setTimeout(() => {
+      isAiOpen = false;
+      aiChatOpen = false;
+      if (fab) fab.classList.remove('hidden');
+      if (!chat) return;
+
+      chat.classList.remove('pointer-events-auto');
+      chat.classList.add('pointer-events-none');
+      if (panel) {
+        panel.classList.remove('animate-slideUp');
+        panel.classList.add('animate-slideDown');
+      }
+      if (aiCloseTimer) clearTimeout(aiCloseTimer);
+      aiCloseTimer = setTimeout(() => {
+        aiCloseTimer = null;
+        if (!isAiOpen) {
           chat.classList.add('hidden');
           chat.classList.remove('flex');
-          if (panel) { panel.classList.remove('animate-slideDown'); panel.classList.add('animate-slideUp'); }
-        }, 250);
-        fab.classList.remove('hidden');
-        aiChatOpen = false;
+          if (panel) {
+            panel.classList.remove('animate-slideDown');
+            panel.classList.add('animate-slideUp');
+          }
+        }
+      }, 220);
+    }
+
+    function toggleAiAssistant() {
+      if (isAiOpen || aiChatOpen) {
+        closeAiAssistant();
       } else {
-        // Open
-        chat.classList.remove('hidden');
-        chat.classList.add('flex');
-        fab.classList.add('hidden');
-        aiChatOpen = true;
-        updateAiBudgetWidget();
-        syncAiAssistantAvatar();
-        // Scroll to bottom
-        setTimeout(() => {
-          const body = document.getElementById('aiChatBody');
-          if (body) body.scrollTop = body.scrollHeight;
-        }, 100);
+        openAiAssistant();
       }
     }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && (isAiOpen || aiChatOpen)) {
+        closeAiAssistant();
+      }
+    });
 
     function initAiAssistant() {
       // Sync user avatar into chat header

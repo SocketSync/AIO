@@ -230,17 +230,17 @@
         </div>
       </section>
 
-      <!-- 2-TAB SEGMENTED CONTROL (Insights | Budget & Goals) -->
+      <!-- 2-TAB SEGMENTED CONTROL (Budget & Goals | Insights) -->
       <div class="bg-surface-container dark:bg-[#131C31] p-1 rounded-2xl border border-border-neutral dark:border-slate-800 grid grid-cols-2 gap-1 shadow-2xs" role="tablist" aria-label="Goals and Insights hub tabs">
-        <button id="tab-btn-insights" type="button" role="tab" aria-selected="false" onclick="switchSummaryTab('insights')"
-          class="py-2 px-3 rounded-xl text-xs font-semibold text-text-muted dark:text-slate-300 hover:text-text-primary dark:hover:text-white transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
-          <span class="material-symbols-outlined text-[16px]">auto_awesome</span>
-          <span>Insights</span>
-        </button>
         <button id="tab-btn-goals" type="button" role="tab" aria-selected="true" onclick="switchSummaryTab('goals')"
-          class="py-2 px-3 rounded-xl text-xs font-bold bg-white dark:bg-blue-600 text-primary dark:text-white shadow-xs transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
+          class="py-2 px-3 rounded-xl text-xs font-bold bg-white dark:bg-blue-600 text-primary dark:text-white shadow-xs transition-all duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
           <span class="material-symbols-outlined text-[16px]">savings</span>
           <span>Budget &amp; Goals</span>
+        </button>
+        <button id="tab-btn-insights" type="button" role="tab" aria-selected="false" onclick="switchSummaryTab('insights')"
+          class="py-2 px-3 rounded-xl text-xs font-semibold text-text-muted dark:text-slate-300 hover:text-text-primary dark:hover:text-white transition-all duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]">auto_awesome</span>
+          <span>Insights</span>
         </button>
       </div>
 
@@ -1073,7 +1073,7 @@
       const wantsChatAnchor = tab === 'chat' || tab === 'ai';
       const normalized = (wantsChatAnchor || tab === 'insights' || tab === 'breakdown' || tab === 'forecast') ? 'insights' : 'goals';
       activeHubTab = normalized;
-      const tabs = ['insights', 'goals'];
+      const tabs = ['goals', 'insights'];
       tabs.forEach(t => {
         const panel = document.getElementById('summary-tab-' + t);
         const btn = document.getElementById('tab-btn-' + t);
@@ -1082,8 +1082,8 @@
         if (btn) {
           btn.setAttribute('aria-selected', String(isActive));
           btn.className = isActive
-            ? 'py-2 px-3 rounded-xl text-xs font-bold bg-white dark:bg-blue-600 text-primary dark:text-white shadow-xs transition-all flex items-center justify-center gap-1.5 whitespace-nowrap'
-            : 'py-2 px-3 rounded-xl text-xs font-semibold text-text-muted dark:text-slate-300 hover:text-text-primary dark:hover:text-white transition-all flex items-center justify-center gap-1.5 whitespace-nowrap';
+            ? 'py-2 px-3 rounded-xl text-xs font-bold bg-white dark:bg-blue-600 text-primary dark:text-white shadow-xs transition-all duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer'
+            : 'py-2 px-3 rounded-xl text-xs font-semibold text-text-muted dark:text-slate-300 hover:text-text-primary dark:hover:text-white transition-all duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer';
         }
       });
 
