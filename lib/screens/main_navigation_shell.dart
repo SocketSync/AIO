@@ -128,14 +128,14 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Ask FinWise Assistant',
+                                      'Quick AI Assistant',
                                       style: TextStyle(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 14,
                                       ),
                                     ),
                                     Text(
-                                      'Powered by Gemini · Live ledger advisor',
+                                      'Smart finance • Instant logging & Receipt OCR',
                                       style: TextStyle(
                                         fontSize: 11,
                                         color: AppColors.darkTextMuted,
@@ -145,13 +145,47 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                                 ),
                               ),
                               IconButton(
-                                tooltip: 'Close AI Assistant',
+                                tooltip: 'Close Quick AI Assistant',
                                 onPressed: () => Navigator.of(ctx).pop(),
                                 icon: const Icon(Icons.close, size: 20),
                               ),
                             ],
                           ),
                           const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    Navigator.of(ctx).pop();
+                                    Navigator.of(context).pushNamed('/receipt-scanner');
+                                  },
+                                  icon: const Icon(Icons.document_scanner_outlined, size: 16),
+                                  label: const Text('Scan Receipt', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                  style: OutlinedButton.styleFrom(
+                                    side: BorderSide(color: borderCol),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    Navigator.of(ctx).pop();
+                                    Navigator.of(context).pushNamed('/add-transaction');
+                                  },
+                                  icon: const Icon(Icons.add_circle_outline, size: 16),
+                                  label: const Text('Quick Log', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                  style: OutlinedButton.styleFrom(
+                                    side: BorderSide(color: borderCol),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
@@ -175,8 +209,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                                   textInputAction: TextInputAction.send,
                                   onSubmitted: runPrompt,
                                   decoration: const InputDecoration(
-                                    hintText:
-                                        'Ask about your budget or spending...',
+                                    hintText: 'Speak or type e.g. Nasi lemak RM7...',
                                     isDense: true,
                                   ),
                                 ),

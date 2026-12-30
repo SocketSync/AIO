@@ -268,7 +268,29 @@
     .pt-safe {
       padding-top: env(safe-area-inset-top, 16px);
     }
+
+    html.fw-quick-ai-embed,
+    html.fw-quick-ai-embed body,
+    html.dark.fw-quick-ai-embed,
+    html.dark.fw-quick-ai-embed body {
+      background: transparent !important;
+      background-color: transparent !important;
+      overflow: hidden !important;
+    }
+
+    html.fw-quick-ai-embed .fw-shell {
+      display: none !important;
+    }
   </style>
+  <script>
+    (function () {
+      try {
+        if (new URLSearchParams(window.location.search).get('embed') === '1') {
+          document.documentElement.classList.add('fw-quick-ai-embed');
+        }
+      } catch (_) {}
+    })();
+  </script>
   <link rel="stylesheet" href="css/global-feedback.css">
 </head>
 
@@ -5522,10 +5544,11 @@
       const chat = document.getElementById('aiAssistantChat');
       const fab = document.getElementById('aiAssistantFAB');
       const panel = document.getElementById('aiAssistantPanel') || chat?.querySelector('.fw-chat-panel');
+      const isEmbed = document.documentElement.classList.contains('fw-quick-ai-embed');
 
       isAiOpen = false;
       aiChatOpen = false;
-      if (fab) fab.classList.remove('hidden');
+      if (fab && !isEmbed) fab.classList.remove('hidden');
       if (!chat) return;
 
       chat.classList.remove('pointer-events-auto');
@@ -5543,6 +5566,13 @@
           if (panel) {
             panel.classList.remove('animate-slideDown');
             panel.classList.add('animate-slideUp');
+          }
+          if (isEmbed && window.parent && window.parent !== window) {
+            try {
+              window.parent.postMessage({ type: 'finwise-close-quick-ai' }, window.location.origin);
+            } catch (_) {
+              window.parent.postMessage({ type: 'finwise-close-quick-ai' }, '*');
+            }
           }
         }
       }, 220);
@@ -5562,9 +5592,28 @@
       }
     });
 
+    window.addEventListener('message', (event) => {
+      const msg = event && event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'finwise-open-quick-ai') {
+        if (window.FinWiseTheme && typeof FinWiseTheme.setThemeMode === 'function') {
+          FinWiseTheme.setThemeMode(FinWiseTheme.getThemeMode());
+        }
+        openAiAssistant();
+      } else if (msg.type === 'finwise-close-quick-ai') {
+        closeAiAssistant();
+      }
+    });
+
     function initAiAssistant() {
       // Sync user avatar into chat header
       syncAiAssistantAvatar();
+      try {
+        const qs = new URLSearchParams(window.location.search);
+        if (qs.get('quickAi') === '1') {
+          openAiAssistant();
+        }
+      } catch (_) {}
     }
 
     function syncAiAssistantAvatar() {
@@ -5861,9 +5910,16 @@
         body.scrollTop = body.scrollHeight;
       }
 
-      // Refresh dashboard
+      // Refresh dashboard & notify parent hub if embedded
       await loadTransactions();
       updateAiBudgetWidget();
+      if (window.parent && window.parent !== window) {
+        try {
+          window.parent.postMessage({ type: 'finwise-ledger-updated' }, window.location.origin);
+        } catch (_) {
+          window.parent.postMessage({ type: 'finwise-ledger-updated' }, '*');
+        }
+      }
     }
 
     function triggerAiCameraCapture() {
