@@ -121,7 +121,8 @@
 
     .fw-month-input {
       width: auto;
-      min-width: 118px;
+      min-width: 0;
+      max-width: 128px;
       padding-right: 2px;
       white-space: nowrap;
     }
@@ -168,13 +169,19 @@
     /* Collapsible Recent Transactions smooth grid transition */
     .fw-collapsible-body {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       grid-template-rows: 1fr;
+      width: 100%;
+      max-width: 100%;
       opacity: 1;
       transition: grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, margin-top 220ms ease;
     }
     .fw-collapsible-body > .fw-collapsible-inner {
       overflow: hidden;
       min-height: 0;
+      min-width: 0;
+      width: 100%;
+      max-width: 100%;
     }
     .fw-collapsible-body.is-collapsed {
       grid-template-rows: 0fr;
@@ -197,7 +204,8 @@
 
     @media (max-width: 480px) {
       .fw-month-input {
-        min-width: 110px;
+        min-width: 0;
+        max-width: 116px;
         padding-right: 2px;
       }
 
@@ -294,11 +302,11 @@
   <link rel="stylesheet" href="css/global-feedback.css">
 </head>
 
-<body class="bg-slate-100 flex flex-col items-center min-h-screen text-text-primary antialiased">
+<body class="bg-slate-100 w-full max-w-full overflow-x-hidden flex flex-col items-center min-h-screen text-text-primary antialiased">
 
   <!-- Unified Responsive Shell Wrapper -->
   <div
-    class="fw-shell w-full max-w-[640px] mx-auto bg-surface min-h-screen flex flex-col shadow-2xl relative border-x border-border-neutral pb-28">
+    class="fw-shell w-full max-w-[640px] box-border overflow-x-hidden mx-auto bg-surface min-h-screen flex flex-col shadow-2xl relative border-0 sm:border-x border-border-neutral pb-28">
 
     <!-- Top Status Banner -->
     <div class="bg-primary text-white text-xs px-4 py-2 flex items-center justify-between gap-2 font-medium z-50">
@@ -384,10 +392,10 @@
     </header>
 
     <!-- Main Content Area -->
-    <main class="flex-1 flex flex-col w-full px-4 sm:px-5 pt-4 space-y-4">
+    <main class="flex-1 flex flex-col w-full max-w-full min-w-0 box-border overflow-x-hidden px-4 sm:px-5 pt-4 space-y-4">
 
       <!-- Greeting & Period Context Bar (Single-row mobile-friendly) -->
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center justify-between gap-2 w-full max-w-full min-w-0">
         <div class="flex flex-col min-w-0 flex-1">
           <div class="flex items-center gap-1 min-w-0">
             <span class="text-base sm:text-lg font-bold text-text-primary truncate" id="greetingName">Hello, Google User!</span>
@@ -397,7 +405,7 @@
         </div>
         <!-- Month Selector Pill -->
         <label for="selectedMonth"
-          class="inline-flex items-center gap-1.5 pl-2.5 pr-2.5 py-1.5 rounded-full bg-surface-container-high border border-border-neutral text-text-primary shadow-xs shrink-0 whitespace-nowrap cursor-pointer">
+          class="inline-flex items-center gap-1 pl-2.5 pr-2 py-1.5 rounded-full bg-surface-container-high border border-border-neutral text-text-primary shadow-xs shrink-0 max-w-[50%] whitespace-nowrap cursor-pointer overflow-hidden">
           <span class="material-symbols-outlined text-[15px] text-primary-container shrink-0">calendar_month</span>
           <input id="selectedMonth" aria-label="Select month" type="month"
             class="fw-month-input bg-transparent text-[11px] sm:text-xs font-bold text-text-primary outline-none whitespace-nowrap cursor-pointer" onchange="renderDashboard()">
@@ -567,16 +575,15 @@
       </div>
 
       <!-- Unified Transaction & Search Card (Collapsible Accordion, Default: Open) -->
-      <section class="bg-white dark:bg-[#131C31] rounded-2xl border border-slate-100 dark:border-slate-800 p-4 shadow-sm">
-        <div class="flex items-center justify-between gap-2">
+      <section class="w-full max-w-full min-w-0 box-border overflow-x-hidden bg-white dark:bg-[#131C31] rounded-2xl border border-slate-100 dark:border-slate-800 p-4 shadow-sm">
+        <div class="flex items-center justify-between gap-2 min-w-0">
           <button id="recentTxToggleBtn" type="button" aria-expanded="true" aria-controls="recentTxCollapsibleBody"
             onclick="toggleRecentTransactionsSection()"
             class="group flex items-center gap-1.5 min-w-0 text-left rounded-lg py-0.5 pr-1.5 -ml-1 pl-1 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors cursor-pointer">
             <span id="recentTxChevron" class="material-symbols-outlined text-[18px] text-text-muted dark:text-slate-400 group-hover:text-primary dark:group-hover:text-blue-300 fw-collapsible-chevron shrink-0" aria-hidden="true">expand_more</span>
             <h2 class="text-sm font-bold text-text-primary dark:text-slate-100 truncate">Recent Transactions</h2>
-            <span id="recentTxCountPill" class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 shrink-0 whitespace-nowrap tabular-nums">0 items</span>
           </button>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <select id="dashboardSortSelect" aria-label="Sort transactions" onchange="renderDashboard()"
               class="rounded-lg border border-slate-200 dark:border-slate-700 bg-surface-container-lowest dark:bg-slate-900 px-2 py-1 text-[10px] font-bold text-text-primary dark:text-slate-200 outline-none focus:border-primary dark:focus:border-blue-500 cursor-pointer">
               <option value="newest">Newest first</option>
@@ -594,24 +601,24 @@
 
         <div id="recentTxCollapsibleBody" class="fw-collapsible-body mt-3">
           <div class="fw-collapsible-inner space-y-3">
-            <div class="relative">
+            <div class="relative w-full min-w-0">
               <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted dark:text-slate-400">search</span>
               <input id="dashboardTransactionSearch" type="search" autocomplete="off"
                 oninput="setDashboardSearch(this.value)"
                 placeholder="Search transactions by description..."
-                class="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-surface-container-lowest dark:bg-slate-900 pl-9 pr-9 text-xs sm:text-sm text-text-primary dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-primary dark:focus:border-blue-500 focus:ring-2 focus:ring-primary/10">
+                class="h-10 w-full max-w-full box-border rounded-xl border border-slate-200 dark:border-slate-700 bg-surface-container-lowest dark:bg-slate-900 pl-9 pr-9 text-xs sm:text-sm text-text-primary dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-primary dark:focus:border-blue-500 focus:ring-2 focus:ring-primary/10">
               <button id="clearDashboardSearch" type="button" onclick="clearDashboardFilters()" class="absolute right-2 top-1/2 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted dark:text-slate-400 hover:bg-surface-container dark:hover:bg-slate-800" aria-label="Clear search">
                 <span class="material-symbols-outlined text-[16px]">close</span>
               </button>
             </div>
 
             <div id="dashboard-error-banner" class="mb-2"></div>
-            <div id="dashboardCategoryFilters" class="flex overflow-x-auto gap-2 py-1 pr-6 scrollbar-none">
+            <div id="dashboardCategoryFilters" class="w-full max-w-full min-w-0 flex overflow-x-auto gap-2 py-1 pr-4 scrollbar-none">
               <!-- Populated dynamically -->
             </div>
 
             <div id="recentRecords"
-              class="divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800 -mx-4 px-1">
+              class="w-full max-w-full min-w-0 divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">
               <!-- AIO-152: Initial Shimmer Skeleton Rows -->
               <div class="p-3 space-y-3 animate-pulse" aria-label="Loading recent transactions">
                 <div class="flex items-center justify-between gap-3">
@@ -5283,11 +5290,6 @@
       const sorted = getDashboardFilteredTransactions();
       const recentHost = document.getElementById("recentRecords");
       const latest = sorted.slice(0, 4);
-      const recentCountPill = document.getElementById("recentTxCountPill");
-      if (recentCountPill) {
-        const countNum = sorted.length;
-        recentCountPill.textContent = countNum === 1 ? "1 item" : `${countNum} items`;
-      }
       recentHost.innerHTML = latest.length ? latest.map(item => {
         const cleanDesc = sanitizeAccountTag(item.description || item.title || 'Transaction');
         const rItems = Array.isArray(item.receipt_items) ? item.receipt_items : [];
@@ -5308,8 +5310,8 @@
           : { paidAmount: Number(item.amount), receivedTotal: 0, netAmount: Number(item.amount) };
         const displayAmount = item.type === "income" ? Number(item.amount) : dashSplit.netAmount;
         return `
-        <div class="transition-colors">
-          <div class="flex items-start justify-between gap-2.5 px-3 py-3 hover:bg-slate-50 transition-colors">
+        <div class="transition-colors w-full max-w-full min-w-0">
+          <div class="flex items-start justify-between gap-2 py-3 px-0.5 hover:bg-slate-50 transition-colors min-w-0">
             <div ${hasItems ? `id="trigger-${escapeHtml(rowKey)}" role="button" tabindex="0" aria-expanded="${isOpen}" aria-controls="acc-${escapeHtml(rowKey)}" aria-label="Transaction ${escapeHtml(cleanDesc)}, ${escapeHtml(item.category)}, ${curr} ${money(displayAmount)}. Receipt details" onclick="toggleReceiptAccordion('${escapeHtml(rowKey)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleReceiptAccordion('${escapeHtml(rowKey)}')}" class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer"` : 'class="flex items-start gap-2.5 min-w-0 flex-1"'}>
               <div aria-hidden="true" class="w-9 h-9 rounded-xl ${item.type === 'income' ? 'bg-emerald-50' : 'bg-slate-100/90'} flex items-center justify-center shrink-0 text-base leading-none mt-0.5">
                 ${escapeHtml(catEmoji)}

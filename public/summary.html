@@ -136,10 +136,10 @@
   </style>
   <link rel="stylesheet" href="css/global-feedback.css">
 </head>
-<body class="bg-slate-100 flex flex-col items-center min-h-screen text-text-primary antialiased">
+<body class="bg-slate-100 w-full max-w-full overflow-x-hidden flex flex-col items-center min-h-screen text-text-primary antialiased">
 
   <!-- Unified Responsive Shell Wrapper -->
-  <div class="fw-shell w-full max-w-[640px] mx-auto bg-surface min-h-screen flex flex-col shadow-2xl relative border-x border-border-neutral pb-36">
+  <div class="fw-shell w-full max-w-[640px] box-border overflow-x-hidden mx-auto bg-surface min-h-screen flex flex-col shadow-2xl relative border-0 sm:border-x border-border-neutral pb-36">
 
     <!-- Top Status Banner -->
     <div class="bg-primary text-white text-xs px-4 py-2 flex items-center justify-between gap-2 font-medium z-50">
@@ -398,56 +398,7 @@
           </button>
         </section>
 
-        <!-- BLOCK 3: EXPENSES & INCOME BREAKDOWN (Clean Mobile Toggle + Breathable Side-by-Side on md+) -->
-        <section class="space-y-2.5">
-          <div class="flex items-center justify-between gap-2 px-0.5">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-text-muted dark:text-slate-400">Category Breakdown</h3>
-            <div class="md:hidden inline-flex items-center rounded-full bg-surface-container dark:bg-[#131C31] p-0.5 border border-border-neutral dark:border-slate-800 text-[11px] font-bold" role="tablist" aria-label="Breakdown type">
-              <button type="button" id="breakdownToggleExpenses" aria-selected="true" onclick="setBreakdownPanel('expenses')"
-                class="px-3 py-1 rounded-full bg-white dark:bg-blue-600 text-primary dark:text-white shadow-2xs transition-all cursor-pointer">Expenses</button>
-              <button type="button" id="breakdownToggleIncome" aria-selected="false" onclick="setBreakdownPanel('income')"
-                class="px-3 py-1 rounded-full text-text-muted dark:text-slate-300 hover:text-text-primary dark:hover:text-white transition-all cursor-pointer">Income</button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            <!-- EXPENSES BY CATEGORY -->
-            <div id="breakdownCardExpenses" class="md:block bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 space-y-3">
-              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
-                <div class="flex items-center gap-2 min-w-0">
-                  <div class="w-7 h-7 rounded-lg bg-alert-coral-subtle dark:bg-rose-950/60 flex items-center justify-center text-alert-coral dark:text-rose-300 shrink-0">
-                    <span class="material-symbols-outlined text-[18px]">pie_chart</span>
-                  </div>
-                  <h4 class="text-xs font-bold text-text-primary dark:text-slate-100 truncate">Expenses by Category</h4>
-                </div>
-                <span id="category-expense-total" class="text-xs font-bold text-alert-coral dark:text-rose-300 shrink-0 whitespace-nowrap tabular-nums">RM 0.00</span>
-              </div>
-
-              <div id="category-bars-container" class="space-y-3 pt-0.5">
-                <p class="text-xs text-text-muted dark:text-slate-400 text-center py-4">No expense records found for this period.</p>
-              </div>
-            </div>
-
-            <!-- INCOME SOURCES -->
-            <div id="breakdownCardIncome" class="hidden md:block bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 space-y-3">
-              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
-                <div class="flex items-center gap-2 min-w-0">
-                  <div class="w-7 h-7 rounded-lg bg-growth-mint-subtle dark:bg-emerald-950/60 flex items-center justify-center text-secondary dark:text-emerald-300 shrink-0">
-                    <span class="material-symbols-outlined text-[18px]">savings</span>
-                  </div>
-                  <h4 class="text-xs font-bold text-text-primary dark:text-slate-100 truncate">Income Sources</h4>
-                </div>
-                <span id="category-income-total" class="text-xs font-bold text-secondary dark:text-emerald-300 shrink-0 whitespace-nowrap tabular-nums">+RM 0.00</span>
-              </div>
-
-              <div id="income-bars-container" class="space-y-3 pt-0.5">
-                <p class="text-xs text-text-muted dark:text-slate-400 text-center py-4">No income records found for this period.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- BLOCK 4: CASH FLOW FORECAST CHART (3M / 6M) -->
+        <!-- BLOCK 3: CASH FLOW FORECAST CHART (3M / 6M) -->
         <section class="bg-white dark:bg-[#131C31] rounded-2xl p-4 sm:p-5 shadow-sm border border-border-neutral dark:border-slate-800 space-y-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
@@ -1296,26 +1247,6 @@
       }
     });
 
-    function setBreakdownPanel(mode) {
-      const isIncome = mode === 'income';
-      const expCard = document.getElementById('breakdownCardExpenses');
-      const incCard = document.getElementById('breakdownCardIncome');
-      const expBtn = document.getElementById('breakdownToggleExpenses');
-      const incBtn = document.getElementById('breakdownToggleIncome');
-      const activeCls = 'px-3 py-1 rounded-full bg-white dark:bg-blue-600 text-primary dark:text-white shadow-2xs transition-all cursor-pointer';
-      const idleCls = 'px-3 py-1 rounded-full text-text-muted dark:text-slate-300 hover:text-text-primary dark:hover:text-white transition-all cursor-pointer';
-      if (expCard) expCard.classList.toggle('hidden', isIncome);
-      if (incCard) incCard.classList.toggle('hidden', !isIncome);
-      if (expBtn) {
-        expBtn.setAttribute('aria-selected', String(!isIncome));
-        expBtn.className = !isIncome ? activeCls : idleCls;
-      }
-      if (incBtn) {
-        incBtn.setAttribute('aria-selected', String(isIncome));
-        incBtn.className = isIncome ? activeCls : idleCls;
-      }
-    }
-
     function openReportPreviewForCurrentMonth() {
       const monthVal = (document.getElementById('summary-month-input')?.value || '').trim();
       if (/^\d{4}-\d{2}$/.test(monthVal)) {
@@ -1875,8 +1806,9 @@
         }
       }
 
-      // Expense Category Breakdown
-      document.getElementById('category-expense-total').textContent = `${curr} ${money(totalExpenses)}`;
+      // Expense Category Breakdown (guarded — section removed from Insights to avoid Home duplication)
+      const expTotalEl = document.getElementById('category-expense-total');
+      if (expTotalEl) expTotalEl.textContent = `${curr} ${money(totalExpenses)}`;
       const expCategoryMap = {};
       expenseRecords.forEach(t => {
         expCategoryMap[t.category] = (expCategoryMap[t.category] || 0) + effAmt(t);
@@ -1885,27 +1817,30 @@
       const maxExp = expEntries.length ? expEntries[0][1] : 0;
 
       const expContainer = document.getElementById('category-bars-container');
-      if (expEntries.length === 0) {
-        expContainer.innerHTML = '<p class="text-xs text-text-muted text-center py-4">No expenses recorded for this month.</p>';
-      } else {
-        expContainer.innerHTML = expEntries.map(([cat, amt]) => {
-          const pct = totalExpenses > 0 ? Math.round((amt / totalExpenses) * 100) : 0;
-          return `
-            <div class="min-w-0">
-              <div class="flex items-center justify-between gap-2 text-xs mb-1">
-                <span class="font-semibold text-text-primary truncate min-w-0">${escapeHtml(cat)}</span>
-                <span class="font-bold text-text-primary shrink-0 whitespace-nowrap">${curr} ${money(amt)} <span class="text-[10px] font-normal text-text-muted">(${pct}%)</span></span>
+      if (expContainer) {
+        if (expEntries.length === 0) {
+          expContainer.innerHTML = '<p class="text-xs text-text-muted text-center py-4">No expenses recorded for this month.</p>';
+        } else {
+          expContainer.innerHTML = expEntries.map(([cat, amt]) => {
+            const pct = totalExpenses > 0 ? Math.round((amt / totalExpenses) * 100) : 0;
+            return `
+              <div class="min-w-0">
+                <div class="flex items-center justify-between gap-2 text-xs mb-1">
+                  <span class="font-semibold text-text-primary truncate min-w-0">${escapeHtml(cat)}</span>
+                  <span class="font-bold text-text-primary shrink-0 whitespace-nowrap">${curr} ${money(amt)} <span class="text-[10px] font-normal text-text-muted">(${pct}%)</span></span>
+                </div>
+                <div class="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                  <div class="h-full rounded-full bg-alert-coral transition-all duration-500" style="width: ${Math.max(4, (amt / maxExp) * 100)}%"></div>
+                </div>
               </div>
-              <div class="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-                <div class="h-full rounded-full bg-alert-coral transition-all duration-500" style="width: ${Math.max(4, (amt / maxExp) * 100)}%"></div>
-              </div>
-            </div>
-          `;
-        }).join('');
+            `;
+          }).join('');
+        }
       }
 
-      // Income Category Breakdown
-      document.getElementById('category-income-total').textContent = `+${curr} ${money(totalIncome)}`;
+      // Income Category Breakdown (guarded)
+      const incTotalEl = document.getElementById('category-income-total');
+      if (incTotalEl) incTotalEl.textContent = `+${curr} ${money(totalIncome)}`;
       const incCategoryMap = {};
       incomeRecords.forEach(t => {
         incCategoryMap[t.category] = (incCategoryMap[t.category] || 0) + Number(t.amount);
@@ -1914,23 +1849,25 @@
       const maxInc = incEntries.length ? incEntries[0][1] : 0;
 
       const incContainer = document.getElementById('income-bars-container');
-      if (incEntries.length === 0) {
-        incContainer.innerHTML = '<p class="text-xs text-text-muted text-center py-4">No income recorded for this month.</p>';
-      } else {
-        incContainer.innerHTML = incEntries.map(([cat, amt]) => {
-          const pct = totalIncome > 0 ? Math.round((amt / totalIncome) * 100) : 0;
-          return `
-            <div class="min-w-0">
-              <div class="flex items-center justify-between gap-2 text-xs mb-1">
-                <span class="font-semibold text-text-primary truncate min-w-0">${escapeHtml(cat)}</span>
-                <span class="font-bold text-text-primary shrink-0 whitespace-nowrap">+${curr} ${money(amt)} <span class="text-[10px] font-normal text-text-muted">(${pct}%)</span></span>
+      if (incContainer) {
+        if (incEntries.length === 0) {
+          incContainer.innerHTML = '<p class="text-xs text-text-muted text-center py-4">No income recorded for this month.</p>';
+        } else {
+          incContainer.innerHTML = incEntries.map(([cat, amt]) => {
+            const pct = totalIncome > 0 ? Math.round((amt / totalIncome) * 100) : 0;
+            return `
+              <div class="min-w-0">
+                <div class="flex items-center justify-between gap-2 text-xs mb-1">
+                  <span class="font-semibold text-text-primary truncate min-w-0">${escapeHtml(cat)}</span>
+                  <span class="font-bold text-text-primary shrink-0 whitespace-nowrap">+${curr} ${money(amt)} <span class="text-[10px] font-normal text-text-muted">(${pct}%)</span></span>
+                </div>
+                <div class="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                  <div class="h-full rounded-full bg-secondary transition-all duration-500" style="width: ${Math.max(4, (amt / maxInc) * 100)}%"></div>
+                </div>
               </div>
-              <div class="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-                <div class="h-full rounded-full bg-secondary transition-all duration-500" style="width: ${Math.max(4, (amt / maxInc) * 100)}%"></div>
-              </div>
-            </div>
-          `;
-        }).join('');
+            `;
+          }).join('');
+        }
       }
 
       // Sync Unified Insights Engine (Forecast + Live Diagnostics + AI Chat)
