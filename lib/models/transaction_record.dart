@@ -44,6 +44,32 @@ class TransactionRecord {
   bool get isIncome => type == TransactionType.income;
   bool get hasReceiptItems => receiptItems.isNotEmpty;
 
+  /// Returns true only for liquid cash accounts (Cash, Bank, E-Wallet) and
+  /// liquid ledger entries — strictly excludes Investing / Moomoo holdings.
+  bool get isLiquidLedgerTransaction {
+    final cat = categoryId.toLowerCase().trim();
+    if (cat == 'investments') return false;
+    final accType = (accountType ?? '').toLowerCase().trim();
+    if (accType == 'investment' ||
+        accType == 'investing' ||
+        accType == 'brokerage' ||
+        accType == 'stock' ||
+        accType == 'stocks' ||
+        accType == 'moomoo' ||
+        accType == 'portfolio') {
+      return false;
+    }
+    final accName = (accountName ?? '').toLowerCase().trim();
+    if (accName.contains('moomoo') ||
+        accName.contains('rakuten trade') ||
+        accName.contains('ibkr') ||
+        accName.contains('interactive brokers') ||
+        accName.contains('investment portfolio')) {
+      return false;
+    }
+    return true;
+  }
+
   TransactionRecord copyWith({
     String? id,
     String? userId,

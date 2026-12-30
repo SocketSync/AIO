@@ -21,6 +21,7 @@
   <script src="category-picker.js"></script>
   <script src="account-picker.js?v=20261216c"></script>
   <script src="split-bill.js"></script>
+  <script src="demo-dataset.js"></script>
   <script src="trip-groups.js"></script>
   <script src="split-offset.js"></script>
   <link rel="stylesheet" href="css/finwise-theme.css">
@@ -2147,9 +2148,9 @@
     function renderSimulator() {
       const curr = localStorage.getItem('finwise_currency') || 'RM';
       const monthStr = currentMonth();
-      const monthRecords = transactions.filter(t => t.date && t.date.slice(0, 7) === monthStr);
+      const monthRecords = transactions.filter(t => isLiquidCashTransaction(t) && t.date && t.date.slice(0, 7) === monthStr);
       const baseIncome = monthRecords.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0) || 4500;
-      const baseExpense = monthRecords.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount || 0), 0) || 2600;
+      const baseExpense = monthRecords.filter(t => t.type === 'expense').reduce((s, t) => s + getDashEffectiveAmount(t), 0) || 2600;
 
       const incomeAdj = Number(document.getElementById('simIncomeAdj')?.value) || 0;
       const expenseAdjPct = Number(document.getElementById('simExpenseAdj')?.value) || 0;
@@ -3001,6 +3002,19 @@
           btn.innerHTML = '<span class="material-symbols-outlined text-[14px]">refresh</span><span>Retry Sync</span>';
         }
       }
+    }
+
+    function isLiquidCashTransaction(t) {
+      if (!t || typeof t !== 'object') return false;
+      if (t.is_investment === true || t.source === 'investing') return false;
+      const accType = String(t.account_type || t.accountType || '').toLowerCase().trim();
+      if (/^(investment|investing|brokerage|stocks?|moomoo|portfolio)$/.test(accType)) return false;
+      const accName = String(t.account_name || t.accountName || t.account || '').toLowerCase().trim();
+      if (/(moomoo|rakuten trade|ibkr|interactive brokers|investment portfolio)/.test(accName)) return false;
+      const catId = String(t.category_id || t.categoryId || '').toLowerCase().trim();
+      const catName = String(t.category || '').toLowerCase().trim();
+      if (catId === 'investments' || catName === 'investments' || catName === 'investments & returns') return false;
+      return true;
     }
 
     function toggleBalance() {
@@ -4804,13 +4818,14 @@
       const logBtn = document.getElementById('canIBuyLogBtn');
       const ctxNote = document.getElementById('canIBuyContextNote');
 
-      const totalIncome = transactions.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount || 0), 0);
-      const totalExpense = transactions.filter(t => t.type === "expense").reduce((s, t) => s + Number(t.amount || 0), 0);
+      const liquidTx = transactions.filter(isLiquidCashTransaction);
+      const totalIncome = liquidTx.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount || 0), 0);
+      const totalExpense = liquidTx.filter(t => t.type === "expense").reduce((s, t) => s + getDashEffectiveAmount(t), 0);
       const currentBalance = totalIncome - totalExpense;
       const monthStr = currentMonth();
-      const monthExpense = transactions
+      const monthExpense = liquidTx
         .filter(t => t.type === "expense" && t.date && t.date.slice(0, 7) === monthStr)
-        .reduce((s, t) => s + Number(t.amount || 0), 0);
+        .reduce((s, t) => s + getDashEffectiveAmount(t), 0);
       const monthlyBudget = Math.max(100, parseFloat(localStorage.getItem('finwise_monthly_budget') || '2500') || 2500);
       const remainingBudget = monthlyBudget - monthExpense;
 
@@ -5191,8 +5206,10 @@
       const currEl = document.getElementById("balanceCurrency");
       if (currEl) currEl.textContent = curr;
 
-      const income = transactions.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
-      const expenses = transactions.filter(t => t.type === "expense").reduce((s, t) => s + getDashEffectiveAmount(t), 0);
+      // Liquid cash accounts only (Cash, Bank, eWallet) — strictly excludes Investing / Moomoo holdings & valuations
+      const liquidTransactions = transactions.filter(isLiquidCashTransaction);
+      const income = liquidTransactions.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
+      const expenses = liquidTransactions.filter(t => t.type === "expense").reduce((s, t) => s + getDashEffectiveAmount(t), 0);
       const net = income - expenses;
 
       document.getElementById("balanceValue").textContent = balanceIsHidden ? "••••••••" : money(net);
@@ -5209,9 +5226,9 @@
         }
       }
 
-      // Month specific stats
+      // Month specific stats (liquid cash accounts only)
       const monthStr = currentMonth();
-      const monthRecords = transactions.filter(t => t.date && t.date.slice(0, 7) === monthStr);
+      const monthRecords = liquidTransactions.filter(t => t.date && t.date.slice(0, 7) === monthStr);
       const mIncome = monthRecords.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
       const mExpenses = monthRecords.filter(t => t.type === "expense").reduce((s, t) => s + getDashEffectiveAmount(t), 0);
 

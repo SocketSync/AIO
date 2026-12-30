@@ -126,7 +126,7 @@ void main() {
     expect(find.text('Recent Transactions'), findsOneWidget);
 
     // Verify Quick Services (3 Core Modules matching Web)
-    expect(find.text('Budgeting'), findsWidgets);
+    expect(find.text('Investing'), findsWidgets);
     expect(find.text('Card Wallet'), findsWidgets);
     expect(find.text('Simulator'), findsWidgets);
 

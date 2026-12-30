@@ -91,8 +91,25 @@
     }
   }
 
+  function isLiquidCashTransaction(t) {
+    if (!t || typeof t !== 'object') return false;
+    if (t.is_investment === true || t.source === 'investing') return false;
+    const accType = String(t.account_type || t.accountType || '').toLowerCase().trim();
+    if (/^(investment|investing|brokerage|stocks?|moomoo|portfolio)$/.test(accType)) return false;
+    const accName = String(t.account_name || t.accountName || t.account || '').toLowerCase().trim();
+    if (/(moomoo|rakuten trade|ibkr|interactive brokers|investment portfolio)/.test(accName)) return false;
+    const catId = String(t.category_id || t.categoryId || '').toLowerCase().trim();
+    const catName = String(t.category || '').toLowerCase().trim();
+    if (catId === 'investments' || catName === 'investments' || catName === 'investments & returns') return false;
+    return true;
+  }
+
+  function getLiquidTransactions() {
+    return (stateProvider.getTransactions() || []).filter(isLiquidCashTransaction);
+  }
+
   function getActiveExpenseScope() {
-    const allTransactions = stateProvider.getTransactions() || [];
+    const allTransactions = getLiquidTransactions();
     const selectedMonth = stateProvider.getSelectedMonth() || monthKey(new Date());
     const expenses = allTransactions.filter(t => t && t.type === 'expense');
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -129,7 +146,7 @@
 
   // ==================== 1. CASH FLOW FORECAST ====================
   function computeForecastModel() {
-    const allTransactions = stateProvider.getTransactions() || [];
+    const allTransactions = getLiquidTransactions();
     const curr = stateProvider.getCurrency();
     const budget = stateProvider.getMonthlyBudget();
     const now = new Date();
@@ -375,7 +392,7 @@
 
   // ==================== 2. BEHAVIORAL DIAGNOSTICS ====================
   function renderDiagnosticCards() {
-    const allTransactions = stateProvider.getTransactions() || [];
+    const allTransactions = getLiquidTransactions();
     const savingsGoals = stateProvider.getGoals() || [];
     const curr = stateProvider.getCurrency();
     const scope = getActiveExpenseScope();
@@ -536,7 +553,7 @@
   }
 
   function buildLiveFinancialContext() {
-    const allTransactions = stateProvider.getTransactions() || [];
+    const allTransactions = getLiquidTransactions();
     const savingsGoals = stateProvider.getGoals() || [];
     const curr = stateProvider.getCurrency();
     const budget = stateProvider.getMonthlyBudget();

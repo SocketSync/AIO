@@ -5,11 +5,13 @@ import '../../theme/app_theme.dart';
 class DataPrivacySection extends StatelessWidget {
   final bool isExporting;
   final VoidCallback onExport;
+  final VoidCallback? onViewTerms;
 
   const DataPrivacySection({
     super.key,
     required this.isExporting,
     required this.onExport,
+    this.onViewTerms,
   });
 
   @override
@@ -46,6 +48,20 @@ class DataPrivacySection extends StatelessWidget {
                     : const Icon(Icons.download),
                 label: Text(
                   isExporting ? 'Preparing JSON...' : 'Download My Data (JSON)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton.icon(
+                onPressed: onViewTerms ??
+                    () => Navigator.of(context).pushNamed('/terms'),
+                icon: const Icon(Icons.description_outlined, size: 18),
+                label: const Text(
+                  'Terms of Use',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

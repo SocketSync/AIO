@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinWise — Terms of Use</title>
+  <link rel="icon" type="image/jpeg" href="/FinwiseLogo.jpeg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/finwise-theme.css" />
+  <script src="/theme-manager.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: '#00236F',
+            'primary-container': '#1E3A8A',
+            secondary: '#006C49',
+            'border-neutral': '#E2E8F0',
+            'text-primary': '#0F172A',
+            'text-muted': '#64748B'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 dark:bg-[#0B1120] text-text-primary dark:text-slate-100 font-sans min-h-screen">
+  <header class="sticky top-0 z-20 bg-white/95 dark:bg-[#131C31]/95 backdrop-blur border-b border-border-neutral dark:border-slate-800">
+    <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[18px]">gavel</span>
+        </div>
+        <h1 class="text-base sm:text-lg font-bold text-primary dark:text-slate-100 truncate">FinWise Terms of Use</h1>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="/dashboard.html" class="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-container transition-colors">Dashboard</a>
+        <a href="/login.html" class="px-3 py-1.5 rounded-lg border border-border-neutral dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Sign In</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-8">
+    <article class="bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
+      <div class="border-b border-slate-100 dark:border-slate-800 pb-4">
+        <p class="text-xs font-semibold uppercase tracking-wider text-secondary">Legal &amp; Governance</p>
+        <h2 class="text-2xl font-extrabold text-primary dark:text-slate-100 mt-1">Terms of Use</h2>
+        <p class="text-xs text-text-muted dark:text-slate-400 mt-1">Last updated: December 2026 &bull; FinWise &mdash; All In One Team</p>
+      </div>
+
+      <section class="space-y-1.5">
+        <h3 class="text-sm font-bold text-primary dark:text-blue-300">1. Acceptance of Terms</h3>
+        <p class="text-sm text-text-muted dark:text-slate-300 leading-relaxed">
+          By creating an account or accessing FinWise (mobile application or web portal), you agree to these Terms of Use. If you do not agree with any part of these terms, please discontinue use of the application.
+        </p>
+      </section>
+
+      <section class="space-y-1.5">
+        <h3 class="text-sm font-bold text-primary dark:text-blue-300">2. Educational &amp; Budgeting Scope</h3>
+        <p class="text-sm text-text-muted dark:text-slate-300 leading-relaxed">
+          FinWise is a personal finance tracking and budgeting tool developed for educational and productivity purposes. AI-generated insights, cash-flow forecasts, and What-If simulator projections are estimates only and do not constitute licensed financial, tax, or investment advice.
+        </p>
+      </section>
+
+      <section class="space-y-1.5">
+        <h3 class="text-sm font-bold text-primary dark:text-blue-300">3. Account Registration, Security &amp; Demo Account Policy</h3>
+        <p class="text-sm text-text-muted dark:text-slate-300 leading-relaxed">
+          You are responsible for maintaining the confidentiality of your login credentials. The shared public demo account (<code>demo@finwise-app.xyz</code>) is provided strictly for transaction testing; modifying or deleting the demo profile is restricted.
+        </p>
+      </section>
+
+      <section class="space-y-1.5">
+        <h3 class="text-sm font-bold text-primary dark:text-blue-300">4. AI Receipt Scanning &amp; Automated Insights</h3>
+        <p class="text-sm text-text-muted dark:text-slate-300 leading-relaxed">
+          Receipt images submitted for OCR parsing are processed through server-side API proxies. Extracted line items and AI-generated spending insights may occasionally contain inaccuracies; please review and verify all amounts before saving.
+        </p>
+      </section>
+
+      <section class="space-y-1.5">
+        <h3 class="text-sm font-bold text-primary dark:text-blue-300">5. User Data, Export &amp; Account Deletion</h3>
+        <p class="text-sm text-text-muted dark:text-slate-300 leading-relaxed">
+          You retain ownership of your transaction and savings goal records. You may export your data as JSON at any time from your Profile page and permanently delete your profile, transactions, savings goals, and authentication record via the Danger Zone control.
+        </p>
+      </section>
+
+      <section class="space-y-1.5">
+        <h3 class="text-sm font-bold text-primary dark:text-blue-300">6. Acceptable Use &amp; Service Availability</h3>
+        <p class="text-sm text-text-muted dark:text-slate-300 leading-relaxed">
+          You agree not to abuse API endpoints, bypass Row Level Security policies, or upload unlawful content. FinWise is provided on an &ldquo;as is&rdquo; basis; third-party AI and cloud services may experience occasional rate limits or downtime.
+        </p>
+      </section>
+
+      <section class="space-y-1.5">
+        <h3 class="text-sm font-bold text-primary dark:text-blue-300">7. Contact &amp; Effective Date</h3>
+        <p class="text-sm text-text-muted dark:text-slate-300 leading-relaxed">
+          Last updated: December 2026. For questions or feedback regarding FinWise, please contact the FinWise &mdash; All In One Team via the project repository (<code>SocketSync/AIO</code>).
+        </p>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

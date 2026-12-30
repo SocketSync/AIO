@@ -251,26 +251,26 @@ class TransactionProvider extends ChangeNotifier {
   /// AIO-106 / AIO-100: Computes total cash-flow inflow for the active month scope (or all time).
   double get totalIncome {
     return _monthScopedTransactions
-        .where((t) => t.type == TransactionType.income)
+        .where((t) => t.isLiquidLedgerTransaction && t.type == TransactionType.income)
         .fold(0.0, (sum, t) => sum + t.amount);
   }
 
-  /// AIO-106 / AIO-100: Computes total cash-flow outflow for the active month scope (or all time).
+  /// AIO-106 / AIO-100: Computes total liquid cash-flow outflow for the active month scope (or all time).
   double get totalExpense {
     return _monthScopedTransactions
-        .where((t) => t.type == TransactionType.expense)
+        .where((t) => t.isLiquidLedgerTransaction && t.type == TransactionType.expense)
         .fold(0.0, (sum, t) => sum + t.amount);
   }
 
-  /// AIO-106 / AIO-100: Computes net cash-flow balance (totalIncome minus totalExpense).
+  /// AIO-106 / AIO-100: Computes net liquid cash-flow balance (totalIncome minus totalExpense).
   double get totalBalance => totalIncome - totalExpense;
 
   double get allTimeBalance {
     final inc = _transactions
-        .where((t) => t.type == TransactionType.income)
+        .where((t) => t.isLiquidLedgerTransaction && t.type == TransactionType.income)
         .fold(0.0, (sum, t) => sum + t.amount);
     final exp = _transactions
-        .where((t) => t.type == TransactionType.expense)
+        .where((t) => t.isLiquidLedgerTransaction && t.type == TransactionType.expense)
         .fold(0.0, (sum, t) => sum + t.amount);
     return inc - exp;
   }
@@ -278,7 +278,7 @@ class TransactionProvider extends ChangeNotifier {
   Map<String, double> get categoryExpenses {
     final map = <String, double>{};
     for (var t in _monthScopedTransactions
-        .where((t) => t.type == TransactionType.expense)) {
+        .where((t) => t.isLiquidLedgerTransaction && t.type == TransactionType.expense)) {
       map[t.categoryId] = (map[t.categoryId] ?? 0.0) + t.amount;
     }
     return map;

@@ -14,6 +14,7 @@
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="account-picker.js?v=20261216c"></script>
+  <script src="demo-dataset.js"></script>
   <link rel="stylesheet" href="css/finwise-theme.css">
   <script src="theme-manager.js"></script>
   <script src="session-cleanup.js"></script>
@@ -192,10 +193,17 @@
       </div>
     </header>
 
-    <!-- Calm Demo Mode Info Banner -->
-    <div id="demo-mode-banner" class="hidden mx-4 sm:mx-5 mt-3 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/60 text-amber-800 dark:text-amber-200 text-xs font-medium flex items-center gap-2 shadow-2xs">
-      <span class="material-symbols-outlined text-[17px] text-amber-600 dark:text-amber-300 shrink-0" aria-hidden="true">info</span>
-      <span class="flex-1 min-w-0 leading-snug"><strong>Demo Mode:</strong> Settings are read-only on the shared demo account.</span>
+    <!-- Calm Demo Mode Info Banner with Safe One-Click Reset Demo Data -->
+    <div id="demo-mode-banner" class="hidden mx-4 sm:mx-5 mt-3 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/60 text-amber-800 dark:text-amber-200 text-xs font-medium flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        <span class="material-symbols-outlined text-[17px] text-amber-600 dark:text-amber-300 shrink-0" aria-hidden="true">info</span>
+        <span class="min-w-0 leading-snug"><strong>Demo Mode:</strong> Settings are read-only on the shared demo account.</span>
+      </div>
+      <button type="button" id="reset-demo-data-btn" onclick="handleResetDemoData()"
+        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shadow-2xs transition-colors shrink-0 whitespace-nowrap">
+        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">restart_alt</span>
+        <span>Reset Demo Data</span>
+      </button>
     </div>
 
     <!-- Floating Save Status Toast (Fixed Above Bottom Nav) -->
@@ -660,6 +668,15 @@
                 </span>
                 <span class="material-symbols-outlined text-[16px] text-slate-400 shrink-0">chevron_right</span>
               </button>
+
+              <!-- Terms of Use Link -->
+              <a href="/terms.html" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
+                <span class="flex items-center gap-2 min-w-0 flex-1">
+                  <span class="material-symbols-outlined text-[18px] text-primary shrink-0">gavel</span>
+                  <span class="truncate">View Terms of Use</span>
+                </span>
+                <span class="material-symbols-outlined text-[16px] text-slate-400 shrink-0">chevron_right</span>
+              </a>
 
               <!-- Sign Out Button -->
               <button type="button" onclick="confirmSignOut()" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/50 text-xs font-semibold text-alert-coral hover:bg-red-50 transition-colors">
@@ -1148,6 +1165,20 @@
     }
 
     // Show Demo Account Restriction Modal
+    function handleResetDemoData() {
+      if (!isDemoUser() || !window.FinWiseDemoDataset) {
+        showAlert('error', 'Reset Demo Data is only available in Demo Mode.');
+        return;
+      }
+      const res = FinWiseDemoDataset.resetDemoData();
+      if (res && res.ok) {
+        refreshProfileHeroStats();
+        showAlert('success', `✓ Demo dataset restored (${res.counts.transactions} MYR transactions, ${res.counts.savingsGoals} goals, ${res.counts.splitBills} split bill).`);
+      } else {
+        showAlert('error', (res && res.reason) || 'Unable to reset demo data.');
+      }
+    }
+
     function openDemoRestrictedModal() {
       const modal = document.getElementById('demoRestrictedModal');
       if (modal) {

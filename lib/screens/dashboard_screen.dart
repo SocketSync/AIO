@@ -916,15 +916,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
             final titleColor = isDark ? AppColors.darkTextPrimary : AppColors.onSurface;
             final mutedColor = isDark ? AppColors.darkTextMuted : AppColors.textMuted;
             final accentColor = isDark ? AppColors.primaryFixedDim : AppColors.primary;
+          final liquidRaw = rawTransactions.where((t) => t.isLiquidLedgerTransaction).toList();
           final totalIncome = provider.totalIncome;
           final totalExpense = ext != null
-              ? rawTransactions
+              ? liquidRaw
                   .where((t) => t.isExpense)
                   .fold<double>(0, (s, t) => s + ext.effectiveExpenseAmount(t))
               : provider.totalExpense;
           final totalBalance = totalIncome - totalExpense;
           final tripExpenseInView = ext != null
-              ? rawTransactions
+              ? liquidRaw
                   .where((t) => t.isExpense && ext.getTripIdForTx(t.id) != null)
                   .fold<double>(0, (s, t) => s + ext.effectiveExpenseAmount(t))
               : 0.0;
@@ -1204,20 +1205,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     children: [
                       Expanded(
                         child: _buildQuickActionButton(
-                          title: 'Budgeting',
-                          subtitle: 'Spending limits',
-                          icon: Icons.account_balance_wallet_rounded,
+                          title: 'Investing',
+                          subtitle: 'Moomoo · 7PM EOD',
+                          icon: Icons.candlestick_chart_rounded,
                           iconColor: isDark ? AppColors.secondaryFixed : AppColors.secondary,
                           backgroundColor: isDark
                               ? AppColors.secondary.withValues(alpha: 0.22)
                               : AppColors.growthMintSubtle,
-                          onTap: () {
-                            if (widget.onSelectTab != null) {
-                              widget.onSelectTab!(1);
-                            } else {
-                              Navigator.of(context).pushNamed('/budgets');
-                            }
-                          },
+                          onTap: () => Navigator.of(context).pushNamed('/investing'),
                         ),
                       ),
                       const SizedBox(width: 10),
