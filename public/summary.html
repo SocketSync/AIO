@@ -19,6 +19,7 @@
   <script src="account-picker.js"></script>
   <script src="split-offset.js"></script>
   <script src="notifications-center.js"></script>
+  <script src="report-date-range.js"></script>
   <script src="hub-insights-engine.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
@@ -323,8 +324,70 @@
 
       </div><!-- END TAB 1: BUDGET & GOALS -->
 
-      <!-- TAB 2: INSIGHTS (Forecast + Behavioral Diagnostics + Ask FinWise Assistant + Category Breakdown + History) -->
+      <!-- TAB 2: INSIGHTS (AI Monthly Summary + Forecast + Behavioral Diagnostics + Ask FinWise Assistant + Category Breakdown + History) -->
       <div id="summary-tab-insights" class="hidden space-y-4">
+
+        <!-- AIO-230: AI MONTHLY FINANCIAL SUMMARY CARD -->
+        <section id="aiMonthlySummaryCard" class="bg-white dark:bg-[#131C31] rounded-2xl p-4 sm:p-5 shadow-sm border border-border-neutral dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]">summarize</span>
+              </div>
+              <div class="min-w-0">
+                <h2 class="text-sm font-bold text-text-primary dark:text-slate-100 truncate">AI Monthly Financial Summary</h2>
+                <p id="monthlyAiMeta" class="text-[11px] text-text-muted dark:text-slate-400 truncate">Gemini Flash-Lite · Live monthly digest</p>
+              </div>
+            </div>
+            <button id="monthlyAiRefreshBtn" type="button" onclick="FinWiseHubInsights.refreshMonthlySummary(true)"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-low dark:bg-slate-800 border border-border-neutral dark:border-slate-700 text-[11px] font-semibold text-text-muted dark:text-slate-200 hover:text-primary dark:hover:text-blue-300 transition-colors shrink-0 cursor-pointer">
+              <span id="monthlyAiRefreshIcon" class="material-symbols-outlined text-[15px]">auto_awesome</span>
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="p-2.5 rounded-xl bg-surface-container-low dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800 min-w-0">
+              <span class="text-[10px] font-semibold text-text-muted dark:text-slate-400 block truncate">Income</span>
+              <span id="monthlyAiIncome" class="text-xs font-extrabold text-secondary dark:text-emerald-300 tabular-nums truncate block">+RM 0.00</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-surface-container-low dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800 min-w-0">
+              <span class="text-[10px] font-semibold text-text-muted dark:text-slate-400 block truncate">Expenses</span>
+              <span id="monthlyAiExpense" class="text-xs font-extrabold text-alert-coral dark:text-rose-300 tabular-nums truncate block">-RM 0.00</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-surface-container-low dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800 min-w-0">
+              <span class="text-[10px] font-semibold text-text-muted dark:text-slate-400 block truncate">Net Savings</span>
+              <span id="monthlyAiNet" class="text-xs font-extrabold text-primary dark:text-blue-300 tabular-nums truncate block">RM 0.00</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-surface-container-low dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800 min-w-0">
+              <span class="text-[10px] font-semibold text-text-muted dark:text-slate-400 block truncate">Top Category</span>
+              <span id="monthlyAiTopCat" class="text-xs font-extrabold text-text-primary dark:text-slate-100 truncate block">—</span>
+            </div>
+          </div>
+
+          <div id="monthlyAiLoading" class="hidden p-3 rounded-xl bg-surface-container-low dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 animate-pulse space-y-2">
+            <div class="h-3 w-40 rounded bg-slate-200 dark:bg-slate-700"></div>
+            <div class="h-2.5 w-full rounded bg-slate-200/80 dark:bg-slate-800"></div>
+            <div class="h-2.5 w-4/5 rounded bg-slate-200/80 dark:bg-slate-800"></div>
+          </div>
+
+          <div id="monthlyAiEmpty" class="hidden p-3.5 rounded-xl bg-surface-container-low dark:bg-slate-900/60 border border-dashed border-slate-200 dark:border-slate-700 text-center space-y-1">
+            <p class="text-xs font-bold text-text-primary dark:text-slate-100">No transactions recorded for this month</p>
+            <p class="text-[11px] text-text-muted dark:text-slate-400">Record income or expenses to unlock your AI monthly financial summary.</p>
+          </div>
+
+          <div id="monthlyAiError" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 flex items-center justify-between gap-2">
+            <p id="monthlyAiErrorText" class="text-[11px] font-semibold text-rose-700 dark:text-rose-300 flex-1"></p>
+            <button type="button" onclick="FinWiseHubInsights.refreshMonthlySummary(true)"
+              class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold hover:bg-rose-700 transition-colors shrink-0 cursor-pointer">Retry</button>
+          </div>
+
+          <div id="monthlyAiBody" class="p-3.5 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/60 space-y-1.5">
+            <p id="monthlyAiHeadline" class="text-xs font-bold text-indigo-900 dark:text-indigo-200">Monthly Summary Ready</p>
+            <p id="monthlyAiNarrative" class="text-[11px] text-slate-700 dark:text-slate-200 leading-relaxed">Analyzing your monthly transactions...</p>
+            <p id="monthlyAiTip" class="text-[11px] font-semibold text-secondary dark:text-emerald-300 pt-1"></p>
+          </div>
+        </section>
 
         <!-- CASH FLOW FORECAST CARD -->
         <section class="bg-white dark:bg-[#131C31] rounded-2xl p-4 sm:p-5 shadow-sm border border-border-neutral dark:border-slate-800 space-y-3.5">
@@ -569,6 +632,19 @@
               </button>
             </form>
             <p class="text-[10px] text-text-muted dark:text-slate-400 mt-1.5 text-center">Powered by live ledger context · AI responses are informational.</p>
+          </div>
+        </section>
+
+        <!-- AIO-237: REUSABLE REPORT DATE-RANGE FILTER BAR -->
+        <section class="bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 space-y-2.5">
+          <div id="reportDateRangeMount"></div>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+            <span id="reportRangeTxCount" class="font-semibold text-text-muted dark:text-slate-400">0 transactions in selected range</span>
+            <button type="button" onclick="exportDateRangeReport()"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 dark:bg-blue-950/70 text-primary dark:text-blue-300 font-bold hover:bg-primary/15 transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[15px]">download</span>
+              <span>Export Range CSV</span>
+            </button>
           </div>
         </section>
 
@@ -1017,7 +1093,7 @@
               </div>
             </div>
             <div class="h-2 mt-3 w-full rounded-full ${status === 'completed' ? 'bg-secondary/15' : status === 'overdue' ? 'bg-alert-coral/15' : 'bg-primary/10'} overflow-hidden">
-              <div class="h-full rounded-full ${status === 'completed' ? 'bg-secondary' : status === 'overdue' ? 'bg-alert-coral' : 'bg-primary'} transition-all duration-500" style="width:${completion}%"></div>
+              <div class="h-full rounded-full ${status === 'completed' ? 'bg-secondary' : status === 'overdue' ? 'bg-alert-coral' : 'bg-primary'} fw-progress-fill" style="width:${completion}%"></div>
             </div>
             <div class="grid grid-cols-3 gap-2 mt-2 text-center">
               <div class="text-left min-w-0">
@@ -1217,8 +1293,17 @@
 
     function closeGoalModal() {
       const modal = document.getElementById('goalModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      if (!modal || modal.classList.contains('hidden')) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex', 'fw-modal-closing');
+        return;
+      }
+      modal.classList.add('fw-modal-closing');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex', 'fw-modal-closing');
+      }, 150);
     }
 
     function showGoalFormError(message) {
@@ -1671,6 +1756,7 @@
       if (window.FinWiseHubInsights) {
         FinWiseHubInsights.renderAll();
       }
+      updateReportRangeSummary();
     }
 
     function getOrdinalDaySummary(dateStr) {
@@ -1827,6 +1913,53 @@
       `).join('');
     }
 
+    let activeReportRange = null;
+    let reportRangeWidget = null;
+
+    function updateReportRangeSummary() {
+      const countEl = document.getElementById('reportRangeTxCount');
+      if (!countEl || !window.FinWiseReportDateRange || !activeReportRange || !activeReportRange.valid) {
+        if (countEl) countEl.textContent = 'Select a valid date range to filter report records';
+        return;
+      }
+      const matched = FinWiseReportDateRange.filterTransactionsByRange(allTransactions, activeReportRange);
+      countEl.textContent = `${matched.length} transaction${matched.length === 1 ? '' : 's'} in selected range`;
+    }
+
+    function exportDateRangeReport() {
+      if (!window.FinWiseReportDateRange || !activeReportRange || !activeReportRange.valid) {
+        FWFeedback.showToast({ message: 'Please choose a valid start and end date (start <= end).', type: 'error' });
+        return;
+      }
+      const rangeTx = FinWiseReportDateRange.filterTransactionsByRange(allTransactions, activeReportRange);
+      if (rangeTx.length === 0) {
+        FWFeedback.showToast({
+          message: `No transaction records found between ${activeReportRange.startDate} and ${activeReportRange.endDate}.`,
+          type: 'info'
+        });
+        return;
+      }
+      const stripAcc = (v) => String(v || '').replace(/\n?\[\[fw_acc:.*?\]\]/g, '').trim();
+      let csv = "ID,Date,Description,Category,Account,Type,Amount\n";
+      rangeTx.forEach(t => {
+        const resolvedAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.resolveTransactionAccount === 'function')
+          ? FinWiseAccountPicker.resolveTransactionAccount(t)
+          : { name: t.account_name || t.accountName || 'Cash' };
+        const cleanDesc = stripAcc(t.description || t.title || '').replace(/"/g, '""');
+        const cleanAcc = stripAcc(resolvedAcc.name || 'Cash').replace(/"/g, '""');
+        csv += `"${t.id}","${t.date}","${cleanDesc}","${t.category}","${cleanAcc}","${t.type}","${Number(t.amount || 0).toFixed(2)}"\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `finwise_report_${activeReportRange.startDate}_to_${activeReportRange.endDate}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
     function exportMonthlyReport() {
       const monthStr = document.getElementById('summary-month-input').value;
       const monthTx = allTransactions.filter(t => t.date && t.date.startsWith(monthStr));
@@ -1902,6 +2035,17 @@
       window.addEventListener('hashchange', () => {
         switchSummaryTab(resolveInitialHubTabFromHash(), { skipHash: true });
       });
+
+      const rangeMount = document.getElementById('reportDateRangeMount');
+      if (rangeMount && window.FinWiseReportDateRange) {
+        reportRangeWidget = FinWiseReportDateRange.mountSelector(rangeMount, {
+          initialPreset: 'this_month',
+          onChange: (nextRange) => {
+            activeReportRange = nextRange;
+            updateReportRangeSummary();
+          }
+        });
+      }
 
       allTransactions = loadLocalTransactions();
       renderSummaryPage();

@@ -1020,13 +1020,22 @@
   }
 
   function close() {
-    if (!modalEl) return;
-    modalEl.classList.add('hidden');
-    modalEl.classList.remove('flex');
-    modalEl.style.display = 'none';
-    if (activeConfig && typeof activeConfig.onClose === 'function') {
-      activeConfig.onClose();
+    if (!modalEl || modalEl.classList.contains('hidden')) return;
+    const finish = () => {
+      if (!modalEl) return;
+      modalEl.classList.add('hidden');
+      modalEl.classList.remove('flex', 'fw-modal-closing');
+      modalEl.style.display = 'none';
+      if (activeConfig && typeof activeConfig.onClose === 'function') {
+        activeConfig.onClose();
+      }
+    };
+    if (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      finish();
+      return;
     }
+    modalEl.classList.add('fw-modal-closing');
+    setTimeout(finish, 150);
   }
 
   function resetDefaultAccounts() {

@@ -299,7 +299,16 @@
 
   function closeModal() {
     const modal = document.getElementById('fwSplitBillModal');
-    if (modal) modal.classList.add('hidden');
+    if (!modal || modal.classList.contains('hidden')) return;
+    if (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      modal.classList.add('hidden');
+      return;
+    }
+    modal.classList.add('fw-modal-closing');
+    setTimeout(() => {
+      modal.classList.add('hidden');
+      modal.classList.remove('fw-modal-closing');
+    }, 150);
   }
 
   function setMode(mode) {
@@ -978,7 +987,16 @@
 
   function closeHistory() {
     const modal = document.getElementById('fwSplitHistoryModal');
-    if (modal) modal.classList.add('hidden');
+    if (!modal || modal.classList.contains('hidden')) return;
+    if (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      modal.classList.add('hidden');
+      return;
+    }
+    modal.classList.add('fw-modal-closing');
+    setTimeout(() => {
+      modal.classList.add('hidden');
+      modal.classList.remove('fw-modal-closing');
+    }, 150);
   }
 
   function renderHistoryModal() {
