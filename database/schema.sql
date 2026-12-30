@@ -255,6 +255,10 @@ BEGIN
         EXECUTE 'DELETE FROM public.transaction_split_offsets WHERE user_id = $1' USING current_user_id;
     END IF;
 
+    IF to_regclass('public.investment_holdings') IS NOT NULL THEN
+        EXECUTE 'DELETE FROM public.investment_holdings WHERE user_id = $1' USING current_user_id;
+    END IF;
+
     DELETE FROM public.transactions WHERE user_id = current_user_id;
     GET DIAGNOSTICS deleted_tx_count = ROW_COUNT;
 

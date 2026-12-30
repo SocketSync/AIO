@@ -5,8 +5,15 @@
   "functions": {
     "api/scan-receipt.js": { "maxDuration": 30 },
     "api/ai-purchase-insights.js": { "maxDuration": 30 },
-    "api/ai-chat.js": { "maxDuration": 30 }
+    "api/ai-chat.js": { "maxDuration": 30 },
+    "api/investing-eod.js": { "maxDuration": 25 }
   },
+  "crons": [
+    {
+      "path": "/api/investing-eod?cron=1",
+      "schedule": "0 11 * * *"
+    }
+  ],
   "rewrites": [
     { "source": "/api/transactions/version", "destination": "/api/version" },
     { "source": "/dashboard", "destination": "/dashboard.html" },
@@ -22,6 +29,7 @@
     { "source": "/scanner", "destination": "/transactions.html?add=true" },
     { "source": "/transactions", "destination": "/transactions.html" },
     { "source": "/summary", "destination": "/summary.html" },
+    { "source": "/investing", "destination": "/investing.html" },
     { "source": "/profile", "destination": "/profile.html" }
   ],
   "headers": [
