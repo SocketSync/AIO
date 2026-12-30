@@ -164,14 +164,11 @@
 
     <!-- Header Navigation Bar -->
     <header class="sticky top-0 w-full z-40 bg-surface/90 backdrop-blur-xl border-b border-surface-container">
-      <div class="h-16 px-4 sm:px-5 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 shrink-0">
-          <button aria-label="Back to Dashboard" onclick="window.location.href='dashboard.html'" class="w-9 h-9 flex items-center justify-center rounded-full text-text-muted hover:text-text-primary hover:bg-surface-container transition-colors">
-            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">arrow_back</span>
-          </button>
-          <img src="FinwiseBigLogo.jpeg" alt="FinWise Logo" class="w-8 h-8 rounded-lg object-contain shadow-xs border border-slate-200 bg-white p-0.5">
+      <div class="h-14 sm:h-16 px-4 sm:px-5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <img src="FinwiseBigLogo.jpeg" alt="FinWise Logo" class="w-8 h-8 rounded-lg object-contain shadow-xs border border-slate-200 bg-white p-0.5 shrink-0">
+          <h1 class="font-bold text-base text-text-primary tracking-tight truncate min-w-0">User Profile &amp; Account</h1>
         </div>
-        <h1 class="font-bold text-base text-text-primary tracking-tight text-center truncate px-2 min-w-0 flex-1">User Profile &amp; Account</h1>
         <div class="flex items-center justify-end gap-1.5 shrink-0">
           <!-- Eye-Friendly Soft Light / Dark Theme Toggle -->
           <button type="button" data-theme-toggle onclick="FinWiseTheme.toggleTheme(event)" aria-label="Toggle light and dark theme"

@@ -249,6 +249,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           return Scaffold(
             appBar: AppBar(
+              automaticallyImplyLeading: false,
               title: const Text(
                 'Profile & Account',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
