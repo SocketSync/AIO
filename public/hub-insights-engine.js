@@ -668,6 +668,7 @@
         </div>
       `;
     }).join('');
+    if (list.parentElement) list.parentElement.scrollTop = list.parentElement.scrollHeight;
     list.scrollTop = list.scrollHeight;
   }
 
