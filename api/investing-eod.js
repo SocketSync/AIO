@@ -1,4 +1,4 @@
-const { enforceMethod } = require('./_validation');
+const { enforceMethod, enforceBodySize } = require('./_validation');
 
 const MYT_OFFSET_MS = 8 * 60 * 60 * 1000;
 const SYMBOL_REGEX = /^[A-Z0-9.\-^=]{1,20}$/;
@@ -405,7 +405,31 @@ async function fetchHeldSymbolsFromSupabase() {
 async function handler(req, res) {
   if (!enforceMethod(req, res, ['GET', 'POST'])) return;
 
+  if (req.method === 'POST' && req.body !== undefined) {
+    const sizeCheck = enforceBodySize(req.body, 16 * 1024);
+    if (!sizeCheck.ok) {
+      res.status(sizeCheck.status).json({
+        success: false,
+        code: sizeCheck.code,
+        error: sizeCheck.message
+      });
+      return;
+    }
+  }
+
   const isCron = String((req.query && req.query.cron) || '') === '1';
+  if (isCron) {
+    const cronSecret = (process.env.CRON_SECRET || '').trim();
+    const authHeader = String((req.headers && req.headers.authorization) || '').trim();
+    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+      res.status(401).json({
+        success: false,
+        code: 'UNAUTHORIZED_CRON',
+        error: 'Unauthorized cron invocation.'
+      });
+      return;
+    }
+  }
   const force = isCron || String((req.query && req.query.force) || (req.body && req.body.force) || '') === '1';
   const rawSymbols = req.method === 'POST'
     ? (req.body && (req.body.symbols || req.body.symbol))

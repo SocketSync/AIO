@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const {
   EMAIL_REGEX,
   isPlainObject,
@@ -66,7 +67,14 @@ module.exports = (req, res) => {
     }
   };
 
-  if (accounts[cleanEmail] && passwordHash === validHash) {
+  function constantTimeEquals(a, b) {
+    const bufA = Buffer.from(String(a || ''), 'utf8');
+    const bufB = Buffer.from(String(b || ''), 'utf8');
+    if (bufA.length !== bufB.length) return false;
+    return crypto.timingSafeEqual(bufA, bufB);
+  }
+
+  if (accounts[cleanEmail] && constantTimeEquals(passwordHash, validHash)) {
     return res.status(200).json({
       success: true,
       message: "Login successful",
