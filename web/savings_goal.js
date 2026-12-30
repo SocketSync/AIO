@@ -9,15 +9,17 @@
 
 /** Amount still needed to reach the target. Floored at 0 for overfunded goals. */
 function remainingAmount(targetAmount, currentSavedAmount) {
-  if (!Number.isFinite(targetAmount) || !Number.isFinite(currentSavedAmount)) return 0;
-  return Math.max(targetAmount - currentSavedAmount, 0);
+  const safeCurrent = currentSavedAmount === null ? 0 : currentSavedAmount;
+  if (!Number.isFinite(targetAmount) || !Number.isFinite(safeCurrent)) return 0;
+  return Math.max(targetAmount - safeCurrent, 0);
 }
 
 /** Completion percentage, capped at 100 for overfunded goals. 0 when target <= 0 or non-finite. */
 function completionPercentage(targetAmount, currentSavedAmount) {
+  const safeCurrent = currentSavedAmount === null ? 0 : currentSavedAmount;
   if (!Number.isFinite(targetAmount) || targetAmount <= 0) return 0;
-  if (!Number.isFinite(currentSavedAmount)) return 0;
-  return Math.min(Math.max((currentSavedAmount / targetAmount) * 100, 0), 100);
+  if (!Number.isFinite(safeCurrent)) return 0;
+  return Math.min(Math.max((safeCurrent / targetAmount) * 100, 0), 100);
 }
 
 /** Fractional progress (0.0 - 1.0) for use in a progress bar. */
@@ -27,7 +29,10 @@ function progressFraction(targetAmount, currentSavedAmount) {
 
 /** Derived completion flag. Never persisted. */
 function isCompleted(targetAmount, currentSavedAmount) {
-  return currentSavedAmount >= targetAmount;
+  const safeCurrent = currentSavedAmount === null ? 0 : currentSavedAmount;
+  if (!Number.isFinite(targetAmount) || targetAmount < 0) return false;
+  if (!Number.isFinite(safeCurrent)) return false;
+  return safeCurrent >= targetAmount;
 }
 
 module.exports = {

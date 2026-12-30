@@ -1,11 +1,9 @@
 <!DOCTYPE html>
-<html class="bg-surface-container-low" lang="en">
-
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover"
-    name="viewport">
-  <title>FinWise - AI Financial Assistant &amp; Insights</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinWise - Goals &amp; Insights Hub</title>
   <link rel="icon" type="image/jpeg" href="FinwiseBigLogo.jpeg">
   <link href="https://fonts.googleapis.com" rel="preconnect">
   <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
@@ -1922,6 +1920,14 @@
       if (window.location.hash === "#forecast") {
         document.getElementById("forecast")?.scrollIntoView({ behavior: "smooth" });
       }
+  <script>
+    (function () {
+      var hash = (window.location.hash || '').toLowerCase();
+      var targetHash = hash === '#chat' || hash === '#ai'
+        ? '#chat'
+        : (hash === '#goals' ? '#goals' : '#insights');
+      var search = window.location.search || '';
+      window.location.replace('summary.html' + search + targetHash);
     })();
     function getInsightHistoryStorageKey() {
       const uid = getActiveEmail() || "guest";
@@ -1999,7 +2005,9 @@
 
     document.addEventListener("DOMContentLoaded", renderAiInsightHistory);
   </script>
-<script src="global-feedback.js"></script>
+  <meta http-equiv="refresh" content="0;url=summary.html#insights">
+</head>
+<body style="font-family: Inter, system-ui, sans-serif; padding: 24px; text-align: center; color: #334155;">
+  <p>Redirecting to the unified <a href="summary.html#insights">Goals &amp; Insights Hub</a>...</p>
 </body>
-
 </html>

@@ -1,4 +1,11 @@
 const crypto = require('crypto');
+const { reviewAiResponse } = require('./_ai-safety');
+const {
+  isPlainObject,
+  enforceBodySize,
+  enforceMethod,
+  validateArrayField
+} = require('./_validation');
 
 const insightCache = new Map();
 const INSIGHT_CACHE_TTL_MS = 15 * 60 * 1000;
@@ -196,18 +203,55 @@ function buildDeterministicInsight(recentTransactions = [], currentReceipt = nul
  * recent transactions and receipt line items via Gemini to generate personalized spending insights.
  */
 module.exports = async (req, res) => {
-  res.setHeader('Content-Type', 'application/json');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if (req.method === 'OPTIONS') return res.status(200).end();
-
-  if (req.method !== 'POST') {
-    return res.status(405).json({ success: false, message: 'Method not allowed' });
-  }
+  if (!enforceMethod(req, res, ['POST'])) return;
 
   try {
-    const { recentTransactions = [], currentReceipt = null, currency = 'RM' } = req.body || {};
+    if (req.body !== undefined && req.body !== null && !isPlainObject(req.body)) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_BODY',
+        message: 'Request body must be a JSON object.'
+      });
+    }
+
+    const body = req.body || {};
+    const sizeCheck = enforceBodySize(body, 256 * 1024);
+    if (!sizeCheck.ok) {
+      return res.status(sizeCheck.status).json({
+        success: false,
+        code: sizeCheck.code,
+        message: sizeCheck.message
+      });
+    }
+
+    const txCheck = validateArrayField(body.recentTransactions, 'recentTransactions', {
+      maxItems: 200
+    });
+    if (!txCheck.ok) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_TRANSACTIONS',
+        message: txCheck.message
+      });
+    }
+
+    if (body.currentReceipt !== undefined && body.currentReceipt !== null && !isPlainObject(body.currentReceipt)) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_RECEIPT',
+        message: 'Field "currentReceipt" must be an object or null.'
+      });
+    }
+
+    if (body.currency !== undefined && (typeof body.currency !== 'string' || body.currency.trim().length > 10)) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_CURRENCY',
+        message: 'Field "currency" must be a string of at most 10 characters.'
+      });
+    }
+
+    const { recentTransactions = [], currentReceipt = null, currency = 'RM' } = body;
     const deterministic = buildDeterministicInsight(recentTransactions, currentReceipt, currency);
 
     const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
@@ -335,11 +379,22 @@ Respond with plain text only.`;
                 llmText = parts[0].text.trim();
               }
               if (llmText) {
+                const candidateInsight = llmText.startsWith('✨') ? llmText : `✨ FinWise noticed: ${llmText}`;
+                const safetyReview = reviewAiResponse(candidateInsight, {
+                  context: { recentTransactions: last14Summary, currentReceipt: compactReceipt }
+                });
                 const responsePayload = {
                   success: true,
                   engine: 'gemini-insights',
                   ...deterministic,
-                  insight: llmText.startsWith('✨') ? llmText : `✨ FinWise noticed: ${llmText}`
+                  insight: safetyReview.reviewedText,
+                  safetyReview: {
+                    safe: safetyReview.safe,
+                    severity: safetyReview.severity,
+                    flagCount: safetyReview.flagCount,
+                    flags: safetyReview.flags,
+                    disclaimer: safetyReview.disclaimer
+                  }
                 };
                 setCachedInsight(cacheKey, responsePayload);
                 return res.status(200).json(responsePayload);
@@ -382,11 +437,22 @@ Respond with plain text only.`;
             const openAiData = await openAiRes.json();
             const llmText = (openAiData?.choices?.[0]?.message?.content || '').trim();
             if (llmText) {
+              const candidateInsight = llmText.startsWith('✨') ? llmText : `✨ FinWise noticed: ${llmText}`;
+              const safetyReview = reviewAiResponse(candidateInsight, {
+                context: { recentTransactions: last14Summary, currentReceipt: compactReceipt }
+              });
               const responsePayload = {
                 success: true,
                 engine: 'openai-insights',
                 ...deterministic,
-                insight: llmText.startsWith('✨') ? llmText : `✨ FinWise noticed: ${llmText}`
+                insight: safetyReview.reviewedText,
+                safetyReview: {
+                  safe: safetyReview.safe,
+                  severity: safetyReview.severity,
+                  flagCount: safetyReview.flagCount,
+                  flags: safetyReview.flags,
+                  disclaimer: safetyReview.disclaimer
+                }
               };
               setCachedInsight(cacheKey, responsePayload);
               return res.status(200).json(responsePayload);
@@ -398,10 +464,21 @@ Respond with plain text only.`;
       }
     }
 
+    const detSafety = reviewAiResponse(deterministic.insight, {
+      context: { recentTransactions: last14Summary }
+    });
     return res.status(200).json({
       success: true,
       engine: 'smart-pattern-agent',
-      ...deterministic
+      ...deterministic,
+      insight: detSafety.reviewedText,
+      safetyReview: {
+        safe: detSafety.safe,
+        severity: detSafety.severity,
+        flagCount: detSafety.flagCount,
+        flags: detSafety.flags,
+        disclaimer: detSafety.disclaimer
+      }
     });
   } catch (error) {
     return res.status(500).json({

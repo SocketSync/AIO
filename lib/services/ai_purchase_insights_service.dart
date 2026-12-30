@@ -6,14 +6,17 @@ import 'package:http/http.dart' as http;
 
 import '../models/category_item.dart';
 import '../models/transaction_record.dart';
+import '../utils/ai_response_safety_reviewer.dart';
 
 class AiPurchaseInsightResult {
   final String insight;
   final String engine;
+  final AiSafetyReviewResult? safetyReview;
 
   const AiPurchaseInsightResult({
     required this.insight,
     required this.engine,
+    this.safetyReview,
   });
 
   bool get isFallback => engine == 'smart-pattern-agent';
@@ -142,9 +145,11 @@ class AiPurchaseInsightsService {
         );
       }
 
+      final safetyReview = AiResponseSafetyReviewer.review(insight);
       return AiPurchaseInsightResult(
-        insight: insight,
+        insight: safetyReview.reviewedText,
         engine: (decoded['engine'] ?? 'unknown').toString(),
+        safetyReview: safetyReview,
       );
     } on AiPurchaseInsightsException {
       rethrow;

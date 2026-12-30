@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- AIO-259: Required for Supabase Cloud, Gemini AI, and OAuth in Android release builds -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="finwise_app"
+        android:label="FinWise"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

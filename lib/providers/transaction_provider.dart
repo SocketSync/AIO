@@ -39,6 +39,7 @@ class TransactionProvider extends ChangeNotifier {
   TransactionType? _selectedType;
   DateTime? _selectedMonth;
   String _searchQuery = '';
+  String? _lastCreatedTransactionId;
   String? _recentAiPurchaseInsight;
   String? _recentAiPurchaseInsightEngine;
   String? _recentAiPurchaseInsightError;
@@ -58,6 +59,7 @@ class TransactionProvider extends ChangeNotifier {
   TransactionType? get selectedType => _selectedType;
   DateTime? get selectedMonth => _selectedMonth;
   String get searchQuery => _searchQuery;
+  String? get lastCreatedTransactionId => _lastCreatedTransactionId;
   String? get recentAiPurchaseInsight => _recentAiPurchaseInsight;
   String? get recentAiPurchaseInsightEngine =>
       _recentAiPurchaseInsightEngine;
@@ -402,6 +404,7 @@ class TransactionProvider extends ChangeNotifier {
       );
 
       final created = await _databaseService.createTransaction(newRecord);
+      _lastCreatedTransactionId = created.id;
       _transactions.insert(0, created);
       _transactions.sort((a, b) => b.date.compareTo(a.date));
       _invalidateRecentAiPurchaseInsight();
