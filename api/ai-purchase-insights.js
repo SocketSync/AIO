@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { reviewAiResponse } = require('./_ai-safety');
 const {
   isPlainObject,
   enforceBodySize,
@@ -378,11 +379,22 @@ Respond with plain text only.`;
                 llmText = parts[0].text.trim();
               }
               if (llmText) {
+                const candidateInsight = llmText.startsWith('✨') ? llmText : `✨ FinWise noticed: ${llmText}`;
+                const safetyReview = reviewAiResponse(candidateInsight, {
+                  context: { recentTransactions: last14Summary, currentReceipt: compactReceipt }
+                });
                 const responsePayload = {
                   success: true,
                   engine: 'gemini-insights',
                   ...deterministic,
-                  insight: llmText.startsWith('✨') ? llmText : `✨ FinWise noticed: ${llmText}`
+                  insight: safetyReview.reviewedText,
+                  safetyReview: {
+                    safe: safetyReview.safe,
+                    severity: safetyReview.severity,
+                    flagCount: safetyReview.flagCount,
+                    flags: safetyReview.flags,
+                    disclaimer: safetyReview.disclaimer
+                  }
                 };
                 setCachedInsight(cacheKey, responsePayload);
                 return res.status(200).json(responsePayload);
@@ -425,11 +437,22 @@ Respond with plain text only.`;
             const openAiData = await openAiRes.json();
             const llmText = (openAiData?.choices?.[0]?.message?.content || '').trim();
             if (llmText) {
+              const candidateInsight = llmText.startsWith('✨') ? llmText : `✨ FinWise noticed: ${llmText}`;
+              const safetyReview = reviewAiResponse(candidateInsight, {
+                context: { recentTransactions: last14Summary, currentReceipt: compactReceipt }
+              });
               const responsePayload = {
                 success: true,
                 engine: 'openai-insights',
                 ...deterministic,
-                insight: llmText.startsWith('✨') ? llmText : `✨ FinWise noticed: ${llmText}`
+                insight: safetyReview.reviewedText,
+                safetyReview: {
+                  safe: safetyReview.safe,
+                  severity: safetyReview.severity,
+                  flagCount: safetyReview.flagCount,
+                  flags: safetyReview.flags,
+                  disclaimer: safetyReview.disclaimer
+                }
               };
               setCachedInsight(cacheKey, responsePayload);
               return res.status(200).json(responsePayload);
@@ -441,10 +464,21 @@ Respond with plain text only.`;
       }
     }
 
+    const detSafety = reviewAiResponse(deterministic.insight, {
+      context: { recentTransactions: last14Summary }
+    });
     return res.status(200).json({
       success: true,
       engine: 'smart-pattern-agent',
-      ...deterministic
+      ...deterministic,
+      insight: detSafety.reviewedText,
+      safetyReview: {
+        safe: detSafety.safe,
+        severity: detSafety.severity,
+        flagCount: detSafety.flagCount,
+        flags: detSafety.flags,
+        disclaimer: detSafety.disclaimer
+      }
     });
   } catch (error) {
     return res.status(500).json({
