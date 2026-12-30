@@ -9,12 +9,14 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/savings_goal.dart';
 import '../theme/app_theme.dart';
+import 'savings_goal_forecast_sheet.dart';
 
 class GoalCard extends StatelessWidget {
   final SavingsGoal goal;
   final VoidCallback? onDeposit;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onForecast;
 
   const GoalCard({
     super.key,
@@ -22,6 +24,7 @@ class GoalCard extends StatelessWidget {
     this.onDeposit,
     this.onEdit,
     this.onDelete,
+    this.onForecast,
   });
 
   // ---- Color & Label helpers -----------------------------------------------
@@ -182,6 +185,13 @@ class GoalCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10)),
                   onSelected: (val) {
                     if (val == 'deposit') onDeposit?.call();
+                    if (val == 'forecast') {
+                      if (onForecast != null) {
+                        onForecast!();
+                      } else {
+                        SavingsGoalForecastSheet.show(context, goal);
+                      }
+                    }
                     if (val == 'edit') onEdit?.call();
                     if (val == 'delete') onDelete?.call();
                   },
@@ -195,6 +205,19 @@ class GoalCard extends StatelessWidget {
                                 size: 18, color: AppColors.secondary),
                             SizedBox(width: 8),
                             Text('Add Deposit',
+                                style: TextStyle(fontSize: 13)),
+                          ],
+                        ),
+                      ),
+                    if (!goal.isCompleted)
+                      const PopupMenuItem(
+                        value: 'forecast',
+                        child: Row(
+                          children: [
+                            Icon(Icons.timeline_rounded,
+                                size: 18, color: AppColors.primary),
+                            SizedBox(width: 8),
+                            Text('Forecast Date',
                                 style: TextStyle(fontSize: 13)),
                           ],
                         ),
@@ -390,32 +413,57 @@ class GoalCard extends StatelessWidget {
                   ],
                 ),
               ),
-            ] else if (goal.isOverdue) ...[
-              const SizedBox(height: 10),
-              Container(
-                width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.alertCoralSubtle,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.warning_amber_rounded,
-                        size: 14, color: AppColors.alertCoral),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Past target date – consider updating your goal.',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.alertCoral,
-                          fontWeight: FontWeight.w500,
+            ] else ...[
+              if (goal.isOverdue) ...[
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.alertCoralSubtle,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.warning_amber_rounded,
+                          size: 14, color: AppColors.alertCoral),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Past target date – consider updating your goal.',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.alertCoral,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () {
+                    if (onForecast != null) {
+                      onForecast!();
+                    } else {
+                      SavingsGoalForecastSheet.show(context, goal);
+                    }
+                  },
+                  icon: const Icon(Icons.timeline_rounded, size: 15),
+                  label: const Text(
+                    'Forecast',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  ),
                 ),
               ),
             ],
