@@ -107,13 +107,27 @@ const defaultSeedTransactions = [
 
 const { enforceMethod } = require('./_validation');
 
+function normalizeApiTransactionAccount(tx) {
+  const hasName = Boolean(tx && String(tx.account_name || tx.accountName || '').trim());
+  const accId = hasName ? String(tx.account_id || tx.accountId || '').trim() || 'acc_cash' : 'acc_cash';
+  const accName = hasName ? String(tx.account_name || tx.accountName).trim() : 'Cash';
+  const accType = hasName ? String(tx.account_type || tx.accountType || 'Bank').trim() : 'Cash';
+  return {
+    ...tx,
+    account_id: accId,
+    account_name: accName,
+    account_type: accType
+  };
+}
+
 module.exports = (req, res) => {
   if (!enforceMethod(req, res, ['GET'])) return;
 
+  const normalized = defaultSeedTransactions.map(normalizeApiTransactionAccount);
   res.status(200).json({
     success: true,
     version: 1,
-    count: defaultSeedTransactions.length,
-    transactions: defaultSeedTransactions
+    count: normalized.length,
+    transactions: normalized
   });
 };

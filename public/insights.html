@@ -19,6 +19,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" href="css/finwise-theme.css">
   <script src="theme-manager.js"></script>
+  <script src="account-picker.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -791,11 +792,22 @@
       if (!raw) return [];
       try {
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
+        const list = Array.isArray(parsed) ? parsed : [];
+        return (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === "function")
+          ? FinWiseAccountPicker.normalizeTransactions(list)
+          : list;
       } catch (_) {
         return [];
       }
     }
+
+    window.addEventListener("finwise:accounts-changed", () => {
+      if (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === "function") {
+        allTransactions = FinWiseAccountPicker.normalizeTransactions(allTransactions);
+        localStorage.setItem(getStorageKey(), JSON.stringify(allTransactions));
+        renderInsightsPage();
+      }
+    });
 
     function applyUserHeaderAvatar() {
       const name = localStorage.getItem("finwise_user_name") || "User";
@@ -843,7 +855,7 @@
           let { data, error } = await withTimeout(
             supabaseClient
               .from("transactions")
-              .select("id, user_id, title, amount, type, category_id, category, transaction_date, date, receipt_items")
+              .select("id, user_id, title, amount, type, category_id, category, account_id, account_name, account_type, transaction_date, date, notes, receipt_items")
               .eq("user_id", userId)
               .order("transaction_date", { ascending: false }),
             10000
@@ -863,15 +875,31 @@
           }
 
           if (!error && Array.isArray(data)) {
-            allTransactions = data.map(row => ({
-              id: row.id,
-              type: row.type,
-              amount: Number(row.amount) || 0,
-              category: row.category || idToCategoryMap[row.category_id] || "Other Expenses",
-              description: row.title || row.description || "",
-              date: String(row.transaction_date || row.date || new Date().toISOString()).slice(0, 10),
-              receipt_items: Array.isArray(row.receipt_items) ? row.receipt_items : []
-            }));
+            const mapped = data.map(row => {
+              const resolvedAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.resolveTransactionAccount === "function")
+                ? FinWiseAccountPicker.resolveTransactionAccount(row)
+                : { id: "acc_cash", name: "Cash", type: "Cash" };
+              return {
+                id: row.id,
+                type: row.type,
+                amount: Number(row.amount) || 0,
+                category: row.category || idToCategoryMap[row.category_id] || "Other Expenses",
+                description: row.title || row.description || "",
+                account: resolvedAcc.name,
+                account_id: resolvedAcc.id,
+                accountId: resolvedAcc.id,
+                account_name: resolvedAcc.name,
+                accountName: resolvedAcc.name,
+                account_type: resolvedAcc.type,
+                accountType: resolvedAcc.type,
+                notes: row.notes || "",
+                date: String(row.transaction_date || row.date || new Date().toISOString()).slice(0, 10),
+                receipt_items: Array.isArray(row.receipt_items) ? row.receipt_items : []
+              };
+            });
+            allTransactions = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === "function")
+              ? FinWiseAccountPicker.normalizeTransactions(mapped)
+              : mapped;
             localStorage.setItem(getStorageKey(), JSON.stringify(allTransactions));
             renderInsightsPage();
             return;
@@ -1543,13 +1571,27 @@
         target: Number(g.target_amount || 0)
       }));
 
-      const recentTransactions = allTransactions.slice(0, 8).map(t => ({
+      const normalizedAll = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === "function")
+        ? FinWiseAccountPicker.normalizeTransactions(allTransactions)
+        : allTransactions;
+
+      const recentTransactions = normalizedAll.slice(0, 8).map(t => ({
         date: String(t.date || "").slice(0, 10),
         description: stripAccountTagClient(t.description || t.title || "Transaction").slice(0, 60),
         category: String(t.category || "General"),
+        account: String(t.account_name || t.accountName || "Cash"),
         amount: Number(t.amount || 0),
         type: t.type === "income" ? "income" : "expense"
       }));
+
+      const accountBalances = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.computeAccountBalances === "function")
+        ? Object.values(FinWiseAccountPicker.computeAccountBalances(normalizedAll)).map(b => ({
+            account: b.account_name,
+            type: b.account_type,
+            balance: Number(b.balance.toFixed(2)),
+            count: b.count
+          }))
+        : [];
 
       return {
         currency: curr,
@@ -1560,6 +1602,7 @@
         remainingBudget: Number(remainingBudget.toFixed(2)),
         periodLabel: scope.periodLabel,
         categoryBreakdown,
+        accountBalances,
         savingsGoals: activeGoals,
         recentTransactions
       };

@@ -236,31 +236,27 @@
       null;
   }
 
-  function getDefaultCashAccount() {
-    const list = loadAccounts();
+  function getDefaultCashAccount(accountsList) {
+    const list = Array.isArray(accountsList) && accountsList.length > 0 ? accountsList : loadAccounts();
     const existingCash = list.find(
-      a => a.id === 'acc_cash' || a.type === 'Cash' || String(a.name || '').trim().toLowerCase() === 'cash'
+      a => a && (a.id === 'acc_cash' || a.type === 'Cash' || String(a.name || '').trim().toLowerCase() === 'cash')
     );
     if (existingCash) return existingCash;
     return { id: 'acc_cash', name: 'Cash', type: 'Cash', emoji: '💵', logoUrl: '', balance: 0 };
   }
 
-  function resolveOrFallbackToCash(accountName, accountType) {
-    const list = loadAccounts();
-    const cleanName = displayAccountName(accountName);
-    const cleanType = displayAccountType(accountType);
-    if (cleanName) {
-      // Strictly verify the account still exists in the user's active account list
-      const activeMatch =
-        list.find(a => a.name === accountName) ||
-        list.find(a => a.name.toLowerCase() === cleanName.toLowerCase());
-      if (activeMatch) return activeMatch;
-    }
-    if (!cleanName && cleanType && cleanType.toLowerCase() === 'cash') {
-      return getDefaultCashAccount();
-    }
-    // Empty, null/undefined, or deleted account -> fall back cleanly to Cash
-    return getDefaultCashAccount();
+  function isCashAccountObj(acc) {
+    if (!acc || typeof acc !== 'object') return false;
+    return acc.id === 'acc_cash' ||
+      String(acc.type || '').trim().toLowerCase() === 'cash' ||
+      String(acc.name || '').trim().toLowerCase() === 'cash';
+  }
+
+  function resolveOrFallbackToCash(accountName, accountType, accountsList) {
+    return resolveTransactionAccount(
+      { account_name: accountName, account_type: accountType },
+      accountsList
+    );
   }
 
   function getClearbitUrl(domain) {
@@ -870,7 +866,7 @@
                 class="p-1 rounded text-slate-500 hover:text-primary hover:bg-indigo-50 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 transition-colors">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
               </button>
-              <button type="button" data-acc-del="${idx}" ${list.length <= 1 ? 'disabled' : ''} aria-label="Delete ${esc(acc.name)}" title="Delete account"
+              <button type="button" data-acc-del="${idx}" ${(list.length <= 1 || isCashAccountObj(acc)) ? 'disabled' : ''} aria-label="Delete ${esc(acc.name)}" title="${isCashAccountObj(acc) ? 'Default Cash fallback cannot be deleted' : 'Delete account'}"
                 class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-300 dark:hover:text-rose-400 dark:hover:bg-rose-950/50 disabled:opacity-25 transition-colors">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
               </button>
@@ -958,11 +954,14 @@
           const idx = parseInt(btn.getAttribute('data-acc-del'), 10);
           const accounts = loadAccounts();
           if (accounts.length <= 1) return;
-          if (!confirm(`Delete account "${accounts[idx].name}"? Existing transactions will keep their saved label.`)) return;
+          const target = accounts[idx];
+          if (!target || isCashAccountObj(target)) return;
+          if (!confirm(`Delete account "${target.name}"? Affected transactions will be automatically reassigned to Cash.`)) return;
           const removed = accounts.splice(idx, 1)[0];
           saveAccounts(accounts);
+          const cashFallback = reassignDeletedAccountTransactions(removed, accounts);
           if (currentSelected === removed.name) {
-            renderDisplay(activeConfig, '', '');
+            renderDisplay(activeConfig, cashFallback.name, cashFallback.type);
           }
           renderModal();
         });
@@ -1137,61 +1136,287 @@
     return null;
   }
 
-  function resolveTxAccount(row) {
-    if (!row || typeof row !== 'object') return { account_id: '', account_name: '', account_type: '' };
-    const dbId = String(row.account_id || row.accountId || '').trim();
-    const dbName = String(row.account_name || row.accountName || row.account || row.paymentMethod || '').trim();
-    const dbType = String(row.account_type || row.accountType || '').trim();
-    if (dbName || dbType || dbId) {
-      const matched = dbName ? findAccountByName(dbName) : null;
-      return {
-        account_id: dbId || (matched ? matched.id : ''),
-        account_name: displayAccountName(dbName || (matched ? matched.name : '')),
-        account_type: displayAccountType(dbType || (matched ? matched.type : ''))
-      };
+  /**
+   * Single Source of Truth account resolver:
+   * 1. Extracts saved account (id, name, type, [[fw_acc:...]] notes tag, or tx-id cache)
+   * 2. Validates strictly against the user's active accounts list
+   * 3. Always falls back to the default Cash account if missing, empty, invalid, or deleted
+   */
+  function resolveTransactionAccount(tx, accountsList) {
+    const activeAccounts = Array.isArray(accountsList) && accountsList.length > 0
+      ? accountsList
+      : loadAccounts();
+    const cashAcc = getDefaultCashAccount(activeAccounts);
+
+    const toResult = (acc) => ({
+      ...acc,
+      id: acc.id || 'acc_cash',
+      name: displayAccountName(acc.name || 'Cash') || 'Cash',
+      type: displayAccountType(acc.type || 'Cash') || 'Cash',
+      account_id: acc.id || 'acc_cash',
+      account_name: displayAccountName(acc.name || 'Cash') || 'Cash',
+      account_type: displayAccountType(acc.type || 'Cash') || 'Cash'
+    });
+
+    if (!tx || typeof tx !== 'object') {
+      return toResult(cashAcc);
     }
-    const fromNotes = decodeAccountFromNotes(row.notes);
-    if (fromNotes && (fromNotes.account_name || fromNotes.account_type || fromNotes.account_id)) {
-      const matched = fromNotes.account_name ? findAccountByName(fromNotes.account_name) : null;
-      return {
-        account_id: fromNotes.account_id || (matched ? matched.id : ''),
-        account_name: displayAccountName(fromNotes.account_name || (matched ? matched.name : '')),
-        account_type: displayAccountType(fromNotes.account_type || (matched ? matched.type : ''))
-      };
+
+    const candidates = [];
+    const directId = String(tx.account_id || tx.accountId || '').trim();
+    const directName = String(tx.account_name || tx.accountName || tx.account || tx.paymentMethod || '').trim();
+    const directType = String(tx.account_type || tx.accountType || '').trim();
+    if (directId || directName || directType) {
+      candidates.push({ id: directId, name: directName, type: directType });
     }
-    const cleanId = String(row.id || '').trim();
-    if (cleanId) {
+
+    const fromNotes = decodeAccountFromNotes(tx.notes);
+    if (fromNotes && (fromNotes.account_id || fromNotes.account_name || fromNotes.account_type)) {
+      candidates.push({
+        id: fromNotes.account_id,
+        name: fromNotes.account_name,
+        type: fromNotes.account_type
+      });
+    }
+
+    const cleanTxId = String(tx.id || '').trim();
+    if (cleanTxId) {
       const cache = loadTxAccountCache();
-      const cached = cache['id:' + cleanId];
-      if (cached) {
-        const matched = cached.account_name ? findAccountByName(cached.account_name) : null;
-        return {
-          account_id: String(cached.account_id || (matched ? matched.id : '')),
-          account_name: displayAccountName(cached.account_name || ''),
-          account_type: displayAccountType(cached.account_type || '')
-        };
+      const cached = cache['id:' + cleanTxId];
+      if (cached && (cached.account_id || cached.account_name || cached.account_type)) {
+        candidates.push({
+          id: String(cached.account_id || '').trim(),
+          name: String(cached.account_name || '').trim(),
+          type: String(cached.account_type || '').trim()
+        });
       }
     }
-    return { account_id: '', account_name: '', account_type: '' };
+
+    for (const cand of candidates) {
+      const candId = String(cand.id || '').trim();
+      const rawName = String(cand.name || '').trim();
+      const cleanName = displayAccountName(rawName);
+      const cleanType = displayAccountType(cand.type || '');
+
+      if (candId) {
+        const byId = activeAccounts.find(a => a && String(a.id || '').trim() === candId);
+        if (byId) return toResult(byId);
+      }
+      if (cleanName) {
+        const byName =
+          activeAccounts.find(a => a && a.name === rawName) ||
+          activeAccounts.find(a => a && displayAccountName(a.name).toLowerCase() === cleanName.toLowerCase());
+        if (byName) return toResult(byName);
+      }
+      if (!candId && !cleanName && cleanType.toLowerCase() === 'cash') {
+        return toResult(cashAcc);
+      }
+    }
+
+    // Missing, empty, null/undefined, or pointing to a deleted account -> default Cash
+    return toResult(cashAcc);
   }
 
-  function renderTxAccountPill(accountName, accountType) {
-    const label = displayAccountName(accountName) || displayAccountType(accountType);
-    if (!label) return '';
-    const found = findAccountByName(label);
-    const iconHtml = found
-      ? renderLogoHtml(found, 'sm').replace(/w-6 h-6/g, 'w-4 h-4').replace(/p-1/g, 'p-0.5').replace(/text-base/g, 'text-[11px]')
-      : '<span class="text-[11px] leading-none">💳</span>';
-    return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50/80 border border-indigo-100 text-[10px] font-semibold text-primary max-w-[140px] shrink-0" title="Account: ${esc(label)}">${iconHtml}<span class="truncate">${esc(label)}</span></span>`;
+  function normalizeTransaction(tx, accountsList) {
+    if (!tx || typeof tx !== 'object') return tx;
+    const resolved = resolveTransactionAccount(tx, accountsList);
+    const cleanNotes = stripAccountTag(tx.notes || '');
+    const cleanDesc = stripAccountTag(tx.description || tx.title || '');
+    return {
+      ...tx,
+      description: cleanDesc,
+      notes: cleanNotes,
+      account: resolved.name,
+      account_id: resolved.id,
+      accountId: resolved.id,
+      account_name: resolved.name,
+      accountName: resolved.name,
+      account_type: resolved.type,
+      accountType: resolved.type
+    };
+  }
+
+  function normalizeTransactions(list, accountsList) {
+    if (!Array.isArray(list)) return [];
+    const activeAccounts = Array.isArray(accountsList) && accountsList.length > 0
+      ? accountsList
+      : loadAccounts();
+    return list.map(tx => normalizeTransaction(tx, activeAccounts));
+  }
+
+  /**
+   * Computes net/income/expense balances per active account using normalized transactions.
+   * All missing/empty/deleted-account transactions are accurately counted under Cash.
+   */
+  function computeAccountBalances(list, accountsList) {
+    const activeAccounts = Array.isArray(accountsList) && accountsList.length > 0
+      ? accountsList
+      : loadAccounts();
+    const normalized = normalizeTransactions(list, activeAccounts);
+    const map = {};
+    for (const tx of normalized) {
+      const key = tx.account_name;
+      if (!map[key]) {
+        map[key] = {
+          account_id: tx.account_id,
+          account_name: tx.account_name,
+          account_type: tx.account_type,
+          income: 0,
+          expense: 0,
+          balance: 0,
+          count: 0
+        };
+      }
+      const amt = Number(tx.amount) || 0;
+      if (tx.type === 'income') {
+        map[key].income += amt;
+        map[key].balance += amt;
+      } else {
+        map[key].expense += amt;
+        map[key].balance -= amt;
+      }
+      map[key].count += 1;
+    }
+    return map;
+  }
+
+  /**
+   * On Delete Account: reassigns all local transactions and tx-account cache records
+   * referencing the deleted account directly to Cash, triggers cloud sync best-effort,
+   * and notifies open views via `finwise:accounts-changed`.
+   */
+  function reassignDeletedAccountTransactions(removedAccount, remainingAccounts) {
+    const cashAcc = getDefaultCashAccount(remainingAccounts);
+    if (!removedAccount) return cashAcc;
+    const removedId = String(removedAccount.id || '').trim();
+    const removedNameLower = displayAccountName(removedAccount.name || '').toLowerCase();
+
+    const matchesRemoved = (tx) => {
+      if (!tx || typeof tx !== 'object') return false;
+      const tid = String(tx.account_id || tx.accountId || '').trim();
+      const tname = displayAccountName(tx.account_name || tx.accountName || tx.account || '').toLowerCase();
+      if (removedId && tid && tid === removedId) return true;
+      if (removedNameLower && tname && tname === removedNameLower) return true;
+      const fromNotes = decodeAccountFromNotes(tx.notes);
+      if (fromNotes) {
+        if (removedId && fromNotes.account_id === removedId) return true;
+        if (removedNameLower && displayAccountName(fromNotes.account_name).toLowerCase() === removedNameLower) return true;
+      }
+      return false;
+    };
+
+    // 1. Update all user transaction caches in localStorage
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith('finwise_transactions_')) continue;
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) continue;
+        let changed = false;
+        const nextList = parsed.map(tx => {
+          if (matchesRemoved(tx)) {
+            changed = true;
+            return normalizeTransaction({
+              ...tx,
+              account: cashAcc.name,
+              account_id: cashAcc.id,
+              accountId: cashAcc.id,
+              account_name: cashAcc.name,
+              accountName: cashAcc.name,
+              account_type: cashAcc.type,
+              accountType: cashAcc.type,
+              notes: stripAccountTag(tx.notes || '')
+            }, remainingAccounts);
+          }
+          return tx;
+        });
+        if (changed) {
+          localStorage.setItem(key, JSON.stringify(nextList));
+        }
+      }
+    } catch (_) {}
+
+    // 2. Update tx-id account cache entries pointing to deleted account -> Cash
+    try {
+      const cache = loadTxAccountCache();
+      let cacheChanged = false;
+      for (const k of Object.keys(cache)) {
+        const entry = cache[k];
+        if (!entry) continue;
+        const eId = String(entry.account_id || '').trim();
+        const eName = displayAccountName(entry.account_name || '').toLowerCase();
+        if ((removedId && eId === removedId) || (removedNameLower && eName === removedNameLower)) {
+          cache[k] = { account_id: cashAcc.id, account_name: cashAcc.name, account_type: cashAcc.type };
+          cacheChanged = true;
+        }
+      }
+      if (cacheChanged) {
+        localStorage.setItem(TX_ACCOUNT_CACHE_KEY, JSON.stringify(cache));
+      }
+    } catch (_) {}
+
+    // 3. Best-effort Supabase reassignment so cloud DB stays synced on reload
+    try {
+      if (global.supabaseClient && removedAccount.name) {
+        const userId = localStorage.getItem('finwise_user_id');
+        if (userId) {
+          global.supabaseClient
+            .from('transactions')
+            .update({
+              account_id: cashAcc.id,
+              account_name: cashAcc.name,
+              account_type: cashAcc.type
+            })
+            .eq('user_id', userId)
+            .eq('account_name', removedAccount.name)
+            .then(() => {})
+            .catch(() => {});
+        }
+      }
+    } catch (_) {}
+
+    // 4. Notify active page controllers to re-normalize & re-render immediately
+    try {
+      global.dispatchEvent(new CustomEvent('finwise:accounts-changed', {
+        detail: { action: 'delete', removed: removedAccount, fallback: cashAcc }
+      }));
+    } catch (_) {}
+
+    return cashAcc;
+  }
+
+  function resolveTxAccount(row, accountsList) {
+    return resolveTransactionAccount(row, accountsList);
+  }
+
+  function renderTxAccountPill(accountOrTx, accountType) {
+    const resolved = (accountOrTx && typeof accountOrTx === 'object')
+      ? resolveTransactionAccount(accountOrTx)
+      : resolveTransactionAccount({ account_name: accountOrTx, account_type: accountType });
+    const label = resolved.name;
+    const iconHtml = renderLogoHtml(resolved, 'sm')
+      .replace(/w-6 h-6/g, 'w-4 h-4')
+      .replace(/p-1/g, 'p-0.5')
+      .replace(/text-base/g, 'text-[11px]');
+    return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50/80 dark:bg-slate-800/90 border border-indigo-100 dark:border-slate-700 text-[10px] font-semibold text-primary dark:text-slate-200 max-w-[140px] shrink-0" title="Account: ${esc(label)}">${iconHtml}<span class="truncate">${esc(label)}</span></span>`;
   }
 
   global.stripAccountTag = stripAccountTag;
+  global.resolveTransactionAccount = resolveTransactionAccount;
+  global.normalizeTransactions = normalizeTransactions;
   global.FinWiseAccountPicker = {
     getAccounts,
     getAccountNames,
     findAccountByName,
     getDefaultCashAccount,
     resolveOrFallbackToCash,
+    resolveTransactionAccount,
+    normalizeTransaction,
+    normalizeTransactions,
+    computeAccountBalances,
+    reassignDeletedAccountTransactions,
     getAccountLogoStyle,
     resetDefaultAccounts,
     isDefaultPresetAccount,
@@ -1201,6 +1426,7 @@
     resolveTxAccount,
     encodeAccountInNotes,
     decodeAccountFromNotes,
+    extractAccountFromNotes: decodeAccountFromNotes,
     stripAccountFromNotes,
     stripAccountTag,
     renderTxAccountPill,

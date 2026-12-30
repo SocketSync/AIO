@@ -2135,15 +2135,29 @@
     function loadLocalTransactions() {
       try {
         const data = JSON.parse(localStorage.getItem(getStorageKey()) || "[]");
-        return Array.isArray(data) ? data : [];
+        const list = Array.isArray(data) ? data : [];
+        return (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === "function")
+          ? FinWiseAccountPicker.normalizeTransactions(list)
+          : list;
       } catch (_) {
         return [];
       }
     }
 
     function persistLocalTransactions() {
+      if (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === "function") {
+        transactions = FinWiseAccountPicker.normalizeTransactions(transactions);
+      }
       localStorage.setItem(getStorageKey(), JSON.stringify(transactions));
     }
+
+    window.addEventListener('finwise:accounts-changed', () => {
+      if (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === "function") {
+        transactions = FinWiseAccountPicker.normalizeTransactions(transactions);
+        persistLocalTransactions();
+        renderDashboard();
+      }
+    });
 
     // Check Supabase session & OAuth token / PKCE code callback
     async function checkSupabaseAuthSession() {
@@ -2681,10 +2695,10 @@
               if (seeded && seeded.length > 0) data = seeded;
             }
 
-            const nextTransactions = data.map(row => {
+            const mappedTransactions = data.map(row => {
               const resolvedAcc = window.FinWiseAccountPicker
-                ? FinWiseAccountPicker.resolveTxAccount(row)
-                : { account_id: row.account_id || row.accountId || "", account_name: row.account_name || row.accountName || "", account_type: row.account_type || row.accountType || "" };
+                ? FinWiseAccountPicker.resolveTransactionAccount(row)
+                : { id: 'acc_cash', name: 'Cash', type: 'Cash', account_id: 'acc_cash', account_name: 'Cash', account_type: 'Cash' };
               const cleanNotes = window.FinWiseAccountPicker && FinWiseAccountPicker.stripAccountFromNotes
                 ? FinWiseAccountPicker.stripAccountFromNotes(row.notes || "")
                 : (row.notes || "");
@@ -2693,18 +2707,22 @@
                 type: row.type,
                 amount: Number(row.amount),
                 category: row.category || idToCategoryMap[row.category_id] || "Other Expenses",
-                account_id: resolvedAcc.account_id || null,
-                accountId: resolvedAcc.account_id || null,
-                account_type: resolvedAcc.account_type,
-                accountType: resolvedAcc.account_type,
-                account_name: resolvedAcc.account_name,
-                accountName: resolvedAcc.account_name,
+                account: resolvedAcc.name,
+                account_id: resolvedAcc.id,
+                accountId: resolvedAcc.id,
+                account_type: resolvedAcc.type,
+                accountType: resolvedAcc.type,
+                account_name: resolvedAcc.name,
+                accountName: resolvedAcc.name,
                 description: row.title || row.description || "",
                 date: (row.transaction_date || row.date || localDateString()).slice(0, 10),
                 notes: cleanNotes,
                 receipt_items: resolveReceiptItemsForRow(row)
               };
             });
+            const nextTransactions = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === "function")
+              ? FinWiseAccountPicker.normalizeTransactions(mappedTransactions)
+              : mappedTransactions;
             const nextSnapshot = JSON.stringify(
               nextTransactions.map(t => `${t.id}|${t.type}|${t.amount}|${t.date}|${t.description}|${t.category}|${t.account_name || ''}|${t.account_type || ''}|${(t.receipt_items || []).length}`)
             );
@@ -4338,9 +4356,10 @@
         : { account_name: '', account_type: '' };
       const rawAccountType = (document.getElementById("transactionAccountType")?.value || "").trim() || existingAcc.account_type;
       const rawAccountName = (document.getElementById("transactionBankName")?.value || "").trim() || existingAcc.account_name;
-      const safeResolvedAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.resolveOrFallbackToCash === "function")
-        ? FinWiseAccountPicker.resolveOrFallbackToCash(rawAccountName, rawAccountType)
-        : { id: 'acc_cash', name: rawAccountName || 'Cash', type: rawAccountType || 'Cash' };
+      const safeResolvedAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.resolveTransactionAccount === "function")
+        ? FinWiseAccountPicker.resolveTransactionAccount({ account_name: rawAccountName, account_type: rawAccountType })
+        : { id: 'acc_cash', name: 'Cash', type: 'Cash' };
+      const accountId = safeResolvedAcc.id || 'acc_cash';
       const accountType = safeResolvedAcc.type || 'Cash';
       const accountName = safeResolvedAcc.name || 'Cash';
       if (window.FinWiseAccountPicker && (!rawAccountName || rawAccountName !== accountName || rawAccountType !== accountType)) {
@@ -4382,8 +4401,13 @@
                 type: type,
                 amount: roundedAmount,
                 category: category,
+                account: accountName,
+                account_id: accountId,
+                accountId: accountId,
                 account_type: accountType,
+                accountType: accountType,
                 account_name: accountName,
+                accountName: accountName,
                 description: description,
                 date: dateStr.slice(0, 10),
                 notes: detailsText,
@@ -4400,10 +4424,6 @@
       // Cloud Sync directly to Supabase (Primary Database for all users & Demo Accounts)
       if (supabaseClient) {
         try {
-          const matchedAcc = window.FinWiseAccountPicker && accountName
-            ? FinWiseAccountPicker.findAccountByName(accountName)
-            : null;
-          const accountId = matchedAcc ? matchedAcc.id : (accountName ? accountName.toLowerCase().replace(/[^a-z0-9]+/g, '-') : null);
           const notesWithAccountMeta = (window.FinWiseAccountPicker && FinWiseAccountPicker.encodeAccountInNotes)
             ? FinWiseAccountPicker.encodeAccountInNotes(detailsText, accountName, accountType, accountId)
             : (detailsText || null);
@@ -4415,8 +4435,8 @@
             type: type,
             category_id: categoryId,
             account_id: accountId,
-            account_type: accountType || null,
-            account_name: accountName || null,
+            account_type: accountType,
+            account_name: accountName,
             transaction_date: isoDate,
             notes: notesWithAccountMeta,
             receipt_items: itemsToSave
@@ -4606,8 +4626,8 @@
         const rowKey = 'dash_rc_' + String(item.id);
         const isOpen = expandedReceiptRows[rowKey] !== false;
         const accPill = window.FinWiseAccountPicker
-          ? FinWiseAccountPicker.renderTxAccountPill(item.account_name, item.account_type)
-          : '';
+          ? FinWiseAccountPicker.renderTxAccountPill(item)
+          : '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50/80 border border-indigo-100 text-[10px] font-semibold text-primary shrink-0">💵 Cash</span>';
         const catObj = window.FinWiseCategoryPicker
           ? FinWiseCategoryPicker.findCategory(item.type, item.category)
           : null;
@@ -4637,7 +4657,7 @@
                 ` : ''}
                 <div class="flex items-center gap-1.5 text-[10px] text-text-muted mt-1 flex-wrap">
                   <span class="truncate">${escapeHtml(item.category)}</span>
-                  ${accPill ? `<span aria-hidden="true">•</span>${accPill}` : ''}
+                  <span aria-hidden="true">•</span>${accPill}
                   <span aria-hidden="true">•</span>
                   <span class="whitespace-nowrap">${escapeHtml(item.date)}</span>
                 </div>
@@ -4713,8 +4733,8 @@
           const rItems = Array.isArray(item.receipt_items) ? item.receipt_items : [];
           const hasItems = rItems.length > 0;
           const accPill = window.FinWiseAccountPicker
-            ? FinWiseAccountPicker.renderTxAccountPill(item.account_name, item.account_type)
-            : '';
+            ? FinWiseAccountPicker.renderTxAccountPill(item)
+            : '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50/80 border border-indigo-100 text-[10px] font-semibold text-primary shrink-0">💵 Cash</span>';
           return `
           <div class="flex items-start justify-between gap-2 p-3 hover:bg-slate-50 transition-colors">
             <div class="min-w-0 flex-1">
@@ -4732,7 +4752,7 @@
               ` : ''}
               <div class="flex items-center gap-1.5 text-[11px] text-text-muted mt-1 flex-wrap">
                 <span>${escapeHtml(item.category)}</span>
-                ${accPill ? `<span>·</span>${accPill}` : ''}
+                <span>·</span>${accPill}
                 <span>·</span>
                 <span class="whitespace-nowrap">${escapeHtml(item.date)}</span>
               </div>
@@ -5076,18 +5096,18 @@
       const categoryId = categoryIdMap[category] || 'other';
       const dateStr = localDateString();
       const isoDate = dateStr + 'T12:00:00Z';
-      const defaultCashAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.getDefaultCashAccount === 'function')
-        ? FinWiseAccountPicker.getDefaultCashAccount()
+      const defaultCashAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.resolveTransactionAccount === 'function')
+        ? FinWiseAccountPicker.resolveTransactionAccount(null)
         : { id: 'acc_cash', name: 'Cash', type: 'Cash' };
+      const accountId = defaultCashAcc.id || 'acc_cash';
       const accountName = defaultCashAcc.name || 'Cash';
       const accountType = defaultCashAcc.type || 'Cash';
+      const quickAiNotesWithAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.encodeAccountInNotes === 'function')
+        ? FinWiseAccountPicker.encodeAccountInNotes(detailsText, accountName, accountType, accountId)
+        : (detailsText || null);
 
       if (itemsToSave.length > 0) {
         cacheReceiptItemsForTx(null, cleanTitle, dateStr, itemsToSave);
-      }
-
-      if (window.FinWiseAccountPicker) {
-        FinWiseAccountPicker.cacheTxAccount(null, cleanTitle, dateStr, accountName, accountType);
       }
 
       if (supabaseClient) {
@@ -5098,10 +5118,11 @@
             amount: Math.round(amount * 100) / 100,
             type: 'expense',
             category_id: categoryId,
-            account_type: accountType || null,
-            account_name: accountName || null,
+            account_id: accountId,
+            account_type: accountType,
+            account_name: accountName,
             transaction_date: isoDate,
-            notes: detailsText || null,
+            notes: quickAiNotesWithAcc,
             receipt_items: itemsToSave
           };
           let { data, error } = await withTimeout(
@@ -5117,7 +5138,7 @@
                 type: 'expense',
                 category_id: categoryId,
                 transaction_date: isoDate,
-                notes: detailsText || null
+                notes: quickAiNotesWithAcc
               }).select(),
               10000
             );

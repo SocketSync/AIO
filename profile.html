@@ -1799,7 +1799,10 @@
       try {
         const rawList = JSON.parse(localStorage.getItem(storageKey) || "[]");
         if (Array.isArray(rawList)) {
-          parsedTx = rawList.map(t => ({
+          const normalizedList = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === 'function')
+            ? FinWiseAccountPicker.normalizeTransactions(rawList)
+            : rawList;
+          parsedTx = normalizedList.map(t => ({
             ...t,
             description: stripAcc(t.description || t.title || ''),
             ...(t.title ? { title: stripAcc(t.title) } : {}),
