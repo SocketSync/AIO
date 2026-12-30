@@ -16,6 +16,7 @@ import 'screens/main_navigation_shell.dart';
 import 'screens/add_transaction_screen.dart';
 import 'screens/receipt_scanner_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/terms_of_use_screen.dart';
 import 'screens/privacy_policy_screen.dart';
 import 'screens/card_wallet_screen.dart';
 import 'screens/investing_screen.dart';
@@ -247,6 +248,10 @@ class _FinWiseAppState extends State<FinWiseApp> {
           settings: settings,
           builder: (_) => const ForgotPasswordScreen(),
         );
+      case '/terms':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const TermsOfUseScreen(),
       case '/privacy-policy':
         return MaterialPageRoute<void>(
           settings: settings,
