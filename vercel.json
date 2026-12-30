@@ -31,10 +31,9 @@
     { "source": "/transactions", "destination": "/transactions.html" },
     { "source": "/summary", "destination": "/summary.html" },
     { "source": "/profile", "destination": "/profile.html" },
-    { "source": "/terms", "destination": "/terms.html" }
+    { "source": "/terms", "destination": "/terms.html" },
     { "source": "/report-preview", "destination": "/report-preview.html" },
-    { "source": "/investing", "destination": "/investing.html" },
-    { "source": "/profile", "destination": "/profile.html" }
+    { "source": "/investing", "destination": "/investing.html" }
   ],
   "headers": [
     {
