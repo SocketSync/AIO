@@ -4640,14 +4640,32 @@
       }
     }
 
+    function animateHideModal(el, onDone) {
+      if (!el || el.classList.contains("hidden")) {
+        if (onDone) onDone();
+        return;
+      }
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        el.classList.add("hidden");
+        el.classList.remove("flex", "fw-modal-closing");
+        if (onDone) onDone();
+        return;
+      }
+      el.classList.add("fw-modal-closing");
+      setTimeout(() => {
+        el.classList.add("hidden");
+        el.classList.remove("flex", "fw-modal-closing");
+        if (onDone) onDone();
+      }, 150);
+    }
+
     function closeTransactionDialog() {
       closeLiveCameraModal();
       const smartBadge = document.getElementById("mySmartMatchBadge");
       if (smartBadge) smartBadge.classList.add("hidden");
       const dialog = document.getElementById("transactionDialog");
-      dialog.classList.add("hidden");
-      dialog.classList.remove("flex");
       editingTransactionId = null;
+      animateHideModal(dialog);
       const form = document.getElementById("transactionForm");
       if (form) form.reset();
       if (window.FinWiseAccountPicker) {
@@ -4744,9 +4762,7 @@
 
     function closeCanIBuyModal() {
       const modal = document.getElementById("canIBuyModal");
-      if (!modal) return;
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
+      animateHideModal(modal);
     }
 
     function selectCanIBuyCategory(cat) {
@@ -5203,7 +5219,7 @@
             <span class="font-bold text-alert-coral shrink-0 whitespace-nowrap">${curr} ${money(amt)}</span>
           </div>
           <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high">
-            <div class="h-full rounded-full bg-alert-coral transition-all" style="width:${Math.max(4, (amt / maxAmt) * 100)}%"></div>
+            <div class="h-full rounded-full bg-alert-coral fw-progress-fill" style="width:${Math.max(4, (amt / maxAmt) * 100)}%"></div>
           </div>
         </div>
       `).join("") : '<p class="text-xs text-text-muted">No expenses recorded for this month.</p>';

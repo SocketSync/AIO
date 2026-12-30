@@ -1520,7 +1520,15 @@
       const btn = document.querySelector(`[aria-controls="section-body-${sectionKey}"]`);
       if (!body) return;
       const willOpen = body.classList.contains('hidden');
-      body.classList.toggle('hidden', !willOpen);
+      if (willOpen) {
+        body.classList.remove('hidden');
+        body.classList.remove('fw-accordion-open');
+        void body.offsetWidth;
+        body.classList.add('fw-accordion-open');
+      } else {
+        body.classList.add('hidden');
+        body.classList.remove('fw-accordion-open');
+      }
       if (chevron) chevron.classList.toggle('rotate-90', willOpen);
       if (btn) btn.setAttribute('aria-expanded', String(willOpen));
     }
