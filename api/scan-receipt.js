@@ -1,5 +1,10 @@
 /** AIO-117: Sanitizes extracted string fields from Gemini Vision receipt JSON responses. */
 const crypto = require('crypto');
+const {
+  isPlainObject,
+  enforceMethod,
+  validateArrayField
+} = require('./_validation');
 
 const scanCache = new Map();
 const SCAN_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -240,19 +245,19 @@ function buildScanResultPayload(parsed, engine, scanDuration, allowedCategories 
  * and falls back to preset data if needed.
  */
 module.exports = async (req, res) => {
-  res.setHeader('Content-Type', 'application/json');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if (req.method === 'OPTIONS') return res.status(200).end();
-
-  if (req.method !== 'POST') {
-    return res.status(405).json({ success: false, message: 'Method not allowed' });
-  }
+  if (!enforceMethod(req, res, ['POST'])) return;
 
   const scanStart = Date.now();
 
   try {
+    if (req.body !== undefined && req.body !== null && !isPlainObject(req.body)) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_BODY',
+        message: 'Request body must be a JSON object.'
+      });
+    }
+
     const {
       imageBase64,
       mimeType = 'image/jpeg',
@@ -261,6 +266,24 @@ module.exports = async (req, res) => {
       categories = null,
       accounts = null,
     } = req.body || {};
+
+    const catCheck = validateArrayField(categories, 'categories', { maxItems: 60 });
+    if (!catCheck.ok) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_CATEGORIES',
+        message: catCheck.message
+      });
+    }
+
+    const accCheck = validateArrayField(accounts, 'accounts', { maxItems: 60 });
+    if (!accCheck.ok) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_ACCOUNTS',
+        message: accCheck.message
+      });
+    }
 
     const allowedCategories = Array.isArray(categories)
       ? categories.map(c => sanitizeText(c, 60)).filter(Boolean).slice(0, 40)

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// Direction of a financial transaction in FinWise (AIO-77).
 enum TransactionType {
   income,
@@ -114,13 +116,45 @@ class TransactionRecord {
     return map;
   }
 
+  static final RegExp _fwAccExtractRegex = RegExp(r'\n?\[\[fw_acc:(\{[^\]]*\})\]\]');
+  static final RegExp _fwAccStripRegex = RegExp(r'\n?\[\[fw_acc:.*?\]\]', dotAll: true);
+
+  /// Strips Web account metadata tags (`[[fw_acc:{...}]]`) encoded inside text fields.
+  static String stripAccountTag(String? raw) {
+    if (raw == null || raw.isEmpty) return '';
+    return raw.replaceAll(_fwAccStripRegex, '').trim();
+  }
+
+  /// Extracts account name/type metadata embedded as `[[fw_acc:{...}]]` inside notes.
+  static ({String? name, String? type}) extractAccountFromNotes(String? raw) {
+    if (raw == null || raw.isEmpty) return (name: null, type: null);
+    final match = _fwAccExtractRegex.firstMatch(raw);
+    if (match == null) return (name: null, type: null);
+    final payload = match.group(1);
+    if (payload == null || payload.isEmpty) return (name: null, type: null);
+    try {
+      final decoded = jsonDecode(payload);
+      if (decoded is Map) {
+        final name = (decoded['name'] ?? decoded['account_name'] ?? '').toString().trim();
+        final type = (decoded['type'] ?? decoded['account_type'] ?? '').toString().trim();
+        return (
+          name: name.isEmpty ? null : name,
+          type: type.isEmpty ? null : type,
+        );
+      }
+    } catch (_) {
+      // Ignore malformed tag JSON.
+    }
+    return (name: null, type: null);
+  }
+
   /// AIO-104: Formats structured receipt line-item maps into human-readable details text.
   static String formatReceiptItemsToDetails(List<Map<String, dynamic>> items) {
     if (items.isEmpty) return '';
     return items
         .map((it) {
           final qty = (it['quantity'] as num?)?.toInt() ?? 1;
-          final name = (it['item_name'] ?? it['name'] ?? '').toString().trim();
+          final name = stripAccountTag((it['item_name'] ?? it['name'] ?? '').toString());
           return name.isEmpty ? '' : '${qty < 1 ? 1 : qty}x $name';
         })
         .where((s) => s.isNotEmpty)
@@ -133,7 +167,7 @@ class TransactionRecord {
     String category = 'General',
     List<Map<String, dynamic>>? existingItems,
   }) {
-    final raw = (text ?? '').trim();
+    final raw = stripAccountTag(text);
     if (raw.isEmpty) return const [];
     final existingByName = <String, Map<String, dynamic>>{};
     if (existingItems != null) {
@@ -196,7 +230,7 @@ class TransactionRecord {
     final parsed = <Map<String, dynamic>>[];
     for (final item in raw) {
       if (item is Map) {
-        final name = (item['item_name'] ?? item['name'] ?? '').toString().trim();
+        final name = stripAccountTag((item['item_name'] ?? item['name'] ?? '').toString());
         if (name.isEmpty) continue;
         final price = (item['price'] as num?)?.toDouble() ??
             double.tryParse((item['price'] ?? '0').toString()) ??
@@ -217,31 +251,43 @@ class TransactionRecord {
   }
 
   factory TransactionRecord.fromJson(Map<String, dynamic> json) {
-    final notesStr = json['notes'] as String?;
+    final rawNotes = json['notes'] as String?;
+    final extractedAccount = extractAccountFromNotes(rawNotes);
+    final cleanedNotes = stripAccountTag(rawNotes);
+    final rawTitle = (json['title'] ?? '').toString();
+    final strippedTitle = stripAccountTag(rawTitle);
+    final cleanTitle = strippedTitle.isNotEmpty ? strippedTitle : rawTitle.trim();
+    final rawAccountName = (json['account_name'] as String?)?.trim();
+    final rawAccountType = (json['account_type'] as String?)?.trim();
+
     var items = _parseReceiptItems(json['receipt_items']);
-    if (items.isEmpty && notesStr != null && notesStr.trim().isNotEmpty) {
+    if (items.isEmpty && cleanedNotes.isNotEmpty) {
       items = parseDetailsText(
-        notesStr,
+        cleanedNotes,
         category: (json['category'] ?? 'General').toString(),
       );
     }
     return TransactionRecord(
       id: (json['id'] ?? '').toString(),
       userId: (json['user_id'] ?? 'default_user').toString(),
-      title: (json['title'] ?? '') as String,
+      title: cleanTitle,
       amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
       type: (json['type'] == 'income')
           ? TransactionType.income
           : TransactionType.expense,
       categoryId: (json['category_id'] ?? 'other').toString(),
-      accountType: json['account_type'] as String?,
-      accountName: json['account_name'] as String?,
+      accountType: (rawAccountType != null && rawAccountType.isNotEmpty)
+          ? rawAccountType
+          : extractedAccount.type,
+      accountName: (rawAccountName != null && rawAccountName.isNotEmpty)
+          ? rawAccountName
+          : extractedAccount.name,
       date: json['transaction_date'] != null
           ? DateTime.parse(json['transaction_date'] as String)
           : (json['date'] != null
               ? DateTime.parse(json['date'] as String)
               : DateTime.now()),
-      notes: notesStr,
+      notes: cleanedNotes.isEmpty ? null : cleanedNotes,
       receiptItems: items,
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String)

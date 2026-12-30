@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="FinWise App Icon">
+  <defs>
+    <linearGradient id="fwBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="fwEmerald" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#006C49"/>
+      <stop offset="100%" stop-color="#6FFBBE"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#fwBg)"/>
+  <path d="M512 152 L772 252 L772 528 C772 688 656 812 512 872 C368 812 252 688 252 528 L252 252 Z"
+        fill="#FFFFFF" fill-opacity="0.08" stroke="#6FFBBE" stroke-width="24" stroke-linejoin="round"/>
+  <rect x="356" y="544" width="76" height="164" rx="20" fill="#B6C4FF"/>
+  <rect x="474" y="456" width="76" height="252" rx="20" fill="#6CF8BB"/>
+  <rect x="592" y="348" width="76" height="360" rx="20" fill="url(#fwEmerald)"/>
+  <path d="M686 248 L704 294 L750 312 L704 330 L686 376 L668 330 L622 312 L668 294 Z" fill="#FFFFFF"/>
+</svg>
