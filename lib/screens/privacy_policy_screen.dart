@@ -54,7 +54,17 @@ class PrivacyPolicyScreen extends StatelessWidget {
       ],
     ),
     _PolicySection(
-      title: '5. Your Rights & Choices',
+      title: '5. AI Processing',
+      paragraphs: [],
+      bullets: [
+        'AI features run on-demand only through our backend API (/api/ai-purchase-insights, /api/scan-receipt, /api/ai-chat) — never directly from the app client.',
+        'Depending on the feature you trigger, requests are processed using Google Gemini or OpenAI.',
+        'Only the data required for that action is sent: recent transaction summaries (amount, category, merchant, date) with currency, uploaded receipt images, or your chat messages.',
+        'AI-generated insights are for reference only — please review amounts and categories before saving or acting on them.',
+      ],
+    ),
+    _PolicySection(
+      title: '6. Your Rights & Choices',
       paragraphs: [],
       bullets: [
         'Access & Review: You can view your profile information and recorded transactions directly inside the app on mobile or web.',
@@ -63,14 +73,14 @@ class PrivacyPolicyScreen extends StatelessWidget {
       ],
     ),
     _PolicySection(
-      title: '6. Changes to This Policy',
+      title: '7. Changes to This Policy',
       paragraphs: [
         'We may update this Privacy Policy from time to time as new features are added to FinWise. Any updates will be reflected by the "Last Updated" date at the top of this page.',
       ],
       bullets: [],
     ),
     _PolicySection(
-      title: '7. Contact Us',
+      title: '8. Contact Us',
       paragraphs: [
         'If you have questions, feedback, or data removal requests regarding this Privacy Policy, please reach out through our project team on GitHub (SocketSync/AIO) by opening an issue with the label "privacy".',
       ],

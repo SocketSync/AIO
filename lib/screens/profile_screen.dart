@@ -31,7 +31,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _budgetController = TextEditingController();
   bool _isExporting = false;
   bool _hasUnsavedAvatar = false;
-  String? _openSection; // null = all 7 sections collapsed by default
+  String? _openSection; // null = all sections collapsed by default
 
   @override
   void dispose() {
@@ -221,6 +221,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final auth = context.watch<AuthService>();
     final themeProvider = context.watch<ThemeProvider>();
     final isDark = themeProvider.isDark(context);
+    final privacyIconColor =
+        isDark ? const Color(0xFF93C5FD) : AppColors.primary;
     final isDemo = _isDemoUser(auth);
     final txCount = context.watch<TransactionProvider>().transactions.length;
     final goalsCount = context.watch<SavingsGoalProvider>().goals.length;
@@ -744,14 +746,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ],
                                   ),
                                 ),
+                                _AccordionRow(
+                                  icon: Icons.shield_outlined,
+                                  iconColor: isDark
+                                      ? const Color(0xFF93C5FD)
+                                      : AppColors.primary,
+                                  title: 'Data & Privacy',
+                                  subtitle:
+                                      'What we store, AI processing, and account controls',
+                                  isExpanded: _openSection == 'privacy',
+                                  onTap: () => _toggleSection('privacy'),
+                                  body: _DataPrivacyExplanation(
+                                    isDark: isDark,
+                                    onPrivacyPolicyTap: () =>
+                                        Navigator.of(context)
+                                            .pushNamed('/privacy-policy'),
+                                  ),
+                                ),
                                 ListTile(
                                   contentPadding: const EdgeInsets.symmetric(
                                       horizontal: 14),
-                                  leading: Icon(
-                                    Icons.privacy_tip_outlined,
-                                    color: isDark
-                                        ? const Color(0xFF93C5FD)
-                                        : AppColors.primary,
+                                  leading: Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      color: privacyIconColor.withValues(
+                                          alpha: isDark ? 0.16 : 0.1),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Icon(
+                                      Icons.privacy_tip_outlined,
+                                      size: 19,
+                                      color: privacyIconColor,
+                                    ),
                                   ),
                                   title: const Text(
                                     'Privacy Policy',
@@ -1295,6 +1322,114 @@ class _AccordionRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DataPrivacyExplanation extends StatelessWidget {
+  const _DataPrivacyExplanation({
+    required this.isDark,
+    required this.onPrivacyPolicyTap,
+  });
+
+  final bool isDark;
+  final VoidCallback onPrivacyPolicyTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bodyColor =
+        isDark ? const Color(0xFFCBD5E1) : AppColors.onSurfaceVariant;
+    final headingColor = isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface;
+
+    Widget heading(String text) => Padding(
+          padding: const EdgeInsets.only(top: 14, bottom: 6),
+          child: Text(
+            text,
+            style: TextStyle(
+              color: headingColor,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        );
+
+    Widget bullet(String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 7),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 7),
+                child: Icon(
+                  Icons.circle,
+                  size: 5,
+                  color: isDark ? const Color(0xFF93C5FD) : AppColors.primary,
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  text,
+                  style: TextStyle(
+                    color: bodyColor,
+                    fontSize: 12,
+                    height: 1.55,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Your financial data belongs to you. Here is a summary of what we store, how AI features process your data, and how you can manage your account.',
+          style: TextStyle(color: bodyColor, fontSize: 12, height: 1.55),
+        ),
+        heading('What Data Is Stored'),
+        bullet(
+            'Account profile & auth info: email, display name, username, phone, occupation, avatar image (stored in Supabase Storage avatars bucket), and authentication identifiers.'),
+        bullet(
+            'Financial records: transactions (amount, category, merchant, date, receipt items), currency, monthly budget, and savings goals.'),
+        bullet(
+            'Preferences & local cache: theme, AI insights toggle, overspending alerts toggle, and essential session tokens cached locally (SharedPreferences on mobile / localStorage & sessionStorage on web) to keep you signed in.'),
+        bullet(
+            "Cloud storage is managed in Supabase PostgreSQL over HTTPS/TLS with Row Level Security (RLS) isolating each user's data. We do not sell, rent, or trade your personal or financial data to advertisers or data brokers."),
+        heading('What Is Processed by AI'),
+        bullet(
+            'AI features run on-demand only through our backend API (/api/ai-purchase-insights, /api/scan-receipt, /api/ai-chat) — never directly from the app client.'),
+        bullet(
+            'Depending on the feature you trigger, requests are processed using Google Gemini or OpenAI.'),
+        bullet(
+            'Only the data required for that action is sent: recent transaction summaries (amount, category, merchant, date) with currency, uploaded receipt images, or your chat messages.'),
+        bullet(
+            'AI-generated insights are for reference only — please review amounts and categories before saving or acting on them.'),
+        heading('How Account Data Is Managed'),
+        bullet(
+            'Edit Profile: Update your profile details and preferences directly in the app.'),
+        bullet(
+            'Export Data: Export your personal profile data in JSON format anytime from your Profile page.'),
+        bullet(
+            'Sign Out: Signing out ends your session and clears locally cached session data.'),
+        bullet(
+            'Delete Account: Permanent account deletion removes your cloud records (transactions, savings goals, and profile) and clears local caches. This action is irreversible. (Shared Demo accounts are restricted from editing or deletion.)'),
+        const SizedBox(height: 4),
+        TextButton(
+          onPressed: onPrivacyPolicyTap,
+          style: TextButton.styleFrom(
+            alignment: Alignment.centerLeft,
+            padding: EdgeInsets.zero,
+            foregroundColor:
+                isDark ? const Color(0xFF93C5FD) : AppColors.primary,
+          ),
+          child: const Text(
+            'For full details, view our Privacy Policy.',
+            softWrap: true,
+          ),
+        ),
+      ],
     );
   }
 }
