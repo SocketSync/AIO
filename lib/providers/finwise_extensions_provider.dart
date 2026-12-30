@@ -832,6 +832,23 @@ class FinWiseExtensionsProvider extends ChangeNotifier {
     return updatedCount;
   }
 
+  /// Replaces local extension state with a fresh sample dataset in Demo Mode.
+  void replaceStateForDemo({
+    required List<TripGroup> trips,
+    required Map<String, String> txTripLinks,
+    required Map<String, SplitOffsetRecord> splitOffsets,
+    required List<InvestmentHolding> holdings,
+  }) {
+    _trips = List<TripGroup>.from(trips);
+    _txTripLinks
+      ..clear()
+      ..addAll(txTripLinks);
+    _splitOffsets = Map<String, SplitOffsetRecord>.from(splitOffsets);
+    _holdings = List<InvestmentHolding>.from(holdings);
+    _persistLocalAsync();
+    _safeNotify();
+  }
+
   @override
   void dispose() {
     _disposed = true;

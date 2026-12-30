@@ -12,10 +12,13 @@ import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/add_edit_transaction_dialog.dart';
 import '../widgets/ai_purchase_insight_card.dart';
+import '../utils/demo_dataset_helper.dart';
 import '../widgets/monthly_category_breakdown_card.dart';
+import '../widgets/notifications_center_sheet.dart';
 import '../widgets/responsive_page_container.dart';
 import '../widgets/transaction_card.dart';
 import 'add_transaction_screen.dart';
+import 'split_bill_screen.dart';
 
 /// Primary FinWise dashboard layout presenting the header, balance summaries,
 /// quick actions, savings goals, AI receipt insights, and filterable
@@ -33,6 +36,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final currencyFormat = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
   bool _hideBalance = false;
   bool _excludeTripsInView = false;
+  Set<String> _readNotificationIds = <String>{};
+
+  Future<void> _loadReadNotifications() async {
+    final ids = await NotificationsCenterHelper.loadReadIds();
+    if (!mounted) return;
+    setState(() => _readNotificationIds = ids);
+  }
+
+  bool _isDemoAccount(AppUser? user) {
+    final email = (user?.email ?? '').trim().toLowerCase();
+    return email == 'demo@finwise-app.xyz' || (user?.id ?? '').startsWith('demo_');
+  }
+
+  void _resetDemoDataset(BuildContext context, AppUser? user) {
+    final ext = _readExt();
+    if (ext == null) return;
+    final txProvider = Provider.of<TransactionProvider>(context, listen: false);
+    final goalProvider = Provider.of<SavingsGoalProvider>(context, listen: false);
+    final bundle = DemoDatasetHelper.resetDemoData(
+      txProvider: txProvider,
+      goalProvider: goalProvider,
+      extProvider: ext,
+      userId: (user?.id ?? '').isNotEmpty ? user!.id : 'demo_user',
+    );
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Demo reset: ${bundle.transactions.length} transactions, ${bundle.goals.length} goals, ${bundle.trips.length} trip & ${bundle.holdings.length} stocks ready!',
+        ),
+        backgroundColor: AppColors.secondary,
+      ),
+    );
+  }
 
   FinWiseExtensionsProvider? _readExt() {
     try {
@@ -53,6 +89,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    _loadReadNotifications();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final auth = Provider.of<AuthService>(context, listen: false);
@@ -864,6 +901,52 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         actions: [
+          // Notifications Center Bell
+          Builder(
+            builder: (bellCtx) {
+              final txList = Provider.of<TransactionProvider>(bellCtx).transactions;
+              final goalList = Provider.of<SavingsGoalProvider>(bellCtx).goals;
+              final extProv = _watchExt();
+              final alerts = NotificationsCenterHelper.computeNotifications(
+                transactions: txList,
+                goals: goalList,
+                ext: extProv,
+              );
+              final unreadCount = alerts.where((a) => !_readNotificationIds.contains(a.id)).length;
+              return IconButton(
+                tooltip: 'Notifications',
+                onPressed: () => showNotificationsCenterSheet(
+                  bellCtx,
+                  items: alerts,
+                  readIds: _readNotificationIds,
+                  onMarkedRead: _loadReadNotifications,
+                ),
+                icon: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Icon(
+                      Icons.notifications_outlined,
+                      color: isDark ? AppColors.primaryFixedDim : AppColors.primary,
+                      size: 22,
+                    ),
+                    if (unreadCount > 0)
+                      Positioned(
+                        right: -2,
+                        top: -2,
+                        child: Container(
+                          width: 9,
+                          height: 9,
+                          decoration: const BoxDecoration(
+                            color: AppColors.alertCoral,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
           // One-Tap Soft Light / Dark Theme Toggle
           IconButton(
             tooltip: isDark ? 'Switch to Soft Light Mode' : 'Switch to Soft Dark Mode',
@@ -946,6 +1029,53 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (_isDemoAccount(user)) ...[
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF451A03) : const Color(0xFFFFFBEB),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isDark ? const Color(0xFFB45309) : const Color(0xFFFDE68A),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.science_outlined,
+                            size: 17,
+                            color: isDark ? const Color(0xFFFCD34D) : const Color(0xFFD97706),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Demo Mode · Sample MYR ledger',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          TextButton.icon(
+                            onPressed: () => _resetDemoDataset(context, user),
+                            icon: const Icon(Icons.restart_alt, size: 15),
+                            label: const Text('Reset', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                            style: TextButton.styleFrom(
+                              foregroundColor: isDark ? const Color(0xFFFCD34D) : const Color(0xFFB45309),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   // 1. Total Balance Summary Card
                   Container(
                     width: double.infinity,
@@ -1243,6 +1373,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 10),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        ActionChip(
+                          avatar: const Icon(Icons.auto_awesome, size: 15, color: AppColors.primary),
+                          label: const Text('Ask AI', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                          onPressed: () => Navigator.of(context).pushNamed('/ai-chat'),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        const SizedBox(width: 8),
+                        ActionChip(
+                          avatar: const Icon(Icons.call_split_rounded, size: 15, color: AppColors.secondary),
+                          label: const Text('Split Bill', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                          onPressed: () => Navigator.of(context).pushNamed('/split-bill'),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        const SizedBox(width: 8),
+                        ActionChip(
+                          avatar: const Icon(Icons.assessment_outlined, size: 15, color: AppColors.primary),
+                          label: const Text('Reports & Export', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                          onPressed: () => Navigator.of(context).pushNamed('/report-preview'),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        const SizedBox(width: 8),
+                        ActionChip(
+                          avatar: const Icon(Icons.document_scanner_outlined, size: 15, color: AppColors.secondary),
+                          label: const Text('Scan Receipt', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                          onPressed: () => Navigator.of(context).pushNamed('/receipt-scanner'),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 16),
 
@@ -1627,6 +1792,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           paybackBadgeText: pbText,
                           onTapPayback: (item.isExpense && ext != null)
                               ? () => _openQuickPaybackSheet(item)
+                              : null,
+                          onSplitBill: item.isExpense
+                              ? () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => SplitBillScreen(initialTransaction: item),
+                                    ),
+                                  )
                               : null,
                           onEdit: () => _openEditTransactionDialog(item),
                           onDelete: () => _confirmDeleteTransaction(item),

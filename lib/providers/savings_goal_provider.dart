@@ -217,6 +217,22 @@ class SavingsGoalProvider extends ChangeNotifier {
     }
   }
 
+  /// Replaces in-memory savings goals with a fresh sample dataset in Demo Mode.
+  void replaceGoalsForDemo(
+    List<SavingsGoal> sampleGoals, {
+    String userId = 'demo_user',
+  }) {
+    _sessionEpoch++;
+    _currentUserId = userId;
+    _goals = List<SavingsGoal>.from(sampleGoals)
+      ..sort((a, b) => a.targetDate.compareTo(b.targetDate));
+    _isLoading = false;
+    _errorMessage = null;
+    if (!_disposed) {
+      notifyListeners();
+    }
+  }
+
   @override
   void dispose() {
     _disposed = true;

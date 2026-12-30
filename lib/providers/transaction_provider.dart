@@ -527,6 +527,26 @@ class TransactionProvider extends ChangeNotifier {
     }
   }
 
+  /// Replaces in-memory transactions with a fresh sample dataset in Demo Mode.
+  void replaceTransactionsForDemo(
+    List<TransactionRecord> sampleTransactions, {
+    String userId = 'demo_user',
+  }) {
+    _sessionEpoch++;
+    _currentUserId = userId;
+    _transactions = List<TransactionRecord>.from(sampleTransactions)
+      ..sort((a, b) => b.date.compareTo(a.date));
+    _selectedCategory = null;
+    _selectedType = null;
+    _selectedMonth = null;
+    _searchQuery = '';
+    _isLoading = false;
+    _errorMessage = null;
+    if (!_disposed) {
+      notifyListeners();
+    }
+  }
+
   @override
   void dispose() {
     _disposed = true;

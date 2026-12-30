@@ -9,6 +9,7 @@ import '../providers/savings_goal_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ai_monthly_summary_card.dart';
 import '../widgets/ai_purchase_insight_card.dart';
 import '../widgets/formatted_ai_text.dart';
 import '../widgets/category_spending_trend_card.dart';
@@ -865,6 +866,27 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       ),
               ),
               const SizedBox(height: 22),
+
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () => Navigator.of(context).pushNamed('/ai-chat'),
+                    icon: const Icon(Icons.auto_awesome, size: 16),
+                    label: const Text('Ask FinWise AI Chat'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).pushNamed('/report-preview'),
+                    icon: const Icon(Icons.assessment_outlined, size: 16),
+                    label: const Text('Report Preview & Export'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              const AiMonthlySummaryCard(),
+              const SizedBox(height: 20),
 
               const CategorySpendingTrendCard(),
               const SizedBox(height: 22),

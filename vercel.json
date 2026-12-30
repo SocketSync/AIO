@@ -2,6 +2,8 @@
   "version": 2,
   "cleanUrls": true,
   "trailingSlash": false,
+  "buildCommand": "bash scripts/vercel-build.sh",
+  "outputDirectory": "build/web",
   "functions": {
     "api/scan-receipt.js": { "maxDuration": 30 },
     "api/ai-purchase-insights.js": { "maxDuration": 30 },
@@ -17,23 +19,7 @@
   ],
   "rewrites": [
     { "source": "/api/transactions/version", "destination": "/api/version" },
-    { "source": "/dashboard", "destination": "/dashboard.html" },
-    { "source": "/login", "destination": "/login.html" },
-    { "source": "/register", "destination": "/register.html" },
-    { "source": "/forgot-password", "destination": "/forgot_password.html" },
-    { "source": "/reset-password", "destination": "/reset_password.html" },
-    { "source": "/budgets", "destination": "/summary.html" },
-    { "source": "/goals", "destination": "/summary.html" },
-    { "source": "/insights", "destination": "/insights.html" },
-    { "source": "/simulator", "destination": "/dashboard.html" },
-    { "source": "/add-transaction", "destination": "/transactions.html?add=true" },
-    { "source": "/scanner", "destination": "/transactions.html?add=true" },
-    { "source": "/transactions", "destination": "/transactions.html" },
-    { "source": "/summary", "destination": "/summary.html" },
-    { "source": "/profile", "destination": "/profile.html" },
-    { "source": "/terms", "destination": "/terms.html" },
-    { "source": "/report-preview", "destination": "/report-preview.html" },
-    { "source": "/investing", "destination": "/investing.html" }
+    { "source": "/((?!api/|legacy/|.*\\..*).*)", "destination": "/index.html" }
   ],
   "headers": [
     {

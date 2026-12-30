@@ -18,6 +18,7 @@ class TransactionCard extends StatefulWidget {
   final String? paybackBadgeText;
   final VoidCallback? onTapPayback;
   final VoidCallback? onAssignTrip;
+  final VoidCallback? onSplitBill;
 
   const TransactionCard({
     super.key,
@@ -31,6 +32,7 @@ class TransactionCard extends StatefulWidget {
     this.paybackBadgeText,
     this.onTapPayback,
     this.onAssignTrip,
+    this.onSplitBill,
   });
 
   @override
@@ -370,13 +372,26 @@ class _TransactionCardState extends State<TransactionCard> {
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 onSelected: (val) {
-                  if (val == 'edit') {
+                  if (val == 'split') {
+                    widget.onSplitBill?.call();
+                  } else if (val == 'edit') {
                     widget.onEdit();
                   } else if (val == 'delete') {
                     widget.onDelete();
                   }
                 },
                 itemBuilder: (context) => [
+                  if (widget.onSplitBill != null && !isIncome)
+                    const PopupMenuItem(
+                      value: 'split',
+                      child: Row(
+                        children: [
+                          Icon(Icons.call_split_rounded, size: 18, color: AppColors.secondary),
+                          SizedBox(width: 8),
+                          Text('Split Bill', style: TextStyle(fontSize: 13)),
+                        ],
+                      ),
+                    ),
                   const PopupMenuItem(
                     value: 'edit',
                     child: Row(

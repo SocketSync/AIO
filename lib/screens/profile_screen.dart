@@ -10,9 +10,11 @@ import '../providers/theme_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
 import '../services/profile_export_service.dart';
+import '../providers/finwise_extensions_provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/demo_dataset_helper.dart';
 import '../widgets/global_feedback.dart';
-import '../widgets/profile/danger_zone_modal.dart';
+import '../widgets/profile/enhanced_account_deletion_dialog.dart';
 import '../widgets/responsive_page_container.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -202,7 +204,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => DangerZoneModal(authService: auth),
+      builder: (_) => EnhancedAccountDeletionDialog(
+        expectedEmail: auth.currentUser?.email,
+        onExportData: () => Navigator.of(context).pushNamed('/report-preview'),
+        onConfirmDelete: () => auth.deleteAccount(),
+      ),
     );
     if (confirmed != true || !mounted) return;
     context.read<TransactionProvider>().clear();
@@ -362,13 +368,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Text(
-                                        'Demo Mode: Profile editing is read-only, but you can still toggle Dark Mode and explore settings.',
+                                        'Demo Mode: Profile editing is read-only, but you can still toggle Dark Mode and reset sample data.',
                                         style: TextStyle(
                                           fontSize: 12,
                                           color: isDark
                                               ? const Color(0xFFFDE68A)
                                               : const Color(0xFF92400E),
                                         ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    TextButton.icon(
+                                      onPressed: () {
+                                        final txP = context.read<TransactionProvider>();
+                                        final goalP = context.read<SavingsGoalProvider>();
+                                        FinWiseExtensionsProvider? extP;
+                                        try {
+                                          extP = context.read<FinWiseExtensionsProvider>();
+                                        } catch (_) {}
+                                        if (extP != null) {
+                                          final b = DemoDatasetHelper.resetDemoData(
+                                            txProvider: txP,
+                                            goalProvider: goalP,
+                                            extProvider: extP,
+                                            userId: auth.currentUser?.id ?? 'demo_user',
+                                          );
+                                          _showMessage(
+                                            'Demo reset: ${b.transactions.length} transactions, ${b.goals.length} goals & ${b.holdings.length} stocks ready.',
+                                          );
+                                        }
+                                      },
+                                      icon: const Icon(Icons.restart_alt, size: 15),
+                                      label: const Text('Reset', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: isDark
+                                            ? const Color(0xFFFCD34D)
+                                            : const Color(0xFFB45309),
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                        minimumSize: Size.zero,
+                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                       ),
                                     ),
                                   ],
@@ -724,6 +762,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
                                     children: [
+                                      FilledButton.icon(
+                                        onPressed: () => Navigator.of(context).pushNamed('/report-preview'),
+                                        icon: const Icon(Icons.assessment_outlined, size: 18),
+                                        label: const Text('Report Preview & Export (PDF/CSV/MD)'),
+                                        style: FilledButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(vertical: 12),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(12),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
                                       OutlinedButton.icon(
                                         onPressed: _isExporting
                                             ? null
@@ -795,6 +845,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       const Icon(Icons.chevron_right_rounded),
                                   onTap: () => Navigator.of(context)
                                       .pushNamed('/privacy-policy'),
+                                ),
+                                ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 4),
+                                  leading: Container(
+                                    width: 38,
+                                    height: 38,
+                                    decoration: BoxDecoration(
+                                      color: privacyIconColor.withValues(
+                                          alpha: isDark ? 0.2 : 0.1),
+                                      borderRadius: BorderRadius.circular(11),
+                                    ),
+                                    child: Icon(
+                                      Icons.gavel_rounded,
+                                      size: 20,
+                                      color: privacyIconColor,
+                                    ),
+                                  ),
+                                  title: const Text(
+                                    'Terms of Use',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  subtitle: const Text(
+                                    'Usage terms, disclaimers & responsibilities',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                  trailing:
+                                      const Icon(Icons.chevron_right_rounded),
+                                  onTap: () =>
+                                      Navigator.of(context).pushNamed('/terms'),
                                 ),
 
                                 // Row 7: Danger Zone (Clean Dark-Rose Styling in Dark Mode)

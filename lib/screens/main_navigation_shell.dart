@@ -1,4 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/finwise_extensions_provider.dart';
+import '../providers/savings_goal_provider.dart';
+import '../providers/transaction_provider.dart';
+import '../services/auth_service.dart';
+import '../services/realtime_sync_service.dart';
 import '../theme/app_theme.dart';
 import 'dashboard_screen.dart';
 import 'budgets_screen.dart';
@@ -17,18 +23,72 @@ class MainNavigationShell extends StatefulWidget {
   State<MainNavigationShell> createState() => _MainNavigationShellState();
 }
 
-class _MainNavigationShellState extends State<MainNavigationShell> {
+class _MainNavigationShellState extends State<MainNavigationShell>
+    with WidgetsBindingObserver {
   late int _currentIndex;
   late final List<Widget> _pages;
+  String? _syncedUserId;
 
   void _selectTab(int index) {
     if (!mounted || index == _currentIndex) return;
     setState(() => _currentIndex = index);
   }
 
+  void _refreshAllForUser(String userId) {
+    if (!mounted || userId.isEmpty) return;
+    try {
+      Provider.of<TransactionProvider>(context, listen: false).fetchTransactions(userId);
+    } catch (_) {}
+    try {
+      Provider.of<SavingsGoalProvider>(context, listen: false).fetchGoals(userId);
+    } catch (_) {}
+    try {
+      Provider.of<FinWiseExtensionsProvider>(context, listen: false).loadForUser(userId);
+    } catch (_) {}
+  }
+
+  void _bindRealtimeSync() {
+    if (!mounted) return;
+    AuthService? auth;
+    try {
+      auth = Provider.of<AuthService>(context, listen: false);
+    } catch (_) {
+      return;
+    }
+    final userId = auth.currentUser?.id ?? '';
+    if (userId == _syncedUserId) return;
+    _syncedUserId = userId;
+    if (userId.isEmpty) {
+      RealtimeSyncService().stop();
+      return;
+    }
+    RealtimeSyncService().startForUser(
+      userId: userId,
+      onTransactionsChanged: () {
+        if (!mounted) return;
+        try {
+          Provider.of<TransactionProvider>(context, listen: false).fetchTransactions(userId);
+        } catch (_) {}
+      },
+      onGoalsChanged: () {
+        if (!mounted) return;
+        try {
+          Provider.of<SavingsGoalProvider>(context, listen: false).fetchGoals(userId);
+        } catch (_) {}
+      },
+      onExtensionsChanged: () {
+        if (!mounted) return;
+        try {
+          Provider.of<FinWiseExtensionsProvider>(context, listen: false).loadForUser(userId);
+        } catch (_) {}
+      },
+    );
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _currentIndex = widget.initialTab;
     _pages = [
       DashboardScreen(onSelectTab: _selectTab),
@@ -42,6 +102,21 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       const SimulatorScreen(),
       const ProfileScreen(),
     ];
+    WidgetsBinding.instance.addPostFrameCallback((_) => _bindRealtimeSync());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && (_syncedUserId ?? '').isNotEmpty) {
+      _refreshAllForUser(_syncedUserId!);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    RealtimeSyncService().stop();
+    super.dispose();
   }
 
   @override

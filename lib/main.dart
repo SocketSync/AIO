@@ -20,6 +20,9 @@ import 'screens/terms_of_use_screen.dart';
 import 'screens/privacy_policy_screen.dart';
 import 'screens/card_wallet_screen.dart';
 import 'screens/investing_screen.dart';
+import 'screens/ai_chat_screen.dart';
+import 'screens/report_preview_screen.dart';
+import 'screens/split_bill_screen.dart';
 
 /// Application entry point (AIO-67, AIO-79).
 ///
@@ -73,6 +76,9 @@ class FinWiseApp extends StatefulWidget {
     '/goals',
     '/cards',
     '/investing',
+    '/ai-chat',
+    '/report-preview',
+    '/split-bill',
     '/insights',
     '/simulator',
     '/profile',
@@ -252,6 +258,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => const TermsOfUseScreen(),
+        );
       case '/privacy-policy':
         return MaterialPageRoute<void>(
           settings: settings,
@@ -277,6 +284,21 @@ class _FinWiseAppState extends State<FinWiseApp> {
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => const InvestingScreen(),
+        );
+      case '/ai-chat':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const AiChatScreen(),
+        );
+      case '/report-preview':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const ReportPreviewScreen(),
+        );
+      case '/split-bill':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const SplitBillScreen(),
         );
       case '/insights':
         return MaterialPageRoute<void>(
