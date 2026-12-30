@@ -5,8 +5,16 @@
   "functions": {
     "api/scan-receipt.js": { "maxDuration": 30 },
     "api/ai-purchase-insights.js": { "maxDuration": 30 },
-    "api/ai-chat.js": { "maxDuration": 30 }
+    "api/ai-monthly-summary.js": { "maxDuration": 30 },
+    "api/ai-chat.js": { "maxDuration": 30 },
+    "api/investing-eod.js": { "maxDuration": 25 }
   },
+  "crons": [
+    {
+      "path": "/api/investing-eod?cron=1",
+      "schedule": "0 11 * * *"
+    }
+  ],
   "rewrites": [
     { "source": "/api/transactions/version", "destination": "/api/version" },
     { "source": "/dashboard", "destination": "/dashboard.html" },
@@ -24,6 +32,9 @@
     { "source": "/summary", "destination": "/summary.html" },
     { "source": "/profile", "destination": "/profile.html" },
     { "source": "/terms", "destination": "/terms.html" }
+    { "source": "/report-preview", "destination": "/report-preview.html" },
+    { "source": "/investing", "destination": "/investing.html" },
+    { "source": "/profile", "destination": "/profile.html" }
   ],
   "headers": [
     {
@@ -31,7 +42,9 @@
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains" },
+        { "key": "Permissions-Policy", "value": "camera=(self), microphone=(self), geolocation=()" }
       ]
     },
     {

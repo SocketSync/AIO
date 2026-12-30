@@ -1,0 +1,34 @@
+{
+  "appName": "FinWise",
+  "version": "1.0.0",
+  "masterAsset": "assets/icons/finwise_app_icon.svg",
+  "palette": {
+    "backgroundPrimary": "#1E3A8A",
+    "backgroundDeep": "#0F172A",
+    "accentEmerald": "#006C49",
+    "accentMint": "#6FFBBE",
+    "sparkWhite": "#FFFFFF"
+  },
+  "targets": {
+    "android": [
+      { "density": "mdpi", "sizePx": 48, "safeZonePercent": 66 },
+      { "density": "hdpi", "sizePx": 72, "safeZonePercent": 66 },
+      { "density": "xhdpi", "sizePx": 96, "safeZonePercent": 66 },
+      { "density": "xxhdpi", "sizePx": 144, "safeZonePercent": 66 },
+      { "density": "xxxhdpi", "sizePx": 192, "safeZonePercent": 66 },
+      { "density": "play-store", "sizePx": 512, "safeZonePercent": 66 }
+    ],
+    "ios": [
+      { "role": "iphone-app-2x", "sizePx": 120 },
+      { "role": "iphone-app-3x", "sizePx": 180 },
+      { "role": "ipad-pro-2x", "sizePx": 167 },
+      { "role": "app-store", "sizePx": 1024 }
+    ],
+    "webPwa": [
+      { "path": "web/icons/Icon-192.png", "sizePx": 192, "purpose": "any" },
+      { "path": "web/icons/Icon-512.png", "sizePx": 512, "purpose": "any" },
+      { "path": "web/icons/Icon-maskable-192.png", "sizePx": 192, "purpose": "maskable" },
+      { "path": "web/icons/Icon-maskable-512.png", "sizePx": 512, "purpose": "maskable" }
+    ]
+  }
+}

@@ -7,6 +7,7 @@ import 'services/auth_service.dart';
 import 'services/supabase_service.dart';
 import 'providers/transaction_provider.dart';
 import 'providers/savings_goal_provider.dart';
+import 'providers/finwise_extensions_provider.dart';
 import 'providers/theme_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
@@ -16,6 +17,9 @@ import 'screens/add_transaction_screen.dart';
 import 'screens/receipt_scanner_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/terms_of_use_screen.dart';
+import 'screens/privacy_policy_screen.dart';
+import 'screens/card_wallet_screen.dart';
+import 'screens/investing_screen.dart';
 
 /// Application entry point (AIO-67, AIO-79).
 ///
@@ -67,6 +71,8 @@ class FinWiseApp extends StatefulWidget {
     '/dashboard',
     '/budgets',
     '/goals',
+    '/cards',
+    '/investing',
     '/insights',
     '/simulator',
     '/profile',
@@ -128,6 +134,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
   late final AuthService _authService;
   late final TransactionProvider _transactionProvider;
   late final SavingsGoalProvider _savingsGoalProvider;
+  late final FinWiseExtensionsProvider _extensionsProvider;
   late final ThemeProvider _themeProvider;
   late final bool _ownsTransactionProvider;
   late final bool _ownsSavingsGoalProvider;
@@ -141,6 +148,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
     _transactionProvider = widget.transactionProvider ?? TransactionProvider();
     _ownsSavingsGoalProvider = widget.savingsGoalProvider == null;
     _savingsGoalProvider = widget.savingsGoalProvider ?? SavingsGoalProvider();
+    _extensionsProvider = FinWiseExtensionsProvider();
     _themeProvider = ThemeProvider();
     _themeProvider.load();
 
@@ -159,6 +167,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
     if (_ownsSavingsGoalProvider) {
       _savingsGoalProvider.dispose();
     }
+    _extensionsProvider.dispose();
     _themeProvider.dispose();
     super.dispose();
   }
@@ -166,11 +175,12 @@ class _FinWiseAppState extends State<FinWiseApp> {
   void _resetProviderCaches() {
     _transactionProvider.clear();
     _savingsGoalProvider.clear();
+    _extensionsProvider.clear();
   }
 
   /// AIO-93: Handles session lifecycle transitions (sign-in, sign-out, expiry) and resets caches.
   void _handleSessionEvent(AuthSessionEvent event) {
-    if (!mounted) return;
+    if (!mounted || _authService.isSwitchingToDemo) return;
     switch (event) {
       case AuthSessionEvent.signedOut:
       case AuthSessionEvent.sessionExpired:
@@ -218,7 +228,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
           builder: (_) => const AuthGate(),
         );
       case '/login':
-        if (isAuthenticated) {
+        if (isAuthenticated && !_authService.isSwitchingToDemo) {
           return MaterialPageRoute<void>(
             settings: const RouteSettings(name: '/dashboard'),
             builder: (_) => const MainNavigationShell(initialTab: 0),
@@ -242,6 +252,10 @@ class _FinWiseAppState extends State<FinWiseApp> {
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => const TermsOfUseScreen(),
+      case '/privacy-policy':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const PrivacyPolicyScreen(),
         );
       case '/dashboard':
         return MaterialPageRoute<void>(
@@ -253,6 +267,16 @@ class _FinWiseAppState extends State<FinWiseApp> {
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => const MainNavigationShell(initialTab: 1),
+        );
+      case '/cards':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const CardWalletScreen(),
+        );
+      case '/investing':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const InvestingScreen(),
         );
       case '/insights':
         return MaterialPageRoute<void>(
@@ -300,6 +324,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
         ChangeNotifierProvider.value(value: _authService),
         ChangeNotifierProvider.value(value: _transactionProvider),
         ChangeNotifierProvider.value(value: _savingsGoalProvider),
+        ChangeNotifierProvider.value(value: _extensionsProvider),
       ],
       child: ChangeNotifierProvider.value(
         value: _themeProvider,

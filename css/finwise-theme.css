@@ -32,18 +32,130 @@ body,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body,
-  .fw-shell,
-  .fw-shell header,
-  .fw-bottom-nav,
-  .fw-shell .bg-white,
-  .fw-shell button,
-  .fw-shell input,
-  .fw-shell select,
-  .fw-shell textarea,
-  .fw-theme-icon {
-    transition: none !important;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   AIO-56: Crisp Modal, Bottom-Sheet, Accordion & Micro-Interaction Animations
+   ========================================================================== */
+@keyframes fwModalBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fwModalBackdropOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes fwModalSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fwModalSheetOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+@keyframes fwAccordionReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Automatic enter animation for all primary FinWise modals & bottom sheets */
+#transactionDialog:not(.hidden),
+#txModal:not(.hidden),
+#fwSplitBillModal:not(.hidden),
+#fwSplitHistoryModal:not(.hidden),
+#canIBuyModal:not(.hidden),
+#goalModal:not(.hidden),
+#finwiseAccountPickerModal:not(.hidden),
+#finwiseCategoryPickerModal:not(.hidden) {
+  animation: fwModalBackdropIn 180ms ease-out both;
+}
+
+#transactionDialog:not(.hidden) > form,
+#txModal:not(.hidden) > div,
+#fwSplitBillModal:not(.hidden) > div,
+#fwSplitHistoryModal:not(.hidden) > div,
+#canIBuyModal:not(.hidden) > div,
+#goalModal:not(.hidden) > div,
+#finwiseAccountPickerModal:not(.hidden) > div,
+#finwiseCategoryPickerModal:not(.hidden) > div {
+  animation: fwModalSheetIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Smooth exit animation when closing */
+.fw-modal-closing {
+  animation: fwModalBackdropOut 150ms ease-in forwards !important;
+  pointer-events: none;
+}
+
+.fw-modal-closing > form,
+.fw-modal-closing > div {
+  animation: fwModalSheetOut 150ms ease-in forwards !important;
+}
+
+/* Smooth Profile accordion panel reveal & chevron rotation */
+.fw-accordion-open {
+  animation: fwAccordionReveal 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.profile-accordion-item [id^="chevron-"] {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Smooth progress-bar width transitions for Goals & Monthly Breakdown */
+.fw-progress-fill {
+  transition: width 550ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: width;
+}
+
+/* Tactile active press feedback across interactive buttons */
+.fw-shell button:not(:disabled),
+#fwSplitBillModal button:not(:disabled),
+#fwSplitHistoryModal button:not(:disabled),
+#finwiseAccountPickerModal button:not(:disabled) {
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease, border-color 200ms ease, color 200ms ease, opacity 180ms ease;
+}
+
+.fw-shell button:not(:disabled):active,
+#fwSplitBillModal button:not(:disabled):active,
+#fwSplitHistoryModal button:not(:disabled):active,
+#finwiseAccountPickerModal button:not(:disabled):active {
+  transform: scale(0.98);
 }
 
 /* Hide bulky default scrollbars on horizontal filter/chip strips */
@@ -516,4 +628,54 @@ html.dark #transactionForm::-webkit-scrollbar-thumb:hover,
 html.dark #canIBuyModal > div::-webkit-scrollbar-thumb:hover,
 html.dark #goalModal > div::-webkit-scrollbar-thumb:hover {
   background-color: rgba(148, 163, 184, 0.85);
+}
+
+/* iOS Safari <input type="date"> Containment & Left Alignment Fix */
+input[type="date"].fw-date-input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  text-align: left;
+  line-height: 1.25rem;
+}
+
+input[type="date"].fw-date-input::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.25rem;
+}
+
+input[type="date"].fw-date-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.72;
+}
+
+html.dark input[type="date"].fw-date-input::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.82;
+}
+
+/* Notification Center Popover / Mobile Slide-Up Sheet Entrance */
+@keyframes fwNotifPopIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+#fwNotifPanel {
+  animation: fwNotifPopIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #fwNotifPanel {
+    animation: none !important;
+  }
 }
