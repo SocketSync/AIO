@@ -1,11 +1,14 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Singleton wrapper managing Supabase client initialization and connectivity.
+/// Singleton wrapper managing Supabase client initialization, runtime Web config
+/// bootstrap (`/api/config`), and unified backend API base URL resolution.
 ///
-/// Reads public client credentials exclusively from compile-time
-/// `--dart-define` values (`SUPABASE_URL` and `SUPABASE_ANON_KEY`) so secrets
-/// are never hardcoded in source control.
+/// Reads compile-time `--dart-define` values (`SUPABASE_URL`, `SUPABASE_ANON_KEY`,
+/// `FINWISE_API_BASE_URL`) first, and on Flutter Web automatically falls back to
+/// same-origin `/api/config` so deployed builds connect without hardcoded secrets.
 class SupabaseService {
   static final SupabaseService _instance = SupabaseService._internal();
   factory SupabaseService() => _instance;
@@ -13,19 +16,44 @@ class SupabaseService {
 
   static const _configuredUrl = String.fromEnvironment('SUPABASE_URL');
   static const _configuredAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  static const _configuredApiBaseUrl = String.fromEnvironment('FINWISE_API_BASE_URL');
+
+  static String? _runtimeUrl;
+  static String? _runtimeAnonKey;
 
   bool _isInitialized = false;
 
-  /// Compile-time Supabase project URL provided via `--dart-define=SUPABASE_URL=...`.
-  static String? get supabaseUrl =>
-      _configuredUrl.isEmpty ? null : _configuredUrl;
+  /// Resolves the backend API base URL for `/api/*` serverless endpoints.
+  static String get apiBaseUrl {
+    final override = _configuredApiBaseUrl.trim();
+    if (override.isNotEmpty) {
+      return override.endsWith('/') ? override.substring(0, override.length - 1) : override;
+    }
+    if (kIsWeb) {
+      final scheme = Uri.base.scheme.toLowerCase();
+      if (scheme == 'http' || scheme == 'https') {
+        return Uri.base.origin;
+      }
+    }
+    return 'https://finwise-app.xyz';
+  }
 
-  /// Compile-time Supabase public anon key provided via `--dart-define=SUPABASE_ANON_KEY=...`.
-  static String? get supabaseAnonKey =>
-      _configuredAnonKey.isEmpty ? null : _configuredAnonKey;
+  /// Active Supabase project URL (`--dart-define` or runtime `/api/config`).
+  static String? get supabaseUrl {
+    if (_configuredUrl.isNotEmpty) return _configuredUrl;
+    if (_runtimeUrl != null && _runtimeUrl!.isNotEmpty) return _runtimeUrl;
+    return null;
+  }
 
-  /// Returns `true` only when both `SUPABASE_URL` and `SUPABASE_ANON_KEY` are
-  /// provided at compile time and do not contain template placeholders.
+  /// Active Supabase public anon key (`--dart-define` or runtime `/api/config`).
+  static String? get supabaseAnonKey {
+    if (_configuredAnonKey.isNotEmpty) return _configuredAnonKey;
+    if (_runtimeAnonKey != null && _runtimeAnonKey!.isNotEmpty) return _runtimeAnonKey;
+    return null;
+  }
+
+  /// Returns `true` when both `SUPABASE_URL` and `SUPABASE_ANON_KEY` are available
+  /// and do not contain template placeholders.
   static bool get isConfigured {
     final url = supabaseUrl;
     final key = supabaseAnonKey;
@@ -35,6 +63,32 @@ class SupabaseService {
         key != null &&
         key.isNotEmpty &&
         !key.contains('your-supabase');
+  }
+
+  /// Attempts to load public Supabase credentials from `/api/config` on Web builds
+  /// when compile-time `--dart-define` values were omitted.
+  Future<void> _bootstrapRuntimeConfigFromWeb() async {
+    if (!kIsWeb || isConfigured) return;
+    try {
+      final uri = Uri.parse('$apiBaseUrl/api/config');
+      final response = await http.get(uri).timeout(const Duration(seconds: 5));
+      if (response.statusCode != 200) return;
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        final url = (decoded['supabaseUrl'] ?? '').toString().trim();
+        final key = (decoded['supabaseAnonKey'] ?? '').toString().trim();
+        if (url.isNotEmpty &&
+            !url.contains('your-project') &&
+            key.isNotEmpty &&
+            !key.contains('your-supabase')) {
+          _runtimeUrl = url;
+          _runtimeAnonKey = key;
+          debugPrint('[SupabaseService] Bootstrapped config from $uri');
+        }
+      }
+    } catch (e) {
+      debugPrint('[SupabaseService] Runtime /api/config bootstrap skipped: $e');
+    }
   }
 
   /// Whether [initialize] has successfully initialized [Supabase.instance].
@@ -54,11 +108,14 @@ class SupabaseService {
     return null;
   }
 
-  /// Initialize the Supabase client via [Supabase.initialize] using
-  /// compile-time environment credentials; safely no-ops if unconfigured.
+  /// Initializes Supabase via `--dart-define` credentials or Web `/api/config`.
+  /// Safely no-ops if unconfigured or offline.
   Future<bool> initialize() async {
+    if (_isInitialized) return true;
+    await _bootstrapRuntimeConfigFromWeb();
+
     if (!isConfigured) {
-      debugPrint('[SupabaseService] Configuration not found or using placeholders in .env.');
+      debugPrint('[SupabaseService] Configuration not found or using placeholders.');
       return false;
     }
 
@@ -81,9 +138,12 @@ class SupabaseService {
   /// Tests Supabase connectivity by querying up to five category records.
   Future<Map<String, dynamic>> testConnection() async {
     if (!isConfigured) {
+      await _bootstrapRuntimeConfigFromWeb();
+    }
+    if (!isConfigured) {
       return {
         'connected': false,
-        'message': 'Supabase URL or Anon Key is missing in .env file.',
+        'message': 'Supabase URL or Anon Key is missing.',
         'url': supabaseUrl ?? 'Not set',
       };
     }
@@ -103,7 +163,6 @@ class SupabaseService {
         };
       }
 
-      // Query categories table to verify schema and connectivity
       final response = await activeClient
           .from('categories')
           .select('id, name')
