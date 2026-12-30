@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
+import '../models/budget_threshold_alert.dart';
 import '../models/savings_goal.dart';
+import '../models/transaction_record.dart';
 import '../providers/savings_goal_provider.dart';
+import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
+import '../widgets/budget_threshold_banner.dart';
 import '../widgets/goal_card.dart';
 import '../widgets/responsive_page_container.dart';
 
@@ -18,13 +23,49 @@ class BudgetsScreen extends StatefulWidget {
 }
 
 class _BudgetsScreenState extends State<BudgetsScreen> {
+  static const String _thresholdPrefKey = 'finwise_budget_warning_threshold';
+  static const List<double> _thresholdOptions = [75, 80, 85, 90];
+
   late int _selectedTab;
   String? _loadedGoalsForUser;
+  double _warningThresholdPercent = BudgetThresholdEvaluator.defaultWarningThresholdPercent;
+  bool _alertBannerDismissed = false;
 
   @override
   void initState() {
     super.initState();
     _selectedTab = widget.initialTab;
+    _loadThresholdPreference();
+  }
+
+  Future<void> _loadThresholdPreference() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getDouble(_thresholdPrefKey);
+      if (!mounted || saved == null) return;
+      setState(() => _warningThresholdPercent = saved.clamp(50.0, 99.0));
+    } catch (_) {
+      // Safe fallback when SharedPreferences is unavailable.
+    }
+  }
+
+  Future<void> _setWarningThreshold(double value) async {
+    setState(() {
+      _warningThresholdPercent = value;
+      _alertBannerDismissed = false;
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble(_thresholdPrefKey, value);
+    } catch (_) {}
+  }
+
+  TransactionProvider? _maybeWatchTransactions(BuildContext context) {
+    try {
+      return Provider.of<TransactionProvider>(context);
+    } on ProviderNotFoundException {
+      return null;
+    }
   }
 
   @override
@@ -43,6 +84,46 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final now = DateTime.now();
+    final monthLabel = DateFormat('MMMM yyyy').format(now);
+    final txProvider = _maybeWatchTransactions(context);
+    final currentMonthExpenses = (txProvider?.transactions ?? const <TransactionRecord>[])
+        .where((t) =>
+            t.isExpense &&
+            t.date.year == now.year &&
+            t.date.month == now.month)
+        .toList();
+    final double monthlyBudgetLimit = 2000.0;
+    final double liveMonthSpent = currentMonthExpenses.fold(0.0, (s, t) => s + t.amount);
+    final double displaySpent = currentMonthExpenses.isNotEmpty ? liveMonthSpent : 1485.0;
+    final thresholdAlerts = BudgetThresholdEvaluator.evaluate(
+      totalSpent: displaySpent,
+      monthlyBudget: monthlyBudgetLimit,
+      warningThresholdPercent: _warningThresholdPercent,
+    );
+    final exceededCount = thresholdAlerts.where((a) => a.isExceeded).length;
+    final approachingCount = thresholdAlerts.where((a) => a.isApproaching).length;
+    final statusBadgeText = exceededCount > 0
+        ? '$exceededCount Exceeded'
+        : approachingCount > 0
+            ? '$approachingCount Approaching'
+            : 'All Clear';
+    final statusBadgeColor = exceededCount > 0
+        ? AppColors.alertCoral
+        : approachingCount > 0
+            ? const Color(0xFFD97706)
+            : AppColors.secondary;
+    final statusBadgeBg = exceededCount > 0
+        ? AppColors.alertCoralSubtle
+        : approachingCount > 0
+            ? const Color(0xFFFEF3C7)
+            : AppColors.growthMintSubtle;
+    final statusBadgeIcon = exceededCount > 0
+        ? Icons.error_outline
+        : approachingCount > 0
+            ? Icons.warning_amber_rounded
+            : Icons.check_circle_outline;
+
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
@@ -115,18 +196,18 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                               BorderRadius.circular(AppTheme.pillBorderRadius),
                           border: Border.all(color: AppColors.borderNeutral),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.calendar_month,
+                            const Icon(Icons.calendar_month,
                                 color: AppColors.primary, size: 16),
-                            SizedBox(width: 6),
+                            const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                'November 2024',
+                                monthLabel,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
+                                style: const TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.onSurface),
@@ -139,25 +220,25 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppColors.alertCoralSubtle,
+                          color: statusBadgeBg,
                           borderRadius:
                               BorderRadius.circular(AppTheme.pillBorderRadius),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.warning,
-                                color: AppColors.alertCoral, size: 13),
-                            SizedBox(width: 4),
+                            Icon(statusBadgeIcon,
+                                color: statusBadgeColor, size: 13),
+                            const SizedBox(width: 4),
                             Flexible(
                               child: Text(
-                                '1 Category Tight',
+                                statusBadgeText,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
-                                    color: AppColors.alertCoral),
+                                    color: statusBadgeColor),
                               ),
                             ),
                           ],
@@ -272,6 +353,38 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
               const SizedBox(height: AppTheme.sectionSpacing),
 
               if (_selectedTab == 0) ...[
+                if (!_alertBannerDismissed && thresholdAlerts.isNotEmpty) ...[
+                  BudgetThresholdBanner(
+                    alerts: thresholdAlerts,
+                    onDismiss: () => setState(() => _alertBannerDismissed = true),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      'Alert threshold:',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? const Color(0xFF94A3B8) : AppColors.textMuted,
+                      ),
+                    ),
+                    ..._thresholdOptions.map((pct) {
+                      final selected = _warningThresholdPercent.round() == pct.round();
+                      return ChoiceChip(
+                        label: Text('${pct.round()}%', style: const TextStyle(fontSize: 10.5)),
+                        selected: selected,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) => _setWarningThreshold(pct),
+                      );
+                    }),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 // 3. Monthly Budget Hero Card
                 Container(
                   width: double.infinity,
