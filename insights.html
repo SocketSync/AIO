@@ -21,6 +21,7 @@
   <script src="theme-manager.js"></script>
   <script src="account-picker.js"></script>
   <script src="split-offset.js"></script>
+  <script src="notifications-center.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -255,10 +256,9 @@
             class="fw-theme-toggle-btn shrink-0">
             <span data-theme-icon class="material-symbols-outlined text-[19px]">dark_mode</span>
           </button>
-          <button type="button" aria-label="Notifications" onclick="showInsightsAlerts()"
-            class="w-10 h-10 flex items-center justify-center rounded-full text-text-muted hover:text-text-primary hover:bg-surface-container transition-colors relative">
-            <span class="material-symbols-outlined text-[22px]">notifications_none</span>
-            <span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-alert-coral"></span>
+          <button type="button" data-notif-bell aria-label="Notifications" onclick="showInsightsAlerts(this)"
+            class="relative w-10 h-10 flex items-center justify-center rounded-full text-text-muted hover:text-text-primary hover:bg-surface-container transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-[22px]">notifications</span>
           </button>
           <a href="profile.html" aria-label="Open User Profile"
             class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container transition-colors">
@@ -945,6 +945,9 @@
         );
         if (!error && Array.isArray(data)) {
           savingsGoals = data;
+          if (window.FinWiseNotifications && typeof FinWiseNotifications.cacheGoalsForUser === "function") {
+            FinWiseNotifications.cacheGoalsForUser(savingsGoals);
+          }
         }
       } catch (e) {
         console.warn("Insights goals load notice:", e);
@@ -1490,6 +1493,9 @@
     function renderInsightsPage() {
       const model = computeForecastModel();
       renderForecastCard(model);
+      if (window.FinWiseNotifications && typeof FinWiseNotifications.refreshBadge === "function") {
+        FinWiseNotifications.refreshBadge();
+      }
       renderDiagnosticCards();
     }
 
@@ -1505,9 +1511,14 @@
       if (box) box.classList.add("hidden");
     }
 
-    function showInsightsAlerts() {
-      const curr = getCurrency();
-      showInsightsToast(`2 active insights: Weekend spend cap check & upcoming ${curr} recurring auto-debit verified.`);
+    function showInsightsAlerts(triggerBtn) {
+      if (window.FinWiseNotifications && typeof FinWiseNotifications.toggle === "function") {
+        FinWiseNotifications.registerProvider({
+          getTransactions: () => allTransactions,
+          getGoals: () => savingsGoals
+        });
+        FinWiseNotifications.toggle(triggerBtn);
+      }
     }
 
     function applyWeekendCap() {
@@ -1520,6 +1531,9 @@
       } else {
         localStorage.setItem(capStorageKey, String(currentSuggestedCap));
         showInsightsToast(`✓ ${curr} ${money(currentSuggestedCap)} cap applied for ${currentTopSpendCategory}!`);
+      }
+      if (window.FinWiseNotifications && typeof FinWiseNotifications.refreshBadge === "function") {
+        FinWiseNotifications.refreshBadge();
       }
       renderDiagnosticCards();
     }

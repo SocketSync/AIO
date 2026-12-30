@@ -25,6 +25,7 @@
   <script src="split-offset.js"></script>
   <link rel="stylesheet" href="css/finwise-theme.css">
   <script src="theme-manager.js"></script>
+  <script src="notifications-center.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -262,8 +263,8 @@
           </button>
 
           <!-- Notification Bell -->
-          <button aria-label="Notifications" onclick="showNotifModal()"
-            class="w-10 h-10 flex items-center justify-center rounded-full text-text-muted hover:text-text-primary hover:bg-surface-container transition-colors">
+          <button type="button" data-notif-bell aria-label="Notifications" onclick="showNotifModal(this)"
+            class="relative w-10 h-10 flex items-center justify-center rounded-full text-text-muted hover:text-text-primary hover:bg-surface-container transition-colors cursor-pointer">
             <span class="material-symbols-outlined text-[22px]">notifications</span>
           </button>
 
@@ -2852,6 +2853,9 @@
             );
             transactions = nextTransactions;
             persistLocalTransactions();
+            if (window.FinWiseNotifications && typeof FinWiseNotifications.registerProvider === 'function') {
+              FinWiseNotifications.registerProvider({ getTransactions: () => transactions });
+            }
             if (nextSnapshot !== lastTransactionsSnapshot) {
               lastTransactionsSnapshot = nextSnapshot;
               renderDashboard();
@@ -3000,11 +3004,13 @@
       window.location.replace('login.html?logout=true');
     }
 
-    function showNotifModal() {
-      FWFeedback.showToast({
-        message: 'FinWise Notifications:\n\n1. Supabase Cloud Sync active.\n2. Gmail Authentication verified.\n3. Smart Spend Alert: 20% savings on food this week.',
-        type: 'info'
-      });
+    function showNotifModal(triggerBtn) {
+      if (window.FinWiseNotifications && typeof FinWiseNotifications.toggle === 'function') {
+        FinWiseNotifications.registerProvider({
+          getTransactions: () => transactions
+        });
+        FinWiseNotifications.toggle(triggerBtn);
+      }
     }
 
     function getOrdinalDayDash(dateStr) {

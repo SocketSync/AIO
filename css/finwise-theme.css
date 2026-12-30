@@ -545,3 +545,25 @@ html.dark input[type="date"].fw-date-input::-webkit-calendar-picker-indicator {
   filter: invert(1);
   opacity: 0.82;
 }
+
+/* Notification Center Popover / Mobile Slide-Up Sheet Entrance */
+@keyframes fwNotifPopIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+#fwNotifPanel {
+  animation: fwNotifPopIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #fwNotifPanel {
+    animation: none !important;
+  }
+}
