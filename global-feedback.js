@@ -53,7 +53,7 @@
       return { type: 'unauthorized', title: 'Session expired', message: 'Please sign in again to continue.', icon: 'logout' };
     }
     if (/403|forbidden/i.test(msg)) {
-      return { type: 'forbidden', title: 'Not authorized', message: "You don't have permission to perform this action.", icon: 'lock_outline' };
+      return { type: 'forbidden', title: 'Not authorized', message: "You don't have permission to perform this action.", icon: 'lock' };
     }
     if (/404|not found/i.test(msg)) {
       return { type: 'notFound', title: 'Not found', message: 'The requested item could not be found.', icon: 'block' };
@@ -61,7 +61,7 @@
     if (/500|502|503|504|server error|internal server/i.test(msg)) {
       return { type: 'serverError', title: 'Server error', message: 'Our servers are temporarily unavailable. Please try again later.', icon: 'cloud_off' };
     }
-    return { type: 'generic', title: 'Something went wrong', message: 'Please try again.', icon: 'error_outline' };
+    return { type: 'generic', title: 'Something went wrong', message: 'Please try again.', icon: 'error' };
   }
 
   function loadingMarkup(message, large) {
@@ -155,7 +155,7 @@
   function banner(message, onRetry, dismissible, icon, title) {
     var node = el('div', 'fw-error-banner');
     node.setAttribute('role', 'alert');
-    node.appendChild(symbol(icon || 'error_outline', 'fw-icon'));
+    node.appendChild(symbol(icon || 'error', 'fw-icon'));
     var msg = el('span', 'fw-message');
     if (title) msg.appendChild(el('strong', '', title + ' '));
     msg.appendChild(document.createTextNode(message));
@@ -199,7 +199,7 @@
       var page = el('div', 'fw-error-page');
       page.setAttribute('role', 'alert');
       var card = el('div', 'fw-card');
-      card.appendChild(symbol(info.icon || 'error_outline', 'fw-icon'));
+      card.appendChild(symbol(info.icon || 'error', 'fw-icon'));
       card.appendChild(el('h2', '', info.title));
       card.appendChild(el('p', '', info.message));
       if (typeof options.onRetry === 'function') {
@@ -231,9 +231,9 @@
     }
     while (container.children.length >= MAX_TOASTS) hideNode(container.firstElementChild);
 
-    var icons = { success: 'check_circle', error: 'error_outline', info: 'info_outline' };
+    var icons = { success: 'check_circle', error: 'error', info: 'info' };
     var node = el('div', 'fw-toast fw-toast--' + type);
-    node.appendChild(symbol(icons[type] || 'info_outline', 'fw-icon'));
+    node.appendChild(symbol(icons[type] || 'info', 'fw-icon'));
     node.appendChild(el('span', 'fw-message', options.message || ''));
     container.appendChild(node);
 

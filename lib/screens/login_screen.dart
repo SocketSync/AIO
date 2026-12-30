@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
+import '../providers/transaction_provider.dart';
+import '../providers/savings_goal_provider.dart';
 import '../widgets/google_logo.dart';
 import 'register_screen.dart';
 
@@ -398,31 +401,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    const Text(
-                      'Or choose a test account:',
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textMuted),
-                    ),
-                    const SizedBox(height: 8),
-
-                    // Single Clean Demo Account: Demo Finwise
-                    _buildGoogleAccountTile(
-                      name: 'Demo Finwise',
-                      email: 'demo@finwise-app.xyz',
-                      avatarColor: Colors.teal.shade700,
-                      initial: 'D',
-                      onTap: () {
-                        Navigator.of(bottomSheetContext).pop();
-                        _performGoogleSignIn(
-                          email: 'demo@finwise-app.xyz',
-                          name: 'Demo Finwise',
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 12),
-
                     const Center(
                       child: Text(
                         'Google OAuth protected • Supabase Cloud Verified',
@@ -449,10 +427,10 @@ class _LoginScreenState extends State<LoginScreen> {
     required VoidCallback onTap,
   }) {
     return Material(
-      color: Colors.white,
+      color: AppColors.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade200),
+        side: const BorderSide(color: AppColors.borderNeutral),
       ),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
@@ -478,6 +456,74 @@ class _LoginScreenState extends State<LoginScreen> {
         onTap: onTap,
       ),
     );
+  }
+
+  Future<void> _performDemoSignIn() async {
+    if (_isSigningIn) return;
+    setState(() => _isSigningIn = true);
+
+    try {
+      final user = await AuthService().signInAsDemo();
+      if (!mounted) return;
+
+      if (user == null ||
+          user.email.toLowerCase().trim() != AuthService.demoEmail) {
+        setState(() => _isSigningIn = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: AppColors.error,
+            content: Text('Could not switch to demo account. Please try again.'),
+          ),
+        );
+        return;
+      }
+
+      // Re-fetch fresh data for the verified demo user before navigating
+      try {
+        await Future.wait([
+          context.read<TransactionProvider>().fetchTransactions(user.id),
+          context.read<SavingsGoalProvider>().fetchGoals(user.id),
+        ]);
+      } catch (_) {}
+
+      if (!mounted) return;
+      setState(() => _isSigningIn = false);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.secondary,
+          behavior: SnackBarBehavior.floating,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle, color: Colors.white, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Switched to Demo Account: ${user.email}',
+                  style: const TextStyle(fontWeight: FontWeight.w500),
+                ),
+              ),
+            ],
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+
+      Navigator.of(context)
+          .pushNamedAndRemoveUntil('/dashboard', (route) => false);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSigningIn = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.error,
+          content: Text(
+              'Demo sign-in failed: ${e.toString().replaceAll("Exception: ", "")}'),
+        ),
+      );
+    }
   }
 
   void _performGoogleSignIn({String? email, String? name}) async {
@@ -758,6 +804,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       minimumSize: const Size(double.infinity, 48),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  _buildGoogleAccountTile(
+                    name: 'Demo Account',
+                    email: 'demo@finwise-app.xyz',
+                    avatarColor: AppColors.secondary,
+                    initial: 'D',
+                    onTap: _performDemoSignIn,
+                  ),
                   const SizedBox(height: 18),
 
                   // 5. Link to Register Screen
@@ -842,14 +896,23 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 24),
 
                   // 7. Footer Disclaimer
-                  const Text(
-                    'FinWise is an independent financial management application.\nBy signing in, you agree to our Terms and Privacy Policy.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AppColors.outline,
-                      height: 1.5,
-                    ),
+                  Column(
+                    children: [
+                      const Text(
+                        'FinWise is an independent financial management application.\nBy signing in, you agree to our Terms and Privacy Policy.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppColors.outline,
+                          height: 1.5,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            Navigator.of(context).pushNamed('/privacy-policy'),
+                        child: const Text('Privacy Policy'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 20),
                 ],
