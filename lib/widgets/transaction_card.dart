@@ -10,12 +10,26 @@ class TransactionCard extends StatefulWidget {
   final TransactionRecord transaction;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final double? displayAmount;
+  final double? grossPaidAmount;
+  final String? tripName;
+  final VoidCallback? onTapTrip;
+  final String? paybackBadgeText;
+  final VoidCallback? onTapPayback;
+  final VoidCallback? onAssignTrip;
 
   const TransactionCard({
     super.key,
     required this.transaction,
     required this.onEdit,
     required this.onDelete,
+    this.displayAmount,
+    this.grossPaidAmount,
+    this.tripName,
+    this.onTapTrip,
+    this.paybackBadgeText,
+    this.onTapPayback,
+    this.onAssignTrip,
   });
 
   @override
@@ -32,10 +46,23 @@ class _TransactionCardState extends State<TransactionCard> {
     final isIncome = transaction.isIncome;
     final currencyFormat = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
     final dateFormat = DateFormat('MMM d, yyyy');
-    final effectiveItems = transaction.receiptItems.isNotEmpty
+    final rawEffectiveItems = transaction.receiptItems.isNotEmpty
         ? transaction.receiptItems
         : TransactionRecord.parseDetailsText(transaction.notes, category: category.name);
+    final effectiveItems = rawEffectiveItems
+        .map((item) {
+          final cleanedName = TransactionRecord.stripAccountTag(
+            (item['item_name'] ?? item['name'] ?? '').toString(),
+          );
+          if (cleanedName.isEmpty) return null;
+          return <String, dynamic>{...item, 'item_name': cleanedName};
+        })
+        .whereType<Map<String, dynamic>>()
+        .toList();
     final hasReceiptItems = effectiveItems.isNotEmpty;
+    final strippedTitle = TransactionRecord.stripAccountTag(transaction.title);
+    final displayTitle = strippedTitle.isNotEmpty ? strippedTitle : transaction.title;
+    final cleanNotes = TransactionRecord.stripAccountTag(transaction.notes);
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 5),
@@ -86,7 +113,7 @@ class _TransactionCardState extends State<TransactionCard> {
                       children: [
                         Expanded(
                           child: Text(
-                            'Description: ${transaction.title}',
+                            displayTitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -168,10 +195,93 @@ class _TransactionCardState extends State<TransactionCard> {
                         ],
                       ],
                     ),
-                    if (!hasReceiptItems && transaction.notes != null && transaction.notes!.isNotEmpty) ...[
+                    if (!isIncome &&
+                        ((widget.tripName != null && widget.tripName!.isNotEmpty) ||
+                            (widget.paybackBadgeText != null && widget.paybackBadgeText!.isNotEmpty) ||
+                            widget.onAssignTrip != null)) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          if (widget.tripName != null && widget.tripName!.isNotEmpty)
+                            InkWell(
+                              onTap: widget.onTapTrip,
+                              borderRadius: BorderRadius.circular(6),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary.withValues(alpha: 0.08),
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.flight_takeoff, size: 11, color: AppColors.primary),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      widget.tripName!,
+                                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primary),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          else if (widget.onAssignTrip != null)
+                            InkWell(
+                              onTap: widget.onAssignTrip,
+                              borderRadius: BorderRadius.circular(6),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary.withValues(alpha: 0.06),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.flight_takeoff, size: 11, color: AppColors.primary),
+                                    SizedBox(width: 3),
+                                    Text(
+                                      'Trip',
+                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primary),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          if (widget.paybackBadgeText != null && widget.paybackBadgeText!.isNotEmpty)
+                            InkWell(
+                              onTap: widget.onTapPayback,
+                              borderRadius: BorderRadius.circular(6),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.growthMintSubtle,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: AppColors.secondary.withValues(alpha: 0.3)),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.payments_outlined, size: 11, color: AppColors.secondary),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      widget.paybackBadgeText!,
+                                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.secondary),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                    if (!hasReceiptItems && cleanNotes.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
-                        transaction.notes!,
+                        cleanNotes,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -197,7 +307,7 @@ class _TransactionCardState extends State<TransactionCard> {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,
                       child: Text(
-                        '${isIncome ? '+' : '-'}${currencyFormat.format(transaction.amount)}',
+                        '${isIncome ? '+' : '-'}${currencyFormat.format(widget.displayAmount ?? transaction.amount)}',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -206,6 +316,16 @@ class _TransactionCardState extends State<TransactionCard> {
                       ),
                     ),
                   ),
+                  if (!isIncome && widget.grossPaidAmount != null) ...[
+                    Text(
+                      'Paid ${currencyFormat.format(widget.grossPaidAmount!)}',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 2),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
