@@ -21,6 +21,7 @@
   <script src="category-picker.js"></script>
   <script src="account-picker.js?v=20261216c"></script>
   <script src="split-bill.js"></script>
+  <script src="demo-dataset.js"></script>
   <script src="trip-groups.js"></script>
   <script src="split-offset.js"></script>
   <link rel="stylesheet" href="css/finwise-theme.css">
@@ -390,6 +391,19 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Demo Mode Quick Reset Bar (Hidden for Real Users) -->
+      <div id="dashboardDemoResetBar" class="hidden rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/60 px-3 py-2 flex items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
+        <span class="inline-flex items-center gap-1.5 min-w-0 truncate font-medium">
+          <span class="material-symbols-outlined text-[16px] text-amber-600 dark:text-amber-300 shrink-0">science</span>
+          <span class="truncate">Demo Mode · Sample MYR ledger active</span>
+        </span>
+        <button type="button" onclick="resetDashboardDemoData()"
+          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shrink-0 whitespace-nowrap transition-colors">
+          <span class="material-symbols-outlined text-[14px]">restart_alt</span>
+          <span>Reset Demo Data</span>
+        </button>
       </div>
 
       <!-- Main Balance Bento Card (AIO-151 Enhanced Visual Hierarchy) -->
@@ -2987,6 +3001,21 @@
       }
     }
 
+    function resetDashboardDemoData() {
+      if (!window.FinWiseDemoDataset || !FinWiseDemoDataset.isDemoSession()) return;
+      const res = FinWiseDemoDataset.resetDemoData();
+      if (res && res.ok) {
+        transactions = res.dataset.transactions;
+        renderDashboard();
+        if (window.FWFeedback && typeof FWFeedback.showToast === 'function') {
+          FWFeedback.showToast({
+            message: `Demo data reset: ${res.counts.transactions} transactions, ${res.counts.savingsGoals} goals & 1 split bill ready!`,
+            type: 'success'
+          });
+        }
+      }
+    }
+
     function toggleBalance() {
       balanceIsHidden = !balanceIsHidden;
       document.getElementById('eyeIcon').textContent = balanceIsHidden ? 'visibility_off' : 'visibility';
@@ -5172,6 +5201,10 @@
 
     function renderDashboard() {
       const curr = localStorage.getItem('finwise_currency') || 'RM';
+      const demoResetBar = document.getElementById("dashboardDemoResetBar");
+      if (demoResetBar && window.FinWiseDemoDataset) {
+        demoResetBar.classList.toggle("hidden", !FinWiseDemoDataset.isDemoSession());
+      }
       const currEl = document.getElementById("balanceCurrency");
       if (currEl) currEl.textContent = curr;
 
