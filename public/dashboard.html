@@ -21,8 +21,11 @@
   <script src="category-picker.js"></script>
   <script src="account-picker.js?v=20261216c"></script>
   <script src="split-bill.js"></script>
+  <script src="trip-groups.js"></script>
+  <script src="split-offset.js"></script>
   <link rel="stylesheet" href="css/finwise-theme.css">
   <script src="theme-manager.js"></script>
+  <script src="notifications-center.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -154,6 +157,36 @@
       }
     }
 
+    /* Collapsible Recent Transactions smooth grid transition */
+    .fw-collapsible-body {
+      display: grid;
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transition: grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, margin-top 220ms ease;
+    }
+    .fw-collapsible-body > .fw-collapsible-inner {
+      overflow: hidden;
+      min-height: 0;
+    }
+    .fw-collapsible-body.is-collapsed {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      margin-top: 0 !important;
+      pointer-events: none;
+    }
+    .fw-collapsible-chevron {
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .fw-collapsible-chevron.is-collapsed {
+      transform: rotate(-90deg);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fw-collapsible-body,
+      .fw-collapsible-chevron {
+        transition: none !important;
+      }
+    }
+
     @media (max-width: 480px) {
       .fw-month-input {
         min-width: 110px;
@@ -260,8 +293,8 @@
           </button>
 
           <!-- Notification Bell -->
-          <button aria-label="Notifications" onclick="showNotifModal()"
-            class="w-10 h-10 flex items-center justify-center rounded-full text-text-muted hover:text-text-primary hover:bg-surface-container transition-colors">
+          <button type="button" data-notif-bell aria-label="Notifications" onclick="showNotifModal(this)"
+            class="relative w-10 h-10 flex items-center justify-center rounded-full text-text-muted hover:text-text-primary hover:bg-surface-container transition-colors cursor-pointer">
             <span class="material-symbols-outlined text-[22px]">notifications</span>
           </button>
 
@@ -377,21 +410,12 @@
           </div>
 
           <!-- Balance Metric Display (Dedicated full-width row — never truncated even for RM 1,000,000.00) -->
-          <div class="flex items-baseline gap-1.5">
-            <span id="balanceCurrency" class="text-lg sm:text-xl font-bold text-white/85 shrink-0">RM</span>
-            <span class="text-[clamp(1.65rem,7.2vw,2.25rem)] font-bold tracking-tight text-white whitespace-nowrap tabular-nums" id="balanceValue">0.00</span>
-          </div>
-
-          <!-- Dedicated Secondary Row: Live Savings Rate Pill + Pre-Spend Radar Pill -->
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span id="heroSavingsRateBadge" class="hidden px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold text-emerald-200 whitespace-nowrap shrink-0">0% saved</span>
+          <div class="flex items-baseline justify-between gap-2">
+            <div class="flex items-baseline gap-1.5 min-w-0">
+              <span id="balanceCurrency" class="text-lg sm:text-xl font-bold text-white/85 shrink-0">RM</span>
+              <span class="text-[clamp(1.65rem,7.2vw,2.25rem)] font-bold tracking-tight text-white whitespace-nowrap tabular-nums" id="balanceValue">0.00</span>
             </div>
-            <button type="button" onclick="openCanIBuyModal()"
-              class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11px] font-semibold backdrop-blur-xs transition-all active:scale-95 shrink-0 whitespace-nowrap">
-              <span class="material-symbols-outlined text-[14px]">radar</span>
-              <span>Can I buy...?</span>
-            </button>
+            <span id="heroSavingsRateBadge" class="hidden px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold text-emerald-200 whitespace-nowrap shrink-0">0% saved</span>
           </div>
 
           <!-- Income vs Expenses Badges -->
@@ -420,75 +444,43 @@
         </div>
       </div>
 
-      <!-- Quick Services (5-column grid on sm+, peek-and-swipe horizontal scroll with visual cue on mobile) -->
+      <!-- Quick Services (Balanced 3-column grid — Option A Cleanup) -->
       <section class="space-y-2 overflow-x-hidden">
         <div class="flex items-center justify-between gap-2 px-0.5">
           <h2 class="text-sm font-bold text-text-primary truncate">Quick Services</h2>
-          <div class="flex items-center gap-2 shrink-0 whitespace-nowrap">
-            <span class="text-[11px] font-medium text-text-muted">5 Core Modules</span>
-            <span class="sm:hidden inline-flex items-center gap-0.5 text-[10px] font-bold text-primary dark:text-indigo-300">
-              <span>Swipe</span>
-              <span aria-hidden="true">→</span>
-            </span>
-          </div>
+          <span class="text-[11px] font-medium text-text-muted shrink-0 whitespace-nowrap">3 Core Modules</span>
         </div>
-        <div class="flex overflow-x-auto scrollbar-none snap-x snap-mandatory gap-2.5 pt-1 pb-2 pl-0.5 pr-4 sm:grid sm:grid-cols-5 sm:gap-2.5 sm:overflow-visible sm:px-0 sm:pb-1">
-          <button type="button" onclick="window.location.href='summary.html'"
-            class="w-[104px] min-w-[104px] sm:w-auto sm:min-w-0 shrink-0 sm:shrink snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-emerald-50/80 hover:bg-emerald-50 border border-emerald-200/60 shadow-2xs transition-colors">
-            <span class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-2xs">
-              <span class="material-symbols-outlined text-secondary text-[18px]">tune</span>
+        <div class="grid grid-cols-3 gap-2.5 pt-0.5 pb-1">
+          <button type="button" onclick="window.location.href='investing.html'"
+            class="min-w-0 rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-emerald-50/85 hover:bg-emerald-50 dark:bg-[#131C31] dark:hover:bg-[#1A2540] border border-emerald-200/70 dark:border-slate-700/80 shadow-2xs transition-all active:scale-[0.98]">
+            <span class="w-8 h-8 rounded-xl bg-white dark:bg-emerald-950/70 dark:border dark:border-emerald-700/40 flex items-center justify-center shrink-0 shadow-2xs">
+              <span class="material-symbols-outlined text-secondary dark:text-emerald-400 text-[18px]">candlestick_chart</span>
             </span>
             <span class="w-full min-w-0">
-              <span class="block text-xs font-bold text-text-primary leading-tight truncate">Budgeting</span>
-              <span class="block text-[10px] text-text-muted leading-snug mt-0.5 truncate">Spending limits</span>
+              <span class="block text-xs font-bold text-text-primary dark:text-slate-100 leading-tight truncate">Investing</span>
+              <span class="block text-[10px] text-text-muted dark:text-slate-400 leading-snug mt-0.5 truncate">Moomoo · 7PM EOD</span>
             </span>
           </button>
-          <button type="button" onclick="window.location.href='summary.html#goals'"
-            class="w-[104px] min-w-[104px] sm:w-auto sm:min-w-0 shrink-0 sm:shrink snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-indigo-50/75 hover:bg-indigo-50 border border-indigo-200/60 shadow-2xs transition-colors">
-            <span class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-2xs">
-              <span class="material-symbols-outlined text-primary text-[18px]">savings</span>
+          <button type="button" onclick="window.location.href='cards.html'"
+            class="min-w-0 rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-indigo-50/85 hover:bg-indigo-50 dark:bg-[#131C31] dark:hover:bg-[#1A2540] border border-indigo-200/70 dark:border-slate-700/80 shadow-2xs transition-all active:scale-[0.98]">
+            <span class="w-8 h-8 rounded-xl bg-white dark:bg-indigo-950/70 dark:border dark:border-indigo-700/40 flex items-center justify-center shrink-0 shadow-2xs">
+              <span class="material-symbols-outlined text-primary dark:text-indigo-300 text-[18px]">credit_card</span>
             </span>
             <span class="w-full min-w-0">
-              <span class="block text-xs font-bold text-text-primary leading-tight truncate">Savings Goals</span>
-              <span class="block text-[10px] text-text-muted leading-snug mt-0.5 truncate">Track targets</span>
-            </span>
-          </button>
-          <button type="button" onclick="window.location.href='insights.html'"
-            class="w-[104px] min-w-[104px] sm:w-auto sm:min-w-0 shrink-0 sm:shrink snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-sky-50/80 hover:bg-sky-50 border border-sky-200/60 shadow-2xs transition-colors">
-            <span class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-2xs">
-              <span class="material-symbols-outlined text-primary text-[18px]">auto_awesome</span>
-            </span>
-            <span class="w-full min-w-0">
-              <span class="block text-xs font-bold text-text-primary leading-tight truncate">AI Insights</span>
-              <span class="block text-[10px] text-text-muted leading-snug mt-0.5 truncate">Smart advice</span>
-            </span>
-          </button>
-          <button type="button" onclick="window.location.href='insights.html#forecast'"
-            class="w-[104px] min-w-[104px] sm:w-auto sm:min-w-0 shrink-0 sm:shrink snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-violet-50/80 hover:bg-violet-50 border border-violet-200/60 shadow-2xs transition-colors">
-            <span class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-2xs">
-              <span class="material-symbols-outlined text-violet-700 text-[18px]">trending_up</span>
-            </span>
-            <span class="w-full min-w-0">
-              <span class="block text-xs font-bold text-text-primary leading-tight truncate">Forecast</span>
-              <span class="block text-[10px] text-text-muted leading-snug mt-0.5 truncate">Cash flow</span>
+              <span class="block text-xs font-bold text-text-primary dark:text-slate-100 leading-tight truncate">Card Wallet</span>
+              <span class="block text-[10px] text-text-muted dark:text-slate-400 leading-snug mt-0.5 truncate">Cards &amp; limits</span>
             </span>
           </button>
           <button type="button" onclick="openCanIBuyModal()"
-            class="w-[104px] min-w-[104px] sm:w-auto sm:min-w-0 shrink-0 sm:shrink snap-start rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-orange-50/80 hover:bg-orange-50 border border-orange-200/60 shadow-2xs transition-colors">
-            <span class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-2xs">
-              <span class="material-symbols-outlined text-orange-700 text-[18px]">science</span>
+            class="min-w-0 rounded-2xl p-2.5 sm:p-3 flex flex-col items-start gap-2 text-left bg-orange-50/85 hover:bg-orange-50 dark:bg-[#131C31] dark:hover:bg-[#1A2540] border border-orange-200/70 dark:border-slate-700/80 shadow-2xs transition-all active:scale-[0.98]">
+            <span class="w-8 h-8 rounded-xl bg-white dark:bg-orange-950/70 dark:border dark:border-orange-700/40 flex items-center justify-center shrink-0 shadow-2xs">
+              <span class="material-symbols-outlined text-orange-700 dark:text-orange-300 text-[18px]">science</span>
             </span>
             <span class="w-full min-w-0">
-              <span class="block text-xs font-bold text-text-primary leading-tight truncate">Simulator</span>
-              <span class="block text-[10px] text-text-muted leading-snug mt-0.5 truncate">Can I buy?</span>
+              <span class="block text-xs font-bold text-text-primary dark:text-slate-100 leading-tight truncate">Simulator</span>
+              <span class="block text-[10px] text-text-muted dark:text-slate-400 leading-snug mt-0.5 truncate">Can I buy?</span>
             </span>
           </button>
-          <div class="w-2 shrink-0 sm:hidden" aria-hidden="true"></div>
-        </div>
-        <!-- Subtle Mobile Swipe Dots Indicator -->
-        <div class="flex sm:hidden items-center justify-center gap-1.5 pt-0.5" aria-hidden="true">
-          <span class="w-4 h-1 rounded-full bg-primary/60 dark:bg-indigo-400/70"></span>
-          <span class="w-1.5 h-1 rounded-full bg-slate-300 dark:bg-slate-600"></span>
         </div>
       </section>
 
@@ -537,19 +529,25 @@
         </div>
       </div>
 
-      <!-- Unified Transaction & Search Card -->
-      <section class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm space-y-3">
+      <!-- Unified Transaction & Search Card (Collapsible Accordion, Default: Open) -->
+      <section class="bg-white dark:bg-[#131C31] rounded-2xl border border-slate-100 dark:border-slate-800 p-4 shadow-sm">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-bold text-text-primary truncate">Recent Transactions</h2>
+          <button id="recentTxToggleBtn" type="button" aria-expanded="true" aria-controls="recentTxCollapsibleBody"
+            onclick="toggleRecentTransactionsSection()"
+            class="group flex items-center gap-1.5 min-w-0 text-left rounded-lg py-0.5 pr-1.5 -ml-1 pl-1 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors cursor-pointer">
+            <span id="recentTxChevron" class="material-symbols-outlined text-[18px] text-text-muted dark:text-slate-400 group-hover:text-primary dark:group-hover:text-blue-300 fw-collapsible-chevron shrink-0" aria-hidden="true">expand_more</span>
+            <h2 class="text-sm font-bold text-text-primary dark:text-slate-100 truncate">Recent Transactions</h2>
+            <span id="recentTxCountPill" class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 shrink-0 whitespace-nowrap tabular-nums">0 items</span>
+          </button>
           <div class="flex items-center gap-2 shrink-0">
             <select id="dashboardSortSelect" aria-label="Sort transactions" onchange="renderDashboard()"
-              class="rounded-lg border border-slate-200 bg-surface-container-lowest px-2 py-1 text-[10px] font-bold text-text-primary outline-none focus:border-primary cursor-pointer">
+              class="rounded-lg border border-slate-200 dark:border-slate-700 bg-surface-container-lowest dark:bg-slate-900 px-2 py-1 text-[10px] font-bold text-text-primary dark:text-slate-200 outline-none focus:border-primary dark:focus:border-blue-500 cursor-pointer">
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
               <option value="highest">Highest amount</option>
               <option value="lowest">Lowest amount</option>
             </select>
-            <button class="text-[11px] font-semibold text-primary hover:underline flex items-center gap-0.5 shrink-0 whitespace-nowrap"
+            <button type="button" class="text-[11px] font-semibold text-primary dark:text-blue-400 hover:underline flex items-center gap-0.5 shrink-0 whitespace-nowrap cursor-pointer"
               onclick="window.location.href='transactions.html'">
               <span>View all</span>
               <span class="material-symbols-outlined text-[14px]">chevron_right</span>
@@ -557,62 +555,66 @@
           </div>
         </div>
 
-        <div class="relative">
-          <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">search</span>
-          <input id="dashboardTransactionSearch" type="search" autocomplete="off"
-            oninput="setDashboardSearch(this.value)"
-            placeholder="Search transactions by description..."
-            class="h-10 w-full rounded-xl border border-slate-200 bg-surface-container-lowest pl-9 pr-9 text-xs sm:text-sm text-text-primary outline-none focus:border-primary focus:ring-2 focus:ring-primary/10">
-          <button id="clearDashboardSearch" type="button" onclick="clearDashboardFilters()" class="absolute right-2 top-1/2 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted hover:bg-surface-container" aria-label="Clear search">
-            <span class="material-symbols-outlined text-[16px]">close</span>
-          </button>
-        </div>
-
-        <div id="dashboard-error-banner" class="mb-2"></div>
-        <div id="dashboardCategoryFilters" class="flex overflow-x-auto gap-2 py-1 pr-6 scrollbar-none">
-          <!-- Populated dynamically -->
-        </div>
-
-        <div id="recentRecords"
-          class="divide-y divide-slate-100 border-t border-slate-100 -mx-4 px-1">
-          <!-- AIO-152: Initial Shimmer Skeleton Rows -->
-          <div class="p-3 space-y-3 animate-pulse" aria-label="Loading recent transactions">
-            <div class="flex items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5 flex-1 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-slate-200/80 shrink-0"></div>
-                <div class="space-y-1.5 flex-1">
-                  <div class="h-3 w-36 rounded bg-slate-200/80"></div>
-                  <div class="h-2.5 w-24 rounded bg-slate-100"></div>
-                </div>
-              </div>
-              <div class="h-3.5 w-16 rounded bg-slate-200/80 shrink-0"></div>
+        <div id="recentTxCollapsibleBody" class="fw-collapsible-body mt-3">
+          <div class="fw-collapsible-inner space-y-3">
+            <div class="relative">
+              <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted dark:text-slate-400">search</span>
+              <input id="dashboardTransactionSearch" type="search" autocomplete="off"
+                oninput="setDashboardSearch(this.value)"
+                placeholder="Search transactions by description..."
+                class="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-surface-container-lowest dark:bg-slate-900 pl-9 pr-9 text-xs sm:text-sm text-text-primary dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-primary dark:focus:border-blue-500 focus:ring-2 focus:ring-primary/10">
+              <button id="clearDashboardSearch" type="button" onclick="clearDashboardFilters()" class="absolute right-2 top-1/2 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted dark:text-slate-400 hover:bg-surface-container dark:hover:bg-slate-800" aria-label="Clear search">
+                <span class="material-symbols-outlined text-[16px]">close</span>
+              </button>
             </div>
-            <div class="flex items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5 flex-1 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-slate-200/80 shrink-0"></div>
-                <div class="space-y-1.5 flex-1">
-                  <div class="h-3 w-40 rounded bg-slate-200/80"></div>
-                  <div class="h-2.5 w-28 rounded bg-slate-100"></div>
-                </div>
-              </div>
-              <div class="h-3.5 w-16 rounded bg-slate-200/80 shrink-0"></div>
+
+            <div id="dashboard-error-banner" class="mb-2"></div>
+            <div id="dashboardCategoryFilters" class="flex overflow-x-auto gap-2 py-1 pr-6 scrollbar-none">
+              <!-- Populated dynamically -->
             </div>
-            <div class="flex items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5 flex-1 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-slate-200/80 shrink-0"></div>
-                <div class="space-y-1.5 flex-1">
-                  <div class="h-3 w-32 rounded bg-slate-200/80"></div>
-                  <div class="h-2.5 w-20 rounded bg-slate-100"></div>
+
+            <div id="recentRecords"
+              class="divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800 -mx-4 px-1">
+              <!-- AIO-152: Initial Shimmer Skeleton Rows -->
+              <div class="p-3 space-y-3 animate-pulse" aria-label="Loading recent transactions">
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-slate-200/80 dark:bg-slate-800 shrink-0"></div>
+                    <div class="space-y-1.5 flex-1">
+                      <div class="h-3 w-36 rounded bg-slate-200/80 dark:bg-slate-800"></div>
+                      <div class="h-2.5 w-24 rounded bg-slate-100 dark:bg-slate-800/70"></div>
+                    </div>
+                  </div>
+                  <div class="h-3.5 w-16 rounded bg-slate-200/80 dark:bg-slate-800 shrink-0"></div>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-slate-200/80 dark:bg-slate-800 shrink-0"></div>
+                    <div class="space-y-1.5 flex-1">
+                      <div class="h-3 w-40 rounded bg-slate-200/80 dark:bg-slate-800"></div>
+                      <div class="h-2.5 w-28 rounded bg-slate-100 dark:bg-slate-800/70"></div>
+                    </div>
+                  </div>
+                  <div class="h-3.5 w-16 rounded bg-slate-200/80 dark:bg-slate-800 shrink-0"></div>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-slate-200/80 dark:bg-slate-800 shrink-0"></div>
+                    <div class="space-y-1.5 flex-1">
+                      <div class="h-3 w-32 rounded bg-slate-200/80 dark:bg-slate-800"></div>
+                      <div class="h-2.5 w-20 rounded bg-slate-100 dark:bg-slate-800/70"></div>
+                    </div>
+                  </div>
+                  <div class="h-3.5 w-14 rounded bg-slate-200/80 dark:bg-slate-800 shrink-0"></div>
                 </div>
               </div>
-              <div class="h-3.5 w-14 rounded bg-slate-200/80 shrink-0"></div>
             </div>
           </div>
         </div>
       </section>
 
       <!-- Monthly Summary & Category Breakdown -->
-      <section id="monthlySummary" class="rounded-2xl bg-white p-4 pr-14 sm:pr-16 mb-8 shadow-sm border border-border-neutral">
+      <section id="monthlySummary" class="rounded-2xl bg-white dark:bg-[#131C31] p-4 mb-24 shadow-sm border border-border-neutral dark:border-slate-800">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h2 class="text-sm font-bold text-text-primary truncate">Monthly Breakdown</h2>
           <span id="monthlyTitle" class="text-xs text-text-muted font-medium shrink-0 whitespace-nowrap"></span>
@@ -888,21 +890,51 @@
           <option value="income">Income</option>
         </select>
 
-        <!-- Date (MM/DD/YYYY) -->
-        <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionDate">Date <span class="font-normal text-slate-400">(MM/DD/YYYY)</span></label>
-        <input id="transactionDate" min="2000-01-01" oninput="validateDashboardTxDate()"
-          class="w-full rounded-lg border border-slate-300 p-2.5 text-sm mb-1 outline-none focus:border-primary"
-          type="date" required>
-        <p id="transactionDateError" class="hidden text-[11px] font-semibold text-alert-coral mb-3"></p>
+        <!-- Note (Single-line merchant / title — placed above Date so you know what you're calculating) + MY Smart Match Badge + Char Counter -->
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <label class="block text-xs font-semibold text-text-muted" for="transactionDescription">Note / Merchant</label>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="mySmartMatchBadge"
+              class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-700/60 text-[10px] font-bold text-primary dark:text-indigo-300 whitespace-nowrap">
+              🇲🇾 MY Smart Match
+            </span>
+            <span id="noteCharCounter" class="text-[10px] text-slate-400 font-medium">0 / 140</span>
+          </div>
+        </div>
+        <input id="transactionDescription"
+          oninput="detectMySmartMerchant(this.value); updateNoteCharCounter()"
+          class="w-full rounded-xl border border-slate-300 p-2.5 text-sm mb-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all"
+          maxlength="140" placeholder="e.g. Dinner, Sushi Mentai, AirAsia Flight">
 
-        <!-- Amount (AIO-160: Auto-focus + inline validation hint) -->
+        <!-- Date (MM/DD/YYYY) -->
+        <div class="w-full min-w-0 mb-3">
+          <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionDate">Date <span class="font-normal text-slate-400">(MM/DD/YYYY)</span></label>
+          <div class="w-full min-w-0 overflow-hidden rounded-lg">
+            <input id="transactionDate" min="2000-01-01" oninput="validateDashboardTxDate()"
+              class="fw-date-input w-full max-w-full min-w-0 h-[42px] box-border block appearance-none text-left rounded-lg border border-slate-300 bg-white px-2.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all"
+              type="date" required>
+          </div>
+          <p id="transactionDateError" class="hidden text-[11px] font-semibold text-alert-coral mt-1"></p>
+        </div>
+
+        <!-- Amount (with built-in calculation support) -->
         <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionAmount">Amount (<span
-            id="formAmountCurrencyLabel">RM</span>) <span class="text-rose-500">*</span></label>
+            id="formAmountCurrencyLabel">RM</span>) <span class="text-rose-500">*</span> <span class="text-[10px] font-normal text-slate-400">· supports calculation</span></label>
         <div class="relative flex items-center mb-1">
           <span id="formAmountCurrencyPrefix" class="absolute left-3 text-sm font-bold text-text-muted">RM</span>
           <input id="transactionAmount"
             class="w-full rounded-xl border border-slate-300 pl-11 pr-3 py-2.5 text-base font-bold outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all"
-            type="number" min="0.01" step="0.01" required placeholder="0.00" oninput="validateTransactionAmountHint()">
+            type="text" inputmode="decimal" autocomplete="off" required placeholder="0.00"
+            oninput="validateTransactionAmountHint(); refreshDashSplitUI();"
+            onkeydown="handleDashAmountKeydown(event)"
+            onblur="applyDashAmountFormula({ silent: true })">
+        </div>
+        <div id="dashAmountCalcPreview" class="hidden mb-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50/80 border border-indigo-100 flex items-center justify-between gap-2 text-[11px]">
+          <span id="dashAmountCalcText" class="font-bold text-primary tabular-nums truncate"></span>
+          <button type="button" id="dashAmountCalcApply" onclick="applyDashAmountFormula({ silent: false })"
+            class="px-2 py-0.5 rounded bg-primary text-white text-[10px] font-bold hover:bg-primary-container shrink-0 transition-colors">
+            Apply
+          </button>
         </div>
         <p id="amountValidationHint" class="text-[11px] text-slate-400 mb-3.5 leading-tight">Enter an amount greater than 0.00</p>
 
@@ -927,21 +959,110 @@
           <span class="material-symbols-outlined text-slate-400 text-[18px] shrink-0">expand_more</span>
         </button>
 
-        <!-- Note (Single-line merchant / title) + MY Smart Match Badge + Char Counter -->
-        <div class="flex items-center justify-between gap-2 mb-1">
-          <label class="block text-xs font-semibold text-text-muted" for="transactionDescription">Note / Merchant</label>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <span id="mySmartMatchBadge"
-              class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-700/60 text-[10px] font-bold text-primary dark:text-indigo-300 whitespace-nowrap">
-              🇲🇾 MY Smart Match
-            </span>
-            <span id="noteCharCounter" class="text-[10px] text-slate-400 font-medium">0 / 140</span>
+        <!-- Trip Group (Optional, Expense only) -->
+        <div id="dash-trip-group-wrap" class="mb-3">
+          <label class="block text-xs font-semibold text-text-muted mb-1" for="dash-trip-id">
+            Trip Group <span class="font-normal text-slate-400">(Optional — shows in both)</span>
+          </label>
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1 min-w-0">
+              <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-primary text-[17px] pointer-events-none">flight_takeoff</span>
+              <select id="dash-trip-id"
+                class="w-full pl-9 pr-7 py-2.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary appearance-none truncate">
+                <option value="">None (Regular Expense)</option>
+              </select>
+              <span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-text-muted text-[17px] pointer-events-none">expand_more</span>
+            </div>
+            <button type="button" onclick="openDashTripCreateModal()"
+              class="px-3 py-2.5 rounded-lg border border-indigo-200 bg-indigo-50/70 text-primary hover:bg-indigo-100 text-xs font-bold whitespace-nowrap shrink-0 transition-colors">
+              + New
+            </button>
           </div>
         </div>
-        <input id="transactionDescription"
-          oninput="detectMySmartMerchant(this.value); updateNoteCharCounter()"
-          class="w-full rounded-xl border border-slate-300 p-2.5 text-sm mb-3.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all"
-          maxlength="140" placeholder="e.g. Jaya Grocer, ZUS, Petronas, TNB">
+
+        <!-- Compact Split / Payback Toggle (Collapsed by default when Off) -->
+        <div id="dash-split-wrap" class="mb-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/60 overflow-hidden transition-colors">
+          <button type="button" id="dash-split-toggle-btn" role="switch" aria-checked="false" onclick="toggleDashSplitExpanded()"
+            class="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-100/70 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="material-symbols-outlined text-secondary dark:text-emerald-400 text-[18px] shrink-0">call_split</span>
+              <span class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">Split / Payback</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="dash-split-status-badge"
+                class="text-[11px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">Off</span>
+              <span id="dash-split-switch-track" aria-hidden="true"
+                class="relative inline-flex h-5 w-9 items-center rounded-full bg-slate-300 dark:bg-slate-600 transition-colors">
+                <span id="dash-split-switch-thumb"
+                  class="inline-block h-4 w-4 rounded-full bg-white shadow-xs transform translate-x-0.5 transition-transform"></span>
+              </span>
+            </div>
+          </button>
+
+          <div id="dash-split-panel" class="hidden px-3 pb-3 pt-2.5 border-t border-slate-200/80 dark:border-slate-700/80 space-y-3 bg-white dark:bg-[#0F172A]">
+            <div class="grid grid-cols-2 gap-1.5 p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+              <button type="button" id="dash-split-mode-payback" onclick="setDashSplitMode('payback')"
+                class="py-1.5 px-2 rounded-lg text-xs font-bold bg-primary dark:bg-blue-600 text-white transition-colors cursor-pointer">
+                Payback
+              </button>
+              <button type="button" id="dash-split-mode-equal" onclick="setDashSplitMode('equal')"
+                class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer">
+                Equal Split
+              </button>
+            </div>
+
+            <div id="dash-split-equal-panel" class="hidden space-y-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 p-2.5 border border-slate-200/80 dark:border-slate-700">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-[11px] font-bold text-slate-800 dark:text-slate-100">Split evenly among</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="setDashSplitPeople(2)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-100 hover:border-primary cursor-pointer">2</button>
+                  <button type="button" onclick="setDashSplitPeople(3)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-100 hover:border-primary cursor-pointer">3</button>
+                  <button type="button" onclick="setDashSplitPeople(4)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-100 hover:border-primary cursor-pointer">4</button>
+                  <button type="button" onclick="setDashSplitPeople(6)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-100 hover:border-primary cursor-pointer">6</button>
+                  <button type="button" onclick="setDashSplitPeople(8)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-100 hover:border-primary cursor-pointer">8</button>
+                  <input id="dash-split-people" type="number" min="2" max="99" value="2"
+                    oninput="setDashSplitPeople(this.value, { keepInput: true })"
+                    class="w-12 h-7 px-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-center text-slate-900 dark:text-slate-100 outline-none focus:border-primary">
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2 flex-wrap text-[11px]">
+                <span id="dash-split-equal-summary" class="font-semibold text-slate-700 dark:text-slate-200">Each: RM 0.00</span>
+                <button type="button" onclick="useDashEqualShareAsAmount()"
+                  class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-primary/40 dark:border-blue-500/60 text-primary dark:text-blue-300 hover:bg-indigo-50 dark:hover:bg-slate-800 text-[10px] font-bold transition-colors whitespace-nowrap cursor-pointer">
+                  Use my share
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300" for="dash-split-received-input">
+                Received back <span class="text-[10px] font-normal text-slate-400 dark:text-slate-500">(Enter to add)</span>
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input id="dash-split-received-input" type="text" inputmode="decimal" autocomplete="off"
+                  placeholder="0.00"
+                  oninput="updateDashSplitReceivedPreview()"
+                  onkeydown="handleDashSplitReceivedKeydown(event)"
+                  class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-slate-100 outline-none focus:border-secondary">
+                <button type="button" onclick="addDashSplitReceivedEntry()"
+                  class="px-3 py-2 rounded-xl bg-secondary dark:bg-emerald-600 text-white text-xs font-bold hover:opacity-95 shrink-0 transition-all cursor-pointer">
+                  Add
+                </button>
+              </div>
+              <p id="dash-split-received-preview" class="hidden text-[10px] font-semibold px-1"></p>
+            </div>
+
+            <div id="dash-split-entries-list" class="flex flex-wrap gap-1.5"></div>
+
+            <div class="rounded-lg bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 px-2.5 py-2 flex items-center justify-between gap-2 text-[11px]">
+              <span id="dash-split-net-summary" class="font-bold text-emerald-900 dark:text-emerald-200">Paid RM 0.00 − Back RM 0.00 = Net RM 0.00</span>
+              <button type="button" onclick="clearDashSplitDraft()"
+                class="text-[10px] font-bold text-slate-500 dark:text-slate-400 hover:text-alert-coral shrink-0 cursor-pointer">
+                Clear
+              </button>
+            </div>
+          </div>
+        </div>
 
         <!-- Description (Multi-line details / receipt items) -->
         <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionDetails">Description</label>
@@ -978,13 +1099,20 @@
           class="hidden mb-4 rounded-xl border border-amber-200 bg-amber-50/90 p-2.5 text-[11px] text-amber-900 font-medium leading-relaxed">
         </div>
 
-        <!-- Submit Button -->
-        <button
-          class="w-full rounded-xl bg-primary hover:bg-primary-container py-3 text-sm font-bold text-white shadow-md active:scale-[0.99] transition-all flex items-center justify-center gap-2"
-          type="submit" id="saveTransactionBtn">
-          <span class="material-symbols-outlined text-[18px]">check</span>
-          <span>Save Transaction</span>
-        </button>
+        <!-- Submit & Contextual Split Bill Actions -->
+        <div class="flex items-center gap-2">
+          <button type="button" id="editSplitBillActionBtn" onclick="openSplitBillFromEditModal()"
+            class="hidden px-3.5 py-3 rounded-xl border border-indigo-200 dark:border-slate-700 bg-indigo-50/80 dark:bg-slate-800 text-primary dark:text-blue-300 text-xs font-bold hover:bg-indigo-100 dark:hover:bg-slate-700 transition-colors items-center justify-center gap-1 shrink-0 cursor-pointer">
+            <span class="material-symbols-outlined text-[16px]">call_split</span>
+            <span>Split Bill</span>
+          </button>
+          <button
+            class="flex-1 rounded-xl bg-primary hover:bg-primary-container py-3 text-sm font-bold text-white shadow-md active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer"
+            type="submit" id="saveTransactionBtn">
+            <span class="material-symbols-outlined text-[18px]">check</span>
+            <span>Save Transaction</span>
+          </button>
+        </div>
       </form>
     </div>
 
@@ -1303,36 +1431,32 @@
     </symbol>
   </svg>
 
-  <!-- FAB: Floating Action Button -->
-  <button id="aiAssistantFAB" onclick="toggleAiAssistant()" aria-label="Open AI Assistant"
-    style="right: max(0.875rem, calc(50% - 320px + 0.875rem));"
-    class="fixed bottom-24 z-[60] w-12 h-12 rounded-full bg-blue-900 text-white flex items-center justify-center shadow-lg shadow-blue-900/40 hover:scale-110 hover:shadow-xl active:scale-95 transition-all duration-200 group">
-    <svg class="w-6 h-6 text-white group-hover:rotate-12 transition-transform" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 2L13.09 8.26L18 6L14.74 10.91L21 12L14.74 13.09L18 18L13.09 15.74L12 22L10.91 15.74L6 18L9.26 13.09L3 12L9.26 10.91L6 6L10.91 8.26L12 2Z"/>
-    </svg>
-    <!-- Pulse ring -->
-    <span class="absolute inset-0 rounded-full bg-blue-400/30 animate-ping pointer-events-none"></span>
+  <!-- Bottom-Right Floating Quick AI Assistant FAB (Safe Spacing Above Bottom Nav) -->
+  <button type="button" id="aiAssistantFAB" onclick="openAiAssistant()" aria-label="Open Quick AI Assistant" title="Quick AI Assistant"
+    class="fixed right-4 sm:right-6 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-40 h-12 px-4 rounded-full bg-gradient-to-br from-primary to-indigo-600 dark:from-blue-600 dark:to-indigo-600 text-white shadow-lg shadow-primary/25 hover:shadow-xl hover:brightness-110 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer border border-white/20">
+    <svg class="w-4 h-4 text-white shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#gemini-sparkle"/></svg>
+    <span class="text-xs font-bold tracking-tight whitespace-nowrap">Quick AI</span>
   </button>
 
   <!-- Chat Interface Overlay -->
-  <div id="aiAssistantChat" class="hidden fixed inset-0 z-[80] flex flex-col items-center justify-end bg-black/40 backdrop-blur-[2px]" onclick="if(event.target===this)toggleAiAssistant()">
-    <div id="aiAssistantPanel" class="fw-chat-panel w-full max-w-[640px] h-[92vh] bg-slate-100 rounded-t-2xl flex flex-col shadow-2xl overflow-hidden animate-slideUp" style="animation: slideUp 0.3s ease-out">
+  <div id="aiAssistantChat" class="hidden pointer-events-none fixed inset-0 z-[80] flex-col items-center justify-end bg-slate-950/55 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label="Quick AI Assistant" onclick="if(event.target===this) closeAiAssistant()">
+    <div id="aiAssistantPanel" class="fw-chat-panel w-full max-w-[640px] h-[90vh] sm:h-[88vh] bg-slate-100 dark:bg-[#0B1120] rounded-t-2xl flex flex-col shadow-2xl overflow-hidden animate-slideUp border-t border-slate-200 dark:border-slate-800" style="animation: slideUp 0.25s ease-out" onclick="event.stopPropagation()">
 
       <!-- ─── HEADER ─── -->
-      <div class="bg-white px-4 py-3 flex items-center justify-between border-b border-slate-200 shrink-0">
+      <div class="bg-white dark:bg-[#131C31] px-4 py-3 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
         <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-full bg-blue-900 flex items-center justify-center shrink-0">
+          <div class="w-9 h-9 rounded-full bg-blue-900 dark:bg-blue-600 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor"><use href="#gemini-sparkle"/></svg>
           </div>
           <div>
-            <h2 class="text-sm font-bold text-slate-900 leading-tight">Quick AI Assistant</h2>
-            <p class="text-[10px] text-slate-500 font-medium">Smart finance • Instant logging</p>
+            <h2 class="text-sm font-bold text-slate-900 dark:text-slate-100 leading-tight">Quick AI Assistant</h2>
+            <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Smart finance • Instant logging</p>
           </div>
         </div>
         <div class="flex items-center gap-2">
           <!-- User avatar -->
-          <div id="aiChatAvatar" class="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-[11px] font-bold overflow-hidden">U</div>
-          <button type="button" aria-label="Close AI Assistant" onclick="toggleAiAssistant()" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+          <div id="aiChatAvatar" class="w-7 h-7 rounded-full bg-primary dark:bg-blue-600 text-white flex items-center justify-center text-[11px] font-bold overflow-hidden">U</div>
+          <button type="button" id="aiAssistantCloseBtn" aria-label="Close AI Assistant" onclick="closeAiAssistant()" class="w-9 h-9 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
           </button>
         </div>
@@ -2136,19 +2260,23 @@
     };
 
     async function getAuthenticatedUserId() {
+      const storedEmail = (localStorage.getItem("finwise_user_email") || "").toLowerCase().trim();
+      const isDemoActive = localStorage.getItem("finwise_demo_mode") === "true" || storedEmail === "demo@finwise-app.xyz";
       if (supabaseClient) {
         try {
           const { data: { session } } = await supabaseClient.auth.getSession();
           if (session && session.user && session.user.id) {
-            localStorage.setItem("finwise_user_id", session.user.id);
-            return session.user.id;
+            const sessionEmail = (session.user.email || "").toLowerCase().trim();
+            if (!isDemoActive || sessionEmail === "demo@finwise-app.xyz") {
+              localStorage.setItem("finwise_user_id", session.user.id);
+              return session.user.id;
+            }
           }
         } catch (_) { }
       }
+      if (isDemoActive) return "00000000-0000-4000-8000-000000000001";
       const stored = localStorage.getItem("finwise_user_id");
       if (isValidUUID(stored)) return stored;
-      const email = (localStorage.getItem("finwise_user_email") || "").toLowerCase().trim();
-      if (email === "demo@finwise-app.xyz") return "00000000-0000-4000-8000-000000000001";
       return "00000000-0000-4000-8000-000000000001";
     }
 
@@ -2168,15 +2296,29 @@
     function loadLocalTransactions() {
       try {
         const data = JSON.parse(localStorage.getItem(getStorageKey()) || "[]");
-        return Array.isArray(data) ? data : [];
+        const list = Array.isArray(data) ? data : [];
+        return (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === "function")
+          ? FinWiseAccountPicker.normalizeTransactions(list)
+          : list;
       } catch (_) {
         return [];
       }
     }
 
     function persistLocalTransactions() {
+      if (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === "function") {
+        transactions = FinWiseAccountPicker.normalizeTransactions(transactions);
+      }
       localStorage.setItem(getStorageKey(), JSON.stringify(transactions));
     }
+
+    window.addEventListener('finwise:accounts-changed', () => {
+      if (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === "function") {
+        transactions = FinWiseAccountPicker.normalizeTransactions(transactions);
+        persistLocalTransactions();
+        renderDashboard();
+      }
+    });
 
     // Check Supabase session & OAuth token / PKCE code callback
     async function checkSupabaseAuthSession() {
@@ -2226,13 +2368,31 @@
         }
       }
 
-      // 4. Check active Supabase client session
+      // 4. Check active Supabase client session (guard against stale non-demo session overwriting Demo Mode)
+      const requestedDemo = urlParams.get('demo') === '1';
+      const storedEmailLower = (localStorage.getItem('finwise_user_email') || '').toLowerCase().trim();
+      const isDemoActive = requestedDemo || localStorage.getItem('finwise_demo_mode') === 'true' || storedEmailLower === 'demo@finwise-app.xyz';
+      if (requestedDemo) {
+        history.replaceState(null, null, window.location.pathname);
+      }
+
       if (supabaseClient) {
         try {
           const { data: { session }, error } = await supabaseClient.auth.getSession();
           if (!error && session && session.user) {
-            await saveSupabaseSession(session.user);
-            return;
+            const sessionEmail = (session.user.email || '').toLowerCase().trim();
+            if (isDemoActive && sessionEmail !== 'demo@finwise-app.xyz') {
+              try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
+              for (let i = localStorage.length - 1; i >= 0; i--) {
+                const k = localStorage.key(i);
+                if (k && (k.startsWith('sb-') || k.includes('supabase') || k.includes('auth-token') || k.includes('access_token'))) {
+                  try { localStorage.removeItem(k); } catch (_) {}
+                }
+              }
+            } else {
+              await saveSupabaseSession(session.user);
+              return;
+            }
           }
         } catch (_) { }
       }
@@ -2266,6 +2426,11 @@
       localStorage.setItem('finwise_user_email', email);
       localStorage.setItem('finwise_user_id', user.id);
       localStorage.setItem('finwise_auth_provider', isGoogleProvider ? 'google' : 'email');
+      if (isDemo) {
+        localStorage.setItem('finwise_demo_mode', 'true');
+      } else {
+        localStorage.removeItem('finwise_demo_mode');
+      }
 
       if (meta.phone) localStorage.setItem('finwise_user_phone', meta.phone);
       if (meta.occupation) localStorage.setItem('finwise_user_occupation', meta.occupation);
@@ -2691,10 +2856,10 @@
               if (seeded && seeded.length > 0) data = seeded;
             }
 
-            const nextTransactions = data.map(row => {
+            const mappedTransactions = data.map(row => {
               const resolvedAcc = window.FinWiseAccountPicker
-                ? FinWiseAccountPicker.resolveTxAccount(row)
-                : { account_id: row.account_id || row.accountId || "", account_name: row.account_name || row.accountName || "", account_type: row.account_type || row.accountType || "" };
+                ? FinWiseAccountPicker.resolveTransactionAccount(row)
+                : { id: 'acc_cash', name: 'Cash', type: 'Cash', account_id: 'acc_cash', account_name: 'Cash', account_type: 'Cash' };
               const cleanNotes = window.FinWiseAccountPicker && FinWiseAccountPicker.stripAccountFromNotes
                 ? FinWiseAccountPicker.stripAccountFromNotes(row.notes || "")
                 : (row.notes || "");
@@ -2703,23 +2868,40 @@
                 type: row.type,
                 amount: Number(row.amount),
                 category: row.category || idToCategoryMap[row.category_id] || "Other Expenses",
-                account_id: resolvedAcc.account_id || null,
-                accountId: resolvedAcc.account_id || null,
-                account_type: resolvedAcc.account_type,
-                accountType: resolvedAcc.account_type,
-                account_name: resolvedAcc.account_name,
-                accountName: resolvedAcc.account_name,
+                account: resolvedAcc.name,
+                account_id: resolvedAcc.id,
+                accountId: resolvedAcc.id,
+                account_type: resolvedAcc.type,
+                accountType: resolvedAcc.type,
+                account_name: resolvedAcc.name,
+                accountName: resolvedAcc.name,
                 description: row.title || row.description || "",
                 date: (row.transaction_date || row.date || localDateString()).slice(0, 10),
                 notes: cleanNotes,
                 receipt_items: resolveReceiptItemsForRow(row)
               };
             });
+            const nextTransactions = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === "function")
+              ? FinWiseAccountPicker.normalizeTransactions(mappedTransactions)
+              : mappedTransactions;
+            const dashSyncTasks = [];
+            if (window.FinWiseTripGroups && typeof FinWiseTripGroups.syncFromSupabase === 'function') {
+              FinWiseTripGroups.configureCloud(supabaseClient, userId);
+              dashSyncTasks.push(FinWiseTripGroups.syncFromSupabase(supabaseClient, userId));
+            }
+            if (window.FinWiseSplitOffset && typeof FinWiseSplitOffset.syncFromSupabase === 'function') {
+              FinWiseSplitOffset.configureCloud(supabaseClient, userId);
+              dashSyncTasks.push(FinWiseSplitOffset.syncFromSupabase(supabaseClient, userId));
+            }
+            if (dashSyncTasks.length > 0) await Promise.all(dashSyncTasks);
             const nextSnapshot = JSON.stringify(
-              nextTransactions.map(t => `${t.id}|${t.type}|${t.amount}|${t.date}|${t.description}|${t.category}|${t.account_name || ''}|${t.account_type || ''}|${(t.receipt_items || []).length}`)
+              nextTransactions.map(t => `${t.id}|${t.type}|${getDashEffectiveAmount(t)}|${t.date}|${t.description}|${t.category}|${t.account_name || ''}|${t.account_type || ''}|${(t.receipt_items || []).length}|${window.FinWiseTripGroups ? (FinWiseTripGroups.resolveTripIdForTx(t) || '') : ''}`)
             );
             transactions = nextTransactions;
             persistLocalTransactions();
+            if (window.FinWiseNotifications && typeof FinWiseNotifications.registerProvider === 'function') {
+              FinWiseNotifications.registerProvider({ getTransactions: () => transactions });
+            }
             if (nextSnapshot !== lastTransactionsSnapshot) {
               lastTransactionsSnapshot = nextSnapshot;
               renderDashboard();
@@ -2868,11 +3050,13 @@
       window.location.replace('login.html?logout=true');
     }
 
-    function showNotifModal() {
-      FWFeedback.showToast({
-        message: 'FinWise Notifications:\n\n1. Supabase Cloud Sync active.\n2. Gmail Authentication verified.\n3. Smart Spend Alert: 20% savings on food this week.',
-        type: 'info'
-      });
+    function showNotifModal(triggerBtn) {
+      if (window.FinWiseNotifications && typeof FinWiseNotifications.toggle === 'function') {
+        FinWiseNotifications.registerProvider({
+          getTransactions: () => transactions
+        });
+        FinWiseNotifications.toggle(triggerBtn);
+      }
     }
 
     function getOrdinalDayDash(dateStr) {
@@ -3303,13 +3487,18 @@
     }
 
     function updateCategoryOptions(selected = "") {
+      const txType = document.getElementById('transactionType')?.value || 'expense';
       if (window.FinWiseCategoryPicker) {
         FinWiseCategoryPicker.renderDisplay({
           inputId: 'transactionCategory',
           displayId: 'dashboardCategoryDisplay',
-          getType: () => document.getElementById('transactionType')?.value || 'expense'
+          getType: () => txType
         }, selected);
       }
+      const tripWrap = document.getElementById('dash-trip-group-wrap');
+      if (tripWrap) tripWrap.classList.toggle('hidden', txType !== 'expense');
+      const splitWrap = document.getElementById('dash-split-wrap');
+      if (splitWrap) splitWrap.classList.toggle('hidden', txType !== 'expense');
     }
 
     function openTransactionDialog(id = null) {
@@ -3347,8 +3536,37 @@
         dateEl.value = record ? record.date : todayStr;
       }
       validateDashboardTxDate();
-      document.getElementById("transactionAmount").value = record ? record.amount : "";
+      document.getElementById("transactionAmount").value = record ? Number(record.amount).toFixed(2) : "";
       document.getElementById("transactionDescription").value = record ? sanitizeAccountTag(record.description) : "";
+
+      const defaultTripId = (record && window.FinWiseTripGroups)
+        ? (FinWiseTripGroups.resolveTripIdForTx(record) || '')
+        : '';
+      populateDashTripSelect(defaultTripId);
+
+      const existingSplit = (record && window.FinWiseSplitOffset)
+        ? FinWiseSplitOffset.getRecordForTx(record)
+        : null;
+      dashSplitDraft = existingSplit
+        ? {
+            mode: existingSplit.mode === 'equal' ? 'equal' : 'payback',
+            peopleCount: existingSplit.peopleCount || 2,
+            entries: Array.isArray(existingSplit.entries) ? existingSplit.entries.map(e => ({ ...e })) : []
+          }
+        : { mode: 'payback', peopleCount: 2, entries: [] };
+      const dashSplitInputEl = document.getElementById('dash-split-received-input');
+      if (dashSplitInputEl) dashSplitInputEl.value = '';
+      setDashSplitExpanded(false);
+      updateDashSplitReceivedPreview();
+      refreshDashSplitUI();
+
+      const editSplitBtn = document.getElementById('editSplitBillActionBtn');
+      if (editSplitBtn) {
+        const showSplitAction = Boolean(record && record.type !== 'income');
+        editSplitBtn.classList.toggle('hidden', !showSplitAction);
+        editSplitBtn.classList.toggle('inline-flex', showSplitAction);
+      }
+
       populateDashboardBankOptions();
       if (window.FinWiseAccountPicker) {
         const resolvedEditAcc = record
@@ -3372,10 +3590,10 @@
       validateTransactionAmountHint();
       updateNoteCharCounter();
       requestAnimationFrame(() => {
-        const amtInput = document.getElementById("transactionAmount");
-        if (amtInput) {
-          amtInput.focus();
-          if (amtInput.value) amtInput.select();
+        const descInput = document.getElementById("transactionDescription");
+        if (descInput) {
+          descInput.focus();
+          if (descInput.value) descInput.select();
         }
       });
     }
@@ -3383,14 +3601,51 @@
     function validateTransactionAmountHint() {
       const input = document.getElementById("transactionAmount");
       const hint = document.getElementById("amountValidationHint");
+      const wrap = document.getElementById("dashAmountCalcPreview");
+      const textEl = document.getElementById("dashAmountCalcText");
+      const applyBtn = document.getElementById("dashAmountCalcApply");
       if (!input || !hint) return;
       const raw = input.value.trim();
-      const val = Number(raw);
+      const curr = localStorage.getItem('finwise_currency') || 'RM';
+
       if (!raw) {
         hint.textContent = "Enter an amount greater than 0.00";
         hint.className = "text-[11px] text-slate-400 mb-3.5 leading-tight";
         input.classList.remove("border-rose-400");
-      } else if (!Number.isFinite(val) || val <= 0) {
+        if (wrap) wrap.classList.add("hidden");
+        return;
+      }
+
+      if (window.FinWiseSplitOffset) {
+        const res = FinWiseSplitOffset.evaluateExpression(raw);
+        if (!res.ok) {
+          hint.textContent = res.error;
+          hint.className = "text-[11px] text-rose-600 font-semibold mb-3.5 leading-tight";
+          input.classList.add("border-rose-400");
+          if (wrap) wrap.classList.add("hidden");
+          return;
+        }
+        if (res.hasOperator && wrap && textEl) {
+          textEl.textContent = `= ${curr} ${money(res.value)}`;
+          if (applyBtn) applyBtn.classList.remove("hidden");
+          wrap.classList.remove("hidden");
+        } else if (wrap) {
+          wrap.classList.add("hidden");
+        }
+        if (res.value <= 0) {
+          hint.textContent = "Amount must be greater than 0.00";
+          hint.className = "text-[11px] text-rose-600 font-semibold mb-3.5 leading-tight";
+          input.classList.add("border-rose-400");
+        } else {
+          hint.textContent = res.hasOperator ? `Formula ready: ${curr} ${money(res.value)}` : "Looks good";
+          hint.className = "text-[11px] text-emerald-600 font-semibold mb-3.5 leading-tight";
+          input.classList.remove("border-rose-400");
+        }
+        return;
+      }
+
+      const val = Number(raw);
+      if (!Number.isFinite(val) || val <= 0) {
         hint.textContent = "Amount must be greater than 0.00";
         hint.className = "text-[11px] text-rose-600 font-semibold mb-3.5 leading-tight";
         input.classList.add("border-rose-400");
@@ -3398,6 +3653,269 @@
         hint.textContent = "Looks good";
         hint.className = "text-[11px] text-emerald-600 font-semibold mb-3.5 leading-tight";
         input.classList.remove("border-rose-400");
+      }
+    }
+
+    // --- DASHBOARD TRIP GROUP & SPLIT / PAYBACK CONTROLLERS ---
+    let dashSplitExpanded = false;
+    let dashSplitDraft = { mode: 'payback', peopleCount: 2, entries: [] };
+
+    function getDashEffectiveAmount(tx) {
+      if (window.FinWiseSplitOffset && typeof FinWiseSplitOffset.getEffectiveExpenseAmount === 'function') {
+        return FinWiseSplitOffset.getEffectiveExpenseAmount(tx);
+      }
+      return Number(tx && tx.amount) || 0;
+    }
+
+    function getDashEvaluatedAmount() {
+      const raw = (document.getElementById('transactionAmount')?.value || '').trim();
+      if (!raw) return 0;
+      if (window.FinWiseSplitOffset) {
+        const res = FinWiseSplitOffset.evaluateExpression(raw);
+        return res.ok ? Math.max(0, res.value) : 0;
+      }
+      const num = parseFloat(raw);
+      return Number.isFinite(num) && num > 0 ? num : 0;
+    }
+
+    function handleDashAmountKeydown(event) {
+      if (event.key !== 'Enter') return;
+      const raw = (document.getElementById('transactionAmount')?.value || '').trim();
+      if (!raw || !window.FinWiseSplitOffset) return;
+      const res = FinWiseSplitOffset.evaluateExpression(raw);
+      if (res.ok && res.hasOperator) {
+        event.preventDefault();
+        applyDashAmountFormula({ silent: false });
+      }
+    }
+
+    function applyDashAmountFormula(opts = {}) {
+      const input = document.getElementById('transactionAmount');
+      if (!input || !window.FinWiseSplitOffset) return;
+      const raw = input.value.trim();
+      if (!raw) return;
+      const res = FinWiseSplitOffset.evaluateExpression(raw);
+      if (res.ok && res.hasOperator) {
+        input.value = res.value.toFixed(2);
+        validateTransactionAmountHint();
+        refreshDashSplitUI();
+      } else if (!res.ok && !opts.silent && window.FWFeedback) {
+        FWFeedback.showToast({ message: res.error, type: 'error' });
+      }
+    }
+
+    function populateDashTripSelect(selectedTripId = '') {
+      const sel = document.getElementById('dash-trip-id');
+      if (!sel || !window.FinWiseTripGroups) return;
+      const trips = FinWiseTripGroups.getTrips();
+      sel.innerHTML = `<option value="">None (Regular Expense)</option>` + trips.map(t =>
+        `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`
+      ).join('');
+      sel.value = selectedTripId && trips.some(t => t.id === selectedTripId) ? selectedTripId : '';
+    }
+
+    function openDashTripCreateModal() {
+      const name = prompt('Enter new Trip Group name (e.g. Japan27):');
+      if (!name || !name.trim() || !window.FinWiseTripGroups) return;
+      try {
+        const trip = FinWiseTripGroups.createTrip({ name: name.trim() });
+        populateDashTripSelect(trip.id);
+        if (window.FWFeedback) {
+          FWFeedback.showToast({ message: `Trip "${trip.name}" created!`, type: 'success' });
+        }
+      } catch (err) {
+        if (window.FWFeedback) FWFeedback.showToast({ message: err.message, type: 'error' });
+      }
+    }
+
+    function openSplitBillFromEditModal() {
+      const targetId = editingTransactionId;
+      if (!targetId) return;
+      closeTransactionDialog();
+      openSplitBillForTransaction(targetId);
+    }
+
+    function setDashSplitExpanded(expanded) {
+      dashSplitExpanded = Boolean(expanded);
+      const panel = document.getElementById('dash-split-panel');
+      const toggleBtn = document.getElementById('dash-split-toggle-btn');
+      const track = document.getElementById('dash-split-switch-track');
+      const thumb = document.getElementById('dash-split-switch-thumb');
+      if (panel) panel.classList.toggle('hidden', !dashSplitExpanded);
+      if (toggleBtn) toggleBtn.setAttribute('aria-checked', dashSplitExpanded ? 'true' : 'false');
+      if (track) {
+        track.className = dashSplitExpanded
+          ? 'relative inline-flex h-5 w-9 items-center rounded-full bg-secondary dark:bg-emerald-500 transition-colors'
+          : 'relative inline-flex h-5 w-9 items-center rounded-full bg-slate-300 dark:bg-slate-600 transition-colors';
+      }
+      if (thumb) {
+        thumb.className = dashSplitExpanded
+          ? 'inline-block h-4 w-4 rounded-full bg-white shadow-xs transform translate-x-4 transition-transform'
+          : 'inline-block h-4 w-4 rounded-full bg-white shadow-xs transform translate-x-0.5 transition-transform';
+      }
+    }
+
+    function toggleDashSplitExpanded() {
+      setDashSplitExpanded(!dashSplitExpanded);
+      refreshDashSplitUI();
+    }
+
+    function setDashSplitMode(mode) {
+      dashSplitDraft.mode = mode === 'equal' ? 'equal' : 'payback';
+      if (dashSplitDraft.mode === 'equal' && (!dashSplitDraft.peopleCount || dashSplitDraft.peopleCount < 2)) {
+        dashSplitDraft.peopleCount = 2;
+      }
+      refreshDashSplitUI();
+    }
+
+    function setDashSplitPeople(val, opts = {}) {
+      const n = Math.min(99, Math.max(2, parseInt(val, 10) || 2));
+      dashSplitDraft.peopleCount = n;
+      const input = document.getElementById('dash-split-people');
+      if (input && !opts.keepInput) input.value = String(n);
+      refreshDashSplitUI();
+    }
+
+    function useDashEqualShareAsAmount() {
+      const total = getDashEvaluatedAmount();
+      const people = Math.max(2, parseInt(dashSplitDraft.peopleCount, 10) || 2);
+      if (total <= 0) {
+        if (window.FWFeedback) FWFeedback.showToast({ message: 'Enter the bill amount first.', type: 'error' });
+        return;
+      }
+      const share = Math.round((total / people) * 100) / 100;
+      document.getElementById('transactionAmount').value = share.toFixed(2);
+      dashSplitDraft = { mode: 'payback', peopleCount: 2, entries: [] };
+      validateTransactionAmountHint();
+      refreshDashSplitUI();
+      if (window.FWFeedback) {
+        const curr = localStorage.getItem('finwise_currency') || 'RM';
+        FWFeedback.showToast({ message: `Amount set to your share (${curr} ${money(share)}).`, type: 'success' });
+      }
+    }
+
+    function updateDashSplitReceivedPreview() {
+      const preview = document.getElementById('dash-split-received-preview');
+      const raw = (document.getElementById('dash-split-received-input')?.value || '').trim();
+      if (!preview || !window.FinWiseSplitOffset) return;
+      if (!raw) {
+        preview.classList.add('hidden');
+        return;
+      }
+      const res = FinWiseSplitOffset.parsePaybackEntries(raw);
+      if (res.ok) {
+        const curr = localStorage.getItem('finwise_currency') || 'RM';
+        const detail = res.entries.length > 1
+          ? `${res.entries.length} entries (${res.entries.map(e => money(e.amount)).join(' + ')})`
+          : (res.entries[0].expr || 'Press Enter or Add');
+        preview.className = 'text-[10px] font-semibold px-1 text-secondary';
+        preview.textContent = `Will add ${curr} ${money(res.total)} · ${detail}`;
+        preview.classList.remove('hidden');
+      } else {
+        preview.className = 'text-[10px] font-semibold px-1 text-alert-coral';
+        preview.textContent = res.error;
+        preview.classList.remove('hidden');
+      }
+    }
+
+    function handleDashSplitReceivedKeydown(event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        addDashSplitReceivedEntry();
+      }
+    }
+
+    function addDashSplitReceivedEntry() {
+      const input = document.getElementById('dash-split-received-input');
+      if (!input || !window.FinWiseSplitOffset) return;
+      const raw = input.value.trim();
+      if (!raw) return;
+      const res = FinWiseSplitOffset.parsePaybackEntries(raw);
+      if (!res.ok) {
+        if (window.FWFeedback) FWFeedback.showToast({ message: res.error, type: 'error' });
+        return;
+      }
+      dashSplitDraft.entries = dashSplitDraft.entries.concat(res.entries);
+      input.value = '';
+      updateDashSplitReceivedPreview();
+      refreshDashSplitUI();
+    }
+
+    function removeDashSplitEntry(index) {
+      dashSplitDraft.entries.splice(index, 1);
+      refreshDashSplitUI();
+    }
+
+    function clearDashSplitDraft() {
+      dashSplitDraft = { mode: 'payback', peopleCount: 2, entries: [] };
+      const input = document.getElementById('dash-split-received-input');
+      if (input) input.value = '';
+      updateDashSplitReceivedPreview();
+      refreshDashSplitUI();
+    }
+
+    function refreshDashSplitUI() {
+      const curr = localStorage.getItem('finwise_currency') || 'RM';
+      const paid = getDashEvaluatedAmount();
+      const isEqual = dashSplitDraft.mode === 'equal';
+      const people = Math.max(2, parseInt(dashSplitDraft.peopleCount, 10) || 2);
+      const received = dashSplitDraft.entries.reduce((s, e) => Math.round((s + Number(e.amount)) * 100) / 100, 0);
+      const net = Math.round(Math.max(0, paid - received) * 100) / 100;
+
+      const btnPayback = document.getElementById('dash-split-mode-payback');
+      const btnEqual = document.getElementById('dash-split-mode-equal');
+      const equalPanel = document.getElementById('dash-split-equal-panel');
+      if (btnPayback && btnEqual) {
+        btnPayback.className = !isEqual
+          ? 'py-1.5 px-2 rounded-lg text-xs font-bold bg-primary dark:bg-blue-600 text-white transition-colors cursor-pointer'
+          : 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer';
+        btnEqual.className = isEqual
+          ? 'py-1.5 px-2 rounded-lg text-xs font-bold bg-primary dark:bg-blue-600 text-white transition-colors cursor-pointer'
+          : 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer';
+      }
+      if (equalPanel) equalPanel.classList.toggle('hidden', !isEqual);
+
+      const peopleInput = document.getElementById('dash-split-people');
+      if (peopleInput && document.activeElement !== peopleInput) peopleInput.value = String(people);
+
+      const equalSummaryEl = document.getElementById('dash-split-equal-summary');
+      if (equalSummaryEl) {
+        const each = Math.round((paid / people) * 100) / 100;
+        const othersOwe = Math.round(Math.max(0, paid - each) * 100) / 100;
+        equalSummaryEl.textContent = `Each: ${curr} ${money(each)} · Friends owe: ${curr} ${money(othersOwe)}`;
+      }
+
+      const listEl = document.getElementById('dash-split-entries-list');
+      if (listEl) {
+        listEl.innerHTML = dashSplitDraft.entries.map((e, idx) => `
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-secondary text-[11px] font-bold">
+            <span>+${curr} ${money(e.amount)}</span>
+            ${e.expr ? `<span class="text-[10px] font-medium text-emerald-700">(${escapeHtml(e.expr)})</span>` : ''}
+            <button type="button" onclick="removeDashSplitEntry(${idx})" class="text-emerald-700 hover:text-alert-coral leading-none font-extrabold ml-0.5">×</button>
+          </span>
+        `).join('');
+      }
+
+      const netSummaryEl = document.getElementById('dash-split-net-summary');
+      if (netSummaryEl) {
+        netSummaryEl.textContent = `Paid ${curr} ${money(paid)} − Back ${curr} ${money(received)} = Net ${curr} ${money(net)}`;
+      }
+
+      const badge = document.getElementById('dash-split-status-badge');
+      if (badge) {
+        if (!dashSplitExpanded && received <= 0 && !isEqual) {
+          badge.className = 'text-[11px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap';
+          badge.textContent = 'Off';
+        } else if (received > 0) {
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-secondary dark:text-emerald-300 whitespace-nowrap';
+          badge.textContent = `Net ${curr} ${money(net)}`;
+        } else if (isEqual) {
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950/70 text-primary dark:text-indigo-300 whitespace-nowrap';
+          badge.textContent = `÷${people}`;
+        } else {
+          badge.className = 'text-[11px] font-bold text-secondary dark:text-emerald-400 whitespace-nowrap';
+          badge.textContent = 'On';
+        }
       }
     }
 
@@ -4122,14 +4640,32 @@
       }
     }
 
+    function animateHideModal(el, onDone) {
+      if (!el || el.classList.contains("hidden")) {
+        if (onDone) onDone();
+        return;
+      }
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        el.classList.add("hidden");
+        el.classList.remove("flex", "fw-modal-closing");
+        if (onDone) onDone();
+        return;
+      }
+      el.classList.add("fw-modal-closing");
+      setTimeout(() => {
+        el.classList.add("hidden");
+        el.classList.remove("flex", "fw-modal-closing");
+        if (onDone) onDone();
+      }, 150);
+    }
+
     function closeTransactionDialog() {
       closeLiveCameraModal();
       const smartBadge = document.getElementById("mySmartMatchBadge");
       if (smartBadge) smartBadge.classList.add("hidden");
       const dialog = document.getElementById("transactionDialog");
-      dialog.classList.add("hidden");
-      dialog.classList.remove("flex");
       editingTransactionId = null;
+      animateHideModal(dialog);
       const form = document.getElementById("transactionForm");
       if (form) form.reset();
       if (window.FinWiseAccountPicker) {
@@ -4226,9 +4762,7 @@
 
     function closeCanIBuyModal() {
       const modal = document.getElementById("canIBuyModal");
-      if (!modal) return;
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
+      animateHideModal(modal);
     }
 
     function selectCanIBuyCategory(cat) {
@@ -4330,7 +4864,20 @@
         document.getElementById("transactionDate")?.focus();
         return;
       }
-      const amount = Number(document.getElementById("transactionAmount").value);
+      const rawAmountText = (document.getElementById("transactionAmount").value || "").trim();
+      let amount = Number(rawAmountText);
+      if (window.FinWiseSplitOffset) {
+        const evalRes = FinWiseSplitOffset.evaluateExpression(rawAmountText);
+        if (!evalRes.ok) {
+          FWFeedback.showToast({
+            message: evalRes.error || 'Please enter a valid amount or calculation.',
+            type: 'error'
+          });
+          return;
+        }
+        amount = evalRes.value;
+        document.getElementById("transactionAmount").value = amount.toFixed(2);
+      }
       if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000) {
         FWFeedback.showToast({
           message: 'Please enter a valid positive numeric amount (greater than 0).',
@@ -4341,6 +4888,25 @@
 
       const rawType = (document.getElementById("transactionType").value || "").toLowerCase().trim();
       const type = (rawType === "income" || rawType === "expense") ? rawType : "expense";
+      const selectedTripId = type === "expense" ? (document.getElementById("dash-trip-id")?.value || "") : "";
+      if (type === "expense" && window.FinWiseSplitOffset) {
+        const pendingDashSplit = (document.getElementById("dash-split-received-input")?.value || "").trim();
+        if (pendingDashSplit) {
+          const parsedPending = FinWiseSplitOffset.parsePaybackEntries(pendingDashSplit);
+          if (!parsedPending.ok) {
+            FWFeedback.showToast({ message: parsedPending.error, type: 'error' });
+            return;
+          }
+          dashSplitDraft.entries = dashSplitDraft.entries.concat(parsedPending.entries);
+        }
+      }
+      const splitDraftToSave = (type === "expense" && (dashSplitDraft.mode === "equal" || dashSplitDraft.entries.length > 0))
+        ? {
+            mode: dashSplitDraft.mode,
+            peopleCount: dashSplitDraft.peopleCount,
+            entries: dashSplitDraft.entries.map(e => ({ ...e }))
+          }
+        : null;
       const category = (document.getElementById("transactionCategory").value || "Other Expenses").replace(/[<>]/g, "").trim();
       const existingRecord = editingTransactionId ? transactions.find(t => t.id === editingTransactionId) : null;
       const existingAcc = (existingRecord && window.FinWiseAccountPicker)
@@ -4348,9 +4914,10 @@
         : { account_name: '', account_type: '' };
       const rawAccountType = (document.getElementById("transactionAccountType")?.value || "").trim() || existingAcc.account_type;
       const rawAccountName = (document.getElementById("transactionBankName")?.value || "").trim() || existingAcc.account_name;
-      const safeResolvedAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.resolveOrFallbackToCash === "function")
-        ? FinWiseAccountPicker.resolveOrFallbackToCash(rawAccountName, rawAccountType)
-        : { id: 'acc_cash', name: rawAccountName || 'Cash', type: rawAccountType || 'Cash' };
+      const safeResolvedAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.resolveTransactionAccount === "function")
+        ? FinWiseAccountPicker.resolveTransactionAccount({ account_name: rawAccountName, account_type: rawAccountType })
+        : { id: 'acc_cash', name: 'Cash', type: 'Cash' };
+      const accountId = safeResolvedAcc.id || 'acc_cash';
       const accountType = safeResolvedAcc.type || 'Cash';
       const accountName = safeResolvedAcc.name || 'Cash';
       if (window.FinWiseAccountPicker && (!rawAccountName || rawAccountName !== accountName || rawAccountType !== accountType)) {
@@ -4392,8 +4959,13 @@
                 type: type,
                 amount: roundedAmount,
                 category: category,
+                account: accountName,
+                account_id: accountId,
+                accountId: accountId,
                 account_type: accountType,
+                accountType: accountType,
                 account_name: accountName,
+                accountName: accountName,
                 description: description,
                 date: dateStr.slice(0, 10),
                 notes: detailsText,
@@ -4410,10 +4982,6 @@
       // Cloud Sync directly to Supabase (Primary Database for all users & Demo Accounts)
       if (supabaseClient) {
         try {
-          const matchedAcc = window.FinWiseAccountPicker && accountName
-            ? FinWiseAccountPicker.findAccountByName(accountName)
-            : null;
-          const accountId = matchedAcc ? matchedAcc.id : (accountName ? accountName.toLowerCase().replace(/[^a-z0-9]+/g, '-') : null);
           const notesWithAccountMeta = (window.FinWiseAccountPicker && FinWiseAccountPicker.encodeAccountInNotes)
             ? FinWiseAccountPicker.encodeAccountInNotes(detailsText, accountName, accountType, accountId)
             : (detailsText || null);
@@ -4425,8 +4993,8 @@
             type: type,
             category_id: categoryId,
             account_id: accountId,
-            account_type: accountType || null,
-            account_name: accountName || null,
+            account_type: accountType,
+            account_name: accountName,
             transaction_date: isoDate,
             notes: notesWithAccountMeta,
             receipt_items: itemsToSave
@@ -4515,6 +5083,49 @@
             if (window.FinWiseAccountPicker) {
               FinWiseAccountPicker.cacheTxAccount(data[0].id, description, dateStr, accountName, accountType);
             }
+            const savedRef = {
+              id: data[0].id,
+              description: description,
+              amount: roundedAmount,
+              date: dateStr.slice(0, 10),
+              type: type
+            };
+            if (window.FinWiseTripGroups) {
+              if (selectedTripId && type === "expense") {
+                FinWiseTripGroups.linkTransaction(savedRef, selectedTripId);
+              } else if (oldId) {
+                FinWiseTripGroups.unlinkTransaction(savedRef);
+              }
+            }
+            if (window.FinWiseSplitOffset) {
+              if (splitDraftToSave) {
+                FinWiseSplitOffset.saveRecordForTx(savedRef, splitDraftToSave);
+              } else if (oldId) {
+                FinWiseSplitOffset.removeRecordForTx(savedRef);
+              }
+            }
+          } else {
+            const fallbackRef = {
+              id: oldId || '',
+              description: description,
+              amount: roundedAmount,
+              date: dateStr.slice(0, 10),
+              type: type
+            };
+            if (window.FinWiseTripGroups) {
+              if (selectedTripId && type === "expense") {
+                FinWiseTripGroups.linkTransaction(fallbackRef, selectedTripId);
+              } else if (oldId) {
+                FinWiseTripGroups.unlinkTransaction(fallbackRef);
+              }
+            }
+            if (window.FinWiseSplitOffset) {
+              if (splitDraftToSave) {
+                FinWiseSplitOffset.saveRecordForTx(fallbackRef, splitDraftToSave);
+              } else if (oldId) {
+                FinWiseSplitOffset.removeRecordForTx(fallbackRef);
+              }
+            }
           }
         } catch (e) {
           console.warn("Supabase transaction save error:", e);
@@ -4538,6 +5149,7 @@
       if (!confirm("Are you sure you want to delete this transaction?")) return;
 
       const userId = await getAuthenticatedUserId();
+      const existingTx = transactions.find(t => String(t.id) === String(id));
 
       if (supabaseClient && isValidUUID(id)) {
         try {
@@ -4545,6 +5157,13 @@
         } catch (e) {
           console.warn("Supabase delete notice:", e);
         }
+      }
+
+      if (window.FinWiseTripGroups) {
+        FinWiseTripGroups.unlinkTransaction(existingTx || id);
+      }
+      if (window.FinWiseSplitOffset) {
+        FinWiseSplitOffset.removeRecordForTx(existingTx || id);
       }
 
       // Force Cloud Refresh immediately to re-render confirmed database state
@@ -4557,7 +5176,7 @@
       if (currEl) currEl.textContent = curr;
 
       const income = transactions.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
-      const expenses = transactions.filter(t => t.type === "expense").reduce((s, t) => s + Number(t.amount), 0);
+      const expenses = transactions.filter(t => t.type === "expense").reduce((s, t) => s + getDashEffectiveAmount(t), 0);
       const net = income - expenses;
 
       document.getElementById("balanceValue").textContent = balanceIsHidden ? "••••••••" : money(net);
@@ -4578,7 +5197,7 @@
       const monthStr = currentMonth();
       const monthRecords = transactions.filter(t => t.date && t.date.slice(0, 7) === monthStr);
       const mIncome = monthRecords.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
-      const mExpenses = monthRecords.filter(t => t.type === "expense").reduce((s, t) => s + Number(t.amount), 0);
+      const mExpenses = monthRecords.filter(t => t.type === "expense").reduce((s, t) => s + getDashEffectiveAmount(t), 0);
 
       document.getElementById("monthlyTitle").textContent = new Date(monthStr + "-01T12:00:00").toLocaleDateString("en", { month: "long", year: "numeric" });
       document.getElementById("monthlyIncome").textContent = curr + " " + money(mIncome);
@@ -4588,7 +5207,7 @@
       // Category chart
       const grouped = {};
       monthRecords.filter(t => t.type === "expense").forEach(t => {
-        grouped[t.category] = (grouped[t.category] || 0) + Number(t.amount);
+        grouped[t.category] = (grouped[t.category] || 0) + getDashEffectiveAmount(t);
       });
       const catEntries = Object.entries(grouped).sort((a, b) => b[1] - a[1]);
       const maxAmt = catEntries.length ? catEntries[0][1] : 0;
@@ -4600,7 +5219,7 @@
             <span class="font-bold text-alert-coral shrink-0 whitespace-nowrap">${curr} ${money(amt)}</span>
           </div>
           <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high">
-            <div class="h-full rounded-full bg-alert-coral transition-all" style="width:${Math.max(4, (amt / maxAmt) * 100)}%"></div>
+            <div class="h-full rounded-full bg-alert-coral fw-progress-fill" style="width:${Math.max(4, (amt / maxAmt) * 100)}%"></div>
           </div>
         </div>
       `).join("") : '<p class="text-xs text-text-muted">No expenses recorded for this month.</p>';
@@ -4609,6 +5228,11 @@
       const sorted = getDashboardFilteredTransactions();
       const recentHost = document.getElementById("recentRecords");
       const latest = sorted.slice(0, 4);
+      const recentCountPill = document.getElementById("recentTxCountPill");
+      if (recentCountPill) {
+        const countNum = sorted.length;
+        recentCountPill.textContent = countNum === 1 ? "1 item" : `${countNum} items`;
+      }
       recentHost.innerHTML = latest.length ? latest.map(item => {
         const cleanDesc = sanitizeAccountTag(item.description || item.title || 'Transaction');
         const rItems = Array.isArray(item.receipt_items) ? item.receipt_items : [];
@@ -4616,16 +5240,22 @@
         const rowKey = 'dash_rc_' + String(item.id);
         const isOpen = expandedReceiptRows[rowKey] !== false;
         const accPill = window.FinWiseAccountPicker
-          ? FinWiseAccountPicker.renderTxAccountPill(item.account_name, item.account_type)
-          : '';
+          ? FinWiseAccountPicker.renderTxAccountPill(item)
+          : '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50/80 border border-indigo-100 text-[10px] font-semibold text-primary shrink-0">💵 Cash</span>';
         const catObj = window.FinWiseCategoryPicker
           ? FinWiseCategoryPicker.findCategory(item.type, item.category)
           : null;
         const catEmoji = (catObj && catObj.emoji) ? catObj.emoji : (item.type === 'income' ? '💰' : '🧾');
+        const dashTripId = (item.type !== 'income' && window.FinWiseTripGroups) ? FinWiseTripGroups.resolveTripIdForTx(item) : null;
+        const dashTrip = dashTripId ? FinWiseTripGroups.getTripById(dashTripId) : null;
+        const dashSplit = (item.type !== 'income' && window.FinWiseSplitOffset)
+          ? FinWiseSplitOffset.computeTxNetSummary(item)
+          : { paidAmount: Number(item.amount), receivedTotal: 0, netAmount: Number(item.amount) };
+        const displayAmount = item.type === "income" ? Number(item.amount) : dashSplit.netAmount;
         return `
         <div class="transition-colors">
           <div class="flex items-start justify-between gap-2.5 px-3 py-3 hover:bg-slate-50 transition-colors">
-            <div ${hasItems ? `id="trigger-${escapeHtml(rowKey)}" role="button" tabindex="0" aria-expanded="${isOpen}" aria-controls="acc-${escapeHtml(rowKey)}" aria-label="Transaction ${escapeHtml(cleanDesc)}, ${escapeHtml(item.category)}, ${curr} ${money(item.amount)}. Receipt details" onclick="toggleReceiptAccordion('${escapeHtml(rowKey)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleReceiptAccordion('${escapeHtml(rowKey)}')}" class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer"` : 'class="flex items-start gap-2.5 min-w-0 flex-1"'}>
+            <div ${hasItems ? `id="trigger-${escapeHtml(rowKey)}" role="button" tabindex="0" aria-expanded="${isOpen}" aria-controls="acc-${escapeHtml(rowKey)}" aria-label="Transaction ${escapeHtml(cleanDesc)}, ${escapeHtml(item.category)}, ${curr} ${money(displayAmount)}. Receipt details" onclick="toggleReceiptAccordion('${escapeHtml(rowKey)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleReceiptAccordion('${escapeHtml(rowKey)}')}" class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer"` : 'class="flex items-start gap-2.5 min-w-0 flex-1"'}>
               <div aria-hidden="true" class="w-9 h-9 rounded-xl ${item.type === 'income' ? 'bg-emerald-50' : 'bg-slate-100/90'} flex items-center justify-center shrink-0 text-base leading-none mt-0.5">
                 ${escapeHtml(catEmoji)}
               </div>
@@ -4647,31 +5277,26 @@
                 ` : ''}
                 <div class="flex items-center gap-1.5 text-[10px] text-text-muted mt-1 flex-wrap">
                   <span class="truncate">${escapeHtml(item.category)}</span>
-                  ${accPill ? `<span aria-hidden="true">•</span>${accPill}` : ''}
+                  ${dashTrip ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-indigo-50 text-primary border border-indigo-200 font-bold"><span class="material-symbols-outlined text-[11px]">flight_takeoff</span>${escapeHtml(dashTrip.name)}</span>` : ''}
+                  ${dashSplit.receivedTotal > 0 ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-50 text-secondary border border-emerald-200 font-bold">Back ${curr} ${money(dashSplit.receivedTotal)}</span>` : ''}
+                  <span aria-hidden="true">•</span>${accPill}
                   <span aria-hidden="true">•</span>
                   <span class="whitespace-nowrap">${escapeHtml(item.date)}</span>
                 </div>
               </div>
             </div>
             <div class="flex flex-col items-end gap-1 shrink-0">
-              <span class="whitespace-nowrap tabular-nums text-xs font-bold ${item.type === "income" ? "text-secondary" : "text-alert-coral"}">
-                ${item.type === "income" ? "+" : "−"}${curr} ${money(item.amount)}
-              </span>
-              <div class="flex items-center gap-1">
-                ${item.type !== "income" ? `
-                  <button type="button" aria-label="Split bill" title="Split Bill"
-                    onclick="openSplitBillForTransaction('${escapeHtml(item.id)}')"
-                    class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-primary/10 dark:bg-blue-600/20 text-primary dark:text-blue-300 hover:bg-primary/15 dark:hover:bg-blue-600/30 text-[10px] font-bold transition-colors whitespace-nowrap">
-                    <span class="material-symbols-outlined text-[13px]" aria-hidden="true">call_split</span>
-                    <span>Split</span>
-                  </button>
-                ` : ''}
-                <button type="button" aria-label="Edit transaction" title="Edit transaction"
+              <div class="flex items-center gap-1.5">
+                <span class="whitespace-nowrap tabular-nums text-xs font-extrabold ${item.type === "income" ? "text-secondary" : "text-alert-coral"}">
+                  ${item.type === "income" ? "+" : "−"}${curr} ${money(displayAmount)}
+                </span>
+                <button type="button" aria-label="Edit transaction" title="Edit or Split transaction"
                   onclick="openTransactionDialog('${escapeHtml(item.id)}')"
-                  class="p-1 rounded-lg text-text-muted hover:text-primary hover:bg-indigo-50 transition-colors">
+                  class="p-1 rounded-lg text-text-muted hover:text-primary hover:bg-indigo-50 dark:hover:bg-slate-800 transition-colors shrink-0">
                   <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
                 </button>
               </div>
+              ${(item.type !== "income" && dashSplit.receivedTotal > 0) ? `<span class="text-[10px] text-text-muted font-medium whitespace-nowrap tabular-nums">Paid ${curr} ${money(dashSplit.paidAmount)}</span>` : ''}
             </div>
           </div>
         </div>
@@ -4723,8 +5348,8 @@
           const rItems = Array.isArray(item.receipt_items) ? item.receipt_items : [];
           const hasItems = rItems.length > 0;
           const accPill = window.FinWiseAccountPicker
-            ? FinWiseAccountPicker.renderTxAccountPill(item.account_name, item.account_type)
-            : '';
+            ? FinWiseAccountPicker.renderTxAccountPill(item)
+            : '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50/80 border border-indigo-100 text-[10px] font-semibold text-primary shrink-0">💵 Cash</span>';
           return `
           <div class="flex items-start justify-between gap-2 p-3 hover:bg-slate-50 transition-colors">
             <div class="min-w-0 flex-1">
@@ -4742,7 +5367,7 @@
               ` : ''}
               <div class="flex items-center gap-1.5 text-[11px] text-text-muted mt-1 flex-wrap">
                 <span>${escapeHtml(item.category)}</span>
-                ${accPill ? `<span>·</span>${accPill}` : ''}
+                <span>·</span>${accPill}
                 <span>·</span>
                 <span class="whitespace-nowrap">${escapeHtml(item.date)}</span>
               </div>
@@ -4832,41 +5457,77 @@
     // AI FINANCE ASSISTANT — Logic
     // ═══════════════════════════════════════════════════════════════
 
+    let isAiOpen = false;
     let aiChatOpen = false;
+    let aiCloseTimer = null;
 
-    function toggleAiAssistant() {
+    function openAiAssistant() {
+      const chat = document.getElementById('aiAssistantChat');
+      const fab = document.getElementById('aiAssistantFAB');
+      const panel = document.getElementById('aiAssistantPanel') || chat?.querySelector('.fw-chat-panel');
+      if (!chat) return;
+      if (aiCloseTimer) { clearTimeout(aiCloseTimer); aiCloseTimer = null; }
+
+      isAiOpen = true;
+      aiChatOpen = true;
+      chat.classList.remove('hidden', 'pointer-events-none');
+      chat.classList.add('flex', 'pointer-events-auto');
+      if (panel) {
+        panel.classList.remove('animate-slideDown');
+        panel.classList.add('animate-slideUp');
+      }
+      if (fab) fab.classList.add('hidden');
+      updateAiBudgetWidget();
+      syncAiAssistantAvatar();
+      setTimeout(() => {
+        const body = document.getElementById('aiChatBody');
+        if (body) body.scrollTop = body.scrollHeight;
+      }, 100);
+    }
+
+    function closeAiAssistant() {
       const chat = document.getElementById('aiAssistantChat');
       const fab = document.getElementById('aiAssistantFAB');
       const panel = document.getElementById('aiAssistantPanel') || chat?.querySelector('.fw-chat-panel');
 
-      if (aiChatOpen) {
-        // Close
-        if (panel) {
-          panel.classList.remove('animate-slideUp');
-          panel.classList.add('animate-slideDown');
-        }
-        setTimeout(() => {
+      isAiOpen = false;
+      aiChatOpen = false;
+      if (fab) fab.classList.remove('hidden');
+      if (!chat) return;
+
+      chat.classList.remove('pointer-events-auto');
+      chat.classList.add('pointer-events-none');
+      if (panel) {
+        panel.classList.remove('animate-slideUp');
+        panel.classList.add('animate-slideDown');
+      }
+      if (aiCloseTimer) clearTimeout(aiCloseTimer);
+      aiCloseTimer = setTimeout(() => {
+        aiCloseTimer = null;
+        if (!isAiOpen) {
           chat.classList.add('hidden');
           chat.classList.remove('flex');
-          if (panel) { panel.classList.remove('animate-slideDown'); panel.classList.add('animate-slideUp'); }
-        }, 250);
-        fab.classList.remove('hidden');
-        aiChatOpen = false;
+          if (panel) {
+            panel.classList.remove('animate-slideDown');
+            panel.classList.add('animate-slideUp');
+          }
+        }
+      }, 220);
+    }
+
+    function toggleAiAssistant() {
+      if (isAiOpen || aiChatOpen) {
+        closeAiAssistant();
       } else {
-        // Open
-        chat.classList.remove('hidden');
-        chat.classList.add('flex');
-        fab.classList.add('hidden');
-        aiChatOpen = true;
-        updateAiBudgetWidget();
-        syncAiAssistantAvatar();
-        // Scroll to bottom
-        setTimeout(() => {
-          const body = document.getElementById('aiChatBody');
-          if (body) body.scrollTop = body.scrollHeight;
-        }, 100);
+        openAiAssistant();
       }
     }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && (isAiOpen || aiChatOpen)) {
+        closeAiAssistant();
+      }
+    });
 
     function initAiAssistant() {
       // Sync user avatar into chat header
@@ -5086,18 +5747,18 @@
       const categoryId = categoryIdMap[category] || 'other';
       const dateStr = localDateString();
       const isoDate = dateStr + 'T12:00:00Z';
-      const defaultCashAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.getDefaultCashAccount === 'function')
-        ? FinWiseAccountPicker.getDefaultCashAccount()
+      const defaultCashAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.resolveTransactionAccount === 'function')
+        ? FinWiseAccountPicker.resolveTransactionAccount(null)
         : { id: 'acc_cash', name: 'Cash', type: 'Cash' };
+      const accountId = defaultCashAcc.id || 'acc_cash';
       const accountName = defaultCashAcc.name || 'Cash';
       const accountType = defaultCashAcc.type || 'Cash';
+      const quickAiNotesWithAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.encodeAccountInNotes === 'function')
+        ? FinWiseAccountPicker.encodeAccountInNotes(detailsText, accountName, accountType, accountId)
+        : (detailsText || null);
 
       if (itemsToSave.length > 0) {
         cacheReceiptItemsForTx(null, cleanTitle, dateStr, itemsToSave);
-      }
-
-      if (window.FinWiseAccountPicker) {
-        FinWiseAccountPicker.cacheTxAccount(null, cleanTitle, dateStr, accountName, accountType);
       }
 
       if (supabaseClient) {
@@ -5108,10 +5769,11 @@
             amount: Math.round(amount * 100) / 100,
             type: 'expense',
             category_id: categoryId,
-            account_type: accountType || null,
-            account_name: accountName || null,
+            account_id: accountId,
+            account_type: accountType,
+            account_name: accountName,
             transaction_date: isoDate,
-            notes: detailsText || null,
+            notes: quickAiNotesWithAcc,
             receipt_items: itemsToSave
           };
           let { data, error } = await withTimeout(
@@ -5127,7 +5789,7 @@
                 type: 'expense',
                 category_id: categoryId,
                 transaction_date: isoDate,
-                notes: detailsText || null
+                notes: quickAiNotesWithAcc
               }).select(),
               10000
             );
@@ -5475,6 +6137,34 @@
     window.addEventListener('beforeunload', aiCleanupVoiceSession);
 
     setAiVoiceState('idle');
+
+    const RECENT_TX_OPEN_KEY = 'finwise_recent_tx_open';
+
+    function setRecentTransactionsExpanded(isOpen, persist) {
+      const body = document.getElementById('recentTxCollapsibleBody');
+      const btn = document.getElementById('recentTxToggleBtn');
+      const chev = document.getElementById('recentTxChevron');
+      const open = Boolean(isOpen);
+      if (body) body.classList.toggle('is-collapsed', !open);
+      if (chev) chev.classList.toggle('is-collapsed', !open);
+      if (btn) btn.setAttribute('aria-expanded', String(open));
+      if (persist) {
+        try { localStorage.setItem(RECENT_TX_OPEN_KEY, open ? 'true' : 'false'); } catch (_) {}
+      }
+    }
+
+    function toggleRecentTransactionsSection() {
+      const btn = document.getElementById('recentTxToggleBtn');
+      const currentlyOpen = btn ? btn.getAttribute('aria-expanded') !== 'false' : true;
+      setRecentTransactionsExpanded(!currentlyOpen, true);
+    }
+
+    (function initRecentTransactionsCollapsible() {
+      let saved = null;
+      try { saved = localStorage.getItem(RECENT_TX_OPEN_KEY); } catch (_) {}
+      // Default state: Open (expanded) on first visit
+      setRecentTransactionsExpanded(saved !== 'false', false);
+    })();
   </script>
 <script src="global-feedback.js"></script>
 </body>

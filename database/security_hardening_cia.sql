@@ -171,6 +171,10 @@ AS $$
 DECLARE
     current_user_id UUID;
     current_email TEXT;
+    deleted_tx_count INTEGER := 0;
+    deleted_goals_count INTEGER := 0;
+    deleted_profile_count INTEGER := 0;
+    deleted_auth_count INTEGER := 0;
 BEGIN
     current_user_id := auth.uid();
     IF current_user_id IS NULL THEN
@@ -189,19 +193,28 @@ BEGIN
 
     -- 1. Purge all transactions and savings goals belonging to this user
     DELETE FROM public.transactions WHERE user_id = current_user_id;
+    GET DIAGNOSTICS deleted_tx_count = ROW_COUNT;
+
     IF to_regclass('public.savings_goals') IS NOT NULL THEN
-        DELETE FROM public.savings_goals WHERE user_id = current_user_id;
+        EXECUTE 'DELETE FROM public.savings_goals WHERE user_id = $1' USING current_user_id;
+        GET DIAGNOSTICS deleted_goals_count = ROW_COUNT;
     END IF;
 
     -- 2. Purge user profile
     DELETE FROM public.profiles WHERE id = current_user_id;
+    GET DIAGNOSTICS deleted_profile_count = ROW_COUNT;
 
     -- 3. Purge user from auth.users (cascades sessions, refresh tokens, identities)
     DELETE FROM auth.users WHERE id = current_user_id;
+    GET DIAGNOSTICS deleted_auth_count = ROW_COUNT;
 
     RETURN jsonb_build_object(
         'success', true,
-        'message', 'User profile, transactions, and authentication record permanently deleted.'
+        'deleted_transactions', deleted_tx_count,
+        'deleted_savings_goals', deleted_goals_count,
+        'profile_deleted', deleted_profile_count > 0,
+        'auth_user_deleted', deleted_auth_count > 0,
+        'message', 'User profile, transactions, savings goals, and authentication record permanently deleted.'
     );
 END;
 $$;
