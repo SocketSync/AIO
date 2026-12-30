@@ -89,6 +89,19 @@
     }
     root.setAttribute('data-theme-mode', activeMode);
 
+    // Sync mobile Safari / Chrome browser chrome status bar color
+    try {
+      let meta = document.querySelector('meta[name="theme-color"]');
+      if (!meta && document.head) {
+        meta = document.createElement('meta');
+        meta.setAttribute('name', 'theme-color');
+        document.head.appendChild(meta);
+      }
+      if (meta) {
+        meta.setAttribute('content', dark ? '#0b0c10' : '#faf8ff');
+      }
+    } catch (_) {}
+
     if (activeMode === 'system') {
       attachSystemListener();
     } else {
@@ -218,7 +231,7 @@
       if (mode === 'system') {
         hintEl.textContent = `Following device appearance (${dark ? 'Dark' : 'Light'})`;
       } else if (mode === 'dark') {
-        hintEl.textContent = 'Eye-friendly midnight-slate theme';
+        hintEl.textContent = 'Obsidian graphite dark theme';
       } else {
         hintEl.textContent = 'Crisp soft-light appearance';
       }

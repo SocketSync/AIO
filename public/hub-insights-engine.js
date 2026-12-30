@@ -914,6 +914,7 @@
     const expEl = document.getElementById('monthlyAiExpense');
     const netEl = document.getElementById('monthlyAiNet');
     const topEl = document.getElementById('monthlyAiTopCat');
+    const topPillEl = document.getElementById('monthlyAiTopCatPill');
     const metaEl = document.getElementById('monthlyAiMeta');
     const loadEl = document.getElementById('monthlyAiLoading');
     const emptyEl = document.getElementById('monthlyAiEmpty');
@@ -929,6 +930,7 @@
     if (expEl) expEl.textContent = `-${curr} ${money(totalExpenses)}`;
     if (netEl) netEl.textContent = `${netSavings < 0 ? '-' : ''}${curr} ${money(Math.abs(netSavings))}`;
     if (topEl) topEl.textContent = topEntry ? topEntry[0] : '—';
+    if (topPillEl) topPillEl.classList.toggle('hidden', !topEntry);
 
     if (monthTx.length === 0) {
       if (loadEl) loadEl.classList.add('hidden');

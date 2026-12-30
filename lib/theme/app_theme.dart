@@ -38,13 +38,13 @@ class AppColors {
   static const Color borderNeutral = Color(0xFFE2E8F0);
   static const Color error = Color(0xFFBA1A1A);
 
-  // Unified Dark Mode palette tokens (Midnight-Slate, matching Web Portal)
-  static const Color darkCanvas = Color(0xFF0B1120);
-  static const Color darkCard = Color(0xFF131C31);
-  static const Color darkBorder = Color(0xFF1E293B);
-  static const Color darkSurfaceHigh = Color(0xFF1E293B);
-  static const Color darkTextPrimary = Color(0xFFF1F5F9);
-  static const Color darkTextMuted = Color(0xFF94A3B8);
+  // Unified Global Fintech Obsidian-Graphite Dark Mode palette (matching Web Portal)
+  static const Color darkCanvas = Color(0xFF0B0C10);
+  static const Color darkCard = Color(0xFF14151A);
+  static const Color darkBorder = Color(0xFF232530);
+  static const Color darkSurfaceHigh = Color(0xFF1C1E26);
+  static const Color darkTextPrimary = Color(0xFFF5F6FA);
+  static const Color darkTextMuted = Color(0xFF868C9E);
 }
 
 /// Material 3 theme configuration for the FinWise application.
@@ -223,25 +223,25 @@ class AppTheme {
     const darkCanvas = AppColors.darkCanvas;
     const darkCard = AppColors.darkCard;
     const darkBorder = AppColors.darkBorder;
-    const darkInputFill = Color(0xFF1E293B);
+    const darkInputFill = Color(0xFF101116);
 
     final darkInputTheme = InputDecorationTheme(
       filled: true,
       fillColor: darkInputFill,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       hintStyle: const TextStyle(color: AppColors.darkTextMuted),
-      labelStyle: const TextStyle(color: Color(0xFFCBD5E1)),
+      labelStyle: const TextStyle(color: Color(0xFFB8BDCB)),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(inputBorderRadius),
-        borderSide: const BorderSide(color: Color(0xFF334155)),
+        borderSide: const BorderSide(color: Color(0xFF2B2E3B)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(inputBorderRadius),
-        borderSide: const BorderSide(color: Color(0xFF334155)),
+        borderSide: const BorderSide(color: Color(0xFF2B2E3B)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(inputBorderRadius),
-        borderSide: const BorderSide(color: AppColors.primaryFixedDim, width: 1.5),
+        borderSide: const BorderSide(color: Color(0xFF60A5FA), width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(inputBorderRadius),
@@ -257,8 +257,8 @@ class AppTheme {
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
         brightness: Brightness.dark,
-        primary: AppColors.primaryFixedDim,
-        secondary: AppColors.secondaryFixed,
+        primary: const Color(0xFF60A5FA),
+        secondary: const Color(0xFF34D399),
         surface: darkCard,
       ),
       appBarTheme: const AppBarTheme(
@@ -278,28 +278,28 @@ class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: darkCard,
-        selectedColor: const Color(0xFF2563EB),
-        side: const BorderSide(color: Color(0xFF334155)),
+        backgroundColor: AppColors.darkSurfaceHigh,
+        selectedColor: const Color(0xFF2F6FED),
+        side: const BorderSide(color: darkBorder),
         labelStyle: const TextStyle(color: AppColors.darkTextPrimary, fontSize: 12),
         secondaryLabelStyle: const TextStyle(color: Colors.white, fontSize: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: Color(0xFF0F172A),
-        selectedItemColor: AppColors.primaryFixedDim,
+        backgroundColor: Color(0xFF0E1015),
+        selectedItemColor: Color(0xFF60A5FA),
         unselectedItemColor: AppColors.darkTextMuted,
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: darkCard,
+        backgroundColor: const Color(0xFF13141A),
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: darkBorder),
+          side: const BorderSide(color: Color(0xFF2A2D39)),
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: darkCard,
+        backgroundColor: Color(0xFF13141A),
         surfaceTintColor: Colors.transparent,
       ),
       dividerColor: darkBorder,
@@ -307,7 +307,7 @@ class AppTheme {
         ThemeData(brightness: Brightness.dark).textTheme,
       ).apply(
         bodyColor: AppColors.darkTextPrimary,
-        displayColor: const Color(0xFFF8FAFC),
+        displayColor: AppColors.darkTextPrimary,
         fontFamilyFallback: _fontFallback,
       ),
       inputDecorationTheme: darkInputTheme,

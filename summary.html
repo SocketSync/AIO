@@ -77,6 +77,7 @@
     body { height: auto; min-height: 100vh; overflow-x: clip; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
     .fw-shell { width: 100%; max-width: var(--fw-shell-max-width); margin: 0 auto; }
     .fw-bottom-nav { left: 50%; transform: translateX(-50%); width: 100%; max-width: var(--fw-shell-max-width); touch-action: pan-y; }
+    .fw-fab-anchor { left: 50%; transform: translateX(-50%); width: 100%; max-width: var(--fw-shell-max-width); }
     .fw-month-input { width: auto; min-width: 148px; padding-right: 4px; white-space: nowrap; }
     .fw-month-input::-webkit-calendar-picker-indicator { cursor: pointer; margin-left: 8px; padding: 2px; opacity: 0.75; flex-shrink: 0; }
     .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
@@ -91,7 +92,8 @@
       }
 
       .fw-shell,
-      .fw-bottom-nav {
+      .fw-bottom-nav,
+      .fw-fab-anchor {
         max-width: 100%;
       }
     }
@@ -102,7 +104,8 @@
       }
 
       .fw-shell,
-      .fw-bottom-nav {
+      .fw-bottom-nav,
+      .fw-fab-anchor {
         max-width: 880px;
       }
     }
@@ -113,8 +116,13 @@
       }
 
       .fw-shell,
-      .fw-bottom-nav {
+      .fw-bottom-nav,
+      .fw-fab-anchor {
         max-width: 1100px;
+      }
+
+      .fw-fab-anchor {
+        bottom: 1.5rem !important;
       }
 
       .fw-bottom-nav {
@@ -131,7 +139,7 @@
 <body class="bg-slate-100 flex flex-col items-center min-h-screen text-text-primary antialiased">
 
   <!-- Unified Responsive Shell Wrapper -->
-  <div class="fw-shell w-full max-w-[640px] mx-auto bg-surface min-h-screen flex flex-col shadow-2xl relative border-x border-border-neutral pb-28">
+  <div class="fw-shell w-full max-w-[640px] mx-auto bg-surface min-h-screen flex flex-col shadow-2xl relative border-x border-border-neutral pb-36">
 
     <!-- Top Status Banner -->
     <div class="bg-primary text-white text-xs px-4 py-2 flex items-center justify-between gap-2 font-medium z-50">
@@ -335,56 +343,37 @@
 
       </div><!-- END TAB 1: BUDGET & GOALS -->
 
-      <!-- TAB 2: INSIGHTS (AI Monthly Summary + Forecast + Behavioral Diagnostics + Ask FinWise Assistant + Category Breakdown + History) -->
+      <!-- TAB 2: INSIGHTS (Streamlined Flow: Compact AI Summary -> Breakdown -> Forecast -> Diagnostics -> Collapsible Export -> History) -->
       <div id="summary-tab-insights" class="hidden space-y-4">
 
-        <!-- AIO-230: AI MONTHLY FINANCIAL SUMMARY CARD -->
-        <section id="aiMonthlySummaryCard" class="bg-white dark:bg-[#131C31] rounded-2xl p-4 sm:p-5 shadow-sm border border-border-neutral dark:border-slate-800 space-y-3">
+        <!-- BLOCK 2: COMPACT AI MONTHLY SUMMARY -->
+        <section id="aiMonthlySummaryCard" class="bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined text-[20px]">summarize</span>
+              <div class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
               </div>
               <div class="min-w-0">
-                <h2 class="text-sm font-bold text-text-primary dark:text-slate-100 truncate">AI Monthly Financial Summary</h2>
-                <p id="monthlyAiMeta" class="text-[11px] text-text-muted dark:text-slate-400 truncate">Gemini Flash-Lite · Live monthly digest</p>
+                <h2 class="text-sm font-bold text-text-primary dark:text-slate-100 truncate">AI Monthly Summary</h2>
+                <p id="monthlyAiMeta" class="text-[11px] text-text-muted dark:text-slate-400 truncate">Gemini Flash-Lite · Live digest</p>
               </div>
             </div>
             <button id="monthlyAiRefreshBtn" type="button" onclick="FinWiseHubInsights.refreshMonthlySummary(true)"
               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-low dark:bg-slate-800 border border-border-neutral dark:border-slate-700 text-[11px] font-semibold text-text-muted dark:text-slate-200 hover:text-primary dark:hover:text-blue-300 transition-colors shrink-0 cursor-pointer">
-              <span id="monthlyAiRefreshIcon" class="material-symbols-outlined text-[15px]">auto_awesome</span>
+              <span id="monthlyAiRefreshIcon" class="material-symbols-outlined text-[14px]">refresh</span>
               <span>Refresh</span>
             </button>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div class="p-2.5 rounded-xl bg-surface-container-low dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800 min-w-0">
-              <span class="text-[10px] font-semibold text-text-muted dark:text-slate-400 block truncate">Income</span>
-              <span id="monthlyAiIncome" class="text-xs font-extrabold text-secondary dark:text-emerald-300 tabular-nums truncate block">+RM 0.00</span>
-            </div>
-            <div class="p-2.5 rounded-xl bg-surface-container-low dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800 min-w-0">
-              <span class="text-[10px] font-semibold text-text-muted dark:text-slate-400 block truncate">Expenses</span>
-              <span id="monthlyAiExpense" class="text-xs font-extrabold text-alert-coral dark:text-rose-300 tabular-nums truncate block">-RM 0.00</span>
-            </div>
-            <div class="p-2.5 rounded-xl bg-surface-container-low dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800 min-w-0">
-              <span class="text-[10px] font-semibold text-text-muted dark:text-slate-400 block truncate">Net Savings</span>
-              <span id="monthlyAiNet" class="text-xs font-extrabold text-primary dark:text-blue-300 tabular-nums truncate block">RM 0.00</span>
-            </div>
-            <div class="p-2.5 rounded-xl bg-surface-container-low dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800 min-w-0">
-              <span class="text-[10px] font-semibold text-text-muted dark:text-slate-400 block truncate">Top Category</span>
-              <span id="monthlyAiTopCat" class="text-xs font-extrabold text-text-primary dark:text-slate-100 truncate block">—</span>
-            </div>
-          </div>
-
-          <div id="monthlyAiLoading" class="hidden p-3 rounded-xl bg-surface-container-low dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 animate-pulse space-y-2">
-            <div class="h-3 w-40 rounded bg-slate-200 dark:bg-slate-700"></div>
+          <div id="monthlyAiLoading" class="hidden p-3 rounded-xl bg-surface-container-low dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 animate-pulse space-y-1.5">
+            <div class="h-3 w-36 rounded bg-slate-200 dark:bg-slate-700"></div>
             <div class="h-2.5 w-full rounded bg-slate-200/80 dark:bg-slate-800"></div>
             <div class="h-2.5 w-4/5 rounded bg-slate-200/80 dark:bg-slate-800"></div>
           </div>
 
-          <div id="monthlyAiEmpty" class="hidden p-3.5 rounded-xl bg-surface-container-low dark:bg-slate-900/60 border border-dashed border-slate-200 dark:border-slate-700 text-center space-y-1">
+          <div id="monthlyAiEmpty" class="hidden p-3 rounded-xl bg-surface-container-low dark:bg-slate-900/60 border border-dashed border-slate-200 dark:border-slate-700 text-center space-y-1">
             <p class="text-xs font-bold text-text-primary dark:text-slate-100">No transactions recorded for this month</p>
-            <p class="text-[11px] text-text-muted dark:text-slate-400">Record income or expenses to unlock your AI monthly financial summary.</p>
+            <p class="text-[11px] text-text-muted dark:text-slate-400">Record income or expenses to unlock your AI monthly insight.</p>
           </div>
 
           <div id="monthlyAiError" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 flex items-center justify-between gap-2">
@@ -394,13 +383,77 @@
           </div>
 
           <div id="monthlyAiBody" class="p-3.5 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/60 space-y-1.5">
-            <p id="monthlyAiHeadline" class="text-xs font-bold text-indigo-900 dark:text-indigo-200">Monthly Summary Ready</p>
-            <p id="monthlyAiNarrative" class="text-[11px] text-slate-700 dark:text-slate-200 leading-relaxed">Analyzing your monthly transactions...</p>
-            <p id="monthlyAiTip" class="text-[11px] font-semibold text-secondary dark:text-emerald-300 pt-1"></p>
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <p id="monthlyAiHeadline" class="text-xs font-bold text-indigo-900 dark:text-indigo-200">Monthly Summary Ready</p>
+              <span id="monthlyAiTopCatPill" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/90 dark:bg-slate-900/80 border border-indigo-200/80 dark:border-indigo-800/70 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300 max-w-full">
+                <span class="opacity-75">Top:</span>
+                <span id="monthlyAiTopCat" class="font-bold truncate max-w-[140px]">—</span>
+              </span>
+            </div>
+            <p id="monthlyAiNarrative" class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed line-clamp-3">Analyzing your monthly transactions...</p>
+            <p id="monthlyAiTip" class="text-[11px] font-semibold text-secondary dark:text-emerald-300 pt-0.5"></p>
+          </div>
+
+          <button type="button" onclick="openHubAiModal()"
+            class="w-full px-3 py-2 rounded-xl bg-surface-container-low/80 dark:bg-slate-900/60 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2 text-xs font-semibold text-primary dark:text-blue-300 transition-colors cursor-pointer">
+            <span class="inline-flex items-center gap-1.5 truncate">
+              <span class="material-symbols-outlined text-[16px] text-indigo-600 dark:text-indigo-300 shrink-0">forum</span>
+              <span class="truncate">Ask AI about this month</span>
+            </span>
+            <span class="material-symbols-outlined text-[16px] shrink-0">arrow_forward</span>
+          </button>
+        </section>
+
+        <!-- BLOCK 3: EXPENSES & INCOME BREAKDOWN (Clean Mobile Toggle + Breathable Side-by-Side on md+) -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2 px-0.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-text-muted dark:text-slate-400">Category Breakdown</h3>
+            <div class="md:hidden inline-flex items-center rounded-full bg-surface-container dark:bg-[#131C31] p-0.5 border border-border-neutral dark:border-slate-800 text-[11px] font-bold" role="tablist" aria-label="Breakdown type">
+              <button type="button" id="breakdownToggleExpenses" aria-selected="true" onclick="setBreakdownPanel('expenses')"
+                class="px-3 py-1 rounded-full bg-white dark:bg-blue-600 text-primary dark:text-white shadow-2xs transition-all cursor-pointer">Expenses</button>
+              <button type="button" id="breakdownToggleIncome" aria-selected="false" onclick="setBreakdownPanel('income')"
+                class="px-3 py-1 rounded-full text-text-muted dark:text-slate-300 hover:text-text-primary dark:hover:text-white transition-all cursor-pointer">Income</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <!-- EXPENSES BY CATEGORY -->
+            <div id="breakdownCardExpenses" class="md:block bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 space-y-3">
+              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="w-7 h-7 rounded-lg bg-alert-coral-subtle dark:bg-rose-950/60 flex items-center justify-center text-alert-coral dark:text-rose-300 shrink-0">
+                    <span class="material-symbols-outlined text-[18px]">pie_chart</span>
+                  </div>
+                  <h4 class="text-xs font-bold text-text-primary dark:text-slate-100 truncate">Expenses by Category</h4>
+                </div>
+                <span id="category-expense-total" class="text-xs font-bold text-alert-coral dark:text-rose-300 shrink-0 whitespace-nowrap tabular-nums">RM 0.00</span>
+              </div>
+
+              <div id="category-bars-container" class="space-y-3 pt-0.5">
+                <p class="text-xs text-text-muted dark:text-slate-400 text-center py-4">No expense records found for this period.</p>
+              </div>
+            </div>
+
+            <!-- INCOME SOURCES -->
+            <div id="breakdownCardIncome" class="hidden md:block bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 space-y-3">
+              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="w-7 h-7 rounded-lg bg-growth-mint-subtle dark:bg-emerald-950/60 flex items-center justify-center text-secondary dark:text-emerald-300 shrink-0">
+                    <span class="material-symbols-outlined text-[18px]">savings</span>
+                  </div>
+                  <h4 class="text-xs font-bold text-text-primary dark:text-slate-100 truncate">Income Sources</h4>
+                </div>
+                <span id="category-income-total" class="text-xs font-bold text-secondary dark:text-emerald-300 shrink-0 whitespace-nowrap tabular-nums">+RM 0.00</span>
+              </div>
+
+              <div id="income-bars-container" class="space-y-3 pt-0.5">
+                <p class="text-xs text-text-muted dark:text-slate-400 text-center py-4">No income records found for this period.</p>
+              </div>
+            </div>
           </div>
         </section>
 
-        <!-- CASH FLOW FORECAST CARD -->
+        <!-- BLOCK 4: CASH FLOW FORECAST CHART (3M / 6M) -->
         <section class="bg-white dark:bg-[#131C31] rounded-2xl p-4 sm:p-5 shadow-sm border border-border-neutral dark:border-slate-800 space-y-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
@@ -479,23 +532,26 @@
           </div>
         </section>
 
-        <!-- BEHAVIORAL DIAGNOSTIC CARDS (Full Titles, 1-col on Mobile, 3-col on md+) -->
-        <section class="space-y-3">
+        <!-- BLOCK 5: BEHAVIORAL DIAGNOSTICS (Horizontal Swipe Carousel on Mobile, 3-Col Grid on md+) -->
+        <section class="space-y-2.5">
           <div class="flex items-center justify-between gap-2 px-0.5">
-            <div>
-              <h3 class="text-xs font-extrabold uppercase tracking-wider text-text-muted dark:text-slate-400">Behavioral Diagnostics</h3>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-text-muted dark:text-slate-400">Behavioral Diagnostics</h3>
+                <span class="md:hidden text-[10px] font-semibold text-primary/80 dark:text-blue-300/80">Swipe →</span>
+              </div>
               <p id="diagnosticUpdatedLabel" class="text-[10px] text-text-muted dark:text-slate-400">Synced with live ledger</p>
             </div>
             <button type="button" onclick="FinWiseHubInsights.refreshDiagnostics()"
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-800 text-[11px] font-semibold text-text-muted dark:text-slate-300 hover:text-primary dark:hover:text-blue-300 transition-colors cursor-pointer">
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#131C31] border border-border-neutral dark:border-slate-800 text-[11px] font-semibold text-text-muted dark:text-slate-300 hover:text-primary dark:hover:text-blue-300 transition-colors cursor-pointer shrink-0">
               <span id="diagnosticRefreshIcon" class="material-symbols-outlined text-[15px]">refresh</span>
               <span>Refresh</span>
             </button>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="flex md:grid md:grid-cols-3 gap-3 overflow-x-auto snap-x snap-mandatory pb-1.5 -mx-1 px-1 no-scrollbar">
             <!-- Card 1: Spending Behavior Habit -->
-            <article class="bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 flex flex-col justify-between gap-3">
+            <article class="min-w-[84%] sm:min-w-[70%] md:min-w-0 snap-start shrink-0 bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 flex flex-col justify-between gap-3">
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <span class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
@@ -516,7 +572,7 @@
             </article>
 
             <!-- Card 2: Cash Flow & Recurring Health -->
-            <article class="bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 flex flex-col justify-between gap-3">
+            <article class="min-w-[84%] sm:min-w-[70%] md:min-w-0 snap-start shrink-0 bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 flex flex-col justify-between gap-3">
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <span class="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-primary dark:text-blue-300 flex items-center justify-center shrink-0">
@@ -534,7 +590,7 @@
             </article>
 
             <!-- Card 3: Savings Goal Progress -->
-            <article class="bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 flex flex-col justify-between gap-3">
+            <article class="min-w-[84%] sm:min-w-[70%] md:min-w-0 snap-start shrink-0 bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 flex flex-col justify-between gap-3">
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <span class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-secondary dark:text-emerald-300 flex items-center justify-center shrink-0">
@@ -562,145 +618,41 @@
           </div>
         </section>
 
-        <!-- ORIGINAL MULTILINGUAL ASK FINWISE ASSISTANT (Directly Below Behavioral Diagnostics) -->
-        <section id="askFinWiseCard" class="scroll-mt-20 bg-white dark:bg-[#131C31] rounded-2xl shadow-sm border border-border-neutral dark:border-slate-800 flex flex-col overflow-hidden">
-          <!-- Chat Header -->
-          <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+        <!-- COLLAPSIBLE EXPORT / CUSTOM REPORT ACCORDION (Default Collapsed) -->
+        <section class="bg-white dark:bg-[#131C31] rounded-2xl shadow-sm border border-border-neutral dark:border-slate-800 overflow-hidden">
+          <button id="exportReportToggleBtn" type="button" aria-expanded="false" aria-controls="exportReportBody" onclick="toggleExportReportAccordion()"
+            class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors cursor-pointer">
             <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-primary text-white flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
+              <div class="w-8 h-8 rounded-xl bg-surface-container-low dark:bg-slate-800 text-primary dark:text-blue-300 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]">file_save</span>
               </div>
               <div class="min-w-0">
-                <h2 class="text-xs sm:text-sm font-bold text-text-primary dark:text-slate-100 truncate">Ask FinWise Assistant</h2>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span id="hubChatEngineBadge" class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-300">Powered by Gemini</span>
-                  <span class="text-[10px] text-text-muted dark:text-slate-400">· EN / 中文 / BM / 한국어 / DE / ไทย</span>
-                </div>
+                <h3 class="text-xs sm:text-[13px] font-bold text-text-primary dark:text-slate-100 truncate">Export / Custom Report</h3>
+                <p class="text-[11px] text-text-muted dark:text-slate-400 truncate">Custom date range &amp; CSV download</p>
               </div>
             </div>
-            <button id="hubChatClearBtn" type="button" onclick="FinWiseHubInsights.clearChat()"
-              class="hidden px-2.5 py-1 rounded-lg text-[11px] font-semibold text-text-muted dark:text-slate-300 hover:text-alert-coral hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer shrink-0">
-              Clear
-            </button>
-          </div>
+            <span id="exportReportChevron" class="material-symbols-outlined text-[20px] text-text-muted dark:text-slate-400 transition-transform duration-200 shrink-0">expand_more</span>
+          </button>
 
-          <!-- Quick Prompt Chips -->
-          <div class="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800/80 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            <button type="button" onclick="FinWiseHubInsights.sendQuickPrompt('Can I afford a RM 250 dinner tonight based on my budget?')"
-              class="px-2.5 py-1 rounded-full bg-surface-container-low dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-text-primary dark:text-slate-200 hover:border-primary dark:hover:border-blue-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer">
-              Can I afford RM 250?
-            </button>
-            <button type="button" onclick="FinWiseHubInsights.sendQuickPrompt('Analyze my top spending category this month and suggest ways to save.')"
-              class="px-2.5 py-1 rounded-full bg-surface-container-low dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-text-primary dark:text-slate-200 hover:border-primary dark:hover:border-blue-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer">
-              Top spending tips
-            </button>
-            <button type="button" onclick="FinWiseHubInsights.sendQuickPrompt('我这个月的预算还剩多少？还能省多少钱？')"
-              class="px-2.5 py-1 rounded-full bg-surface-container-low dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-text-primary dark:text-slate-200 hover:border-primary dark:hover:border-blue-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer">
-              本月预算分析
-            </button>
-            <button type="button" onclick="FinWiseHubInsights.sendQuickPrompt('How much do I need to save monthly to hit my goals on time?')"
-              class="px-2.5 py-1 rounded-full bg-surface-container-low dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-text-primary dark:text-slate-200 hover:border-primary dark:hover:border-blue-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer">
-              Savings pace check
-            </button>
-          </div>
-
-          <!-- Scrollable Chat Thread -->
-          <div class="max-h-[360px] overflow-y-auto px-4 py-3.5 space-y-3">
-            <div id="hubChatEmptyState" class="py-4 px-3 rounded-xl bg-surface-container-low/70 dark:bg-slate-900/60 border border-dashed border-slate-200 dark:border-slate-700/80 text-center">
-              <p class="text-xs font-bold text-text-primary dark:text-slate-100">Multilingual Live Financial Advisor</p>
-              <p class="text-[11px] text-text-muted dark:text-slate-400 mt-1 leading-relaxed">
-                Chat naturally in <span class="font-semibold text-text-primary dark:text-slate-200">EN · 中文 · BM · 한국어 · DE · ไทย</span> or code-switch freely — synced with your live balance, caps &amp; goals.
-              </p>
-            </div>
-
-            <div id="hubChatMessages" class="space-y-3"></div>
-
-            <div id="hubChatLoadingRow" class="hidden flex justify-start">
-              <div class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl rounded-tl-md bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700">
-                <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce"></span>
-                <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce" style="animation-delay:0.15s"></span>
-                <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce" style="animation-delay:0.3s"></span>
-              </div>
-            </div>
-
-            <div id="hubChatErrorRow" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 flex items-center justify-between gap-2">
-              <p id="hubChatErrorText" class="text-[11px] font-semibold text-rose-700 dark:text-rose-300 flex-1"></p>
-              <button id="hubChatRetryBtn" type="button" onclick="FinWiseHubInsights.retryLastQuery()"
-                class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold hover:bg-rose-700 transition-colors shrink-0 cursor-pointer">
-                Retry
+          <div id="exportReportBody" class="hidden px-4 pb-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+            <div id="reportDateRangeMount"></div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+              <span id="reportRangeTxCount" class="font-semibold text-text-muted dark:text-slate-400">0 transactions in selected range</span>
+              <button type="button" onclick="exportDateRangeReport()"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 dark:bg-blue-950/70 text-primary dark:text-blue-300 font-bold hover:bg-primary/15 transition-colors cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-[15px]">download</span>
+                <span>Export Range CSV</span>
               </button>
             </div>
           </div>
-
-          <!-- Chat Input Bar -->
-          <div class="p-3 border-t border-slate-100 dark:border-slate-800 bg-surface-container-low/60 dark:bg-slate-900/60">
-            <form id="hubChatForm" onsubmit="FinWiseHubInsights.handleChatSubmit(event)" class="flex items-center gap-2">
-              <input id="hubChatInput" type="text" autocomplete="off" placeholder="Ask anything about your budget, meals, or goals..."
-                class="flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-text-primary dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-primary dark:focus:border-blue-500 focus:ring-2 focus:ring-primary/15">
-              <button id="hubChatSubmitBtn" type="submit" aria-label="Send message"
-                class="h-10 px-3.5 rounded-xl bg-primary dark:bg-blue-600 text-white text-xs font-bold hover:bg-primary-container dark:hover:bg-blue-500 transition-colors flex items-center justify-center gap-1 shrink-0 cursor-pointer">
-                <span class="material-symbols-outlined text-[18px]">send</span>
-              </button>
-            </form>
-            <p class="text-[10px] text-text-muted dark:text-slate-400 mt-1.5 text-center">Powered by live ledger context · AI responses are informational.</p>
-          </div>
         </section>
 
-        <!-- AIO-237: REUSABLE REPORT DATE-RANGE FILTER BAR -->
-        <section class="bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 space-y-2.5">
-          <div id="reportDateRangeMount"></div>
-          <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
-            <span id="reportRangeTxCount" class="font-semibold text-text-muted dark:text-slate-400">0 transactions in selected range</span>
-            <button type="button" onclick="exportDateRangeReport()"
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 dark:bg-blue-950/70 text-primary dark:text-blue-300 font-bold hover:bg-primary/15 transition-colors cursor-pointer">
-              <span class="material-symbols-outlined text-[15px]">download</span>
-              <span>Export Range CSV</span>
-            </button>
-          </div>
-        </section>
-
-        <!-- CATEGORY & INCOME BREAKDOWN (Compact Side-by-Side on Tablet/Desktop) -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          <!-- EXPENSES BY CATEGORY BREAKDOWN -->
-          <div class="bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 space-y-3">
-            <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-              <div class="flex items-center gap-2 min-w-0">
-                <div class="w-7 h-7 rounded-lg bg-alert-coral-subtle dark:bg-rose-950/60 flex items-center justify-center text-alert-coral dark:text-rose-300 shrink-0">
-                  <span class="material-symbols-outlined text-[18px]">pie_chart</span>
-                </div>
-                <h3 class="text-xs font-bold text-text-primary dark:text-slate-100 truncate">Expenses by Category</h3>
-              </div>
-              <span id="category-expense-total" class="text-xs font-bold text-alert-coral dark:text-rose-300 shrink-0 whitespace-nowrap tabular-nums">RM 0.00</span>
-            </div>
-
-            <div id="category-bars-container" class="space-y-3 pt-1">
-              <p class="text-xs text-text-muted dark:text-slate-400 text-center py-4">No expense records found for this period.</p>
-            </div>
-          </div>
-
-          <!-- INCOME SOURCES BREAKDOWN -->
-          <div class="bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 space-y-3">
-            <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-              <div class="flex items-center gap-2 min-w-0">
-                <div class="w-7 h-7 rounded-lg bg-growth-mint-subtle dark:bg-emerald-950/60 flex items-center justify-center text-secondary dark:text-emerald-300 shrink-0">
-                  <span class="material-symbols-outlined text-[18px]">savings</span>
-                </div>
-                <h3 class="text-xs font-bold text-text-primary dark:text-slate-100 truncate">Income Sources</h3>
-              </div>
-              <span id="category-income-total" class="text-xs font-bold text-secondary dark:text-emerald-300 shrink-0 whitespace-nowrap tabular-nums">+RM 0.00</span>
-            </div>
-
-            <div id="income-bars-container" class="space-y-3 pt-1">
-              <p class="text-xs text-text-muted dark:text-slate-400 text-center py-4">No income records found for this period.</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- VIEW ALL TRANSACTIONS BUTTON -->
-        <div class="pt-1 pb-2">
-          <button onclick="window.location.href='transactions.html'" class="w-full py-3 px-4 rounded-xl border border-primary dark:border-blue-500/70 text-primary dark:text-blue-300 font-bold text-xs hover:bg-primary/5 dark:hover:bg-blue-950/40 transition-all flex items-center justify-center gap-2">
+        <!-- SINGLE VIEW ALL TRANSACTIONS CTA (Comfortable Clearance Above Bottom Nav) -->
+        <div class="pt-1 pb-6">
+          <button type="button" onclick="window.location.href='transactions.html'"
+            class="w-full py-3 px-4 rounded-xl border border-primary dark:border-blue-500/70 text-primary dark:text-blue-300 font-bold text-xs hover:bg-primary/5 dark:hover:bg-blue-950/40 transition-all flex items-center justify-center gap-2 cursor-pointer">
             <span class="material-symbols-outlined text-[18px]">receipt_long</span>
-            <span>View All Transactions History</span>
+            <span>View All Transactions</span>
           </button>
         </div>
 
@@ -735,6 +687,108 @@
       </div>
     </nav>
 
+  </div>
+
+  <!-- Bottom-Right Floating Quick AI Button (Strictly Anchored Inside App Shell) -->
+  <div class="fw-fab-anchor pointer-events-none fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-40 px-4 flex justify-end">
+    <button type="button" id="hubAiFAB" onclick="openHubAiModal()" aria-label="Open Quick AI Assistant" title="Quick AI Assistant"
+      class="pointer-events-auto h-11 px-4 rounded-full bg-gradient-to-br from-primary to-indigo-600 dark:from-blue-600 dark:to-indigo-600 text-white shadow-lg shadow-primary/25 hover:shadow-xl hover:brightness-110 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer border border-white/20">
+      <span class="material-symbols-outlined text-[18px] text-white shrink-0" aria-hidden="true">auto_awesome</span>
+      <span class="text-xs font-bold tracking-tight whitespace-nowrap">Quick AI</span>
+    </button>
+  </div>
+
+  <!-- Slide-Up Ask FinWise Assistant Modal (Single Non-Intrusive Entry Point) -->
+  <div id="hubAiChatModal" class="hidden pointer-events-none fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-[2px] sm:p-4"
+    role="dialog" aria-modal="true" aria-labelledby="hubAiChatTitle" onclick="if(event.target === this) closeHubAiModal()">
+    <div class="w-full max-w-[600px] max-h-[85vh] bg-white dark:bg-[#131C31] rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+      <!-- Chat Header -->
+      <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-primary text-white flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
+          </div>
+          <div class="min-w-0">
+            <h2 id="hubAiChatTitle" class="text-xs sm:text-sm font-bold text-text-primary dark:text-slate-100 truncate">Ask FinWise Assistant</h2>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="hubChatEngineBadge" class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-300">Powered by Gemini</span>
+              <span class="text-[10px] text-text-muted dark:text-slate-400">· EN / 中文 / BM / 한국어 / DE / ไทย</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="hubChatClearBtn" type="button" onclick="FinWiseHubInsights.clearChat()"
+            class="hidden px-2.5 py-1 rounded-lg text-[11px] font-semibold text-text-muted dark:text-slate-300 hover:text-alert-coral hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer">
+            Clear
+          </button>
+          <button type="button" onclick="closeHubAiModal()" aria-label="Close AI Assistant"
+            class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted dark:text-slate-300 hover:bg-surface-container dark:hover:bg-slate-800 transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Prompt Chips -->
+      <div class="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800/80 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+        <button type="button" onclick="FinWiseHubInsights.sendQuickPrompt('Can I afford a RM 250 dinner tonight based on my budget?')"
+          class="px-2.5 py-1 rounded-full bg-surface-container-low dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-text-primary dark:text-slate-200 hover:border-primary dark:hover:border-blue-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer">
+          Can I afford RM 250?
+        </button>
+        <button type="button" onclick="FinWiseHubInsights.sendQuickPrompt('Analyze my top spending category this month and suggest ways to save.')"
+          class="px-2.5 py-1 rounded-full bg-surface-container-low dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-text-primary dark:text-slate-200 hover:border-primary dark:hover:border-blue-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer">
+          Top spending tips
+        </button>
+        <button type="button" onclick="FinWiseHubInsights.sendQuickPrompt('我这个月的预算还剩多少？还能省多少钱？')"
+          class="px-2.5 py-1 rounded-full bg-surface-container-low dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-text-primary dark:text-slate-200 hover:border-primary dark:hover:border-blue-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer">
+          本月预算分析
+        </button>
+        <button type="button" onclick="FinWiseHubInsights.sendQuickPrompt('How much do I need to save monthly to hit my goals on time?')"
+          class="px-2.5 py-1 rounded-full bg-surface-container-low dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-text-primary dark:text-slate-200 hover:border-primary dark:hover:border-blue-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer">
+          Savings pace check
+        </button>
+      </div>
+
+      <!-- Scrollable Chat Thread -->
+      <div class="flex-1 min-h-[200px] max-h-[48vh] overflow-y-auto px-4 py-3.5 space-y-3">
+        <div id="hubChatEmptyState" class="py-4 px-3 rounded-xl bg-surface-container-low/70 dark:bg-slate-900/60 border border-dashed border-slate-200 dark:border-slate-700/80 text-center">
+          <p class="text-xs font-bold text-text-primary dark:text-slate-100">Multilingual Live Financial Advisor</p>
+          <p class="text-[11px] text-text-muted dark:text-slate-400 mt-1 leading-relaxed">
+            Chat naturally in <span class="font-semibold text-text-primary dark:text-slate-200">EN · 中文 · BM · 한국어 · DE · ไทย</span> or code-switch freely — synced with your live balance, caps &amp; goals.
+          </p>
+        </div>
+
+        <div id="hubChatMessages" class="space-y-3"></div>
+
+        <div id="hubChatLoadingRow" class="hidden flex justify-start">
+          <div class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl rounded-tl-md bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700">
+            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce" style="animation-delay:0.15s"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce" style="animation-delay:0.3s"></span>
+          </div>
+        </div>
+
+        <div id="hubChatErrorRow" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 flex items-center justify-between gap-2">
+          <p id="hubChatErrorText" class="text-[11px] font-semibold text-rose-700 dark:text-rose-300 flex-1"></p>
+          <button id="hubChatRetryBtn" type="button" onclick="FinWiseHubInsights.retryLastQuery()"
+            class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold hover:bg-rose-700 transition-colors shrink-0 cursor-pointer">
+            Retry
+          </button>
+        </div>
+      </div>
+
+      <!-- Chat Input Bar -->
+      <div class="p-3 pb-[calc(0.9rem+env(safe-area-inset-bottom,0px))] sm:pb-3 border-t border-slate-100 dark:border-slate-800 bg-surface-container-low/60 dark:bg-slate-900/60 shrink-0">
+        <form id="hubChatForm" onsubmit="FinWiseHubInsights.handleChatSubmit(event)" class="flex items-center gap-2">
+          <input id="hubChatInput" type="text" autocomplete="off" placeholder="Ask anything about your budget, meals, or goals..."
+            class="flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-text-primary dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-primary dark:focus:border-blue-500 focus:ring-2 focus:ring-primary/15">
+          <button id="hubChatSubmitBtn" type="submit" aria-label="Send message"
+            class="h-10 px-3.5 rounded-xl bg-primary dark:bg-blue-600 text-white text-xs font-bold hover:bg-primary-container dark:hover:bg-blue-500 transition-colors flex items-center justify-center gap-1 shrink-0 cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]">send</span>
+          </button>
+        </form>
+        <p class="text-[10px] text-text-muted dark:text-slate-400 mt-1.5 text-center">Powered by live ledger context · AI responses are informational.</p>
+      </div>
+    </div>
   </div>
 
   <div id="goalModal" class="hidden fixed inset-0 z-[100] items-end sm:items-center justify-center bg-slate-950/65 sm:p-4 backdrop-blur-sm" onclick="if(event.target === this) closeGoalModal()">
@@ -1204,10 +1258,67 @@
       }
       if (wantsChatAnchor) {
         setTimeout(() => {
-          document.getElementById('askFinWiseCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          openHubAiModal();
         }, 60);
       }
     }
+
+    function openHubAiModal() {
+      const modal = document.getElementById('hubAiChatModal');
+      if (!modal) return;
+      modal.classList.remove('hidden', 'pointer-events-none');
+      modal.classList.add('pointer-events-auto');
+      setTimeout(() => {
+        document.getElementById('hubChatInput')?.focus();
+      }, 60);
+    }
+
+    function closeHubAiModal() {
+      const modal = document.getElementById('hubAiChatModal');
+      if (!modal) return;
+      modal.classList.add('hidden', 'pointer-events-none');
+      modal.classList.remove('pointer-events-auto');
+    }
+
+    function setBreakdownPanel(mode) {
+      const isIncome = mode === 'income';
+      const expCard = document.getElementById('breakdownCardExpenses');
+      const incCard = document.getElementById('breakdownCardIncome');
+      const expBtn = document.getElementById('breakdownToggleExpenses');
+      const incBtn = document.getElementById('breakdownToggleIncome');
+      const activeCls = 'px-3 py-1 rounded-full bg-white dark:bg-blue-600 text-primary dark:text-white shadow-2xs transition-all cursor-pointer';
+      const idleCls = 'px-3 py-1 rounded-full text-text-muted dark:text-slate-300 hover:text-text-primary dark:hover:text-white transition-all cursor-pointer';
+      if (expCard) expCard.classList.toggle('hidden', isIncome);
+      if (incCard) incCard.classList.toggle('hidden', !isIncome);
+      if (expBtn) {
+        expBtn.setAttribute('aria-selected', String(!isIncome));
+        expBtn.className = !isIncome ? activeCls : idleCls;
+      }
+      if (incBtn) {
+        incBtn.setAttribute('aria-selected', String(isIncome));
+        incBtn.className = isIncome ? activeCls : idleCls;
+      }
+    }
+
+    function toggleExportReportAccordion(forceState) {
+      const body = document.getElementById('exportReportBody');
+      const btn = document.getElementById('exportReportToggleBtn');
+      const chevron = document.getElementById('exportReportChevron');
+      if (!body || !btn) return;
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : body.classList.contains('hidden');
+      body.classList.toggle('hidden', !shouldOpen);
+      btn.setAttribute('aria-expanded', String(shouldOpen));
+      if (chevron) chevron.classList.toggle('rotate-180', shouldOpen);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const aiModal = document.getElementById('hubAiChatModal');
+        if (aiModal && !aiModal.classList.contains('hidden')) {
+          closeHubAiModal();
+        }
+      }
+    });
 
     function resolveInitialHubTabFromHash() {
       const h = (window.location.hash || '').toLowerCase().replace(/^#/, '');
