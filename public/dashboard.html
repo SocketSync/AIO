@@ -21,6 +21,8 @@
   <script src="category-picker.js"></script>
   <script src="account-picker.js?v=20261216c"></script>
   <script src="split-bill.js"></script>
+  <script src="trip-groups.js"></script>
+  <script src="split-offset.js"></script>
   <link rel="stylesheet" href="css/finwise-theme.css">
   <script src="theme-manager.js"></script>
   <script id="tailwind-config">
@@ -847,6 +849,22 @@
           <option value="income">Income</option>
         </select>
 
+        <!-- Note (Single-line merchant / title — placed above Date so you know what you're calculating) + MY Smart Match Badge + Char Counter -->
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <label class="block text-xs font-semibold text-text-muted" for="transactionDescription">Note / Merchant</label>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="mySmartMatchBadge"
+              class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-700/60 text-[10px] font-bold text-primary dark:text-indigo-300 whitespace-nowrap">
+              🇲🇾 MY Smart Match
+            </span>
+            <span id="noteCharCounter" class="text-[10px] text-slate-400 font-medium">0 / 140</span>
+          </div>
+        </div>
+        <input id="transactionDescription"
+          oninput="detectMySmartMerchant(this.value); updateNoteCharCounter()"
+          class="w-full rounded-xl border border-slate-300 p-2.5 text-sm mb-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all"
+          maxlength="140" placeholder="e.g. Dinner, Sushi Mentai, AirAsia Flight">
+
         <!-- Date (MM/DD/YYYY) -->
         <div class="w-full min-w-0 mb-3">
           <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionDate">Date <span class="font-normal text-slate-400">(MM/DD/YYYY)</span></label>
@@ -858,14 +876,24 @@
           <p id="transactionDateError" class="hidden text-[11px] font-semibold text-alert-coral mt-1"></p>
         </div>
 
-        <!-- Amount (AIO-160: Auto-focus + inline validation hint) -->
+        <!-- Amount (with built-in calculation support) -->
         <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionAmount">Amount (<span
-            id="formAmountCurrencyLabel">RM</span>) <span class="text-rose-500">*</span></label>
+            id="formAmountCurrencyLabel">RM</span>) <span class="text-rose-500">*</span> <span class="text-[10px] font-normal text-slate-400">· supports calculation</span></label>
         <div class="relative flex items-center mb-1">
           <span id="formAmountCurrencyPrefix" class="absolute left-3 text-sm font-bold text-text-muted">RM</span>
           <input id="transactionAmount"
             class="w-full rounded-xl border border-slate-300 pl-11 pr-3 py-2.5 text-base font-bold outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all"
-            type="number" min="0.01" step="0.01" required placeholder="0.00" oninput="validateTransactionAmountHint()">
+            type="text" inputmode="decimal" autocomplete="off" required placeholder="0.00"
+            oninput="validateTransactionAmountHint(); refreshDashSplitUI();"
+            onkeydown="handleDashAmountKeydown(event)"
+            onblur="applyDashAmountFormula({ silent: true })">
+        </div>
+        <div id="dashAmountCalcPreview" class="hidden mb-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50/80 border border-indigo-100 flex items-center justify-between gap-2 text-[11px]">
+          <span id="dashAmountCalcText" class="font-bold text-primary tabular-nums truncate"></span>
+          <button type="button" id="dashAmountCalcApply" onclick="applyDashAmountFormula({ silent: false })"
+            class="px-2 py-0.5 rounded bg-primary text-white text-[10px] font-bold hover:bg-primary-container shrink-0 transition-colors">
+            Apply
+          </button>
         </div>
         <p id="amountValidationHint" class="text-[11px] text-slate-400 mb-3.5 leading-tight">Enter an amount greater than 0.00</p>
 
@@ -890,21 +918,107 @@
           <span class="material-symbols-outlined text-slate-400 text-[18px] shrink-0">expand_more</span>
         </button>
 
-        <!-- Note (Single-line merchant / title) + MY Smart Match Badge + Char Counter -->
-        <div class="flex items-center justify-between gap-2 mb-1">
-          <label class="block text-xs font-semibold text-text-muted" for="transactionDescription">Note / Merchant</label>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <span id="mySmartMatchBadge"
-              class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-700/60 text-[10px] font-bold text-primary dark:text-indigo-300 whitespace-nowrap">
-              🇲🇾 MY Smart Match
-            </span>
-            <span id="noteCharCounter" class="text-[10px] text-slate-400 font-medium">0 / 140</span>
+        <!-- Trip Group (Optional, Expense only) -->
+        <div id="dash-trip-group-wrap" class="mb-3">
+          <label class="block text-xs font-semibold text-text-muted mb-1" for="dash-trip-id">
+            Trip Group <span class="font-normal text-slate-400">(Optional — shows in both)</span>
+          </label>
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1 min-w-0">
+              <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-primary text-[17px] pointer-events-none">flight_takeoff</span>
+              <select id="dash-trip-id"
+                class="w-full pl-9 pr-7 py-2.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary appearance-none truncate">
+                <option value="">None (Regular Expense)</option>
+              </select>
+              <span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-text-muted text-[17px] pointer-events-none">expand_more</span>
+            </div>
+            <button type="button" onclick="openDashTripCreateModal()"
+              class="px-3 py-2.5 rounded-lg border border-indigo-200 bg-indigo-50/70 text-primary hover:bg-indigo-100 text-xs font-bold whitespace-nowrap shrink-0 transition-colors">
+              + New
+            </button>
           </div>
         </div>
-        <input id="transactionDescription"
-          oninput="detectMySmartMerchant(this.value); updateNoteCharCounter()"
-          class="w-full rounded-xl border border-slate-300 p-2.5 text-sm mb-3.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all"
-          maxlength="140" placeholder="e.g. Jaya Grocer, ZUS, Petronas, TNB">
+
+        <!-- Lightweight Split / Payback Offset (Optional, Expense only, collapsed by default) -->
+        <div id="dash-split-wrap" class="mb-3 rounded-xl border border-slate-200 bg-surface-container-low/50 overflow-hidden">
+          <button type="button" onclick="toggleDashSplitExpanded()"
+            class="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-surface-container/60 transition-colors">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="material-symbols-outlined text-secondary text-[18px] shrink-0">call_split</span>
+              <span class="text-xs font-bold text-text-primary truncate">Split / Payback</span>
+              <span class="text-[10px] text-text-muted font-medium truncate">(Optional)</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="dash-split-status-badge"
+                class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface-container text-text-muted whitespace-nowrap">Off</span>
+              <span id="dash-split-chevron" class="material-symbols-outlined text-text-muted text-[18px] transition-transform">expand_more</span>
+            </div>
+          </button>
+
+          <div id="dash-split-panel" class="hidden px-3 pb-3 pt-2 border-t border-slate-200/80 space-y-3 bg-white">
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" id="dash-split-mode-payback" onclick="setDashSplitMode('payback')"
+                class="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-primary text-white transition-colors">
+                Payback (Paid − Back)
+              </button>
+              <button type="button" id="dash-split-mode-equal" onclick="setDashSplitMode('equal')"
+                class="py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-surface-container text-text-muted hover:text-text-primary transition-colors">
+                Equal Split (÷ People)
+              </button>
+            </div>
+
+            <div id="dash-split-equal-panel" class="hidden space-y-2 rounded-xl bg-surface-container-low p-2.5 border border-slate-200/70">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-[11px] font-bold text-text-primary">Split evenly among</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="setDashSplitPeople(2)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-text-primary hover:border-primary">2</button>
+                  <button type="button" onclick="setDashSplitPeople(3)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-text-primary hover:border-primary">3</button>
+                  <button type="button" onclick="setDashSplitPeople(4)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-text-primary hover:border-primary">4</button>
+                  <button type="button" onclick="setDashSplitPeople(6)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-text-primary hover:border-primary">6</button>
+                  <button type="button" onclick="setDashSplitPeople(8)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-text-primary hover:border-primary">8</button>
+                  <input id="dash-split-people" type="number" min="2" max="99" value="2"
+                    oninput="setDashSplitPeople(this.value, { keepInput: true })"
+                    class="w-12 h-7 px-1.5 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-center text-text-primary outline-none focus:border-primary">
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2 flex-wrap text-[11px]">
+                <span id="dash-split-equal-summary" class="font-semibold text-slate-700">Each: RM 0.00</span>
+                <button type="button" onclick="useDashEqualShareAsAmount()"
+                  class="px-2 py-1 rounded-lg bg-white border border-primary/40 text-primary hover:bg-indigo-50 text-[10px] font-bold transition-colors whitespace-nowrap">
+                  Use my share as Amount
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-semibold text-text-muted" for="dash-split-received-input">
+                Received back <span class="text-[10px] font-normal text-slate-400">(supports calculation, Enter to add)</span>
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input id="dash-split-received-input" type="text" inputmode="decimal" autocomplete="off"
+                  placeholder="0.00"
+                  oninput="updateDashSplitReceivedPreview()"
+                  onkeydown="handleDashSplitReceivedKeydown(event)"
+                  class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-text-primary outline-none focus:border-secondary">
+                <button type="button" onclick="addDashSplitReceivedEntry()"
+                  class="px-3 py-2 rounded-xl bg-secondary text-white text-xs font-bold hover:opacity-95 shrink-0 transition-all">
+                  Add
+                </button>
+              </div>
+              <p id="dash-split-received-preview" class="hidden text-[10px] font-semibold px-1"></p>
+            </div>
+
+            <div id="dash-split-entries-list" class="flex flex-wrap gap-1.5"></div>
+
+            <div class="rounded-lg bg-emerald-50/80 border border-emerald-200/80 px-2.5 py-2 flex items-center justify-between gap-2 text-[11px]">
+              <span id="dash-split-net-summary" class="font-bold text-emerald-900">Paid RM 0.00 − Back RM 0.00 = Net RM 0.00</span>
+              <button type="button" onclick="clearDashSplitDraft()"
+                class="text-[10px] font-bold text-text-muted hover:text-alert-coral shrink-0">
+                Clear
+              </button>
+            </div>
+          </div>
+        </div>
 
         <!-- Description (Multi-line details / receipt items) -->
         <label class="block text-xs font-semibold text-text-muted mb-1" for="transactionDetails">Description</label>
@@ -2705,8 +2819,18 @@
                 receipt_items: resolveReceiptItemsForRow(row)
               };
             });
+            const dashSyncTasks = [];
+            if (window.FinWiseTripGroups && typeof FinWiseTripGroups.syncFromSupabase === 'function') {
+              FinWiseTripGroups.configureCloud(supabaseClient, userId);
+              dashSyncTasks.push(FinWiseTripGroups.syncFromSupabase(supabaseClient, userId));
+            }
+            if (window.FinWiseSplitOffset && typeof FinWiseSplitOffset.syncFromSupabase === 'function') {
+              FinWiseSplitOffset.configureCloud(supabaseClient, userId);
+              dashSyncTasks.push(FinWiseSplitOffset.syncFromSupabase(supabaseClient, userId));
+            }
+            if (dashSyncTasks.length > 0) await Promise.all(dashSyncTasks);
             const nextSnapshot = JSON.stringify(
-              nextTransactions.map(t => `${t.id}|${t.type}|${t.amount}|${t.date}|${t.description}|${t.category}|${t.account_name || ''}|${t.account_type || ''}|${(t.receipt_items || []).length}`)
+              nextTransactions.map(t => `${t.id}|${t.type}|${getDashEffectiveAmount(t)}|${t.date}|${t.description}|${t.category}|${t.account_name || ''}|${t.account_type || ''}|${(t.receipt_items || []).length}|${window.FinWiseTripGroups ? (FinWiseTripGroups.resolveTripIdForTx(t) || '') : ''}`)
             );
             transactions = nextTransactions;
             persistLocalTransactions();
@@ -3293,13 +3417,18 @@
     }
 
     function updateCategoryOptions(selected = "") {
+      const txType = document.getElementById('transactionType')?.value || 'expense';
       if (window.FinWiseCategoryPicker) {
         FinWiseCategoryPicker.renderDisplay({
           inputId: 'transactionCategory',
           displayId: 'dashboardCategoryDisplay',
-          getType: () => document.getElementById('transactionType')?.value || 'expense'
+          getType: () => txType
         }, selected);
       }
+      const tripWrap = document.getElementById('dash-trip-group-wrap');
+      if (tripWrap) tripWrap.classList.toggle('hidden', txType !== 'expense');
+      const splitWrap = document.getElementById('dash-split-wrap');
+      if (splitWrap) splitWrap.classList.toggle('hidden', txType !== 'expense');
     }
 
     function openTransactionDialog(id = null) {
@@ -3337,8 +3466,30 @@
         dateEl.value = record ? record.date : todayStr;
       }
       validateDashboardTxDate();
-      document.getElementById("transactionAmount").value = record ? record.amount : "";
+      document.getElementById("transactionAmount").value = record ? Number(record.amount).toFixed(2) : "";
       document.getElementById("transactionDescription").value = record ? sanitizeAccountTag(record.description) : "";
+
+      const defaultTripId = (record && window.FinWiseTripGroups)
+        ? (FinWiseTripGroups.resolveTripIdForTx(record) || '')
+        : '';
+      populateDashTripSelect(defaultTripId);
+
+      const existingSplit = (record && window.FinWiseSplitOffset)
+        ? FinWiseSplitOffset.getRecordForTx(record)
+        : null;
+      dashSplitDraft = existingSplit
+        ? {
+            mode: existingSplit.mode === 'equal' ? 'equal' : 'payback',
+            peopleCount: existingSplit.peopleCount || 2,
+            entries: Array.isArray(existingSplit.entries) ? existingSplit.entries.map(e => ({ ...e })) : []
+          }
+        : { mode: 'payback', peopleCount: 2, entries: [] };
+      const dashSplitInputEl = document.getElementById('dash-split-received-input');
+      if (dashSplitInputEl) dashSplitInputEl.value = '';
+      setDashSplitExpanded(false);
+      updateDashSplitReceivedPreview();
+      refreshDashSplitUI();
+
       populateDashboardBankOptions();
       if (window.FinWiseAccountPicker) {
         const resolvedEditAcc = record
@@ -3362,10 +3513,10 @@
       validateTransactionAmountHint();
       updateNoteCharCounter();
       requestAnimationFrame(() => {
-        const amtInput = document.getElementById("transactionAmount");
-        if (amtInput) {
-          amtInput.focus();
-          if (amtInput.value) amtInput.select();
+        const descInput = document.getElementById("transactionDescription");
+        if (descInput) {
+          descInput.focus();
+          if (descInput.value) descInput.select();
         }
       });
     }
@@ -3373,14 +3524,51 @@
     function validateTransactionAmountHint() {
       const input = document.getElementById("transactionAmount");
       const hint = document.getElementById("amountValidationHint");
+      const wrap = document.getElementById("dashAmountCalcPreview");
+      const textEl = document.getElementById("dashAmountCalcText");
+      const applyBtn = document.getElementById("dashAmountCalcApply");
       if (!input || !hint) return;
       const raw = input.value.trim();
-      const val = Number(raw);
+      const curr = localStorage.getItem('finwise_currency') || 'RM';
+
       if (!raw) {
         hint.textContent = "Enter an amount greater than 0.00";
         hint.className = "text-[11px] text-slate-400 mb-3.5 leading-tight";
         input.classList.remove("border-rose-400");
-      } else if (!Number.isFinite(val) || val <= 0) {
+        if (wrap) wrap.classList.add("hidden");
+        return;
+      }
+
+      if (window.FinWiseSplitOffset) {
+        const res = FinWiseSplitOffset.evaluateExpression(raw);
+        if (!res.ok) {
+          hint.textContent = res.error;
+          hint.className = "text-[11px] text-rose-600 font-semibold mb-3.5 leading-tight";
+          input.classList.add("border-rose-400");
+          if (wrap) wrap.classList.add("hidden");
+          return;
+        }
+        if (res.hasOperator && wrap && textEl) {
+          textEl.textContent = `= ${curr} ${money(res.value)}`;
+          if (applyBtn) applyBtn.classList.remove("hidden");
+          wrap.classList.remove("hidden");
+        } else if (wrap) {
+          wrap.classList.add("hidden");
+        }
+        if (res.value <= 0) {
+          hint.textContent = "Amount must be greater than 0.00";
+          hint.className = "text-[11px] text-rose-600 font-semibold mb-3.5 leading-tight";
+          input.classList.add("border-rose-400");
+        } else {
+          hint.textContent = res.hasOperator ? `Formula ready: ${curr} ${money(res.value)}` : "Looks good";
+          hint.className = "text-[11px] text-emerald-600 font-semibold mb-3.5 leading-tight";
+          input.classList.remove("border-rose-400");
+        }
+        return;
+      }
+
+      const val = Number(raw);
+      if (!Number.isFinite(val) || val <= 0) {
         hint.textContent = "Amount must be greater than 0.00";
         hint.className = "text-[11px] text-rose-600 font-semibold mb-3.5 leading-tight";
         input.classList.add("border-rose-400");
@@ -3388,6 +3576,247 @@
         hint.textContent = "Looks good";
         hint.className = "text-[11px] text-emerald-600 font-semibold mb-3.5 leading-tight";
         input.classList.remove("border-rose-400");
+      }
+    }
+
+    // --- DASHBOARD TRIP GROUP & SPLIT / PAYBACK CONTROLLERS ---
+    let dashSplitExpanded = false;
+    let dashSplitDraft = { mode: 'payback', peopleCount: 2, entries: [] };
+
+    function getDashEffectiveAmount(tx) {
+      if (window.FinWiseSplitOffset && typeof FinWiseSplitOffset.getEffectiveExpenseAmount === 'function') {
+        return FinWiseSplitOffset.getEffectiveExpenseAmount(tx);
+      }
+      return Number(tx && tx.amount) || 0;
+    }
+
+    function getDashEvaluatedAmount() {
+      const raw = (document.getElementById('transactionAmount')?.value || '').trim();
+      if (!raw) return 0;
+      if (window.FinWiseSplitOffset) {
+        const res = FinWiseSplitOffset.evaluateExpression(raw);
+        return res.ok ? Math.max(0, res.value) : 0;
+      }
+      const num = parseFloat(raw);
+      return Number.isFinite(num) && num > 0 ? num : 0;
+    }
+
+    function handleDashAmountKeydown(event) {
+      if (event.key !== 'Enter') return;
+      const raw = (document.getElementById('transactionAmount')?.value || '').trim();
+      if (!raw || !window.FinWiseSplitOffset) return;
+      const res = FinWiseSplitOffset.evaluateExpression(raw);
+      if (res.ok && res.hasOperator) {
+        event.preventDefault();
+        applyDashAmountFormula({ silent: false });
+      }
+    }
+
+    function applyDashAmountFormula(opts = {}) {
+      const input = document.getElementById('transactionAmount');
+      if (!input || !window.FinWiseSplitOffset) return;
+      const raw = input.value.trim();
+      if (!raw) return;
+      const res = FinWiseSplitOffset.evaluateExpression(raw);
+      if (res.ok && res.hasOperator) {
+        input.value = res.value.toFixed(2);
+        validateTransactionAmountHint();
+        refreshDashSplitUI();
+      } else if (!res.ok && !opts.silent && window.FWFeedback) {
+        FWFeedback.showToast({ message: res.error, type: 'error' });
+      }
+    }
+
+    function populateDashTripSelect(selectedTripId = '') {
+      const sel = document.getElementById('dash-trip-id');
+      if (!sel || !window.FinWiseTripGroups) return;
+      const trips = FinWiseTripGroups.getTrips();
+      sel.innerHTML = `<option value="">None (Regular Expense)</option>` + trips.map(t =>
+        `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`
+      ).join('');
+      sel.value = selectedTripId && trips.some(t => t.id === selectedTripId) ? selectedTripId : '';
+    }
+
+    function openDashTripCreateModal() {
+      const name = prompt('Enter new Trip Group name (e.g. Japan27):');
+      if (!name || !name.trim() || !window.FinWiseTripGroups) return;
+      try {
+        const trip = FinWiseTripGroups.createTrip({ name: name.trim() });
+        populateDashTripSelect(trip.id);
+        if (window.FWFeedback) {
+          FWFeedback.showToast({ message: `Trip "${trip.name}" created!`, type: 'success' });
+        }
+      } catch (err) {
+        if (window.FWFeedback) FWFeedback.showToast({ message: err.message, type: 'error' });
+      }
+    }
+
+    function setDashSplitExpanded(expanded) {
+      dashSplitExpanded = Boolean(expanded);
+      const panel = document.getElementById('dash-split-panel');
+      const chev = document.getElementById('dash-split-chevron');
+      if (panel) panel.classList.toggle('hidden', !dashSplitExpanded);
+      if (chev) chev.style.transform = dashSplitExpanded ? 'rotate(180deg)' : '';
+    }
+
+    function toggleDashSplitExpanded() {
+      setDashSplitExpanded(!dashSplitExpanded);
+      if (dashSplitExpanded) refreshDashSplitUI();
+    }
+
+    function setDashSplitMode(mode) {
+      dashSplitDraft.mode = mode === 'equal' ? 'equal' : 'payback';
+      if (dashSplitDraft.mode === 'equal' && (!dashSplitDraft.peopleCount || dashSplitDraft.peopleCount < 2)) {
+        dashSplitDraft.peopleCount = 2;
+      }
+      refreshDashSplitUI();
+    }
+
+    function setDashSplitPeople(val, opts = {}) {
+      const n = Math.min(99, Math.max(2, parseInt(val, 10) || 2));
+      dashSplitDraft.peopleCount = n;
+      const input = document.getElementById('dash-split-people');
+      if (input && !opts.keepInput) input.value = String(n);
+      refreshDashSplitUI();
+    }
+
+    function useDashEqualShareAsAmount() {
+      const total = getDashEvaluatedAmount();
+      const people = Math.max(2, parseInt(dashSplitDraft.peopleCount, 10) || 2);
+      if (total <= 0) {
+        if (window.FWFeedback) FWFeedback.showToast({ message: 'Enter the bill amount first.', type: 'error' });
+        return;
+      }
+      const share = Math.round((total / people) * 100) / 100;
+      document.getElementById('transactionAmount').value = share.toFixed(2);
+      dashSplitDraft = { mode: 'payback', peopleCount: 2, entries: [] };
+      validateTransactionAmountHint();
+      refreshDashSplitUI();
+      if (window.FWFeedback) {
+        const curr = localStorage.getItem('finwise_currency') || 'RM';
+        FWFeedback.showToast({ message: `Amount set to your share (${curr} ${money(share)}).`, type: 'success' });
+      }
+    }
+
+    function updateDashSplitReceivedPreview() {
+      const preview = document.getElementById('dash-split-received-preview');
+      const raw = (document.getElementById('dash-split-received-input')?.value || '').trim();
+      if (!preview || !window.FinWiseSplitOffset) return;
+      if (!raw) {
+        preview.classList.add('hidden');
+        return;
+      }
+      const res = FinWiseSplitOffset.parsePaybackEntries(raw);
+      if (res.ok) {
+        const curr = localStorage.getItem('finwise_currency') || 'RM';
+        const detail = res.entries.length > 1
+          ? `${res.entries.length} entries (${res.entries.map(e => money(e.amount)).join(' + ')})`
+          : (res.entries[0].expr || 'Press Enter or Add');
+        preview.className = 'text-[10px] font-semibold px-1 text-secondary';
+        preview.textContent = `Will add ${curr} ${money(res.total)} · ${detail}`;
+        preview.classList.remove('hidden');
+      } else {
+        preview.className = 'text-[10px] font-semibold px-1 text-alert-coral';
+        preview.textContent = res.error;
+        preview.classList.remove('hidden');
+      }
+    }
+
+    function handleDashSplitReceivedKeydown(event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        addDashSplitReceivedEntry();
+      }
+    }
+
+    function addDashSplitReceivedEntry() {
+      const input = document.getElementById('dash-split-received-input');
+      if (!input || !window.FinWiseSplitOffset) return;
+      const raw = input.value.trim();
+      if (!raw) return;
+      const res = FinWiseSplitOffset.parsePaybackEntries(raw);
+      if (!res.ok) {
+        if (window.FWFeedback) FWFeedback.showToast({ message: res.error, type: 'error' });
+        return;
+      }
+      dashSplitDraft.entries = dashSplitDraft.entries.concat(res.entries);
+      input.value = '';
+      updateDashSplitReceivedPreview();
+      refreshDashSplitUI();
+    }
+
+    function removeDashSplitEntry(index) {
+      dashSplitDraft.entries.splice(index, 1);
+      refreshDashSplitUI();
+    }
+
+    function clearDashSplitDraft() {
+      dashSplitDraft = { mode: 'payback', peopleCount: 2, entries: [] };
+      const input = document.getElementById('dash-split-received-input');
+      if (input) input.value = '';
+      updateDashSplitReceivedPreview();
+      refreshDashSplitUI();
+    }
+
+    function refreshDashSplitUI() {
+      const curr = localStorage.getItem('finwise_currency') || 'RM';
+      const paid = getDashEvaluatedAmount();
+      const isEqual = dashSplitDraft.mode === 'equal';
+      const people = Math.max(2, parseInt(dashSplitDraft.peopleCount, 10) || 2);
+      const received = dashSplitDraft.entries.reduce((s, e) => Math.round((s + Number(e.amount)) * 100) / 100, 0);
+      const net = Math.round(Math.max(0, paid - received) * 100) / 100;
+
+      const btnPayback = document.getElementById('dash-split-mode-payback');
+      const btnEqual = document.getElementById('dash-split-mode-equal');
+      const equalPanel = document.getElementById('dash-split-equal-panel');
+      if (btnPayback && btnEqual) {
+        btnPayback.className = !isEqual
+          ? 'py-1.5 px-2 rounded-lg text-[11px] font-bold bg-primary text-white transition-colors'
+          : 'py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-surface-container text-text-muted hover:text-text-primary transition-colors';
+        btnEqual.className = isEqual
+          ? 'py-1.5 px-2 rounded-lg text-[11px] font-bold bg-primary text-white transition-colors'
+          : 'py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-surface-container text-text-muted hover:text-text-primary transition-colors';
+      }
+      if (equalPanel) equalPanel.classList.toggle('hidden', !isEqual);
+
+      const peopleInput = document.getElementById('dash-split-people');
+      if (peopleInput && document.activeElement !== peopleInput) peopleInput.value = String(people);
+
+      const equalSummaryEl = document.getElementById('dash-split-equal-summary');
+      if (equalSummaryEl) {
+        const each = Math.round((paid / people) * 100) / 100;
+        const othersOwe = Math.round(Math.max(0, paid - each) * 100) / 100;
+        equalSummaryEl.textContent = `Each: ${curr} ${money(each)} · Friends owe: ${curr} ${money(othersOwe)}`;
+      }
+
+      const listEl = document.getElementById('dash-split-entries-list');
+      if (listEl) {
+        listEl.innerHTML = dashSplitDraft.entries.map((e, idx) => `
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-secondary text-[11px] font-bold">
+            <span>+${curr} ${money(e.amount)}</span>
+            ${e.expr ? `<span class="text-[10px] font-medium text-emerald-700">(${escapeHtml(e.expr)})</span>` : ''}
+            <button type="button" onclick="removeDashSplitEntry(${idx})" class="text-emerald-700 hover:text-alert-coral leading-none font-extrabold ml-0.5">×</button>
+          </span>
+        `).join('');
+      }
+
+      const netSummaryEl = document.getElementById('dash-split-net-summary');
+      if (netSummaryEl) {
+        netSummaryEl.textContent = `Paid ${curr} ${money(paid)} − Back ${curr} ${money(received)} = Net ${curr} ${money(net)}`;
+      }
+
+      const badge = document.getElementById('dash-split-status-badge');
+      if (badge) {
+        if (received > 0) {
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-secondary whitespace-nowrap';
+          badge.textContent = `Net ${curr} ${money(net)}`;
+        } else if (isEqual) {
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-primary whitespace-nowrap';
+          badge.textContent = `÷${people}`;
+        } else {
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-surface-container text-text-muted whitespace-nowrap';
+          badge.textContent = 'Off';
+        }
       }
     }
 
@@ -4320,7 +4749,20 @@
         document.getElementById("transactionDate")?.focus();
         return;
       }
-      const amount = Number(document.getElementById("transactionAmount").value);
+      const rawAmountText = (document.getElementById("transactionAmount").value || "").trim();
+      let amount = Number(rawAmountText);
+      if (window.FinWiseSplitOffset) {
+        const evalRes = FinWiseSplitOffset.evaluateExpression(rawAmountText);
+        if (!evalRes.ok) {
+          FWFeedback.showToast({
+            message: evalRes.error || 'Please enter a valid amount or calculation.',
+            type: 'error'
+          });
+          return;
+        }
+        amount = evalRes.value;
+        document.getElementById("transactionAmount").value = amount.toFixed(2);
+      }
       if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000) {
         FWFeedback.showToast({
           message: 'Please enter a valid positive numeric amount (greater than 0).',
@@ -4331,6 +4773,25 @@
 
       const rawType = (document.getElementById("transactionType").value || "").toLowerCase().trim();
       const type = (rawType === "income" || rawType === "expense") ? rawType : "expense";
+      const selectedTripId = type === "expense" ? (document.getElementById("dash-trip-id")?.value || "") : "";
+      if (type === "expense" && window.FinWiseSplitOffset) {
+        const pendingDashSplit = (document.getElementById("dash-split-received-input")?.value || "").trim();
+        if (pendingDashSplit) {
+          const parsedPending = FinWiseSplitOffset.parsePaybackEntries(pendingDashSplit);
+          if (!parsedPending.ok) {
+            FWFeedback.showToast({ message: parsedPending.error, type: 'error' });
+            return;
+          }
+          dashSplitDraft.entries = dashSplitDraft.entries.concat(parsedPending.entries);
+        }
+      }
+      const splitDraftToSave = (type === "expense" && (dashSplitDraft.mode === "equal" || dashSplitDraft.entries.length > 0))
+        ? {
+            mode: dashSplitDraft.mode,
+            peopleCount: dashSplitDraft.peopleCount,
+            entries: dashSplitDraft.entries.map(e => ({ ...e }))
+          }
+        : null;
       const category = (document.getElementById("transactionCategory").value || "Other Expenses").replace(/[<>]/g, "").trim();
       const existingRecord = editingTransactionId ? transactions.find(t => t.id === editingTransactionId) : null;
       const existingAcc = (existingRecord && window.FinWiseAccountPicker)
@@ -4505,6 +4966,49 @@
             if (window.FinWiseAccountPicker) {
               FinWiseAccountPicker.cacheTxAccount(data[0].id, description, dateStr, accountName, accountType);
             }
+            const savedRef = {
+              id: data[0].id,
+              description: description,
+              amount: roundedAmount,
+              date: dateStr.slice(0, 10),
+              type: type
+            };
+            if (window.FinWiseTripGroups) {
+              if (selectedTripId && type === "expense") {
+                FinWiseTripGroups.linkTransaction(savedRef, selectedTripId);
+              } else if (oldId) {
+                FinWiseTripGroups.unlinkTransaction(savedRef);
+              }
+            }
+            if (window.FinWiseSplitOffset) {
+              if (splitDraftToSave) {
+                FinWiseSplitOffset.saveRecordForTx(savedRef, splitDraftToSave);
+              } else if (oldId) {
+                FinWiseSplitOffset.removeRecordForTx(savedRef);
+              }
+            }
+          } else {
+            const fallbackRef = {
+              id: oldId || '',
+              description: description,
+              amount: roundedAmount,
+              date: dateStr.slice(0, 10),
+              type: type
+            };
+            if (window.FinWiseTripGroups) {
+              if (selectedTripId && type === "expense") {
+                FinWiseTripGroups.linkTransaction(fallbackRef, selectedTripId);
+              } else if (oldId) {
+                FinWiseTripGroups.unlinkTransaction(fallbackRef);
+              }
+            }
+            if (window.FinWiseSplitOffset) {
+              if (splitDraftToSave) {
+                FinWiseSplitOffset.saveRecordForTx(fallbackRef, splitDraftToSave);
+              } else if (oldId) {
+                FinWiseSplitOffset.removeRecordForTx(fallbackRef);
+              }
+            }
           }
         } catch (e) {
           console.warn("Supabase transaction save error:", e);
@@ -4528,6 +5032,7 @@
       if (!confirm("Are you sure you want to delete this transaction?")) return;
 
       const userId = await getAuthenticatedUserId();
+      const existingTx = transactions.find(t => String(t.id) === String(id));
 
       if (supabaseClient && isValidUUID(id)) {
         try {
@@ -4535,6 +5040,13 @@
         } catch (e) {
           console.warn("Supabase delete notice:", e);
         }
+      }
+
+      if (window.FinWiseTripGroups) {
+        FinWiseTripGroups.unlinkTransaction(existingTx || id);
+      }
+      if (window.FinWiseSplitOffset) {
+        FinWiseSplitOffset.removeRecordForTx(existingTx || id);
       }
 
       // Force Cloud Refresh immediately to re-render confirmed database state
@@ -4547,7 +5059,7 @@
       if (currEl) currEl.textContent = curr;
 
       const income = transactions.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
-      const expenses = transactions.filter(t => t.type === "expense").reduce((s, t) => s + Number(t.amount), 0);
+      const expenses = transactions.filter(t => t.type === "expense").reduce((s, t) => s + getDashEffectiveAmount(t), 0);
       const net = income - expenses;
 
       document.getElementById("balanceValue").textContent = balanceIsHidden ? "••••••••" : money(net);
@@ -4568,7 +5080,7 @@
       const monthStr = currentMonth();
       const monthRecords = transactions.filter(t => t.date && t.date.slice(0, 7) === monthStr);
       const mIncome = monthRecords.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
-      const mExpenses = monthRecords.filter(t => t.type === "expense").reduce((s, t) => s + Number(t.amount), 0);
+      const mExpenses = monthRecords.filter(t => t.type === "expense").reduce((s, t) => s + getDashEffectiveAmount(t), 0);
 
       document.getElementById("monthlyTitle").textContent = new Date(monthStr + "-01T12:00:00").toLocaleDateString("en", { month: "long", year: "numeric" });
       document.getElementById("monthlyIncome").textContent = curr + " " + money(mIncome);
@@ -4578,7 +5090,7 @@
       // Category chart
       const grouped = {};
       monthRecords.filter(t => t.type === "expense").forEach(t => {
-        grouped[t.category] = (grouped[t.category] || 0) + Number(t.amount);
+        grouped[t.category] = (grouped[t.category] || 0) + getDashEffectiveAmount(t);
       });
       const catEntries = Object.entries(grouped).sort((a, b) => b[1] - a[1]);
       const maxAmt = catEntries.length ? catEntries[0][1] : 0;
@@ -4612,10 +5124,16 @@
           ? FinWiseCategoryPicker.findCategory(item.type, item.category)
           : null;
         const catEmoji = (catObj && catObj.emoji) ? catObj.emoji : (item.type === 'income' ? '💰' : '🧾');
+        const dashTripId = (item.type !== 'income' && window.FinWiseTripGroups) ? FinWiseTripGroups.resolveTripIdForTx(item) : null;
+        const dashTrip = dashTripId ? FinWiseTripGroups.getTripById(dashTripId) : null;
+        const dashSplit = (item.type !== 'income' && window.FinWiseSplitOffset)
+          ? FinWiseSplitOffset.computeTxNetSummary(item)
+          : { paidAmount: Number(item.amount), receivedTotal: 0, netAmount: Number(item.amount) };
+        const displayAmount = item.type === "income" ? Number(item.amount) : dashSplit.netAmount;
         return `
         <div class="transition-colors">
           <div class="flex items-start justify-between gap-2.5 px-3 py-3 hover:bg-slate-50 transition-colors">
-            <div ${hasItems ? `id="trigger-${escapeHtml(rowKey)}" role="button" tabindex="0" aria-expanded="${isOpen}" aria-controls="acc-${escapeHtml(rowKey)}" aria-label="Transaction ${escapeHtml(cleanDesc)}, ${escapeHtml(item.category)}, ${curr} ${money(item.amount)}. Receipt details" onclick="toggleReceiptAccordion('${escapeHtml(rowKey)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleReceiptAccordion('${escapeHtml(rowKey)}')}" class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer"` : 'class="flex items-start gap-2.5 min-w-0 flex-1"'}>
+            <div ${hasItems ? `id="trigger-${escapeHtml(rowKey)}" role="button" tabindex="0" aria-expanded="${isOpen}" aria-controls="acc-${escapeHtml(rowKey)}" aria-label="Transaction ${escapeHtml(cleanDesc)}, ${escapeHtml(item.category)}, ${curr} ${money(displayAmount)}. Receipt details" onclick="toggleReceiptAccordion('${escapeHtml(rowKey)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleReceiptAccordion('${escapeHtml(rowKey)}')}" class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer"` : 'class="flex items-start gap-2.5 min-w-0 flex-1"'}>
               <div aria-hidden="true" class="w-9 h-9 rounded-xl ${item.type === 'income' ? 'bg-emerald-50' : 'bg-slate-100/90'} flex items-center justify-center shrink-0 text-base leading-none mt-0.5">
                 ${escapeHtml(catEmoji)}
               </div>
@@ -4637,6 +5155,8 @@
                 ` : ''}
                 <div class="flex items-center gap-1.5 text-[10px] text-text-muted mt-1 flex-wrap">
                   <span class="truncate">${escapeHtml(item.category)}</span>
+                  ${dashTrip ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-indigo-50 text-primary border border-indigo-200 font-bold"><span class="material-symbols-outlined text-[11px]">flight_takeoff</span>${escapeHtml(dashTrip.name)}</span>` : ''}
+                  ${dashSplit.receivedTotal > 0 ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-50 text-secondary border border-emerald-200 font-bold">Back ${curr} ${money(dashSplit.receivedTotal)}</span>` : ''}
                   ${accPill ? `<span aria-hidden="true">•</span>${accPill}` : ''}
                   <span aria-hidden="true">•</span>
                   <span class="whitespace-nowrap">${escapeHtml(item.date)}</span>
@@ -4645,8 +5165,9 @@
             </div>
             <div class="flex flex-col items-end gap-1 shrink-0">
               <span class="whitespace-nowrap tabular-nums text-xs font-bold ${item.type === "income" ? "text-secondary" : "text-alert-coral"}">
-                ${item.type === "income" ? "+" : "−"}${curr} ${money(item.amount)}
+                ${item.type === "income" ? "+" : "−"}${curr} ${money(displayAmount)}
               </span>
+              ${(item.type !== "income" && dashSplit.receivedTotal > 0) ? `<span class="text-[10px] text-text-muted font-medium whitespace-nowrap tabular-nums">Paid ${curr} ${money(dashSplit.paidAmount)}</span>` : ''}
               <div class="flex items-center gap-1">
                 ${item.type !== "income" ? `
                   <button type="button" aria-label="Split bill" title="Split Bill"

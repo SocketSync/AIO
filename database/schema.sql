@@ -242,7 +242,19 @@ BEGIN
         RAISE EXCEPTION 'Demo account profile cannot be deleted. The demo account is strictly reserved for testing input and output transactions.';
     END IF;
 
-    -- 1. Purge all transactions and savings goals belonging to this user
+    -- 1. Purge all trip groups, split offsets, transactions, and savings goals belonging to this user
+    IF to_regclass('public.trip_group_transactions') IS NOT NULL THEN
+        EXECUTE 'DELETE FROM public.trip_group_transactions WHERE user_id = $1' USING current_user_id;
+    END IF;
+
+    IF to_regclass('public.trip_groups') IS NOT NULL THEN
+        EXECUTE 'DELETE FROM public.trip_groups WHERE user_id = $1' USING current_user_id;
+    END IF;
+
+    IF to_regclass('public.transaction_split_offsets') IS NOT NULL THEN
+        EXECUTE 'DELETE FROM public.transaction_split_offsets WHERE user_id = $1' USING current_user_id;
+    END IF;
+
     DELETE FROM public.transactions WHERE user_id = current_user_id;
     GET DIAGNOSTICS deleted_tx_count = ROW_COUNT;
 
