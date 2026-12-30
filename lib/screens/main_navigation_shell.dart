@@ -44,19 +44,30 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final scaffoldBg = theme.scaffoldBackgroundColor;
+    final navBg = isDark
+        ? const Color(0xFF0F172A).withValues(alpha: 0.96)
+        : AppColors.surface.withValues(alpha: 0.95);
+    final navBorder = isDark ? const Color(0xFF1E293B) : AppColors.borderNeutral;
+
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _pages,
+      backgroundColor: scaffoldBg,
+      body: ColoredBox(
+        color: scaffoldBg,
+        child: IndexedStack(
+          index: _currentIndex,
+          children: _pages,
+        ),
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.95),
-          border: const Border(top: BorderSide(color: AppColors.borderNeutral, width: 0.8)),
+          color: navBg,
+          border: Border(top: BorderSide(color: navBorder, width: 0.8)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
+              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
               blurRadius: 10,
               offset: const Offset(0, -2),
             ),
@@ -159,6 +170,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     required String label,
   }) {
     final isSelected = _currentIndex == index;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeColor = isDark ? AppColors.primaryFixedDim : AppColors.primary;
+    final inactiveColor = isDark ? const Color(0xFF94A3B8) : AppColors.textMuted;
     return Semantics(
       button: true,
       selected: isSelected,
@@ -176,7 +190,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               Icon(
                 icon,
                 size: 22,
-                color: isSelected ? AppColors.primary : AppColors.textMuted,
+                color: isSelected ? activeColor : inactiveColor,
               ),
               const SizedBox(height: 3),
               Text(
@@ -187,7 +201,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                  color: isSelected ? AppColors.primary : AppColors.textMuted,
+                  color: isSelected ? activeColor : inactiveColor,
                 ),
               ),
             ],

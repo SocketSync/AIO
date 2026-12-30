@@ -10,6 +10,7 @@ import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ai_purchase_insight_card.dart';
+import '../widgets/formatted_ai_text.dart';
 import '../widgets/responsive_page_container.dart';
 
 class InsightsScreen extends StatefulWidget {
@@ -242,7 +243,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final pillSurplusText = '${surplusPrefix}RM ${fmtCompact.format(predictedSurplus.abs().round())}';
 
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         automaticallyImplyLeading: false,
         title: Row(
@@ -843,14 +846,20 @@ class _InsightsScreenState extends State<InsightsScreen> {
               ),
               const SizedBox(height: 10),
 
-              // AI Response Box
+              // AI Response Box (Formatted Markdown/HTML-stripped + CJK/Emoji safe)
               if (_aiResponse != null) ...[
                 Container(
                   padding: const EdgeInsets.all(AppTheme.cardPadding),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryFixedDim.withValues(alpha: 0.2),
+                    color: isDark
+                        ? const Color(0xFF131C31)
+                        : AppColors.primaryFixedDim.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+                    border: Border.all(
+                      color: isDark
+                          ? const Color(0xFF334155)
+                          : AppColors.primary.withValues(alpha: 0.2),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -858,17 +867,25 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Expanded(
+                          Expanded(
                             child: Row(
                               children: [
-                                Icon(Icons.smart_toy, size: 16, color: AppColors.primary),
-                                SizedBox(width: 6),
+                                Icon(
+                                  Icons.smart_toy,
+                                  size: 16,
+                                  color: isDark ? AppColors.primaryFixedDim : AppColors.primary,
+                                ),
+                                const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
                                     'FinWise Live Response',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: isDark ? AppColors.primaryFixedDim : AppColors.primary,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -876,7 +893,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
                           ),
                           const SizedBox(width: 8),
                           IconButton(
-                            icon: const Icon(Icons.close, size: 16, color: AppColors.textMuted),
+                            icon: Icon(
+                              Icons.close,
+                              size: 16,
+                              color: isDark ? const Color(0xFF94A3B8) : AppColors.textMuted,
+                            ),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
                             onPressed: () => setState(() => _aiResponse = null),
@@ -884,9 +905,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Text(
-                        _aiResponse!,
-                        style: const TextStyle(fontSize: 13, color: AppColors.onSurface, height: 1.4),
+                      FormattedAiText(
+                        text: _aiResponse!,
+                        baseStyle: TextStyle(
+                          fontSize: 13,
+                          color: isDark ? const Color(0xFFE2E8F0) : AppColors.onSurface,
+                          height: 1.45,
+                        ),
                       ),
                     ],
                   ),
@@ -897,12 +922,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
               // Rounded Input Pill with Circular Dark-Blue Sparkle Submit Button
               Container(
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLowest,
+                  color: isDark ? const Color(0xFF131C31) : AppColors.surfaceContainerLowest,
                   borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: AppColors.borderNeutral),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF334155) : AppColors.borderNeutral,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
+                      color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
@@ -992,9 +1019,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
     required String description,
     required Widget footer,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(AppTheme.cardPadding),
-      decoration: AppTheme.cardDecoration(),
+      decoration: AppTheme.cardDecoration(
+        color: isDark ? const Color(0xFF131C31) : AppColors.surfaceContainerLowest,
+        borderColor: isDark ? const Color(0xFF1E293B) : AppColors.borderNeutral,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1020,10 +1051,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            title,
-                            maxLines: 1,
+                            TextSanitizer.toPlainText(title),
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -1041,9 +1076,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       ],
                     ),
                     const SizedBox(height: 5),
-                    Text(
-                      description,
-                      style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant, height: 1.38),
+                    FormattedAiText(
+                      text: description,
+                      baseStyle: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? const Color(0xFFCBD5E1) : AppColors.onSurfaceVariant,
+                        height: 1.38,
+                      ),
                     ),
                   ],
                 ),
@@ -1063,22 +1102,32 @@ class _InsightsScreenState extends State<InsightsScreen> {
     Color color, {
     required VoidCallback onTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
-          color: AppColors.surfaceContainerLowest,
+          color: isDark ? const Color(0xFF131C31) : AppColors.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.borderNeutral),
+          border: Border.all(
+            color: isDark ? const Color(0xFF334155) : AppColors.borderNeutral,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 14, color: color),
             const SizedBox(width: 6),
-            Text(text, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.onSurface)),
+            Text(
+              text,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: isDark ? const Color(0xFFE2E8F0) : AppColors.onSurface,
+              ),
+            ),
           ],
         ),
       ),

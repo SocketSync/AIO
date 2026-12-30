@@ -111,6 +111,13 @@
       touch-action: pan-y;
     }
 
+    .fw-fab-anchor {
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: var(--fw-shell-max-width);
+    }
+
     .fw-month-input {
       width: auto;
       min-width: 118px;
@@ -194,7 +201,8 @@
       }
 
       .fw-shell,
-      .fw-bottom-nav {
+      .fw-bottom-nav,
+      .fw-fab-anchor {
         max-width: 100%;
       }
     }
@@ -205,7 +213,8 @@
       }
 
       .fw-shell,
-      .fw-bottom-nav {
+      .fw-bottom-nav,
+      .fw-fab-anchor {
         max-width: 880px;
       }
     }
@@ -216,8 +225,13 @@
       }
 
       .fw-shell,
-      .fw-bottom-nav {
+      .fw-bottom-nav,
+      .fw-fab-anchor {
         max-width: 1100px;
+      }
+
+      .fw-fab-anchor {
+        bottom: 1.5rem !important;
       }
 
       .fw-bottom-nav {
@@ -1405,7 +1419,7 @@
         </div>
         <button
           class="flex-1 min-w-0 h-11 flex flex-col items-center justify-center gap-0.5 text-text-muted hover:text-text-primary transition-colors"
-          onclick="window.location.href='insights.html'">
+          onclick="window.location.href='summary.html#insights'">
           <span class="material-symbols-outlined text-[22px]">auto_awesome</span>
           <span class="text-[10px] truncate whitespace-nowrap">Insights</span>
         </button>
@@ -1431,12 +1445,14 @@
     </symbol>
   </svg>
 
-  <!-- Bottom-Right Floating Quick AI Assistant FAB (Safe Spacing Above Bottom Nav) -->
-  <button type="button" id="aiAssistantFAB" onclick="openAiAssistant()" aria-label="Open Quick AI Assistant" title="Quick AI Assistant"
-    class="fixed right-4 sm:right-6 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-40 h-12 px-4 rounded-full bg-gradient-to-br from-primary to-indigo-600 dark:from-blue-600 dark:to-indigo-600 text-white shadow-lg shadow-primary/25 hover:shadow-xl hover:brightness-110 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer border border-white/20">
-    <svg class="w-4 h-4 text-white shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#gemini-sparkle"/></svg>
-    <span class="text-xs font-bold tracking-tight whitespace-nowrap">Quick AI</span>
-  </button>
+  <!-- Bottom-Right Floating Quick AI Assistant FAB (Strictly Anchored Inside Centered App Shell) -->
+  <div class="fw-fab-anchor pointer-events-none fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-40 px-4 flex justify-end">
+    <button type="button" id="aiAssistantFAB" onclick="openAiAssistant()" aria-label="Open Quick AI Assistant" title="Quick AI Assistant"
+      class="pointer-events-auto h-12 px-4 rounded-full bg-gradient-to-br from-primary to-indigo-600 dark:from-blue-600 dark:to-indigo-600 text-white shadow-lg shadow-primary/25 hover:shadow-xl hover:brightness-110 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer border border-white/20">
+      <svg class="w-4 h-4 text-white shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#gemini-sparkle"/></svg>
+      <span class="text-xs font-bold tracking-tight whitespace-nowrap">Quick AI</span>
+    </button>
+  </div>
 
   <!-- Chat Interface Overlay -->
   <div id="aiAssistantChat" class="hidden pointer-events-none fixed inset-0 z-[80] flex-col items-center justify-end bg-slate-950/55 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label="Quick AI Assistant" onclick="if(event.target===this) closeAiAssistant()">

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/category_item.dart';
 import '../models/transaction_record.dart';
 import '../theme/app_theme.dart';
+import 'formatted_ai_text.dart';
 
 /// Expandable card widget rendering a single [TransactionRecord] with category
 /// styling, itemized receipt details, and edit/delete actions (AIO-34).
@@ -30,22 +31,30 @@ class _TransactionCardState extends State<TransactionCard> {
     final transaction = widget.transaction;
     final category = CategoryItem.getById(transaction.categoryId);
     final isIncome = transaction.isIncome;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? const Color(0xFF131C31) : AppColors.surfaceContainerLowest;
+    final cardBorder = isDark ? const Color(0xFF1E293B) : AppColors.borderNeutral;
+    final titleColor = isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface;
+    final bodyColor = isDark ? const Color(0xFFCBD5E1) : AppColors.onSurfaceVariant;
+    final mutedColor = isDark ? const Color(0xFF94A3B8) : AppColors.textMuted;
     final currencyFormat = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
     final dateFormat = DateFormat('MMM d, yyyy');
+    final cleanTitle = TextSanitizer.toPlainText(transaction.title);
+    final cleanNotes = TextSanitizer.clean(transaction.notes);
     final effectiveItems = transaction.receiptItems.isNotEmpty
         ? transaction.receiptItems
-        : TransactionRecord.parseDetailsText(transaction.notes, category: category.name);
+        : TransactionRecord.parseDetailsText(cleanNotes, category: category.name);
     final hasReceiptItems = effectiveItems.isNotEmpty;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: cardBg,
         borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-        border: Border.all(color: AppColors.borderNeutral),
+        border: Border.all(color: cardBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.02),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -86,13 +95,14 @@ class _TransactionCardState extends State<TransactionCard> {
                       children: [
                         Expanded(
                           child: Text(
-                            'Description: ${transaction.title}',
+                            'Description: ${cleanTitle.isEmpty ? "Transaction" : cleanTitle}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.onSurface,
+                              color: titleColor,
+                              fontFamilyFallback: TextSanitizer.multilingualFontFallback,
                             ),
                           ),
                         ),
@@ -117,18 +127,19 @@ class _TransactionCardState extends State<TransactionCard> {
                       ),
                       const SizedBox(height: 2),
                       ...effectiveItems.map((item) {
-                        final itemName = (item['item_name'] ?? 'Item').toString();
+                        final itemName = TextSanitizer.toPlainText((item['item_name'] ?? 'Item').toString());
                         final qty = (item['quantity'] as num?)?.toInt() ?? 1;
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 1),
                           child: Text(
-                            '${qty}x $itemName',
+                            '${qty}x ${itemName.isEmpty ? "Item" : itemName}',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: AppColors.onSurfaceVariant,
+                              color: bodyColor,
                               height: 1.3,
+                              fontFamilyFallback: TextSanitizer.multilingualFontFallback,
                             ),
                           ),
                         );

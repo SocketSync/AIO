@@ -143,7 +143,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       builder: (ctx) {
         return Padding(
           padding: const EdgeInsets.all(24),
@@ -524,16 +524,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.of(context).pushNamed('/add-transaction'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        elevation: 4,
-        icon: const Icon(Icons.add),
-        label: const Text('Add Transaction', style: TextStyle(fontWeight: FontWeight.bold)),
-      ),
-      body: Consumer<TransactionProvider>(
-        builder: (context, provider, child) {
+      body: Stack(
+        children: [
+          Consumer<TransactionProvider>(
+            builder: (context, provider, child) {
           final transactions = provider.filteredTransactions;
           final totalBalance = provider.totalBalance;
           final totalIncome = provider.totalIncome;
@@ -1113,7 +1107,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
           );
-        },
+            },
+          ),
+          // Anchored strictly inside the centered app container above bottom nav
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 16,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: AppTheme.maxContentWidth),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Align(
+                    alignment: Alignment.bottomRight,
+                    child: FloatingActionButton.extended(
+                      onPressed: () => Navigator.of(context).pushNamed('/add-transaction'),
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 4,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add Transaction', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
