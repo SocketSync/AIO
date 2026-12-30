@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/category_item.dart';
+import '../models/finwise_extensions_models.dart';
 import '../models/transaction_record.dart';
+import '../providers/finwise_extensions_provider.dart';
 import '../providers/savings_goal_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/transaction_provider.dart';
@@ -12,6 +14,7 @@ import '../widgets/add_edit_transaction_dialog.dart';
 import '../widgets/monthly_category_breakdown_card.dart';
 import '../widgets/responsive_page_container.dart';
 import '../widgets/transaction_card.dart';
+import 'add_transaction_screen.dart';
 
 /// Primary FinWise dashboard layout presenting the header, balance summaries,
 /// quick actions, savings goals, AI receipt insights, and filterable
@@ -27,6 +30,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final TextEditingController _searchController = TextEditingController();
   final currencyFormat = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
   bool _hideBalance = false;
+  bool _excludeTripsInView = false;
+
+  FinWiseExtensionsProvider? _readExt() {
+    try {
+      return Provider.of<FinWiseExtensionsProvider>(context, listen: false);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  FinWiseExtensionsProvider? _watchExt() {
+    try {
+      return Provider.of<FinWiseExtensionsProvider>(context);
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   void initState() {
@@ -38,7 +58,355 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (userId == null || userId.isEmpty) return;
       Provider.of<TransactionProvider>(context, listen: false)
           .fetchTransactions(userId);
+      _readExt()?.loadForUser(userId);
     });
+  }
+
+  void _openCreateTripDialog({TripGroup? existing}) {
+    final ext = _readExt();
+    if (ext == null) return;
+    final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    final budgetCtrl = TextEditingController(
+      text: existing?.budget != null ? existing!.budget!.toStringAsFixed(2) : '',
+    );
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(existing == null ? 'New Trip Group' : 'Edit Trip Group'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: 'Trip Name', hintText: 'e.g. Japan27'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: budgetCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Target Budget (RM, optional)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              final name = nameCtrl.text.trim();
+              if (name.isEmpty) return;
+              final b = double.tryParse(budgetCtrl.text.trim());
+              if (existing == null) {
+                ext.createTrip(name: name, budget: (b != null && b > 0) ? b : null);
+              } else {
+                ext.updateTrip(existing.id, name: name, budget: (b != null && b > 0) ? b : null, clearBudget: b == null || b <= 0);
+              }
+              Navigator.pop(ctx);
+            },
+            child: Text(existing == null ? 'Create' : 'Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openTripDetailSheet(TripGroup trip) {
+    final ext = _readExt();
+    if (ext == null) return;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.72,
+        maxChildSize: 0.92,
+        builder: (ctx, scrollCtrl) => Consumer2<TransactionProvider, FinWiseExtensionsProvider>(
+          builder: (ctx, txProv, extProv, _) {
+            final currentTrip = extProv.getTripById(trip.id);
+            if (currentTrip == null) return const SizedBox.shrink();
+            final stats = extProv.computeTripStats(currentTrip.id, txProv.transactions);
+            return ListView(
+              controller: scrollCtrl,
+              padding: const EdgeInsets.all(20),
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.flight_takeoff, color: AppColors.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(currentTrip.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                          Text(stats.dateSpan, style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _openCreateTripDialog(existing: currentTrip);
+                      },
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline, color: AppColors.error),
+                      onPressed: () {
+                        extProv.deleteTrip(currentTrip.id);
+                        Navigator.pop(ctx);
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryContainer]),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('All-Time Trip Total (${stats.count} expenses)', style: const TextStyle(fontSize: 11, color: Colors.white70)),
+                      const SizedBox(height: 4),
+                      Text(currencyFormat.format(stats.total), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white)),
+                      if (currentTrip.budget != null && currentTrip.budget! > 0) ...[
+                        const SizedBox(height: 8),
+                        LinearProgressIndicator(
+                          value: (stats.total / currentTrip.budget!).clamp(0, 1),
+                          backgroundColor: Colors.white24,
+                          valueColor: const AlwaysStoppedAnimation<Color>(AppColors.secondaryFixed),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (stats.byMonth.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: stats.byMonth
+                        .map((b) => Chip(label: Text('${b.label}: ${currencyFormat.format(b.total)}', style: const TextStyle(fontSize: 11))))
+                        .toList(),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => AddTransactionScreen(initialTripId: currentTrip.id),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.add, size: 16),
+                        label: const Text('Add Expense'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _openPullExistingSheet(currentTrip),
+                        icon: const Icon(Icons.playlist_add, size: 16),
+                        label: const Text('Pull Existing'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                ...stats.transactions.map((tx) {
+                  final amt = extProv.effectiveExpenseAmount(tx);
+                  return ListTile(
+                    dense: true,
+                    title: Text(tx.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                    subtitle: Text(DateFormat('MMM d, yyyy').format(tx.date), style: const TextStyle(fontSize: 11)),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('-${currencyFormat.format(amt)}', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.alertCoral)),
+                        IconButton(
+                          icon: const Icon(Icons.link_off, size: 16),
+                          onPressed: () => extProv.unlinkTxFromTrip(tx.id),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  void _openPullExistingSheet(TripGroup trip) {
+    final ext = _readExt();
+    final txProv = Provider.of<TransactionProvider>(context, listen: false);
+    if (ext == null) return;
+    final selected = txProv.transactions
+        .where((tx) => tx.isExpense && ext.getTripIdForTx(tx.id) == trip.id)
+        .map((tx) => tx.id)
+        .toSet();
+    final allExp = txProv.transactions.where((tx) => tx.isExpense).toList();
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => SizedBox(
+          height: MediaQuery.of(ctx).size.height * 0.7,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Pull into ${trip.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    ElevatedButton(
+                      onPressed: () {
+                        ext.setTripTransactions(trip.id, txProv.transactions, selected);
+                        Navigator.pop(ctx);
+                      },
+                      child: Text('Save (${selected.length})'),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  children: allExp.map((tx) {
+                    final checked = selected.contains(tx.id);
+                    return CheckboxListTile(
+                      value: checked,
+                      title: Text(tx.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      subtitle: Text('${DateFormat('MMM d, yyyy').format(tx.date)} · ${currencyFormat.format(tx.amount)}'),
+                      onChanged: (v) => setS(() {
+                        if (v == true) {
+                          selected.add(tx.id);
+                        } else {
+                          selected.remove(tx.id);
+                        }
+                      }),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openQuickPaybackSheet(TransactionRecord tx) {
+    final ext = _readExt();
+    if (ext == null) return;
+    final ctrl = TextEditingController();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => Consumer<FinWiseExtensionsProvider>(
+        builder: (ctx, extProv, _) {
+          final summary = extProv.computeTxNetSummary(tx);
+          final entries = summary.record?.entries ?? const [];
+          return Padding(
+            padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Update Payback · ${tx.title}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 10),
+                Text('Paid ${currencyFormat.format(summary.paidAmount)} · Received ${currencyFormat.format(summary.receivedTotal)} · Net ${currencyFormat.format(summary.netAmount)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.secondary)),
+                if (entries.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    children: entries
+                        .map((e) => Chip(
+                              label: Text('+RM ${e.amount.toStringAsFixed(2)}${e.expr.isNotEmpty ? ' (${e.expr})' : ''}', style: const TextStyle(fontSize: 11)),
+                              onDeleted: () => extProv.removePaybackEntry(tx.id, e.id),
+                            ))
+                        .toList(),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: ctrl,
+                        autofocus: true,
+                        decoration: const InputDecoration(labelText: 'Add received (supports calculation)', hintText: '0.00'),
+                        onSubmitted: (_) {
+                          final res = extProv.appendPaybacks(tx.id, ctrl.text);
+                          if (res.ok) ctrl.clear();
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.secondary, foregroundColor: Colors.white),
+                      onPressed: () {
+                        final res = extProv.appendPaybacks(tx.id, ctrl.text);
+                        if (res.ok) ctrl.clear();
+                      },
+                      child: const Text('Add'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _openQuickAssignTripSheet(TransactionRecord tx) {
+    final ext = _readExt();
+    if (ext == null) return;
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text('Add "${tx.title}" to Trip', style: const TextStyle(fontWeight: FontWeight.w800)),
+            ),
+            ...ext.trips.map((t) => ListTile(
+                  leading: const Icon(Icons.flight_takeoff, color: AppColors.primary),
+                  title: Text(t.name),
+                  onTap: () {
+                    ext.linkTxToTrip(tx.id, t.id);
+                    Navigator.pop(ctx);
+                  },
+                )),
+            ListTile(
+              leading: const Icon(Icons.add_circle_outline, color: AppColors.primary),
+              title: const Text('Create New Trip'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _openCreateTripDialog();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -119,6 +487,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Navigator.of(ctx).pop();
               final provider = Provider.of<TransactionProvider>(context, listen: false);
               final success = await provider.deleteTransaction(transaction.id);
+              if (success) {
+                final ext = _readExt();
+                ext?.unlinkTxFromTrip(transaction.id);
+                ext?.removeSplitRecord(transaction.id);
+              }
               if (mounted && success) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
@@ -528,15 +901,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
         children: [
           Consumer<TransactionProvider>(
             builder: (context, provider, child) {
-          final transactions = provider.filteredTransactions;
-          final totalBalance = provider.totalBalance;
+          final ext = _watchExt();
+          final rawTransactions = provider.filteredTransactions;
+          final transactions = (ext != null && _excludeTripsInView)
+              ? rawTransactions.where((t) => !t.isExpense || ext.getTripIdForTx(t.id) == null).toList()
+              : rawTransactions;
           final totalIncome = provider.totalIncome;
-          final totalExpense = provider.totalExpense;
+          final totalExpense = ext != null
+              ? rawTransactions
+                  .where((t) => t.isExpense)
+                  .fold<double>(0, (s, t) => s + ext.effectiveExpenseAmount(t))
+              : provider.totalExpense;
+          final totalBalance = totalIncome - totalExpense;
+          final tripExpenseInView = ext != null
+              ? rawTransactions
+                  .where((t) => t.isExpense && ext.getTripIdForTx(t.id) != null)
+                  .fold<double>(0, (s, t) => s + ext.effectiveExpenseAmount(t))
+              : 0.0;
 
           return RefreshIndicator(
             onRefresh: () async {
               if (user != null) {
-                await provider.fetchTransactions(user.id);
+                await Future.wait([
+                  provider.fetchTransactions(user.id),
+                  if (ext != null) ext.loadForUser(user.id),
+                ]);
               }
             },
             color: AppColors.primary,
@@ -815,14 +1204,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     children: [
                       Expanded(
                         child: _buildQuickActionButton(
-                          title: 'Budgeting',
-                          subtitle: 'Spending limits',
-                          icon: Icons.tune,
+                          title: 'Investing',
+                          subtitle: 'Moomoo · 7PM EOD',
+                          icon: Icons.candlestick_chart_rounded,
                           iconColor: AppColors.secondary,
                           backgroundColor: isDark
                               ? AppColors.secondary.withValues(alpha: 0.2)
                               : AppColors.growthMintSubtle,
-                          onTap: () => Navigator.of(context).pushNamed('/goals'),
+                          onTap: () => Navigator.of(context).pushNamed('/investing'),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -989,6 +1378,114 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   const SizedBox(height: 20),
 
+                  // Trip Groups Strip (synced with Supabase & Web)
+                  if (ext != null) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.flight_takeoff, size: 17, color: AppColors.primary),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Trip Groups (${ext.trips.length})',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface,
+                              ),
+                            ),
+                          ],
+                        ),
+                        TextButton.icon(
+                          onPressed: () => _openCreateTripDialog(),
+                          icon: const Icon(Icons.add, size: 15),
+                          label: const Text('New Trip', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        ),
+                      ],
+                    ),
+                    if (ext.trips.isEmpty)
+                      InkWell(
+                        onTap: () => _openCreateTripDialog(),
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.05),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+                          ),
+                          child: const Text(
+                            'Group advance bookings into a Trip (e.g. "Japan27") — stays in monthly view & rolls up total.',
+                            style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      )
+                    else
+                      SizedBox(
+                        height: 82,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: ext.trips.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 10),
+                          itemBuilder: (_, idx) {
+                            final trip = ext.trips[idx];
+                            final stats = ext.computeTripStats(trip.id, provider.transactions);
+                            return InkWell(
+                              onTap: () => _openTripDetailSheet(trip),
+                              borderRadius: BorderRadius.circular(14),
+                              child: Container(
+                                width: 170,
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary.withValues(alpha: isDark ? 0.2 : 0.06),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(trip.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                                    Text(currencyFormat.format(stats.total), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                                    Text('${stats.count} · ${stats.dateSpan}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    if (tripExpenseInView > 0 || _excludeTripsInView) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _excludeTripsInView
+                                    ? 'Trips pulled out (${currencyFormat.format(tripExpenseInView)})'
+                                    : 'Includes ${currencyFormat.format(tripExpenseInView)} in Trips',
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => setState(() => _excludeTripsInView = !_excludeTripsInView),
+                              child: Text(_excludeTripsInView ? 'Include trips' : 'Pull out trips', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                  ],
+
                   // 4. Section Header: Recent Transactions
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1094,8 +1591,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       itemCount: transactions.length,
                       itemBuilder: (context, index) {
                         final item = transactions[index];
+                        final trip = ext?.getTripForTx(item.id);
+                        final split = ext?.computeTxNetSummary(item);
+                        final hasPb = split != null && split.receivedTotal > 0;
+                        final isEq = split?.record?.isEqual == true;
+                        final pbText = hasPb
+                            ? 'Back ${currencyFormat.format(split.receivedTotal)}'
+                            : (isEq
+                                ? '÷${split!.record!.peopleCount} · ${currencyFormat.format(split.equalShare)}/ea'
+                                : null);
                         return TransactionCard(
                           transaction: item,
+                          displayAmount: (item.isExpense && split != null) ? split.netAmount : null,
+                          grossPaidAmount: (item.isExpense && hasPb) ? split.paidAmount : null,
+                          tripName: trip?.name,
+                          onTapTrip: trip != null ? () => _openTripDetailSheet(trip) : null,
+                          onAssignTrip: (item.isExpense && trip == null && ext != null)
+                              ? () => _openQuickAssignTripSheet(item)
+                              : null,
+                          paybackBadgeText: pbText,
+                          onTapPayback: (item.isExpense && ext != null)
+                              ? () => _openQuickPaybackSheet(item)
+                              : null,
                           onEdit: () => _openEditTransactionDialog(item),
                           onDelete: () => _confirmDeleteTransaction(item),
                         );
@@ -1169,6 +1686,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -1193,16 +1711,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const SizedBox(height: 2),
-            Flexible(
-              child: Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 10,
-                  color: isDark ? const Color(0xFF94A3B8) : AppColors.textMuted,
-                  height: 1.2,
-                ),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                color: isDark ? const Color(0xFF94A3B8) : AppColors.textMuted,
+                height: 1.2,
               ),
             ),
           ],

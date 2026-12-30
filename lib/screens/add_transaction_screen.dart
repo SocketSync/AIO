@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/category_item.dart';
+import '../models/finwise_extensions_models.dart';
 import '../models/transaction_record.dart';
+import '../providers/finwise_extensions_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/math_expression_parser.dart';
 import '../widgets/account_selector_field.dart';
 import '../widgets/responsive_page_container.dart';
 import 'receipt_scanner_screen.dart';
@@ -17,8 +20,13 @@ import 'receipt_scanner_screen.dart';
 /// submits the validated entry through [TransactionProvider.addTransaction].
 class AddTransactionScreen extends StatefulWidget {
   final TransactionRecord? existingTransaction;
+  final String? initialTripId;
 
-  const AddTransactionScreen({super.key, this.existingTransaction});
+  const AddTransactionScreen({
+    super.key,
+    this.existingTransaction,
+    this.initialTripId,
+  });
 
   @override
   State<AddTransactionScreen> createState() => _AddTransactionScreenState();
@@ -30,6 +38,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
+  final TextEditingController _splitReceivedController = TextEditingController();
 
   TransactionType _selectedType = TransactionType.expense;
   String _selectedCategoryId = 'food_dining';
@@ -38,6 +47,12 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   String? _accountError;
   DateTime _selectedDate = DateTime.now();
   bool _isSubmitting = false;
+
+  String? _selectedTripId;
+  bool _splitExpanded = false;
+  String _splitMode = 'payback'; // 'payback' | 'equal'
+  int _splitPeopleCount = 2;
+  List<PaybackEntry> _splitEntries = [];
 
   @override
   void initState() {
@@ -61,6 +76,38 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       _descriptionController.text = tx.receiptItems.isNotEmpty
           ? TransactionRecord.formatReceiptItemsToDetails(tx.receiptItems)
           : (tx.notes ?? '');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final ext = _readExt();
+        if (ext == null) return;
+        setState(() {
+          _selectedTripId = ext.getTripIdForTx(tx.id);
+          final rec = ext.getSplitRecord(tx.id);
+          if (rec != null) {
+            _splitMode = rec.isEqual ? 'equal' : 'payback';
+            _splitPeopleCount = rec.isEqual ? rec.peopleCount : 2;
+            _splitEntries = List<PaybackEntry>.from(rec.entries);
+          }
+        });
+      });
+    } else if (widget.initialTripId != null && widget.initialTripId!.isNotEmpty) {
+      _selectedTripId = widget.initialTripId;
+    }
+  }
+
+  FinWiseExtensionsProvider? _readExt() {
+    try {
+      return Provider.of<FinWiseExtensionsProvider>(context, listen: false);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  FinWiseExtensionsProvider? _watchExt() {
+    try {
+      return Provider.of<FinWiseExtensionsProvider>(context);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -69,7 +116,73 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     _amountController.dispose();
     _noteController.dispose();
     _descriptionController.dispose();
+    _splitReceivedController.dispose();
     super.dispose();
+  }
+
+  double _evaluatedAmount() {
+    final res = MathExpressionParser.evaluate(_amountController.text);
+    return res.ok ? res.value : 0.0;
+  }
+
+  void _addSplitReceivedInput() {
+    final raw = _splitReceivedController.text.trim();
+    if (raw.isEmpty) return;
+    final parsed = MathExpressionParser.parsePaybackEntries(raw);
+    if (!parsed.ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(parsed.error ?? 'Invalid payback amount'), backgroundColor: AppColors.error),
+      );
+      return;
+    }
+    final now = DateTime.now();
+    setState(() {
+      _splitEntries = [
+        ..._splitEntries,
+        ...parsed.terms.map(
+          (t) => PaybackEntry(
+            id: 'pb_${now.microsecondsSinceEpoch}_${t.amount}',
+            amount: t.amount,
+            expr: t.expr,
+            addedAt: now,
+          ),
+        ),
+      ];
+      _splitReceivedController.clear();
+    });
+  }
+
+  void _promptNewTrip() {
+    final ext = _readExt();
+    if (ext == null) return;
+    final nameCtrl = TextEditingController();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('New Trip Group', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        content: TextField(
+          controller: nameCtrl,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Trip Name',
+            hintText: 'e.g. Japan27',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              final name = nameCtrl.text.trim();
+              if (name.isEmpty) return;
+              final trip = ext.createTrip(name: name);
+              setState(() => _selectedTripId = trip.id);
+              Navigator.pop(ctx);
+            },
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _pickDate() async {
@@ -112,15 +225,37 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     }
     if (!isFormValid) return;
 
-    final amount = double.tryParse(_amountController.text.trim()) ?? 0.0;
-    if (amount <= 0) {
+    final evalRes = MathExpressionParser.evaluate(_amountController.text.trim());
+    final amount = evalRes.ok ? evalRes.value : 0.0;
+    if (!evalRes.ok || amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter an amount greater than 0'),
+        SnackBar(
+          content: Text(evalRes.error ?? 'Please enter an amount greater than 0'),
           backgroundColor: AppColors.error,
         ),
       );
       return;
+    }
+    _amountController.text = amount.toStringAsFixed(2);
+
+    if (_selectedType == TransactionType.expense &&
+        _splitReceivedController.text.trim().isNotEmpty) {
+      final parsed = MathExpressionParser.parsePaybackEntries(_splitReceivedController.text.trim());
+      if (parsed.ok) {
+        final now = DateTime.now();
+        _splitEntries = [
+          ..._splitEntries,
+          ...parsed.terms.map(
+            (t) => PaybackEntry(
+              id: 'pb_${now.microsecondsSinceEpoch}_${t.amount}',
+              amount: t.amount,
+              expr: t.expr,
+              addedAt: now,
+            ),
+          ),
+        ];
+        _splitReceivedController.clear();
+      }
     }
 
     if (_selectedCategoryId.trim().isEmpty) {
@@ -181,6 +316,32 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     setState(() => _isSubmitting = false);
 
     if (mounted && success) {
+      final ext = _readExt();
+      final savedId = existing?.id ?? provider.lastCreatedTransactionId;
+      if (ext != null && savedId != null && savedId.isNotEmpty) {
+        if (_selectedType == TransactionType.expense &&
+            _selectedTripId != null &&
+            _selectedTripId!.isNotEmpty) {
+          ext.linkTxToTrip(savedId, _selectedTripId);
+        } else if (existing != null) {
+          ext.unlinkTxFromTrip(savedId);
+        }
+
+        if (_selectedType == TransactionType.expense &&
+            (_splitMode == 'equal' || _splitEntries.isNotEmpty)) {
+          ext.saveSplitRecord(
+            savedId,
+            SplitOffsetRecord(
+              mode: _splitMode,
+              peopleCount: _splitPeopleCount,
+              entries: _splitEntries,
+              updatedAt: DateTime.now(),
+            ),
+          );
+        } else if (existing != null) {
+          ext.removeSplitRecord(savedId);
+        }
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Transaction "$effectiveTitle" saved!'),
@@ -477,7 +638,33 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // 2. Date Selection (MM/DD/YYYY)
+                // 2. Note Field (placed ABOVE Date so you name it before calculating)
+                const Text(
+                  'Note',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(AppTheme.inputBorderRadius),
+                    border: Border.all(color: AppColors.borderNeutral),
+                  ),
+                  child: TextFormField(
+                    controller: _noteController,
+                    autofocus: widget.existingTransaction == null,
+                    style: const TextStyle(fontSize: 14, color: AppColors.onSurface),
+                    decoration: const InputDecoration(
+                      hintText: 'e.g. Dinner, Sushi Mentai, AirAsia Flight',
+                      prefixIcon: Icon(Icons.edit_note, color: AppColors.textMuted),
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // 3. Date Selection (MM/DD/YYYY)
                 const Text(
                   'Date',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textMuted),
@@ -517,10 +704,19 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // 3. Amount Input Field (RM)
-                const Text(
-                  'Amount',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                // 4. Amount Input Field (RM · supports calculation)
+                const Row(
+                  children: [
+                    Text(
+                      'Amount',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                    ),
+                    SizedBox(width: 6),
+                    Text(
+                      '· supports calculation',
+                      style: TextStyle(fontSize: 10, color: AppColors.outline),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 Container(
@@ -561,17 +757,45 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                             hintText: '0.00',
                             border: InputBorder.none,
                           ),
-                          // Inline validation: require a positive numeric amount (> 0).
+                          onChanged: (_) => setState(() {}),
                           validator: (val) {
                             if (val == null || val.trim().isEmpty) return 'Enter amount';
-                            final n = double.tryParse(val.trim());
-                            if (n == null || n <= 0) return 'Enter valid amount > 0';
+                            final res = MathExpressionParser.evaluate(val.trim());
+                            if (!res.ok || res.value <= 0) return res.error ?? 'Enter valid amount > 0';
                             return null;
                           },
                         ),
                       ),
                     ],
                   ),
+                ),
+                Builder(
+                  builder: (_) {
+                    final raw = _amountController.text.trim();
+                    if (raw.isEmpty) return const SizedBox.shrink();
+                    final res = MathExpressionParser.evaluate(raw);
+                    if (res.ok && res.hasOperator) {
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '= RM ${res.value.toStringAsFixed(2)}',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primary),
+                            ),
+                            TextButton(
+                              onPressed: () => setState(() {
+                                _amountController.text = res.value.toStringAsFixed(2);
+                              }),
+                              child: const Text('Apply', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                    return const SizedBox.shrink();
+                  },
                 ),
                 const SizedBox(height: 20),
 
@@ -640,30 +864,214 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // 6. Note Field (single-line optional merchant/title)
-                const Text(
-                  'Note',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textMuted),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(AppTheme.inputBorderRadius),
-                    border: Border.all(color: AppColors.borderNeutral),
+                // 6. Trip Group & Lightweight Split / Payback (Expense only)
+                if (_selectedType == TransactionType.expense)
+                  Builder(
+                    builder: (_) {
+                      final ext = _watchExt();
+                      if (ext == null) return const SizedBox.shrink();
+                      final trips = ext.trips;
+                      final validTripId = trips.any((t) => t.id == _selectedTripId)
+                          ? _selectedTripId
+                          : null;
+                      final paid = _evaluatedAmount();
+                      final received = MathExpressionParser.round2(
+                        _splitEntries.fold<double>(0, (s, e) => s + e.amount),
+                      );
+                      final net = MathExpressionParser.round2((paid - received).clamp(0, paid));
+                      final each = _splitPeopleCount >= 2
+                          ? MathExpressionParser.round2(paid / _splitPeopleCount)
+                          : paid;
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Trip Group (Optional)',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: DropdownButtonFormField<String>(
+                                  initialValue: validTripId ?? '',
+                                  decoration: InputDecoration(
+                                    prefixIcon: const Icon(Icons.flight_takeoff, color: AppColors.primary, size: 18),
+                                    filled: true,
+                                    fillColor: AppColors.surfaceContainerLowest,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(AppTheme.inputBorderRadius),
+                                      borderSide: const BorderSide(color: AppColors.borderNeutral),
+                                    ),
+                                  ),
+                                  items: [
+                                    const DropdownMenuItem(value: '', child: Text('None (Regular Expense)', style: TextStyle(fontSize: 13))),
+                                    ...trips.map((t) => DropdownMenuItem(value: t.id, child: Text(t.name, style: const TextStyle(fontSize: 13)))),
+                                  ],
+                                  onChanged: (v) => setState(() => _selectedTripId = (v == null || v.isEmpty) ? null : v),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              OutlinedButton(
+                                onPressed: _promptNewTrip,
+                                child: const Text('+ New'),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceContainerLowest,
+                              borderRadius: BorderRadius.circular(AppTheme.inputBorderRadius),
+                              border: Border.all(color: AppColors.borderNeutral),
+                            ),
+                            child: Column(
+                              children: [
+                                Material(
+                                  type: MaterialType.transparency,
+                                  child: ListTile(
+                                    dense: true,
+                                    leading: const Icon(Icons.call_split, color: AppColors.secondary, size: 20),
+                                    title: const Text('Split / Payback (Optional)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                                    trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          received > 0
+                                              ? 'Net RM ${net.toStringAsFixed(2)}'
+                                              : (_splitMode == 'equal' ? '÷$_splitPeopleCount' : 'Off'),
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: received > 0 ? AppColors.secondary : AppColors.textMuted,
+                                          ),
+                                        ),
+                                        Icon(_splitExpanded ? Icons.expand_less : Icons.expand_more),
+                                      ],
+                                    ),
+                                    onTap: () => setState(() => _splitExpanded = !_splitExpanded),
+                                  ),
+                                ),
+                                if (_splitExpanded)
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: ChoiceChip(
+                                                label: const Text('Payback', style: TextStyle(fontSize: 11)),
+                                                selected: _splitMode == 'payback',
+                                                onSelected: (_) => setState(() => _splitMode = 'payback'),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: ChoiceChip(
+                                                label: const Text('Equal Split (÷N)', style: TextStyle(fontSize: 11)),
+                                                selected: _splitMode == 'equal',
+                                                onSelected: (_) => setState(() => _splitMode = 'equal'),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        if (_splitMode == 'equal') ...[
+                                          const SizedBox(height: 8),
+                                          Wrap(
+                                            spacing: 6,
+                                            children: [2, 3, 4, 6, 8]
+                                                .map(
+                                                  (n) => ChoiceChip(
+                                                    label: Text('$n'),
+                                                    selected: _splitPeopleCount == n,
+                                                    onSelected: (_) => setState(() => _splitPeopleCount = n),
+                                                  ),
+                                                )
+                                                .toList(),
+                                          ),
+                                          Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Text('Each: RM ${each.toStringAsFixed(2)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                                              TextButton(
+                                                onPressed: paid > 0
+                                                    ? () => setState(() {
+                                                          _amountController.text = each.toStringAsFixed(2);
+                                                          _splitMode = 'payback';
+                                                          _splitEntries = [];
+                                                        })
+                                                    : null,
+                                                child: const Text('Use my share', style: TextStyle(fontSize: 11)),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                        const SizedBox(height: 8),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: TextField(
+                                                controller: _splitReceivedController,
+                                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                                decoration: const InputDecoration(
+                                                  isDense: true,
+                                                  labelText: 'Received back (supports calculation)',
+                                                  hintText: '0.00',
+                                                ),
+                                                onSubmitted: (_) => _addSplitReceivedInput(),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            ElevatedButton(
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: AppColors.secondary,
+                                                foregroundColor: Colors.white,
+                                              ),
+                                              onPressed: _addSplitReceivedInput,
+                                              child: const Text('Add'),
+                                            ),
+                                          ],
+                                        ),
+                                        if (_splitEntries.isNotEmpty) ...[
+                                          const SizedBox(height: 8),
+                                          Wrap(
+                                            spacing: 6,
+                                            runSpacing: 6,
+                                            children: _splitEntries
+                                                .map(
+                                                  (e) => Chip(
+                                                    label: Text(
+                                                      '+RM ${e.amount.toStringAsFixed(2)}${e.expr.isNotEmpty ? ' (${e.expr})' : ''}',
+                                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                                                    ),
+                                                    onDeleted: () => setState(() {
+                                                      _splitEntries = _splitEntries.where((x) => x.id != e.id).toList();
+                                                    }),
+                                                  ),
+                                                )
+                                                .toList(),
+                                          ),
+                                        ],
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          'Paid RM ${paid.toStringAsFixed(2)} − Back RM ${received.toStringAsFixed(2)} = Net RM ${net.toStringAsFixed(2)}',
+                                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.secondary),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+                      );
+                    },
                   ),
-                  child: TextFormField(
-                    controller: _noteController,
-                    style: const TextStyle(fontSize: 14, color: AppColors.onSurface),
-                    decoration: const InputDecoration(
-                      hintText: 'e.g. Aeon, Village Grocer, Starbucks',
-                      prefixIcon: Icon(Icons.edit_note, color: AppColors.textMuted),
-                      border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
 
                 // 7. Description Field (multiline textarea for details/items)
                 const Text(
