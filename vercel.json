@@ -30,6 +30,7 @@
     { "source": "/scanner", "destination": "/transactions.html?add=true" },
     { "source": "/transactions", "destination": "/transactions.html" },
     { "source": "/summary", "destination": "/summary.html" },
+    { "source": "/report-preview", "destination": "/report-preview.html" },
     { "source": "/investing", "destination": "/investing.html" },
     { "source": "/profile", "destination": "/profile.html" }
   ],
