@@ -1645,6 +1645,19 @@
       renderSummaryPage();
     }
 
+    function isLiquidCashTransaction(t) {
+      if (!t || typeof t !== 'object') return false;
+      if (t.is_investment === true || t.source === 'investing') return false;
+      const accType = String(t.account_type || t.accountType || '').toLowerCase().trim();
+      if (/^(investment|investing|brokerage|stocks?|moomoo|portfolio)$/.test(accType)) return false;
+      const accName = String(t.account_name || t.accountName || t.account || '').toLowerCase().trim();
+      if (/(moomoo|rakuten trade|ibkr|interactive brokers|investment portfolio)/.test(accName)) return false;
+      const catId = String(t.category_id || t.categoryId || '').toLowerCase().trim();
+      const catName = String(t.category || '').toLowerCase().trim();
+      if (catId === 'investments' || catName === 'investments' || catName === 'investments & returns') return false;
+      return true;
+    }
+
     function renderSummaryPage() {
       const monthStr = document.getElementById('summary-month-input').value;
       const curr = getCurrency();
@@ -1652,8 +1665,8 @@
 
       document.getElementById('kpi-currency').textContent = curr;
 
-      // Filter transactions for this month
-      const monthTx = allTransactions.filter(t => t.date && t.date.startsWith(monthStr));
+      // Filter liquid cash transactions for this month (strictly excludes Investing / Moomoo holdings & valuations)
+      const monthTx = allTransactions.filter(t => isLiquidCashTransaction(t) && t.date && t.date.startsWith(monthStr));
 
       const incomeRecords = monthTx.filter(t => t.type === 'income');
       const expenseRecords = monthTx.filter(t => t.type === 'expense');

@@ -11,6 +11,7 @@ import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/add_edit_transaction_dialog.dart';
+import '../widgets/ai_purchase_insight_card.dart';
 import '../widgets/monthly_category_breakdown_card.dart';
 import '../widgets/responsive_page_container.dart';
 import '../widgets/transaction_card.dart';
@@ -20,7 +21,8 @@ import 'add_transaction_screen.dart';
 /// quick actions, savings goals, AI receipt insights, and filterable
 /// transaction cards (AIO-34, AIO-85).
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  final ValueChanged<int>? onSelectTab;
+  const DashboardScreen({super.key, this.onSelectTab});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -516,7 +518,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      backgroundColor: AppColors.surface,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       builder: (ctx) {
         return Padding(
           padding: const EdgeInsets.all(24),
@@ -798,7 +800,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final email = user?.email ?? 'verified@gmail.com';
 
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         title: Row(
@@ -897,30 +902,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.of(context).pushNamed('/add-transaction'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        elevation: 4,
-        icon: const Icon(Icons.add),
-        label: const Text('Add Transaction', style: TextStyle(fontWeight: FontWeight.bold)),
-      ),
-      body: Consumer<TransactionProvider>(
-        builder: (context, provider, child) {
-          final ext = _watchExt();
-          final rawTransactions = provider.filteredTransactions;
-          final transactions = (ext != null && _excludeTripsInView)
-              ? rawTransactions.where((t) => !t.isExpense || ext.getTripIdForTx(t.id) == null).toList()
-              : rawTransactions;
+      body: SafeArea(
+        top: false,
+        child: Consumer<TransactionProvider>(
+          builder: (context, provider, child) {
+            final ext = _watchExt();
+            final rawTransactions = provider.filteredTransactions;
+            final transactions = (ext != null && _excludeTripsInView)
+                ? rawTransactions.where((t) => !t.isExpense || ext.getTripIdForTx(t.id) == null).toList()
+                : rawTransactions;
+            final cardBg = isDark ? AppColors.darkCard : AppColors.surfaceContainerLowest;
+            final cardBorder = isDark ? AppColors.darkBorder : AppColors.borderNeutral;
+            final titleColor = isDark ? AppColors.darkTextPrimary : AppColors.onSurface;
+            final mutedColor = isDark ? AppColors.darkTextMuted : AppColors.textMuted;
+            final accentColor = isDark ? AppColors.primaryFixedDim : AppColors.primary;
+          final liquidRaw = rawTransactions.where((t) => t.isLiquidLedgerTransaction).toList();
           final totalIncome = provider.totalIncome;
           final totalExpense = ext != null
-              ? rawTransactions
+              ? liquidRaw
                   .where((t) => t.isExpense)
                   .fold<double>(0, (s, t) => s + ext.effectiveExpenseAmount(t))
               : provider.totalExpense;
           final totalBalance = totalIncome - totalExpense;
           final tripExpenseInView = ext != null
-              ? rawTransactions
+              ? liquidRaw
                   .where((t) => t.isExpense && ext.getTripIdForTx(t.id) != null)
                   .fold<double>(0, (s, t) => s + ext.effectiveExpenseAmount(t))
               : 0.0;
@@ -1167,17 +1172,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                  MonthlyCategoryBreakdownCard(
-                    transactions: provider.transactions,
-                    isLoading: provider.isLoading,
-                    errorMessage: provider.errorMessage,
-                    onRetry: user == null
-                        ? null
-                        : () => provider.fetchTransactions(user.id),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // 2. Quick Action Buttons — Balanced 3-Column Grid (Option A)
+                  // 2. Quick Services — Balanced 3-Column Grid (Option A matching Web)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -1189,7 +1184,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
-                            color: isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface,
+                            color: titleColor,
                           ),
                         ),
                       ),
@@ -1198,7 +1193,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         '3 Core Modules',
                         style: TextStyle(
                           fontSize: 11,
-                          color: isDark ? const Color(0xFF94A3B8) : AppColors.textMuted,
+                          color: mutedColor,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -1213,9 +1208,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           title: 'Investing',
                           subtitle: 'Moomoo · 7PM EOD',
                           icon: Icons.candlestick_chart_rounded,
-                          iconColor: AppColors.secondary,
+                          iconColor: isDark ? AppColors.secondaryFixed : AppColors.secondary,
                           backgroundColor: isDark
-                              ? AppColors.secondary.withValues(alpha: 0.2)
+                              ? AppColors.secondary.withValues(alpha: 0.22)
                               : AppColors.growthMintSubtle,
                           onTap: () => Navigator.of(context).pushNamed('/investing'),
                         ),
@@ -1226,7 +1221,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           title: 'Card Wallet',
                           subtitle: 'Cards & limits',
                           icon: Icons.credit_card_rounded,
-                          iconColor: isDark ? AppColors.primaryFixedDim : AppColors.primary,
+                          iconColor: accentColor,
                           backgroundColor: AppColors.primaryFixedDim.withValues(alpha: isDark ? 0.16 : 0.3),
                           onTap: () => Navigator.of(context).pushNamed('/cards'),
                         ),
@@ -1249,25 +1244,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
 
-                  // 3. Search & Filter Bar
+                  // 3. Purchase Insights Banner (matching Web Home layout)
+                  const AiPurchaseInsightCard(),
+                  const SizedBox(height: 16),
+
+                  // 4. Search & Filter Bar (Unified Light/Dark Theme)
                   Container(
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLowest,
+                      color: cardBg,
                       borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-                      border: Border.all(color: AppColors.borderNeutral),
+                      border: Border.all(color: cardBorder),
                     ),
                     child: TextField(
                       controller: _searchController,
                       onChanged: (val) => provider.setSearchQuery(val),
-                      style: const TextStyle(fontSize: 13),
+                      style: TextStyle(fontSize: 13, color: titleColor),
                       decoration: InputDecoration(
+                        filled: false,
                         hintText: 'Search transactions by description...',
-                        prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.textMuted),
+                        hintStyle: TextStyle(color: mutedColor, fontSize: 13),
+                        prefixIcon: Icon(Icons.search, size: 20, color: mutedColor),
                         suffixIcon: _searchController.text.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(Icons.clear, size: 18, color: AppColors.textMuted),
+                                icon: Icon(Icons.clear, size: 18, color: mutedColor),
                                 onPressed: () {
                                   _searchController.clear();
                                   provider.setSearchQuery('');
@@ -1275,37 +1276,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               )
                             : null,
                         border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
                         contentPadding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                     ),
                   ),
                   const SizedBox(height: 12),
 
-                  // Month Filter Bar (AIO-100)
+                  // Month Filter Bar (AIO-100, Unified Light/Dark Theme)
                   Row(
                     children: [
                       IconButton(
                         tooltip: 'Previous Month',
                         visualDensity: VisualDensity.compact,
                         onPressed: provider.previousMonth,
-                        icon: const Icon(Icons.chevron_left, size: 20, color: AppColors.primary),
+                        icon: Icon(Icons.chevron_left, size: 20, color: accentColor),
                       ),
                       Expanded(
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerLowest,
+                            color: cardBg,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: provider.selectedMonth != null
-                                  ? AppColors.primary.withValues(alpha: 0.45)
-                                  : AppColors.borderNeutral,
+                                  ? accentColor.withValues(alpha: 0.55)
+                                  : cardBorder,
                             ),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.calendar_month, size: 15, color: AppColors.primary),
+                              Icon(Icons.calendar_month, size: 15, color: accentColor),
                               const SizedBox(width: 6),
                               Flexible(
                                 child: Text(
@@ -1314,10 +1317,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       : DateFormat('MMMM yyyy').format(provider.selectedMonth!),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.onSurface,
+                                    color: titleColor,
                                   ),
                                 ),
                               ),
@@ -1329,18 +1332,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         tooltip: 'Next Month',
                         visualDensity: VisualDensity.compact,
                         onPressed: provider.nextMonth,
-                        icon: const Icon(Icons.chevron_right, size: 20, color: AppColors.primary),
+                        icon: Icon(Icons.chevron_right, size: 20, color: accentColor),
                       ),
                       if (provider.selectedMonth != null)
                         TextButton(
                           onPressed: () => provider.setMonthFilter(null),
-                          child: const Text('All', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          child: Text('All', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accentColor)),
                         ),
                     ],
                   ),
                   const SizedBox(height: 10),
 
-                  // Category Filter Horizontal Scroll
+                  // Category Filter Horizontal Scroll (Unified Light/Dark Theme)
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
@@ -1350,11 +1353,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           child: FilterChip(
                             label: const Text('All Categories'),
                             selected: provider.selectedCategory == null,
-                            selectedColor: AppColors.primary,
+                            backgroundColor: cardBg,
+                            selectedColor: isDark ? const Color(0xFF2563EB) : AppColors.primary,
+                            side: BorderSide(color: cardBorder),
+                            checkmarkColor: Colors.white,
                             labelStyle: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: provider.selectedCategory == null ? Colors.white : AppColors.onSurface,
+                              color: provider.selectedCategory == null ? Colors.white : titleColor,
                             ),
                             onSelected: (_) => provider.setCategoryFilter(null),
                           ),
@@ -1367,11 +1373,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               avatar: Icon(cat.icon, size: 14, color: isSelected ? Colors.white : cat.color),
                               label: Text(cat.name),
                               selected: isSelected,
+                              backgroundColor: cardBg,
                               selectedColor: cat.color,
+                              side: BorderSide(color: isSelected ? cat.color : cardBorder),
+                              checkmarkColor: Colors.white,
                               labelStyle: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: isSelected ? Colors.white : AppColors.onSurface,
+                                color: isSelected ? Colors.white : titleColor,
                               ),
                               onSelected: (_) {
                                 provider.setCategoryFilter(isSelected ? null : cat.id);
@@ -1492,31 +1501,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const SizedBox(height: 16),
                   ],
 
-                  // 4. Section Header: Recent Transactions
+                  // 5. Section Header: Recent Transactions (Unified Light/Dark Theme)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
                         child: Row(
                           children: [
-                            const Flexible(
+                            Flexible(
                               child: Text(
                                 'Recent Transactions',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: titleColor),
                               ),
                             ),
                             const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(
-                                color: AppColors.surfaceContainerHigh,
+                                color: isDark ? AppColors.darkSurfaceHigh : AppColors.surfaceContainerHigh,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
                                 '${transactions.length}',
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: accentColor),
                               ),
                             ),
                           ],
@@ -1530,18 +1539,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             _searchController.clear();
                             provider.clearFilters();
                           },
-                          child: const Text('Clear Filter', style: TextStyle(fontSize: 12, color: AppColors.primary)),
+                          child: Text('Clear Filter', style: TextStyle(fontSize: 12, color: accentColor)),
                         ),
                     ],
                   ),
                   const SizedBox(height: 8),
 
-                  // 5. Transaction Dynamic List or Empty State
+                  // 6. Transaction Dynamic List or Empty State
                   if (provider.isLoading)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 40),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 40),
                       child: Center(
-                        child: CircularProgressIndicator(color: AppColors.primary),
+                        child: CircularProgressIndicator(color: accentColor),
                       ),
                     )
                   else if (transactions.isEmpty)
@@ -1550,31 +1559,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
                       margin: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLowest,
+                        color: cardBg,
                         borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-                        border: Border.all(color: AppColors.borderNeutral),
+                        border: Border.all(color: cardBorder),
                       ),
                       child: Column(
                         children: [
                           Container(
                             width: 56,
                             height: 56,
-                            decoration: const BoxDecoration(
-                              color: AppColors.surfaceContainerHigh,
+                            decoration: BoxDecoration(
+                              color: isDark ? AppColors.darkSurfaceHigh : AppColors.surfaceContainerHigh,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.receipt_long_outlined, size: 28, color: AppColors.textMuted),
+                            child: Icon(Icons.receipt_long_outlined, size: 28, color: mutedColor),
                           ),
                           const SizedBox(height: 12),
-                          const Text(
+                          Text(
                             'No transactions recorded',
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: titleColor),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'Tap "+ Add Transaction" to record your daily income or expenses.',
+                          Text(
+                            'Tap the centered "+" button below to record your daily income or expenses.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                            style: TextStyle(fontSize: 12, color: mutedColor),
                           ),
                           const SizedBox(height: 16),
                           ElevatedButton.icon(
@@ -1582,7 +1591,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             icon: const Icon(Icons.add, size: 16),
                             label: const Text('Add Transaction'),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
+                              backgroundColor: isDark ? const Color(0xFF2563EB) : AppColors.primary,
                               foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             ),
@@ -1625,12 +1634,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       },
                     ),
 
-                  const SizedBox(height: 80), // Space for FAB
+                  const SizedBox(height: 16),
+                  MonthlyCategoryBreakdownCard(
+                    transactions: provider.transactions,
+                    isLoading: provider.isLoading,
+                    errorMessage: provider.errorMessage,
+                    onRetry: user == null
+                        ? null
+                        : () => provider.fetchTransactions(user.id),
+                  ),
+
+                  // Generous bottom scroll clearance above bottom navigation bar
+                  const SizedBox(height: 112),
                 ],
               ),
             ),
           );
-        },
+          },
+        ),
       ),
     );
   }

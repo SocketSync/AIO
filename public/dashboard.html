@@ -112,6 +112,13 @@
       touch-action: pan-y;
     }
 
+    .fw-fab-anchor {
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: var(--fw-shell-max-width);
+    }
+
     .fw-month-input {
       width: auto;
       min-width: 118px;
@@ -195,7 +202,8 @@
       }
 
       .fw-shell,
-      .fw-bottom-nav {
+      .fw-bottom-nav,
+      .fw-fab-anchor {
         max-width: 100%;
       }
     }
@@ -206,7 +214,8 @@
       }
 
       .fw-shell,
-      .fw-bottom-nav {
+      .fw-bottom-nav,
+      .fw-fab-anchor {
         max-width: 880px;
       }
     }
@@ -217,8 +226,13 @@
       }
 
       .fw-shell,
-      .fw-bottom-nav {
+      .fw-bottom-nav,
+      .fw-fab-anchor {
         max-width: 1100px;
+      }
+
+      .fw-fab-anchor {
+        bottom: 1.5rem !important;
       }
 
       .fw-bottom-nav {
@@ -391,19 +405,6 @@
             </div>
           </div>
         </div>
-      </div>
-
-      <!-- Demo Mode Quick Reset Bar (Hidden for Real Users) -->
-      <div id="dashboardDemoResetBar" class="hidden rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/60 px-3 py-2 flex items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
-        <span class="inline-flex items-center gap-1.5 min-w-0 truncate font-medium">
-          <span class="material-symbols-outlined text-[16px] text-amber-600 dark:text-amber-300 shrink-0">science</span>
-          <span class="truncate">Demo Mode · Sample MYR ledger active</span>
-        </span>
-        <button type="button" onclick="resetDashboardDemoData()"
-          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shrink-0 whitespace-nowrap transition-colors">
-          <span class="material-symbols-outlined text-[14px]">restart_alt</span>
-          <span>Reset Demo Data</span>
-        </button>
       </div>
 
       <!-- Main Balance Bento Card (AIO-151 Enhanced Visual Hierarchy) -->
@@ -1419,7 +1420,7 @@
         </div>
         <button
           class="flex-1 min-w-0 h-11 flex flex-col items-center justify-center gap-0.5 text-text-muted hover:text-text-primary transition-colors"
-          onclick="window.location.href='insights.html'">
+          onclick="window.location.href='summary.html#insights'">
           <span class="material-symbols-outlined text-[22px]">auto_awesome</span>
           <span class="text-[10px] truncate whitespace-nowrap">Insights</span>
         </button>
@@ -1445,12 +1446,14 @@
     </symbol>
   </svg>
 
-  <!-- Bottom-Right Floating Quick AI Assistant FAB (Safe Spacing Above Bottom Nav) -->
-  <button type="button" id="aiAssistantFAB" onclick="openAiAssistant()" aria-label="Open Quick AI Assistant" title="Quick AI Assistant"
-    class="fixed right-4 sm:right-6 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-40 h-12 px-4 rounded-full bg-gradient-to-br from-primary to-indigo-600 dark:from-blue-600 dark:to-indigo-600 text-white shadow-lg shadow-primary/25 hover:shadow-xl hover:brightness-110 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer border border-white/20">
-    <svg class="w-4 h-4 text-white shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#gemini-sparkle"/></svg>
-    <span class="text-xs font-bold tracking-tight whitespace-nowrap">Quick AI</span>
-  </button>
+  <!-- Bottom-Right Floating Quick AI Assistant FAB (Strictly Anchored Inside Centered App Shell) -->
+  <div class="fw-fab-anchor pointer-events-none fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-40 px-4 flex justify-end">
+    <button type="button" id="aiAssistantFAB" onclick="openAiAssistant()" aria-label="Open Quick AI Assistant" title="Quick AI Assistant"
+      class="pointer-events-auto h-12 px-4 rounded-full bg-gradient-to-br from-primary to-indigo-600 dark:from-blue-600 dark:to-indigo-600 text-white shadow-lg shadow-primary/25 hover:shadow-xl hover:brightness-110 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer border border-white/20">
+      <svg class="w-4 h-4 text-white shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#gemini-sparkle"/></svg>
+      <span class="text-xs font-bold tracking-tight whitespace-nowrap">Quick AI</span>
+    </button>
+  </div>
 
   <!-- Chat Interface Overlay -->
   <div id="aiAssistantChat" class="hidden pointer-events-none fixed inset-0 z-[80] flex-col items-center justify-end bg-slate-950/55 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label="Quick AI Assistant" onclick="if(event.target===this) closeAiAssistant()">
@@ -2145,9 +2148,9 @@
     function renderSimulator() {
       const curr = localStorage.getItem('finwise_currency') || 'RM';
       const monthStr = currentMonth();
-      const monthRecords = transactions.filter(t => t.date && t.date.slice(0, 7) === monthStr);
+      const monthRecords = transactions.filter(t => isLiquidCashTransaction(t) && t.date && t.date.slice(0, 7) === monthStr);
       const baseIncome = monthRecords.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0) || 4500;
-      const baseExpense = monthRecords.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount || 0), 0) || 2600;
+      const baseExpense = monthRecords.filter(t => t.type === 'expense').reduce((s, t) => s + getDashEffectiveAmount(t), 0) || 2600;
 
       const incomeAdj = Number(document.getElementById('simIncomeAdj')?.value) || 0;
       const expenseAdjPct = Number(document.getElementById('simExpenseAdj')?.value) || 0;
@@ -3001,19 +3004,17 @@
       }
     }
 
-    function resetDashboardDemoData() {
-      if (!window.FinWiseDemoDataset || !FinWiseDemoDataset.isDemoSession()) return;
-      const res = FinWiseDemoDataset.resetDemoData();
-      if (res && res.ok) {
-        transactions = res.dataset.transactions;
-        renderDashboard();
-        if (window.FWFeedback && typeof FWFeedback.showToast === 'function') {
-          FWFeedback.showToast({
-            message: `Demo data reset: ${res.counts.transactions} transactions, ${res.counts.savingsGoals} goals & 1 split bill ready!`,
-            type: 'success'
-          });
-        }
-      }
+    function isLiquidCashTransaction(t) {
+      if (!t || typeof t !== 'object') return false;
+      if (t.is_investment === true || t.source === 'investing') return false;
+      const accType = String(t.account_type || t.accountType || '').toLowerCase().trim();
+      if (/^(investment|investing|brokerage|stocks?|moomoo|portfolio)$/.test(accType)) return false;
+      const accName = String(t.account_name || t.accountName || t.account || '').toLowerCase().trim();
+      if (/(moomoo|rakuten trade|ibkr|interactive brokers|investment portfolio)/.test(accName)) return false;
+      const catId = String(t.category_id || t.categoryId || '').toLowerCase().trim();
+      const catName = String(t.category || '').toLowerCase().trim();
+      if (catId === 'investments' || catName === 'investments' || catName === 'investments & returns') return false;
+      return true;
     }
 
     function toggleBalance() {
@@ -4817,13 +4818,14 @@
       const logBtn = document.getElementById('canIBuyLogBtn');
       const ctxNote = document.getElementById('canIBuyContextNote');
 
-      const totalIncome = transactions.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount || 0), 0);
-      const totalExpense = transactions.filter(t => t.type === "expense").reduce((s, t) => s + Number(t.amount || 0), 0);
+      const liquidTx = transactions.filter(isLiquidCashTransaction);
+      const totalIncome = liquidTx.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount || 0), 0);
+      const totalExpense = liquidTx.filter(t => t.type === "expense").reduce((s, t) => s + getDashEffectiveAmount(t), 0);
       const currentBalance = totalIncome - totalExpense;
       const monthStr = currentMonth();
-      const monthExpense = transactions
+      const monthExpense = liquidTx
         .filter(t => t.type === "expense" && t.date && t.date.slice(0, 7) === monthStr)
-        .reduce((s, t) => s + Number(t.amount || 0), 0);
+        .reduce((s, t) => s + getDashEffectiveAmount(t), 0);
       const monthlyBudget = Math.max(100, parseFloat(localStorage.getItem('finwise_monthly_budget') || '2500') || 2500);
       const remainingBudget = monthlyBudget - monthExpense;
 
@@ -5201,15 +5203,13 @@
 
     function renderDashboard() {
       const curr = localStorage.getItem('finwise_currency') || 'RM';
-      const demoResetBar = document.getElementById("dashboardDemoResetBar");
-      if (demoResetBar && window.FinWiseDemoDataset) {
-        demoResetBar.classList.toggle("hidden", !FinWiseDemoDataset.isDemoSession());
-      }
       const currEl = document.getElementById("balanceCurrency");
       if (currEl) currEl.textContent = curr;
 
-      const income = transactions.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
-      const expenses = transactions.filter(t => t.type === "expense").reduce((s, t) => s + getDashEffectiveAmount(t), 0);
+      // Liquid cash accounts only (Cash, Bank, eWallet) — strictly excludes Investing / Moomoo holdings & valuations
+      const liquidTransactions = transactions.filter(isLiquidCashTransaction);
+      const income = liquidTransactions.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
+      const expenses = liquidTransactions.filter(t => t.type === "expense").reduce((s, t) => s + getDashEffectiveAmount(t), 0);
       const net = income - expenses;
 
       document.getElementById("balanceValue").textContent = balanceIsHidden ? "••••••••" : money(net);
@@ -5226,9 +5226,9 @@
         }
       }
 
-      // Month specific stats
+      // Month specific stats (liquid cash accounts only)
       const monthStr = currentMonth();
-      const monthRecords = transactions.filter(t => t.date && t.date.slice(0, 7) === monthStr);
+      const monthRecords = liquidTransactions.filter(t => t.date && t.date.slice(0, 7) === monthStr);
       const mIncome = monthRecords.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
       const mExpenses = monthRecords.filter(t => t.type === "expense").reduce((s, t) => s + getDashEffectiveAmount(t), 0);
 

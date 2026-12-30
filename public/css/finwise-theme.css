@@ -191,7 +191,12 @@ html.dark h3.text-primary {
 }
 
 /* Eye-Friendly Midnight-Slate Dark Mode */
+html {
+  background-color: #f8fafc;
+}
+
 html.dark {
+  background-color: #070b14 !important;
   color-scheme: dark;
 }
 

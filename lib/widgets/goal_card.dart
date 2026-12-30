@@ -91,17 +91,30 @@ class GoalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final currencyFmt = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
     final dateFmt = DateFormat('d MMM yyyy');
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark
+        ? (goal.status == GoalStatus.completed
+            ? const Color(0xFF064E3B).withValues(alpha: 0.35)
+            : goal.status == GoalStatus.overdue
+                ? const Color(0xFF7F1D1D).withValues(alpha: 0.32)
+                : AppColors.darkCard)
+        : _bgColor;
+    final cardBorder = isDark && goal.status == GoalStatus.inProgress
+        ? AppColors.darkBorder
+        : _borderColor;
+    final titleColor = isDark ? AppColors.darkTextPrimary : AppColors.onSurface;
+    final mutedColor = isDark ? AppColors.darkTextMuted : AppColors.textMuted;
 
     final isOverfunded = goal.currentSavedAmount > goal.targetAmount;
 
     return Container(
       decoration: BoxDecoration(
-        color: _bgColor,
+        color: cardBg,
         borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-        border: Border.all(color: _borderColor, width: 1.2),
+        border: Border.all(color: cardBorder, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.03),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -121,7 +134,7 @@ class GoalCard extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: _accentColor.withValues(alpha: 0.12),
+                    color: _accentColor.withValues(alpha: isDark ? 0.22 : 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
@@ -130,7 +143,9 @@ class GoalCard extends StatelessWidget {
                         : goal.isOverdue
                             ? Icons.warning_rounded
                             : Icons.savings_rounded,
-                    color: _accentColor,
+                    color: isDark && goal.status == GoalStatus.inProgress
+                        ? AppColors.primaryFixedDim
+                        : _accentColor,
                     size: 22,
                   ),
                 ),
@@ -145,10 +160,10 @@ class GoalCard extends StatelessWidget {
                         goal.goalName,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.onSurface,
+                          color: titleColor,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -160,7 +175,7 @@ class GoalCard extends StatelessWidget {
                           fontSize: 11,
                           color: goal.isOverdue
                               ? AppColors.alertCoral
-                              : AppColors.textMuted,
+                              : mutedColor,
                           fontWeight: goal.isOverdue
                               ? FontWeight.bold
                               : FontWeight.normal,

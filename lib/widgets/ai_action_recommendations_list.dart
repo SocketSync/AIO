@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/ai_action_recommendation_engine.dart';
 import '../theme/app_theme.dart';
+import 'formatted_ai_text.dart';
 
 /// Interactive Material 3 list presenting prioritized AI action recommendations.
 class AiActionRecommendationsList extends StatelessWidget {
@@ -53,14 +54,19 @@ class AiActionRecommendationsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? const Color(0xFF131C31) : AppColors.surfaceContainerLowest;
+    final cardBorder = isDark ? const Color(0xFF1E293B) : AppColors.borderNeutral;
+    final mutedColor = isDark ? const Color(0xFF94A3B8) : AppColors.textMuted;
+
     if (recommendations.isEmpty) {
-      return const Card(
-        color: AppColors.surfaceContainerLowest,
+      return Card(
+        color: cardBg,
         child: Padding(
-          padding: EdgeInsets.all(AppTheme.cardPadding),
+          padding: const EdgeInsets.all(AppTheme.cardPadding),
           child: Text(
             'No action recommendations right now — your spending looks balanced.',
-            style: TextStyle(color: AppColors.textMuted),
+            style: TextStyle(color: mutedColor),
           ),
         ),
       );
@@ -72,11 +78,11 @@ class AiActionRecommendationsList extends StatelessWidget {
         for (final rec in recommendations)
           Card(
             key: ValueKey('rec_${rec.id}'),
-            color: AppColors.surfaceContainerLowest,
+            color: cardBg,
             margin: const EdgeInsets.only(bottom: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-              side: const BorderSide(color: AppColors.borderNeutral),
+              side: BorderSide(color: cardBorder),
             ),
             child: Padding(
               padding: const EdgeInsets.all(AppTheme.cardPadding),
@@ -116,7 +122,7 @@ class AiActionRecommendationsList extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    rec.title,
+                    TextSanitizer.toPlainText(rec.title),
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,

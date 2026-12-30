@@ -1920,8 +1920,20 @@
       if (window.location.hash === "#forecast") {
         document.getElementById("forecast")?.scrollIntoView({ behavior: "smooth" });
       }
+  <style>
+    html, body { margin: 0; padding: 0; min-height: 100vh; background-color: #f4f3fa; color: #334155; }
+    html.dark, html.dark body { background-color: #070b14 !important; color: #e2e8f0 !important; color-scheme: dark; }
+  </style>
   <script>
     (function () {
+      try {
+        var mode = localStorage.getItem('finwise_theme_mode') || localStorage.getItem('finwise_theme') || 'light';
+        var isDark = mode === 'dark' || (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (isDark) {
+          document.documentElement.classList.add('dark');
+          document.documentElement.style.backgroundColor = '#070b14';
+        }
+      } catch (_) {}
       var hash = (window.location.hash || '').toLowerCase();
       var targetHash = hash === '#chat' || hash === '#ai'
         ? '#chat'
@@ -2005,9 +2017,9 @@
 
     document.addEventListener("DOMContentLoaded", renderAiInsightHistory);
   </script>
-  <meta http-equiv="refresh" content="0;url=summary.html#insights">
+  <noscript><meta http-equiv="refresh" content="0;url=summary.html#insights"></noscript>
 </head>
-<body style="font-family: Inter, system-ui, sans-serif; padding: 24px; text-align: center; color: #334155;">
-  <p>Redirecting to the unified <a href="summary.html#insights">Goals &amp; Insights Hub</a>...</p>
+<body style="font-family: Inter, system-ui, sans-serif; padding: 24px; text-align: center;">
+  <p style="font-size: 13px; opacity: 0.75;">Opening <a href="summary.html#insights" style="color: inherit;">Goals &amp; Insights Hub</a>...</p>
 </body>
 </html>

@@ -177,8 +177,10 @@
   background-color: var(--fw-error-subtle);
   color: var(--fw-error-icon, var(--fw-error));
   font-size: 32px;
-  font-family: var(--fw-font-family, 'Inter', sans-serif);
-  font-variant-ligatures: no-common-ligatures;
+  line-height: 1;
+  font-family: 'Material Symbols Outlined';
+  font-feature-settings: 'liga';
+  font-variant-ligatures: normal;
 }
 .fw-error-page h2 {
   margin: 0;
@@ -234,8 +236,10 @@
   flex-shrink: 0;
   color: var(--fw-error-icon, var(--fw-error));
   font-size: 16px;
-  font-family: var(--fw-font-family, 'Inter', sans-serif);
-  font-variant-ligatures: no-common-ligatures;
+  line-height: 1;
+  font-family: 'Material Symbols Outlined';
+  font-feature-settings: 'liga';
+  font-variant-ligatures: normal;
 }
 .fw-error-banner .fw-message {
   flex: 1 1 auto;
@@ -303,7 +307,14 @@
 .fw-toast--error { background-color: #c0392b; }
 .fw-toast--success { background-color: var(--fw-secondary, #006c49); }
 .fw-toast--info { background-color: var(--fw-primary, #00236f); }
-.fw-toast .fw-icon { flex-shrink: 0; font-size: 16px; font-family: var(--fw-font-family, 'Inter', sans-serif); }
+.fw-toast .fw-icon {
+  flex-shrink: 0;
+  font-size: 18px;
+  line-height: 1;
+  font-family: 'Material Symbols Outlined';
+  font-feature-settings: 'liga';
+  font-variant-ligatures: normal;
+}
 .fw-toast .fw-message { flex: 1; min-width: 0; }
 
 @keyframes fw-toast-slide {
@@ -317,6 +328,8 @@
   font-weight: 400;
   font-style: normal;
   font-size: inherit;
-  font-variant-ligatures: no-common-ligatures;
+  line-height: 1;
+  font-feature-settings: 'liga';
+  font-variant-ligatures: normal;
   text-rendering: optimizeLegibility;
 }

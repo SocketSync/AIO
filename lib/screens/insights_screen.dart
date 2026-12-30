@@ -10,11 +10,13 @@ import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ai_purchase_insight_card.dart';
+import '../widgets/formatted_ai_text.dart';
 import '../widgets/category_spending_trend_card.dart';
 import '../widgets/responsive_page_container.dart';
 
 class InsightsScreen extends StatefulWidget {
-  const InsightsScreen({super.key});
+  final VoidCallback? onSwitchToGoals;
+  const InsightsScreen({super.key, this.onSwitchToGoals});
 
   @override
   State<InsightsScreen> createState() => _InsightsScreenState();
@@ -113,25 +115,30 @@ class _InsightsScreenState extends State<InsightsScreen> {
       if (!mounted) return;
       final q = query.toLowerCase();
       final fmt = NumberFormat('#,##0.00');
+      final remainingBudget = (2500.0 - monthExpenses).clamp(0.0, double.infinity);
+      final now = DateTime.now();
+      final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+      final daysLeft = (daysInMonth - now.day + 1).clamp(1, 31);
+      final dailySafe = remainingBudget / daysLeft;
       final String reply;
       if (q.contains('dining') || q.contains('dinner') || q.contains('afford')) {
-        final projected = (surplus.abs() - 35).clamp(0.0, double.infinity);
+        final projected = (surplus - 35).clamp(0.0, double.infinity);
         reply =
-            'Yes! You have an unallocated weekend buffer of RM 85.00. Dining out under RM 35.00 tonight keeps your projected surplus near +RM ${fmt.format(projected)}.';
+            'Based on your live ledger, you have **RM ${fmt.format(remainingBudget)}** remaining in your monthly budget. Dining out under **RM 35.00** keeps your projected net balance near **+RM ${fmt.format(projected)}**.';
       } else if (q.contains('forecast') || q.contains('next month') || q.contains('budget')) {
-        final dailySafe = ((2500.0 - monthExpenses).clamp(120.0, 2500.0)) / 30.0;
         reply =
-            'Your 3-month trajectory indicates a ${surplus >= 0 ? '+' : '-'}RM ${fmt.format(surplus.abs())} net position. Keeping daily discretionary spend near RM ${dailySafe.toStringAsFixed(2)}/day preserves High Confidence.';
+            'Your live trajectory shows a **${surplus >= 0 ? '+' : '-'}RM ${fmt.format(surplus.abs())}** net cash flow. Keeping daily spending near **RM ${fmt.format(dailySafe)}/day** over the remaining $daysLeft days preserves your monthly target.';
       } else if (q.contains('goal') || q.contains('save') || q.contains('faster')) {
-        final targetName = primaryGoal != null ? '"${primaryGoal.goalName}"' : 'your active savings target';
-        reply =
-            'Enabling the RM60 weekend cap frees roughly RM 240.00/month. Routing RM 120.00/month toward $targetName puts completion ~18 days ahead of schedule.';
+        final targetName = primaryGoal != null ? '"${primaryGoal.goalName}"' : 'a new savings goal';
+        reply = primaryGoal != null
+            ? 'Your goal $targetName currently has **RM ${fmt.format(primaryGoal.currentSavedAmount)}** saved toward **RM ${fmt.format(primaryGoal.targetAmount)}**. Setting a monthly category cap helps route surplus directly toward completion.'
+            : 'You currently have **0 active savings goals**. Create a goal in **Budget & Goals** so FinWise can calculate your exact monthly target.';
       } else if (q.contains('habit') || q.contains('purchase') || q.contains('spending')) {
         reply = purchaseInsight ??
-            'Your itemized purchase cadence looks well-balanced over the last 14 days with weekend dining as the main optimization opportunity.';
+            'Your recent spending activity looks balanced with **RM ${fmt.format(monthExpenses)}** logged this month.';
       } else {
         reply =
-            'Based on your synced account activity, your daily safe expenditure rate is RM 32.18/day with a projected 3-month surplus of +RM ${fmt.format(surplus.abs())}.';
+            'Live snapshot: **RM ${fmt.format(monthExpenses)}** spent this month, **RM ${fmt.format(remainingBudget)}** budget remaining, and a safe daily pace of **RM ${fmt.format(dailySafe)}/day**.';
       }
 
       setState(() {
@@ -163,9 +170,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final totalIncome = txProvider?.totalIncome ?? 0.0;
     final totalExpense = txProvider?.totalExpense ?? 0.0;
     final double predictedSurplus =
-        transactions.isNotEmpty && (totalIncome - totalExpense) != 0
-            ? (totalIncome - totalExpense)
-            : 640.0;
+        transactions.isNotEmpty ? (totalIncome - totalExpense) : 0.0;
 
     final thisMonthPrefix = DateFormat('yyyy-MM').format(now);
     final double monthExpenses = expenses
@@ -211,8 +216,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
         break;
       }
     }
-    final recurringTitle = recurringBill?.title ?? 'Broadband / WiFi bill';
-    final recurringAmount = recurringBill?.amount ?? 49.00;
+    final String? recurringTitle = recurringBill?.title;
+    final double recurringAmount = recurringBill?.amount ?? 0.0;
+    final double availableBalance = totalIncome - totalExpense;
 
     // Primary active savings goal (real DB state — no fake placeholder numbers).
     SavingsGoal? activeGoal;
@@ -243,7 +249,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final pillSurplusText = '${surplusPrefix}RM ${fmtCompact.format(predictedSurplus.abs().round())}';
 
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         automaticallyImplyLeading: false,
         title: Row(
@@ -299,10 +307,104 @@ class _InsightsScreenState extends State<InsightsScreen> {
         ],
       ),
       body: SafeArea(
+        top: false,
         child: ResponsivePageContainer(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Unified Hub Segmented Bar: Left = Budget & Goals, Right = Insights
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.darkCard : AppColors.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isDark ? AppColors.darkBorder : AppColors.borderNeutral,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () {
+                          if (widget.onSwitchToGoals != null) {
+                            widget.onSwitchToGoals!();
+                          } else {
+                            Navigator.of(context).pushReplacementNamed('/goals');
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.savings_rounded,
+                                size: 16,
+                                color: isDark ? AppColors.darkTextMuted : AppColors.textMuted,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  'Budget & Goals',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDark ? AppColors.darkTextMuted : AppColors.textMuted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF2563EB) : AppColors.surfaceContainerLowest,
+                          borderRadius: BorderRadius.circular(10),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.06),
+                              blurRadius: 4,
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.auto_awesome,
+                              size: 16,
+                              color: isDark ? Colors.white : AppColors.primary,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                'Insights',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark ? Colors.white : AppColors.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+
               // 1. Header Section
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -625,39 +727,56 @@ class _InsightsScreenState extends State<InsightsScreen> {
               ),
               const SizedBox(height: 10),
 
-              // Card 2: Recurring Expense Alert
+              // Card 2: Cash Flow & Recurring Health (Live Ledger Data — No Mock WiFi Bills)
               _buildDiagnosticShell(
-                icon: Icons.wifi_tethering,
-                iconColor: AppColors.primary,
-                iconBg: AppColors.primary.withValues(alpha: 0.10),
-                title: 'Recurring Expense Alert',
-                badgeText: 'In 3 Days',
-                badgeColor: AppColors.primary,
-                badgeBg: AppColors.primary.withValues(alpha: 0.10),
-                description:
-                    '$recurringTitle due in 3 days (RM ${fmtMoney.format(recurringAmount)}). Adequate balance detected in your primary account for auto-debit.',
+                icon: Icons.event_repeat_rounded,
+                iconColor: isDark ? AppColors.primaryFixedDim : AppColors.primary,
+                iconBg: (isDark ? AppColors.primaryFixedDim : AppColors.primary).withValues(alpha: 0.14),
+                title: 'Cash Flow & Recurring Health',
+                badgeText: recurringTitle != null
+                    ? 'Detected'
+                    : (availableBalance >= 0 ? 'Healthy' : 'Low Buffer'),
+                badgeColor: isDark ? AppColors.primaryFixedDim : AppColors.primary,
+                badgeBg: (isDark ? AppColors.primaryFixedDim : AppColors.primary).withValues(alpha: 0.14),
+                description: recurringTitle != null
+                    ? 'Recurring expense "$recurringTitle" (RM ${fmtMoney.format(recurringAmount)}) detected. Available balance is RM ${fmtMoney.format(availableBalance)}.'
+                    : 'Available balance is RM ${fmtMoney.format(availableBalance)} with RM ${fmtMoney.format(monthExpenses)} spent this month. No overdue recurring bills detected.',
                 footer: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: AppColors.growthMintSubtle.withValues(alpha: 0.78),
+                    color: isDark
+                        ? const Color(0xFF064E3B).withValues(alpha: 0.35)
+                        : AppColors.growthMintSubtle.withValues(alpha: 0.78),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.check_circle, size: 16, color: AppColors.secondary),
+                      Icon(
+                        Icons.check_circle,
+                        size: 16,
+                        color: isDark ? AppColors.secondaryFixed : AppColors.secondary,
+                      ),
                       const SizedBox(width: 6),
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Auto-debit scheduled safely',
+                          recurringTitle != null ? 'Recurring commitment tracked' : 'Net available buffer',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.secondary),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? AppColors.secondaryFixed : AppColors.secondary,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'RM ${fmtMoney.format(recurringAmount)}',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.secondary),
+                        'RM ${fmtMoney.format(recurringTitle != null ? recurringAmount : availableBalance)}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? AppColors.secondaryFixed : AppColors.secondary,
+                        ),
                       ),
                     ],
                   ),
@@ -847,14 +966,20 @@ class _InsightsScreenState extends State<InsightsScreen> {
               ),
               const SizedBox(height: 10),
 
-              // AI Response Box
+              // AI Response Box (Formatted Markdown/HTML-stripped + CJK/Emoji safe)
               if (_aiResponse != null) ...[
                 Container(
                   padding: const EdgeInsets.all(AppTheme.cardPadding),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryFixedDim.withValues(alpha: 0.2),
+                    color: isDark
+                        ? const Color(0xFF131C31)
+                        : AppColors.primaryFixedDim.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+                    border: Border.all(
+                      color: isDark
+                          ? const Color(0xFF334155)
+                          : AppColors.primary.withValues(alpha: 0.2),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -862,17 +987,25 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Expanded(
+                          Expanded(
                             child: Row(
                               children: [
-                                Icon(Icons.smart_toy, size: 16, color: AppColors.primary),
-                                SizedBox(width: 6),
+                                Icon(
+                                  Icons.smart_toy,
+                                  size: 16,
+                                  color: isDark ? AppColors.primaryFixedDim : AppColors.primary,
+                                ),
+                                const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
                                     'FinWise Live Response',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: isDark ? AppColors.primaryFixedDim : AppColors.primary,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -880,7 +1013,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
                           ),
                           const SizedBox(width: 8),
                           IconButton(
-                            icon: const Icon(Icons.close, size: 16, color: AppColors.textMuted),
+                            icon: Icon(
+                              Icons.close,
+                              size: 16,
+                              color: isDark ? const Color(0xFF94A3B8) : AppColors.textMuted,
+                            ),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
                             onPressed: () => setState(() => _aiResponse = null),
@@ -888,9 +1025,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Text(
-                        _aiResponse!,
-                        style: const TextStyle(fontSize: 13, color: AppColors.onSurface, height: 1.4),
+                      FormattedAiText(
+                        text: _aiResponse!,
+                        baseStyle: TextStyle(
+                          fontSize: 13,
+                          color: isDark ? const Color(0xFFE2E8F0) : AppColors.onSurface,
+                          height: 1.45,
+                        ),
                       ),
                     ],
                   ),
@@ -901,12 +1042,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
               // Rounded Input Pill with Circular Dark-Blue Sparkle Submit Button
               Container(
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLowest,
+                  color: isDark ? const Color(0xFF131C31) : AppColors.surfaceContainerLowest,
                   borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: AppColors.borderNeutral),
+                  border: Border.all(
+                    color: isDark ? const Color(0xFF334155) : AppColors.borderNeutral,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
+                      color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
@@ -977,7 +1120,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 ),
               ),
 
-              const SizedBox(height: 96),
+              const SizedBox(height: 112),
             ],
           ),
         ),
@@ -996,9 +1139,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
     required String description,
     required Widget footer,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(AppTheme.cardPadding),
-      decoration: AppTheme.cardDecoration(),
+      decoration: AppTheme.cardDecoration(
+        color: isDark ? const Color(0xFF131C31) : AppColors.surfaceContainerLowest,
+        borderColor: isDark ? const Color(0xFF1E293B) : AppColors.borderNeutral,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1024,10 +1171,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            title,
-                            maxLines: 1,
+                            TextSanitizer.toPlainText(title),
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -1045,9 +1196,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       ],
                     ),
                     const SizedBox(height: 5),
-                    Text(
-                      description,
-                      style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant, height: 1.38),
+                    FormattedAiText(
+                      text: description,
+                      baseStyle: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? const Color(0xFFCBD5E1) : AppColors.onSurfaceVariant,
+                        height: 1.38,
+                      ),
                     ),
                   ],
                 ),
@@ -1067,22 +1222,32 @@ class _InsightsScreenState extends State<InsightsScreen> {
     Color color, {
     required VoidCallback onTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
-          color: AppColors.surfaceContainerLowest,
+          color: isDark ? const Color(0xFF131C31) : AppColors.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.borderNeutral),
+          border: Border.all(
+            color: isDark ? const Color(0xFF334155) : AppColors.borderNeutral,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 14, color: color),
             const SizedBox(width: 6),
-            Text(text, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.onSurface)),
+            Text(
+              text,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: isDark ? const Color(0xFFE2E8F0) : AppColors.onSurface,
+              ),
+            ),
           ],
         ),
       ),

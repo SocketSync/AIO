@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
+import '../models/category_item.dart';
 import '../models/budget_threshold_alert.dart';
 import '../models/savings_goal.dart';
 import '../models/transaction_record.dart';
@@ -15,8 +16,13 @@ import '../widgets/responsive_page_container.dart';
 
 class BudgetsScreen extends StatefulWidget {
   final int initialTab;
+  final VoidCallback? onSwitchToInsights;
 
-  const BudgetsScreen({super.key, this.initialTab = 0});
+  const BudgetsScreen({
+    super.key,
+    this.initialTab = 0,
+    this.onSwitchToInsights,
+  });
 
   @override
   State<BudgetsScreen> createState() => _BudgetsScreenState();
@@ -81,24 +87,56 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     });
   }
 
+  TransactionProvider? _maybeWatchTx() {
+    try {
+      return Provider.of<TransactionProvider>(context);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _initialsFor(AppUser? user) {
+    final src = (user?.displayName.trim().isNotEmpty == true)
+        ? user!.displayName.trim()
+        : (user?.email.trim().isNotEmpty == true ? user!.email.trim() : 'FW');
+    final parts = src.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.length >= 2) return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final auth = Provider.of<AuthService>(context);
+    final txProvider = _maybeWatchTx();
     final now = DateTime.now();
+    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+    final daysLeft = (daysInMonth - now.day + 1).clamp(1, 31);
+    final monthPrefix = DateFormat('yyyy-MM').format(now);
     final monthLabel = DateFormat('MMMM yyyy').format(now);
-    final txProvider = _maybeWatchTransactions(context);
-    final currentMonthExpenses = (txProvider?.transactions ?? const <TransactionRecord>[])
-        .where((t) =>
-            t.isExpense &&
-            t.date.year == now.year &&
-            t.date.month == now.month)
+    final moneyFmt = NumberFormat('#,##0.00');
+
+    final monthExpenses = (txProvider?.transactions ?? const <TransactionRecord>[])
+        .where((t) => t.isLiquidLedgerTransaction && t.isExpense && DateFormat('yyyy-MM').format(t.date) == monthPrefix)
         .toList();
-    final double monthlyBudgetLimit = 2000.0;
-    final double liveMonthSpent = currentMonthExpenses.fold(0.0, (s, t) => s + t.amount);
-    final double displaySpent = currentMonthExpenses.isNotEmpty ? liveMonthSpent : 1485.0;
+    final double totalSpent = monthExpenses.fold<double>(0.0, (s, t) => s + t.amount);
+    const double monthlyLimit = 2500.0;
+    final double usedFraction = monthlyLimit > 0 ? (totalSpent / monthlyLimit).clamp(0.0, 1.0) : 0.0;
+    final int usedPercent = monthlyLimit > 0 ? ((totalSpent / monthlyLimit) * 100).round() : 0;
+    final double remaining = (monthlyLimit - totalSpent).clamp(0.0, double.infinity);
+    final double dailySafe = remaining / daysLeft;
+
+    final Map<String, double> catSpendMap = {};
+    for (final tx in monthExpenses) {
+      catSpendMap[tx.categoryId] = (catSpendMap[tx.categoryId] ?? 0.0) + tx.amount;
+    }
+    final sortedCategories = catSpendMap.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final bool overBudget = usedPercent > 90;
+
     final thresholdAlerts = BudgetThresholdEvaluator.evaluate(
-      totalSpent: displaySpent,
-      monthlyBudget: monthlyBudgetLimit,
+      totalSpent: totalSpent,
+      monthlyBudget: monthlyLimit,
       warningThresholdPercent: _warningThresholdPercent,
     );
     final exceededCount = thresholdAlerts.where((a) => a.isExceeded).length;
@@ -107,25 +145,35 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
         ? '$exceededCount Exceeded'
         : approachingCount > 0
             ? '$approachingCount Approaching'
-            : 'All Clear';
+            : 'On Track';
     final statusBadgeColor = exceededCount > 0
         ? AppColors.alertCoral
         : approachingCount > 0
             ? const Color(0xFFD97706)
-            : AppColors.secondary;
+            : (isDark ? AppColors.secondaryFixed : AppColors.secondary);
     final statusBadgeBg = exceededCount > 0
         ? AppColors.alertCoralSubtle
         : approachingCount > 0
-            ? const Color(0xFFFEF3C7)
-            : AppColors.growthMintSubtle;
+            ? (isDark ? const Color(0xFF78350F).withValues(alpha: 0.45) : const Color(0xFFFEF3C7))
+            : (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.5) : AppColors.growthMintSubtle);
     final statusBadgeIcon = exceededCount > 0
         ? Icons.error_outline
         : approachingCount > 0
             ? Icons.warning_amber_rounded
             : Icons.check_circle_outline;
 
+    final cardBg = isDark ? AppColors.darkCard : AppColors.surfaceContainerLowest;
+    final cardBorder = isDark ? AppColors.darkBorder : AppColors.borderNeutral;
+    final titleColor = isDark ? AppColors.darkTextPrimary : AppColors.onSurface;
+    final mutedColor = isDark ? AppColors.darkTextMuted : AppColors.textMuted;
+    final accentColor = isDark ? AppColors.primaryFixedDim : AppColors.primary;
+    final initials = _initialsFor(auth.currentUser);
+
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: null,
         automaticallyImplyLeading: false,
@@ -143,42 +191,128 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
             ),
             const SizedBox(width: 8),
             Text(
-              'FinWise',
+              'Goals & Insights',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: isDark ? const Color(0xFFF1F5F9) : AppColors.primary,
+                color: isDark ? AppColors.darkTextPrimary : AppColors.primary,
               ),
             ),
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_none,
-                color: AppColors.textMuted),
-            onPressed: () {},
-          ),
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: CircleAvatar(
               radius: 16,
               backgroundColor: AppColors.primary,
-              child: const Text('AY',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold)),
+              child: Text(
+                initials,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
           ),
         ],
       ),
       body: SafeArea(
+        top: false,
         child: ResponsivePageContainer(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Unified Hub Segmented Bar: Left = Budget & Goals, Right = Insights
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.darkCard : AppColors.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: cardBorder),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF2563EB) : AppColors.surfaceContainerLowest,
+                          borderRadius: BorderRadius.circular(10),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.06),
+                              blurRadius: 4,
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.savings_rounded,
+                              size: 16,
+                              color: isDark ? Colors.white : AppColors.primary,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                'Budget & Goals',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark ? Colors.white : AppColors.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () {
+                          if (widget.onSwitchToInsights != null) {
+                            widget.onSwitchToInsights!();
+                          } else {
+                            Navigator.of(context).pushReplacementNamed('/insights');
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.auto_awesome, size: 16, color: mutedColor),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  'Insights',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: mutedColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+
               if (_selectedTab == 0) ...[
-                // 1. Month Selector & Status Alert
+                // 1. Live Current Month & Budget Status Pill
                 SizedBox(
                   width: double.infinity,
                   child: Wrap(
@@ -191,26 +325,26 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceContainerLowest,
+                          color: cardBg,
                           borderRadius:
                               BorderRadius.circular(AppTheme.pillBorderRadius),
-                          border: Border.all(color: AppColors.borderNeutral),
+                          border: Border.all(color: cardBorder),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.calendar_month,
-                                color: AppColors.primary, size: 16),
+                            Icon(Icons.calendar_month,
+                                color: accentColor, size: 16),
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
                                 monthLabel,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
-                                    color: AppColors.onSurface),
+                                    color: titleColor),
                               ),
                             ),
                           ],
@@ -444,8 +578,8 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                               borderRadius: BorderRadius.circular(
                                   AppTheme.pillBorderRadius),
                             ),
-                            child: const Text('74% Used',
-                                style: TextStyle(
+                            child: Text('$usedPercent% Used',
+                                style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white)),
@@ -454,10 +588,9 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                       ),
                       const SizedBox(height: 18),
 
-                      // Gauge & Figures Row
+                      // Gauge & Figures Row (Live Ledger Totals)
                       Row(
                         children: [
-                          // Circular Indicator
                           Stack(
                             alignment: Alignment.center,
                             children: [
@@ -465,35 +598,35 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                 width: 84,
                                 height: 84,
                                 child: CircularProgressIndicator(
-                                  value: 0.74,
+                                  value: usedFraction,
                                   strokeWidth: 8,
                                   backgroundColor:
                                       Colors.white.withValues(alpha: 0.15),
-                                  valueColor:
-                                      const AlwaysStoppedAnimation<Color>(
-                                          AppColors.secondaryContainer),
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    overBudget
+                                        ? AppColors.alertCoral
+                                        : AppColors.secondaryContainer,
+                                  ),
                                 ),
                               ),
-                              const Column(
+                              Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text('74%',
-                                      style: TextStyle(
+                                  Text('$usedPercent%',
+                                      style: const TextStyle(
                                           fontSize: 18,
                                           fontWeight: FontWeight.bold,
                                           color: Colors.white)),
-                                  Text('spent',
+                                  const Text('spent',
                                       style: TextStyle(
                                           fontSize: 9,
-                                          color:
-                                              AppColors.primaryFixedDim)),
+                                          color: AppColors.primaryFixedDim)),
                                 ],
                               ),
                             ],
                           ),
                           const SizedBox(width: 20),
 
-                          // Numbers
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -505,21 +638,20 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                         fontSize: 11,
                                         color: AppColors.primaryFixedDim)),
                                 const SizedBox(height: 2),
-                                const Wrap(
-                                  crossAxisAlignment:
-                                      WrapCrossAlignment.center,
+                                Wrap(
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Text(
-                                      'RM 1,485',
-                                      style: TextStyle(
-                                          fontSize: 22,
+                                      'RM ${moneyFmt.format(totalSpent)}',
+                                      style: const TextStyle(
+                                          fontSize: 20,
                                           fontWeight: FontWeight.bold,
                                           color: Colors.white),
                                     ),
                                     Text(
-                                      ' / RM 2,000',
-                                      style: TextStyle(
-                                          fontSize: 13,
+                                      ' / RM ${moneyFmt.format(monthlyLimit)}',
+                                      style: const TextStyle(
+                                          fontSize: 12,
                                           color: AppColors.primaryFixedDim),
                                     ),
                                   ],
@@ -533,23 +665,22 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                         .withValues(alpha: 0.2),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.savings,
+                                      const Icon(Icons.savings,
                                           size: 12,
                                           color: AppColors.secondaryFixed),
-                                      SizedBox(width: 4),
+                                      const SizedBox(width: 4),
                                       Flexible(
                                         child: Text(
-                                          'RM 515 remaining',
+                                          'RM ${moneyFmt.format(remaining)} remaining',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
+                                          style: const TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.bold,
-                                              color:
-                                                  AppColors.secondaryFixed),
+                                              color: AppColors.secondaryFixed),
                                         ),
                                       ),
                                     ],
@@ -562,7 +693,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Daily Safe Limit Sub-Banner
+                      // Daily Safe Limit Sub-Banner (Live Remaining / Days Left)
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
@@ -570,33 +701,33 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                           borderRadius: BorderRadius.circular(
                               AppTheme.inputBorderRadius),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Expanded(
                               child: Row(
                                 children: [
-                                  Icon(Icons.verified_user,
+                                  const Icon(Icons.verified_user,
                                       size: 16,
                                       color: AppColors.secondaryFixed),
-                                  SizedBox(width: 8),
+                                  const SizedBox(width: 8),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Text('DAILY SAFE LIMIT',
+                                        const Text('DAILY SAFE LIMIT',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                                 fontSize: 9,
-                                                color: AppColors
-                                                    .primaryFixedDim,
+                                                color: AppColors.primaryFixedDim,
                                                 letterSpacing: 0.5)),
-                                        Text('RM 32.18 / day',
+                                        Text(
+                                            'RM ${moneyFmt.format(dailySafe)} / day',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
+                                            style: const TextStyle(
                                                 fontSize: 13,
                                                 fontWeight: FontWeight.bold,
                                                 color: Colors.white)),
@@ -606,9 +737,9 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                 ],
                               ),
                             ),
-                            SizedBox(width: 8),
-                            Text('16 days left',
-                                style: TextStyle(
+                            const SizedBox(width: 8),
+                            Text('$daysLeft days left',
+                                style: const TextStyle(
                                     fontSize: 11, color: Colors.white70)),
                           ],
                         ),
@@ -619,79 +750,60 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                 const SizedBox(height: 22),
               ],
 
-              // 4. Content Switcher (Budgets list vs Goals list)
+              // 4. Content Switcher (Live Category Spending vs Savings Goals)
               if (_selectedTab == 0) ...[
-                // Category Budgets Header
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Category Budgets',
+                        'Category Spending ($monthLabel)',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.onSurface),
+                            color: titleColor),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    TextButton.icon(
-                      onPressed: () {},
-                      icon: const Icon(Icons.tune,
-                          size: 14, color: AppColors.primary),
-                      label: const Text('Adjust',
-                          style: TextStyle(
-                              fontSize: 12, color: AppColors.primary)),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
 
-                _buildCategoryBudgetCard(
-                  title: 'Food & Dining',
-                  subtitle: 'RM 20 safe buffer left',
-                  icon: Icons.restaurant,
-                  spent: 'RM 480',
-                  limit: 'RM 500 limit',
-                  percent: 0.96,
-                  color: AppColors.alertCoral,
-                  isAlert: true,
-                ),
-                const SizedBox(height: 10),
-
-                _buildCategoryBudgetCard(
-                  title: 'Transport & Commute',
-                  subtitle: 'Transit & ride hailing',
-                  icon: Icons.directions_bus,
-                  spent: 'RM 110',
-                  limit: 'RM 200 limit',
-                  percent: 0.55,
-                  color: AppColors.secondary,
-                ),
-                const SizedBox(height: 10),
-
-                _buildCategoryBudgetCard(
-                  title: 'Campus & Education',
-                  subtitle: 'Books, tools & course fees',
-                  icon: Icons.school,
-                  spent: 'RM 180',
-                  limit: 'RM 300 limit',
-                  percent: 0.60,
-                  color: AppColors.primary,
-                ),
-                const SizedBox(height: 10),
-
-                _buildCategoryBudgetCard(
-                  title: 'Entertainment & Leisure',
-                  subtitle: 'Cinema, gaming & outings',
-                  icon: Icons.sports_esports,
-                  spent: 'RM 210',
-                  limit: 'RM 250 limit',
-                  percent: 0.84,
-                  color: const Color(0xFFE65100),
-                ),
+                if (sortedCategories.isEmpty)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: cardBg,
+                      borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
+                      border: Border.all(color: cardBorder),
+                    ),
+                    child: Text(
+                      'No expenses recorded for $monthLabel yet. Add a transaction to track category spending.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12, color: mutedColor),
+                    ),
+                  )
+                else
+                  ...sortedCategories.map((entry) {
+                    final cat = CategoryItem.getById(entry.key);
+                    final share = totalSpent > 0 ? (entry.value / totalSpent).clamp(0.0, 1.0) : 0.0;
+                    final sharePct = (share * 100).round();
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _buildCategoryBudgetCard(
+                        title: cat.name,
+                        subtitle: '$sharePct% of monthly expenses',
+                        icon: cat.icon,
+                        spent: 'RM ${moneyFmt.format(entry.value)}',
+                        limit: 'of RM ${moneyFmt.format(monthlyLimit)} budget',
+                        percent: (entry.value / monthlyLimit).clamp(0.0, 1.0),
+                        color: cat.color,
+                        isAlert: entry.value > monthlyLimit * 0.5,
+                      ),
+                    );
+                  }),
               ] else ...[
                 // ---- Live Savings Goals Tab ----------------------------
                 Consumer<SavingsGoalProvider>(
@@ -911,26 +1023,36 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
 
               const SizedBox(height: 20),
 
-              // 5. Contextual Proactive Recommendation
+              // 5. Contextual Proactive Recommendation (Unified Light/Dark Theme)
               Container(
                 padding: const EdgeInsets.all(AppTheme.cardPadding),
                 decoration: BoxDecoration(
-                  color: AppColors.growthMintSubtle,
+                  color: isDark
+                      ? const Color(0xFF064E3B).withValues(alpha: 0.35)
+                      : AppColors.growthMintSubtle,
                   borderRadius:
                       BorderRadius.circular(AppTheme.cardBorderRadius),
+                  border: isDark
+                      ? Border.all(color: const Color(0xFF065F46))
+                      : null,
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
                       padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                          color: Colors.white, shape: BoxShape.circle),
-                      child: const Icon(Icons.auto_awesome,
-                          size: 16, color: AppColors.secondary),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF065F46) : Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.auto_awesome,
+                        size: 16,
+                        color: isDark ? AppColors.secondaryFixed : AppColors.secondary,
+                      ),
                     ),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -938,13 +1060,15 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                               style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.secondary)),
-                          SizedBox(height: 2),
+                                  color: isDark ? AppColors.secondaryFixed : AppColors.secondary)),
+                          const SizedBox(height: 2),
                           Text(
-                            'Redirecting RM 15/week from Entertainment keeps your Food budget safe for the next 16 days.',
+                            totalSpent > 0
+                                ? 'You have RM ${moneyFmt.format(remaining)} remaining in your $monthLabel budget (RM ${moneyFmt.format(dailySafe)}/day for the next $daysLeft days).'
+                                : 'Log your transactions in $monthLabel to get live daily safe spending limits and category alerts.',
                             style: TextStyle(
                                 fontSize: 12,
-                                color: AppColors.onSurface,
+                                color: titleColor,
                                 height: 1.3),
                           ),
                         ],
@@ -954,7 +1078,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                 ),
               ),
 
-              const SizedBox(height: 80), // Padding for bottom nav
+              const SizedBox(height: 112), // Generous bottom scroll clearance above bottom nav
             ],
           ),
         ),
@@ -972,16 +1096,23 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     required Color color,
     bool isAlert = false,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? AppColors.darkCard : AppColors.surfaceContainerLowest;
+    final cardBorder = isAlert
+        ? AppColors.alertCoral
+        : (isDark ? AppColors.darkBorder : AppColors.borderNeutral);
+    final titleColor = isDark ? AppColors.darkTextPrimary : AppColors.onSurface;
+    final mutedColor = isDark ? AppColors.darkTextMuted : AppColors.textMuted;
+
     return Container(
       padding: const EdgeInsets.all(AppTheme.cardPadding),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: cardBg,
         borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-        border: Border.all(
-            color: isAlert ? AppColors.alertCoral : AppColors.borderNeutral),
+        border: Border.all(color: cardBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.02),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -999,7 +1130,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.12),
+                        color: color.withValues(alpha: isDark ? 0.2 : 0.12),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(icon, color: color, size: 18),
@@ -1012,15 +1143,15 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                           Text(title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.onSurface)),
+                                  color: titleColor)),
                           Text(subtitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 11, color: AppColors.textMuted)),
+                              style: TextStyle(
+                                  fontSize: 11, color: mutedColor)),
                         ],
                       ),
                     ),
@@ -1033,7 +1164,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                 decoration: BoxDecoration(
                   color: isAlert
                       ? AppColors.alertCoralSubtle
-                      : color.withValues(alpha: 0.1),
+                      : color.withValues(alpha: isDark ? 0.2 : 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -1058,17 +1189,14 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                     style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: isAlert
-                            ? AppColors.alertCoral
-                            : AppColors.onSurface)),
+                        color: isAlert ? AppColors.alertCoral : titleColor)),
               ),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(limit,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 11, color: AppColors.textMuted)),
+                    style: TextStyle(fontSize: 11, color: mutedColor)),
               ),
             ],
           ),
@@ -1078,7 +1206,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
             child: LinearProgressIndicator(
               value: percent,
               minHeight: 6,
-              backgroundColor: AppColors.surfaceContainerHigh,
+              backgroundColor: isDark ? AppColors.darkSurfaceHigh : AppColors.surfaceContainerHigh,
               valueColor: AlwaysStoppedAnimation<Color>(color),
             ),
           ),

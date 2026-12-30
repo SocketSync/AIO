@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/transaction_provider.dart';
 import '../theme/app_theme.dart';
+import 'formatted_ai_text.dart';
 
 class AiPurchaseInsightCard extends StatefulWidget {
   const AiPurchaseInsightCard({super.key});
@@ -24,14 +25,20 @@ class _AiPurchaseInsightCardState extends State<AiPurchaseInsightCard> {
         final error = provider.recentAiPurchaseInsightError;
         final generatedAt = provider.recentAiPurchaseInsightGeneratedAt;
         final history = provider.aiInsightHistory;
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final cardBg = isDark ? const Color(0xFF131C31) : AppColors.surfaceContainerLowest;
+        final cardBorder = isDark ? const Color(0xFF1E293B) : AppColors.borderNeutral;
+        final titleColor = isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface;
+        final bodyColor = isDark ? const Color(0xFFCBD5E1) : AppColors.onSurfaceVariant;
+        final mutedColor = isDark ? const Color(0xFF94A3B8) : AppColors.textMuted;
 
         return Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: cardBg,
             borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-            border: Border.all(color: AppColors.borderNeutral),
+            border: Border.all(color: cardBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,23 +49,23 @@ class _AiPurchaseInsightCardState extends State<AiPurchaseInsightCard> {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
+                      color: (isDark ? AppColors.primaryFixedDim : AppColors.primary).withValues(alpha: 0.14),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.auto_awesome,
-                      color: AppColors.primary,
+                      color: isDark ? AppColors.primaryFixedDim : AppColors.primary,
                       size: 19,
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       '14-Day Purchase Insights',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.onSurface,
+                        color: titleColor,
                       ),
                     ),
                   ),
@@ -73,58 +80,58 @@ class _AiPurchaseInsightCardState extends State<AiPurchaseInsightCard> {
                 Text(
                   'Log at least 3 expenses from the last 14 days to generate a personalized purchase insight. '
                   'You have ${provider.recentExpenseCount}.',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     height: 1.4,
-                    color: AppColors.onSurfaceVariant,
+                    color: bodyColor,
                   ),
                 )
               else if (provider.isGeneratingRecentAiPurchaseInsight)
-                const Row(
+                Row(
                   children: [
                     SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppColors.primary,
+                        color: isDark ? AppColors.primaryFixedDim : AppColors.primary,
                       ),
                     ),
-                    SizedBox(width: 10),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Reviewing your recent purchase patterns...',
                         style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.onSurfaceVariant,
+                          color: bodyColor,
                         ),
                       ),
                     ),
                   ],
                 )
               else if (insight != null) ...[
-                Text(
-                  insight,
-                  style: const TextStyle(
+                FormattedAiText(
+                  text: insight,
+                  baseStyle: TextStyle(
                     fontSize: 13,
                     height: 1.45,
-                    color: AppColors.onSurface,
+                    color: titleColor,
                   ),
                 ),
                 if (generatedAt != null) ...[
                   const SizedBox(height: 8),
                   Text(
                     'Generated ${DateFormat('MMM d, h:mm a').format(generatedAt)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.textMuted,
+                      color: mutedColor,
                     ),
                   ),
                 ],
                 if (error != null) ...[
                   const SizedBox(height: 8),
                   Text(
-                    error,
+                    TextSanitizer.toPlainText(error),
                     style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.error,
@@ -133,36 +140,36 @@ class _AiPurchaseInsightCardState extends State<AiPurchaseInsightCard> {
                 ],
               ] else if (error != null) ...[
                 Text(
-                  error,
+                  TextSanitizer.toPlainText(error),
                   style: const TextStyle(
                     fontSize: 13,
                     color: AppColors.error,
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Local pattern-based fallback',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textMuted,
+                    color: mutedColor,
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  provider.aiPurchaseInsight,
-                  style: const TextStyle(
+                FormattedAiText(
+                  text: provider.aiPurchaseInsight,
+                  baseStyle: TextStyle(
                     fontSize: 13,
                     height: 1.4,
-                    color: AppColors.onSurfaceVariant,
+                    color: bodyColor,
                   ),
                 ),
               ] else
-                const Text(
+                Text(
                   'Generate a practical insight based on your recent expense patterns.',
                   style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.onSurfaceVariant,
+                    color: bodyColor,
                   ),
                 ),
               if (hasEnoughExpenses || history.isNotEmpty) ...[
