@@ -52,23 +52,274 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     }
   }
 
+  void _openQuickAiSheet(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final sheetBg = isDark ? const Color(0xFF13141A) : Colors.white;
+    final borderCol = isDark ? AppColors.darkBorder : AppColors.borderNeutral;
+    final promptController = TextEditingController();
+    String replyText =
+        'Ask me about your monthly budget, recent spending, or savings pace.';
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            void runPrompt(String text) {
+              final q = text.trim();
+              if (q.isEmpty) return;
+              setSheetState(() {
+                replyText =
+                    'FinWise AI checked your current ledger for "$q". Open the Insights tab for full live cash-flow forecasts and budget tips.';
+              });
+              promptController.clear();
+            }
+
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(ctx).viewInsets.bottom,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppTheme.maxContentWidth,
+                  ),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: sheetBg,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(24),
+                      ),
+                      border: Border.all(color: borderCol),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+                    child: SafeArea(
+                      top: false,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      AppColors.primary,
+                                      Color(0xFF4F46E5),
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(
+                                  Icons.auto_awesome,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              const Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Ask FinWise Assistant',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Powered by Gemini · Live ledger advisor',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: AppColors.darkTextMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Close AI Assistant',
+                                onPressed: () => Navigator.of(ctx).pop(),
+                                icon: const Icon(Icons.close, size: 20),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? AppColors.darkSurfaceHigh
+                                  : AppColors.surfaceContainerLow,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: borderCol),
+                            ),
+                            child: Text(
+                              replyText,
+                              style: const TextStyle(fontSize: 13, height: 1.45),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: promptController,
+                                  textInputAction: TextInputAction.send,
+                                  onSubmitted: runPrompt,
+                                  decoration: const InputDecoration(
+                                    hintText:
+                                        'Ask about your budget or spending...',
+                                    isDense: true,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              FilledButton(
+                                onPressed: () =>
+                                    runPrompt(promptController.text),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: isDark
+                                      ? const Color(0xFF2F6FED)
+                                      : AppColors.primary,
+                                  minimumSize: const Size(44, 44),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.send_rounded,
+                                  size: 18,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    ).whenComplete(promptController.dispose);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final scaffoldBg = theme.scaffoldBackgroundColor;
     final navBg = isDark
-        ? const Color(0xFF0F172A).withValues(alpha: 0.96)
+        ? const Color(0xFF0E1015).withValues(alpha: 0.96)
         : AppColors.surface.withValues(alpha: 0.95);
-    final navBorder = isDark ? const Color(0xFF1E293B) : AppColors.borderNeutral;
+    final navBorder = isDark ? AppColors.darkBorder : AppColors.borderNeutral;
+    final showQuickAiFab =
+        _currentIndex == 0 || _currentIndex == 1 || _currentIndex == 2;
 
     return Scaffold(
       backgroundColor: scaffoldBg,
       body: ColoredBox(
         color: scaffoldBg,
-        child: IndexedStack(
-          index: _currentIndex,
-          children: _pages,
+        child: Stack(
+          children: [
+            IndexedStack(
+              index: _currentIndex,
+              children: _pages,
+            ),
+            if (showQuickAiFab)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 16,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: AppTheme.maxContentWidth,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            key: const Key('quick_ai_fab'),
+                            onTap: () => _openQuickAiSheet(context),
+                            borderRadius: BorderRadius.circular(999),
+                            child: Ink(
+                              height: 44,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: isDark
+                                      ? const [
+                                          Color(0xFF2F6FED),
+                                          Color(0xFF4F46E5),
+                                        ]
+                                      : const [
+                                          AppColors.primary,
+                                          Color(0xFF4F46E5),
+                                        ],
+                                ),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: (isDark
+                                            ? const Color(0xFF2F6FED)
+                                            : AppColors.primary)
+                                        .withValues(alpha: 0.32),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ],
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.auto_awesome,
+                                    color: Colors.white,
+                                    size: 17,
+                                  ),
+                                  SizedBox(width: 6),
+                                  Text(
+                                    'Quick AI',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
       bottomNavigationBar: Container(

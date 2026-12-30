@@ -100,6 +100,7 @@ body,
 #fwSplitHistoryModal:not(.hidden),
 #canIBuyModal:not(.hidden),
 #goalModal:not(.hidden),
+#hubAiChatModal:not(.hidden),
 #finwiseAccountPickerModal:not(.hidden),
 #finwiseCategoryPickerModal:not(.hidden) {
   animation: fwModalBackdropIn 180ms ease-out both;
@@ -111,6 +112,7 @@ body,
 #fwSplitHistoryModal:not(.hidden) > div,
 #canIBuyModal:not(.hidden) > div,
 #goalModal:not(.hidden) > div,
+#hubAiChatModal:not(.hidden) > div,
 #finwiseAccountPickerModal:not(.hidden) > div,
 #finwiseCategoryPickerModal:not(.hidden) > div {
   animation: fwModalSheetIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;

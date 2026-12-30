@@ -2,8 +2,8 @@
 <html class="bg-surface-container-low" lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>FinWise - Financial Report Preview</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>FinWise - Report Preview</title>
   <link rel="icon" type="image/jpeg" href="FinwiseBigLogo.jpeg">
   <link href="https://fonts.googleapis.com" rel="preconnect">
   <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
@@ -15,6 +15,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="theme-manager.js"></script>
   <script src="account-picker.js"></script>
+  <script src="split-offset.js"></script>
   <script src="report-preview.js"></script>
   <script>
     tailwind.config = {
@@ -25,151 +26,194 @@
             primary: '#00236f',
             'primary-container': '#1e3a8a',
             secondary: '#006c49',
+            'secondary-fixed': '#6ffbbe',
+            'growth-mint-subtle': '#D1FAE5',
             surface: '#faf8ff',
             'surface-container-low': '#f4f3fa',
             'surface-container': '#eeedf4',
             'text-primary': '#0F172A',
             'text-muted': '#64748B',
             'border-neutral': '#E2E8F0',
-            'alert-coral': '#EF4444'
+            'alert-coral': '#EF4444',
+            'alert-coral-subtle': '#FEE2E2'
           }
         }
       }
     };
   </script>
   <style>
-    body { font-family: 'Inter', sans-serif; overflow-x: clip; }
+    :root {
+      --fw-shell-max-width: 640px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { height: auto; min-height: 100vh; overflow-y: auto; overflow-x: hidden; scroll-behavior: smooth; }
+    body { height: auto; min-height: 100vh; overflow-x: clip; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    .fw-shell { width: 100%; max-width: var(--fw-shell-max-width); margin: 0 auto; }
+
+    @media (max-width: 480px) {
+      .fw-shell { max-width: 100%; }
+    }
+    @media (min-width: 768px) {
+      :root { --fw-shell-max-width: 880px; }
+      .fw-shell { max-width: 880px; }
+    }
+    @media (min-width: 1280px) {
+      :root { --fw-shell-max-width: 1100px; }
+      .fw-shell { max-width: 1100px; }
+    }
+
     @media print {
       .no-print { display: none !important; }
-      body { background: #ffffff !important; }
+      body, .fw-shell {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+      }
       .print-flat { box-shadow: none !important; border-color: #cbd5e1 !important; }
     }
   </style>
 </head>
-<body class="bg-slate-100 dark:bg-[#0B1120] text-text-primary dark:text-slate-100 min-h-screen antialiased">
+<body class="bg-slate-100 flex flex-col items-center min-h-screen text-text-primary antialiased">
 
-  <div class="w-full max-w-[960px] mx-auto bg-surface dark:bg-[#0B1120] min-h-screen flex flex-col shadow-xl border-x border-border-neutral dark:border-slate-800 pb-12">
+  <!-- Unified Mobile-First App Shell (Matches Home & Goals & Insights) -->
+  <div class="fw-shell w-full max-w-[640px] mx-auto bg-surface min-h-screen flex flex-col shadow-2xl relative border-x border-border-neutral pb-10">
+
+    <!-- Top Status Banner -->
+    <div class="no-print bg-primary text-white text-xs px-4 py-2 flex items-center justify-between gap-2 font-medium z-50">
+      <span class="flex items-center gap-1.5 min-w-0 truncate">
+        <span class="w-2 h-2 rounded-full bg-secondary-fixed animate-pulse shrink-0"></span>
+        <span class="truncate">FinWise Statement Preview</span>
+      </span>
+      <div class="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+        <span class="text-[11px] text-white/90">Live Ledger Sync</span>
+      </div>
+    </div>
 
     <!-- Header -->
-    <header class="no-print sticky top-0 z-40 bg-surface/90 dark:bg-[#0B1120]/90 backdrop-blur-xl border-b border-border-neutral dark:border-slate-800">
-      <div class="h-14 sm:h-16 px-4 sm:px-6 flex items-center justify-between gap-2">
+    <header class="no-print sticky top-0 w-full z-40 bg-surface/90 dark:bg-[#0B1120]/90 backdrop-blur-xl border-b border-surface-container dark:border-slate-800">
+      <div class="h-14 sm:h-16 px-4 sm:px-5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <button type="button" onclick="window.location.href='summary.html#insights'" aria-label="Back to Goals & Insights"
-            class="w-9 h-9 rounded-full flex items-center justify-center text-text-muted dark:text-slate-300 hover:bg-surface-container dark:hover:bg-slate-800 transition-colors shrink-0">
-            <span class="material-symbols-outlined text-[22px]">arrow_back</span>
+            class="w-9 h-9 rounded-full flex items-center justify-center text-text-muted dark:text-slate-300 hover:bg-surface-container dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
           </button>
-          <img src="FinwiseBigLogo.jpeg" alt="FinWise" class="w-8 h-8 rounded-lg object-contain border border-slate-200 dark:border-slate-700 bg-white p-0.5 shrink-0">
+          <img src="FinwiseBigLogo.jpeg" alt="FinWise Logo" class="w-8 h-8 rounded-lg object-contain shadow-xs border border-slate-200 dark:border-slate-700 bg-white p-0.5 shrink-0">
           <div class="min-w-0">
-            <h1 class="text-sm sm:text-base font-bold text-text-primary dark:text-slate-100 truncate">Report Preview</h1>
+            <h1 class="text-sm sm:text-base font-bold text-text-primary dark:text-slate-100 tracking-tight truncate">Report Preview</h1>
             <p id="reportUserSubtitle" class="text-[11px] text-text-muted dark:text-slate-400 truncate">Filtered financial statement</p>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" data-theme-toggle onclick="FinWiseTheme.toggleTheme(event)" aria-label="Toggle theme" class="fw-theme-toggle-btn">
-            <span data-theme-icon class="material-symbols-outlined text-[19px]">dark_mode</span>
+          <button type="button" data-theme-toggle onclick="FinWiseTheme.toggleTheme(event)" aria-label="Toggle theme" class="fw-theme-toggle-btn shrink-0">
+            <span data-theme-icon class="material-symbols-outlined text-[19px]" aria-hidden="true">dark_mode</span>
           </button>
-          <button type="button" onclick="exportPreviewCsv()" class="h-9 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-text-primary dark:text-slate-100 hover:border-primary transition-colors flex items-center gap-1 cursor-pointer">
-            <span class="material-symbols-outlined text-[16px]">download</span>
-            <span class="hidden sm:inline">CSV</span>
-          </button>
-          <button type="button" onclick="window.print()" class="h-9 px-3 rounded-xl bg-primary dark:bg-blue-600 text-white text-xs font-bold hover:bg-primary-container dark:hover:bg-blue-500 transition-colors flex items-center gap-1 cursor-pointer">
-            <span class="material-symbols-outlined text-[16px]">print</span>
-            <span class="hidden sm:inline">Print / PDF</span>
+          <button type="button" onclick="window.print()" aria-label="Print or save as PDF"
+            class="h-9 px-3 rounded-xl bg-primary dark:bg-blue-600 text-white text-xs font-bold hover:bg-primary-container dark:hover:bg-blue-500 transition-colors inline-flex items-center gap-1.5 shrink-0 cursor-pointer">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">print</span>
+            <span>Print / PDF</span>
           </button>
         </div>
       </div>
     </header>
 
-    <main class="flex-1 px-4 sm:px-6 pt-4 space-y-4">
+    <main class="flex-1 flex flex-col w-full px-4 sm:px-5 pt-3.5 space-y-3.5">
 
-      <!-- Date-Range Selector Bar -->
+      <!-- Compact Statement Period Selector (Zero iOS Safari Overflow) -->
       <section class="no-print bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-text-muted dark:text-slate-400">Statement Period</span>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-preset="this_month" onclick="applyPreset('this_month')" class="preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-primary dark:bg-blue-600 text-white cursor-pointer">This Month</button>
-            <button type="button" data-preset="last_30_days" onclick="applyPreset('last_30_days')" class="preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-surface-container-low dark:bg-slate-800 text-text-muted dark:text-slate-300 cursor-pointer">Last 30 Days</button>
-            <button type="button" data-preset="this_quarter" onclick="applyPreset('this_quarter')" class="preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-surface-container-low dark:bg-slate-800 text-text-muted dark:text-slate-300 cursor-pointer">Quarter</button>
-          </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-text-muted dark:text-slate-400">Statement Period</span>
+          <span id="previewRangeCountPill" class="text-[11px] font-semibold text-primary dark:text-blue-400 whitespace-nowrap">0 records</span>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <label class="block min-w-0">
-            <span class="text-[10px] font-semibold uppercase text-text-muted dark:text-slate-400 block mb-1">Start Date</span>
-            <div class="min-w-0 overflow-hidden rounded-xl">
-              <input id="previewStartDate" type="date" onchange="renderReportPreview()"
-                class="w-full max-w-full min-w-0 box-border block appearance-none text-left h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-semibold text-text-primary dark:text-slate-100 outline-none focus:border-primary">
+
+        <div class="grid grid-cols-3 gap-1.5 bg-surface-container dark:bg-slate-900 p-1 rounded-xl border border-border-neutral dark:border-slate-800">
+          <button type="button" data-preset="this_month" onclick="applyPreset('this_month')"
+            class="preset-btn py-1.5 px-2 rounded-lg text-[11px] font-bold bg-primary dark:bg-blue-600 text-white transition-all cursor-pointer truncate">This Month</button>
+          <button type="button" data-preset="last_30_days" onclick="applyPreset('last_30_days')"
+            class="preset-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold text-text-muted dark:text-slate-300 transition-all cursor-pointer truncate">Last 30 Days</button>
+          <button type="button" data-preset="this_quarter" onclick="applyPreset('this_quarter')"
+            class="preset-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold text-text-muted dark:text-slate-300 transition-all cursor-pointer truncate">Quarter</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="block w-full min-w-0">
+            <span class="text-[10px] font-semibold uppercase tracking-wide text-text-muted dark:text-slate-400 block mb-1">Start Date</span>
+            <div class="w-full min-w-0 overflow-hidden rounded-xl">
+              <input id="previewStartDate" type="date" onchange="handleManualDateChange()"
+                class="fw-date-input w-full max-w-full min-w-0 box-border block appearance-none text-left h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs font-semibold text-text-primary dark:text-slate-100 outline-none focus:border-primary">
             </div>
           </label>
-          <label class="block min-w-0">
-            <span class="text-[10px] font-semibold uppercase text-text-muted dark:text-slate-400 block mb-1">End Date</span>
-            <div class="min-w-0 overflow-hidden rounded-xl">
-              <input id="previewEndDate" type="date" onchange="renderReportPreview()"
-                class="w-full max-w-full min-w-0 box-border block appearance-none text-left h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-semibold text-text-primary dark:text-slate-100 outline-none focus:border-primary">
+          <label class="block w-full min-w-0">
+            <span class="text-[10px] font-semibold uppercase tracking-wide text-text-muted dark:text-slate-400 block mb-1">End Date</span>
+            <div class="w-full min-w-0 overflow-hidden rounded-xl">
+              <input id="previewEndDate" type="date" onchange="handleManualDateChange()"
+                class="fw-date-input w-full max-w-full min-w-0 box-border block appearance-none text-left h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs font-semibold text-text-primary dark:text-slate-100 outline-none focus:border-primary">
             </div>
           </label>
         </div>
+
         <div id="previewDateError" class="hidden rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300"></div>
       </section>
 
-      <!-- Filtered Totals Summary -->
-      <section class="print-flat rounded-2xl bg-gradient-to-br from-primary-container to-primary dark:from-[#162C63] dark:to-[#0B193D] text-white p-4 sm:p-5 shadow-md space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- Filtered Totals Summary Hero Card -->
+      <section class="print-flat rounded-2xl bg-gradient-to-br from-primary-container to-primary dark:from-[#162C63] dark:to-[#0B193D] text-white px-4 py-4 shadow-md relative overflow-hidden border border-white/10">
+        <div class="relative z-10 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-white/75">FinWise Statement Summary</p>
+              <h2 id="previewPeriodHeading" class="text-xs sm:text-sm font-bold text-white/95 truncate mt-0.5">Selected Period</h2>
+            </div>
+            <span id="previewSavingsBadge" class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold shrink-0 whitespace-nowrap">0% Saved</span>
+          </div>
+
           <div>
-            <p class="text-[10px] font-bold uppercase tracking-wider text-white/75">FinWise Statement Summary</p>
-            <h2 id="previewPeriodHeading" class="text-sm sm:text-base font-extrabold text-white">Selected Period</h2>
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-white/70 block">Net Cash Flow</span>
+            <p id="previewNetFlow" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white whitespace-nowrap tabular-nums mt-0.5">RM 0.00</p>
           </div>
-          <span id="previewSavingsBadge" class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold">0% Saved</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <div class="p-3 rounded-xl bg-white/10">
-            <span class="text-[10px] text-white/75 block">Total Income</span>
-            <span id="previewTotalIncome" class="text-base sm:text-lg font-extrabold text-emerald-300 tabular-nums">+RM 0.00</span>
-          </div>
-          <div class="p-3 rounded-xl bg-white/10">
-            <span class="text-[10px] text-white/75 block">Total Expenses</span>
-            <span id="previewTotalExpenses" class="text-base sm:text-lg font-extrabold text-rose-300 tabular-nums">-RM 0.00</span>
-          </div>
-          <div class="p-3 rounded-xl bg-white/10">
-            <span class="text-[10px] text-white/75 block">Net Cash Flow</span>
-            <span id="previewNetFlow" class="text-base sm:text-lg font-extrabold text-white tabular-nums">RM 0.00</span>
+
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+            <div class="px-3 py-2 rounded-xl bg-white/10 min-w-0">
+              <span class="text-[10px] text-white/75 block truncate">Total Income</span>
+              <span id="previewTotalIncome" class="text-xs sm:text-sm font-extrabold text-emerald-300 tabular-nums whitespace-nowrap block mt-0.5">+RM 0.00</span>
+            </div>
+            <div class="px-3 py-2 rounded-xl bg-white/10 min-w-0">
+              <span class="text-[10px] text-white/75 block truncate">Total Expenses</span>
+              <span id="previewTotalExpenses" class="text-xs sm:text-sm font-extrabold text-rose-300 tabular-nums whitespace-nowrap block mt-0.5">-RM 0.00</span>
+            </div>
           </div>
         </div>
+        <div class="absolute -top-10 -right-10 w-24 h-24 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
       </section>
 
-      <!-- Category Breakdown -->
-      <section class="print-flat bg-white dark:bg-[#131C31] rounded-2xl p-4 sm:p-5 shadow-sm border border-border-neutral dark:border-slate-800 space-y-3">
-        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-          <h3 class="text-xs sm:text-sm font-bold text-text-primary dark:text-slate-100">Expense Breakdown by Category</h3>
-          <span id="previewCategoryCount" class="text-[11px] font-semibold text-text-muted dark:text-slate-400">0 categories</span>
+      <!-- Expense Breakdown by Category -->
+      <section class="print-flat bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 space-y-3">
+        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 rounded-lg bg-alert-coral-subtle dark:bg-rose-950/60 flex items-center justify-center text-alert-coral dark:text-rose-300 shrink-0">
+              <span class="material-symbols-outlined text-[18px]">pie_chart</span>
+            </div>
+            <h3 class="text-xs sm:text-sm font-bold text-text-primary dark:text-slate-100 truncate">Expense Breakdown</h3>
+          </div>
+          <span id="previewCategoryCount" class="text-[11px] font-semibold text-text-muted dark:text-slate-400 shrink-0">0 categories</span>
         </div>
-        <div id="previewCategoryBars" class="space-y-2.5"></div>
+        <div id="previewCategoryBars" class="space-y-3"></div>
       </section>
 
-      <!-- Transaction Table (Desktop Table + Mobile Card List) -->
-      <section class="print-flat bg-white dark:bg-[#131C31] rounded-2xl p-4 sm:p-5 shadow-sm border border-border-neutral dark:border-slate-800 space-y-3">
-        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-          <h3 class="text-xs sm:text-sm font-bold text-text-primary dark:text-slate-100">Transactions in Period</h3>
-          <span id="previewTxCount" class="text-[11px] font-semibold text-text-muted dark:text-slate-400">0 records</span>
+      <!-- Stacked Mobile Transaction Cards (Clean Mobile-First Layout Across All Screens) -->
+      <section class="print-flat bg-white dark:bg-[#131C31] rounded-2xl p-4 shadow-sm border border-border-neutral dark:border-slate-800 space-y-3">
+        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 flex items-center justify-center text-primary dark:text-blue-400 shrink-0">
+              <span class="material-symbols-outlined text-[18px]">receipt_long</span>
+            </div>
+            <h3 class="text-xs sm:text-sm font-bold text-text-primary dark:text-slate-100 truncate">Transactions in Period</h3>
+          </div>
+          <span id="previewTxCount" class="text-[11px] font-semibold text-text-muted dark:text-slate-400 shrink-0">0 records</span>
         </div>
 
-        <!-- Desktop Table -->
-        <div class="hidden sm:block overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-slate-200 dark:border-slate-700 text-[10px] font-bold uppercase tracking-wider text-text-muted dark:text-slate-400">
-                <th class="py-2 pr-3">Date</th>
-                <th class="py-2 pr-3">Description</th>
-                <th class="py-2 pr-3">Category</th>
-                <th class="py-2 pr-3">Account</th>
-                <th class="py-2 text-right">Amount</th>
-              </tr>
-            </thead>
-            <tbody id="previewTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs"></tbody>
-          </table>
-        </div>
-
-        <!-- Mobile Stacked Cards -->
-        <div id="previewMobileList" class="sm:hidden divide-y divide-slate-100 dark:divide-slate-800"></div>
+        <div id="previewTransactionCards" class="space-y-2.5"></div>
       </section>
 
     </main>
@@ -181,10 +225,9 @@
     const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
     let allTransactions = [];
-    let latestModel = null;
 
     function getActiveEmail() {
-      return (localStorage.getItem('finwise_user_email') || '').toLowerCase();
+      return (localStorage.getItem('finwise_user_email') || '').toLowerCase().trim();
     }
     function getStorageKey() {
       return 'finwise_transactions_' + (getActiveEmail() || 'default_user').replace(/[^a-z0-9]/g, '_');
@@ -192,8 +235,39 @@
     function getCurrency() {
       return localStorage.getItem('finwise_currency') || 'RM';
     }
+    function isValidUUID(id) {
+      return typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    }
     function toIso(d) {
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    async function getAuthenticatedUserId() {
+      const email = getActiveEmail();
+      const isDemoActive = localStorage.getItem('finwise_demo_mode') === 'true' || email === 'demo@finwise-app.xyz';
+      if (supabaseClient) {
+        try {
+          const { data: { session } } = await supabaseClient.auth.getSession();
+          if (session && session.user && session.user.id) {
+            const sessionEmail = (session.user.email || '').toLowerCase().trim();
+            if (!isDemoActive || sessionEmail === 'demo@finwise-app.xyz') {
+              localStorage.setItem('finwise_user_id', session.user.id);
+              return session.user.id;
+            }
+          }
+        } catch (_) {}
+      }
+      const cachedUid = localStorage.getItem('finwise_user_id');
+      return isValidUUID(cachedUid) ? cachedUid : null;
+    }
+
+    function setActivePresetButton(preset) {
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-preset') === preset;
+        btn.className = active
+          ? 'preset-btn py-1.5 px-2 rounded-lg text-[11px] font-bold bg-primary dark:bg-blue-600 text-white shadow-2xs transition-all cursor-pointer truncate'
+          : 'preset-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold text-text-muted dark:text-slate-300 hover:text-text-primary dark:hover:text-white transition-all cursor-pointer truncate';
+      });
     }
 
     function applyPreset(preset) {
@@ -212,13 +286,19 @@
       }
       document.getElementById('previewStartDate').value = toIso(start);
       document.getElementById('previewEndDate').value = toIso(end);
-      document.querySelectorAll('.preset-btn').forEach(btn => {
-        const active = btn.getAttribute('data-preset') === preset;
-        btn.className = active
-          ? 'preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-primary dark:bg-blue-600 text-white cursor-pointer'
-          : 'preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-surface-container-low dark:bg-slate-800 text-text-muted dark:text-slate-300 cursor-pointer';
-      });
+      setActivePresetButton(preset);
       renderReportPreview();
+    }
+
+    function handleManualDateChange() {
+      setActivePresetButton('');
+      renderReportPreview();
+    }
+
+    function formatDisplayDate(iso) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return iso || '';
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' });
     }
 
     function renderReportPreview() {
@@ -232,7 +312,6 @@
         endDate,
         currency: curr
       });
-      latestModel = model;
 
       if (!model.valid) {
         errEl.textContent = model.error;
@@ -241,74 +320,100 @@
       }
       errEl.classList.add('hidden');
 
-      document.getElementById('previewPeriodHeading').textContent = `${model.startDate} to ${model.endDate}`;
+      const countLabel = `${model.rows.length} record${model.rows.length === 1 ? '' : 's'}`;
+      document.getElementById('previewPeriodHeading').textContent = `${formatDisplayDate(model.startDate)} – ${formatDisplayDate(model.endDate)}`;
       document.getElementById('previewSavingsBadge').textContent = `${model.savingsRate}% Saved`;
       document.getElementById('previewTotalIncome').textContent = '+' + FinWiseReportPreview.formatMoney(model.totalIncome, curr);
       document.getElementById('previewTotalExpenses').textContent = '-' + FinWiseReportPreview.formatMoney(model.totalExpenses, curr);
       document.getElementById('previewNetFlow').textContent = FinWiseReportPreview.formatMoney(model.netCashflow, curr);
+      document.getElementById('previewTxCount').textContent = countLabel;
+      document.getElementById('previewRangeCountPill').textContent = countLabel;
 
       const catHost = document.getElementById('previewCategoryBars');
       document.getElementById('previewCategoryCount').textContent = `${model.categoryBreakdown.length} categor${model.categoryBreakdown.length === 1 ? 'y' : 'ies'}`;
       if (model.categoryBreakdown.length === 0) {
-        catHost.innerHTML = '<p class="text-xs text-text-muted dark:text-slate-400 text-center py-4">No expenses found for this date range.</p>';
+        catHost.innerHTML = '<p class="text-xs text-text-muted dark:text-slate-400 text-center py-4">No expenses recorded in this period.</p>';
       } else {
         const maxCat = model.categoryBreakdown[0].amount || 1;
-        catHost.innerHTML = model.categoryBreakdown.map(c => `
-          <div class="space-y-1">
+        catHost.innerHTML = model.categoryBreakdown.map((c) => `
+          <div class="space-y-1.5">
             <div class="flex items-center justify-between gap-2 text-xs">
               <span class="font-semibold text-text-primary dark:text-slate-100 truncate">${FinWiseReportPreview.escapeHtml(c.category)}</span>
-              <span class="font-bold text-text-primary dark:text-slate-100 tabular-nums shrink-0">${FinWiseReportPreview.formatMoney(c.amount, curr)} <span class="text-[10px] font-normal text-text-muted dark:text-slate-400">(${c.sharePct}%)</span></span>
+              <span class="font-bold text-text-primary dark:text-slate-100 tabular-nums shrink-0 whitespace-nowrap">
+                ${FinWiseReportPreview.formatMoney(c.amount, curr)}
+                <span class="text-[10px] font-medium text-text-muted dark:text-slate-400 ml-1">(${c.sharePct}%)</span>
+              </span>
             </div>
             <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-              <div class="h-full rounded-full bg-alert-coral" style="width:${Math.max(4, (c.amount / maxCat) * 100)}%"></div>
+              <div class="fw-progress-fill h-full rounded-full bg-alert-coral" style="width:${Math.max(4, (c.amount / maxCat) * 100)}%"></div>
             </div>
           </div>
         `).join('');
       }
 
-      const tbody = document.getElementById('previewTableBody');
-      const mobileList = document.getElementById('previewMobileList');
-      document.getElementById('previewTxCount').textContent = `${model.rows.length} record${model.rows.length === 1 ? '' : 's'}`;
-
+      const cardsHost = document.getElementById('previewTransactionCards');
       if (model.rows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-xs text-text-muted dark:text-slate-400">No transactions in the selected period.</td></tr>';
-        mobileList.innerHTML = '<p class="py-6 text-center text-xs text-text-muted dark:text-slate-400">No transactions in the selected period.</p>';
+        cardsHost.innerHTML = '<p class="py-6 text-center text-xs text-text-muted dark:text-slate-400">No transactions in the selected period.</p>';
         return;
       }
 
-      tbody.innerHTML = model.rows.map(r => `
-        <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-          <td class="py-2.5 pr-3 whitespace-nowrap text-text-muted dark:text-slate-400 tabular-nums">${FinWiseReportPreview.escapeHtml(r.date)}</td>
-          <td class="py-2.5 pr-3 font-semibold text-text-primary dark:text-slate-100">${FinWiseReportPreview.escapeHtml(r.description)}</td>
-          <td class="py-2.5 pr-3 text-text-muted dark:text-slate-300">${FinWiseReportPreview.escapeHtml(r.category)}</td>
-          <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-semibold text-text-primary dark:text-slate-200">${FinWiseReportPreview.escapeHtml(r.account)}</span></td>
-          <td class="py-2.5 text-right font-bold tabular-nums whitespace-nowrap ${r.type === 'income' ? 'text-secondary dark:text-emerald-300' : 'text-alert-coral dark:text-rose-300'}">${r.type === 'income' ? '+' : '-'}${FinWiseReportPreview.formatMoney(r.amount, curr)}</td>
-        </tr>
-      `).join('');
-
-      mobileList.innerHTML = model.rows.map(r => `
-        <div class="py-3 flex items-start justify-between gap-2">
-          <div class="min-w-0 flex-1">
-            <p class="text-xs font-bold text-text-primary dark:text-slate-100 truncate">${FinWiseReportPreview.escapeHtml(r.description)}</p>
-            <p class="text-[10px] text-text-muted dark:text-slate-400 mt-0.5">${FinWiseReportPreview.escapeHtml(r.category)} · ${FinWiseReportPreview.escapeHtml(r.account)} · ${FinWiseReportPreview.escapeHtml(r.date)}</p>
-          </div>
-          <span class="text-xs font-extrabold tabular-nums whitespace-nowrap ${r.type === 'income' ? 'text-secondary dark:text-emerald-300' : 'text-alert-coral dark:text-rose-300'}">${r.type === 'income' ? '+' : '-'}${FinWiseReportPreview.formatMoney(r.amount, curr)}</span>
-        </div>
-      `).join('');
+      cardsHost.innerHTML = model.rows.map((r) => {
+        const isInc = r.type === 'income';
+        const amountCls = isInc ? 'text-secondary dark:text-emerald-300' : 'text-alert-coral dark:text-rose-300';
+        const iconBgCls = isInc
+          ? 'bg-growth-mint-subtle dark:bg-emerald-950/60 text-secondary dark:text-emerald-300'
+          : 'bg-alert-coral-subtle dark:bg-rose-950/60 text-alert-coral dark:text-rose-300';
+        const iconName = isInc ? 'south_west' : 'north_east';
+        const splitBadge = r.isSplitAdjusted
+          ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-primary dark:text-blue-300 text-[10px] font-semibold whitespace-nowrap">Split share</span>`
+          : '';
+        return `
+          <article class="p-3 rounded-xl bg-surface-container-low/75 dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800 flex items-start justify-between gap-3">
+            <div class="flex items-start gap-2.5 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-xl ${iconBgCls} flex items-center justify-center shrink-0 mt-0.5">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">${iconName}</span>
+              </div>
+              <div class="min-w-0 flex-1 space-y-1">
+                <p class="text-xs font-bold text-text-primary dark:text-slate-100 truncate">${FinWiseReportPreview.escapeHtml(r.description)}</p>
+                <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+                  <span class="font-semibold text-text-muted dark:text-slate-300">${FinWiseReportPreview.escapeHtml(r.category)}</span>
+                  <span class="text-text-muted/60">·</span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 font-semibold text-text-primary dark:text-slate-200">${FinWiseReportPreview.escapeHtml(r.account)}</span>
+                  ${splitBadge}
+                </div>
+                <p class="text-[10px] text-text-muted dark:text-slate-400 tabular-nums">${FinWiseReportPreview.escapeHtml(formatDisplayDate(r.date))}</p>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-xs sm:text-sm font-extrabold tabular-nums whitespace-nowrap ${amountCls}">${isInc ? '+' : '-'}${FinWiseReportPreview.formatMoney(r.amount, curr)}</span>
+            </div>
+          </article>
+        `;
+      }).join('');
     }
 
-    function exportPreviewCsv() {
-      if (!latestModel || !latestModel.valid || latestModel.rows.length === 0) return;
-      const csv = FinWiseReportPreview.buildCsvFromModel(latestModel);
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `finwise_statement_${latestModel.startDate}_to_${latestModel.endDate}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+    function mapSupabaseRow(row) {
+      const resolvedAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.resolveTransactionAccount === 'function')
+        ? FinWiseAccountPicker.resolveTransactionAccount(row)
+        : { id: 'acc_cash', name: row.account_name || 'Cash', type: row.account_type || 'Cash' };
+      const resolvedCat = FinWiseReportPreview.resolveCategory(row, row.type === 'income' ? 'income' : 'expense');
+      return {
+        id: row.id,
+        type: row.type === 'income' ? 'income' : 'expense',
+        amount: Number(row.amount || 0),
+        category_id: row.category_id || null,
+        category: resolvedCat,
+        description: row.title || row.description || 'Transaction',
+        account: resolvedAcc.name,
+        account_id: resolvedAcc.id,
+        accountId: resolvedAcc.id,
+        account_name: resolvedAcc.name,
+        accountName: resolvedAcc.name,
+        account_type: resolvedAcc.type,
+        accountType: resolvedAcc.type,
+        notes: row.notes || '',
+        date: String(row.transaction_date || row.date || new Date().toISOString()).slice(0, 10)
+      };
     }
 
     (async function init() {
@@ -319,9 +424,13 @@
       }
       document.getElementById('reportUserSubtitle').textContent = (email || 'FinWise User') + ' · Statement Preview';
 
+      // 1. Hydrate immediately from the exact same local transaction cache used by Home & Insights
       try {
         const cached = JSON.parse(localStorage.getItem(getStorageKey()) || '[]');
-        allTransactions = Array.isArray(cached) ? cached : [];
+        const list = Array.isArray(cached) ? cached : [];
+        allTransactions = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === 'function')
+          ? FinWiseAccountPicker.normalizeTransactions(list)
+          : list;
       } catch (_) {
         allTransactions = [];
       }
@@ -330,35 +439,51 @@
       if (params.get('start') && params.get('end')) {
         document.getElementById('previewStartDate').value = params.get('start');
         document.getElementById('previewEndDate').value = params.get('end');
+        setActivePresetButton('');
         renderReportPreview();
       } else {
         applyPreset('this_month');
       }
 
+      // 2. Sync live Supabase transactions + split-bill offsets (exact same Single Source of Truth as Insights)
       if (supabaseClient) {
         try {
-          const { data: { session } } = await supabaseClient.auth.getSession();
-          const uid = (session && session.user && session.user.id) || localStorage.getItem('finwise_user_id');
-          if (uid && /^[0-9a-f-]{36}$/i.test(uid)) {
-            const { data, error } = await supabaseClient
+          const uid = await getAuthenticatedUserId();
+          if (uid && isValidUUID(uid)) {
+            let { data, error } = await supabaseClient
               .from('transactions')
-              .select('id,title,amount,type,category,account_name,transaction_date,date')
+              .select('id, user_id, title, amount, type, category_id, category, account_id, account_name, account_type, transaction_date, date, notes, receipt_items')
               .eq('user_id', uid)
               .order('transaction_date', { ascending: false });
-            if (!error && Array.isArray(data)) {
-              allTransactions = data.map(row => ({
-                id: row.id,
-                type: row.type,
-                amount: Number(row.amount || 0),
-                category: row.category || 'Other Expenses',
-                description: row.title || 'Transaction',
-                account_name: row.account_name || 'Cash',
-                date: String(row.transaction_date || row.date || '').slice(0, 10)
-              }));
-              renderReportPreview();
+
+            if (error && (error.code === '42703' || error.code === 'PGRST204' || (error.message && error.message.includes('column')))) {
+              const fallbackRes = await supabaseClient
+                .from('transactions')
+                .select('*')
+                .eq('user_id', uid)
+                .order('transaction_date', { ascending: false });
+              data = fallbackRes.data;
+              error = fallbackRes.error;
             }
+
+            if (!error && Array.isArray(data)) {
+              const mapped = data.map(mapSupabaseRow);
+              allTransactions = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === 'function')
+                ? FinWiseAccountPicker.normalizeTransactions(mapped)
+                : mapped;
+              localStorage.setItem(getStorageKey(), JSON.stringify(allTransactions));
+            }
+
+            if (window.FinWiseSplitOffset && typeof FinWiseSplitOffset.syncFromSupabase === 'function') {
+              FinWiseSplitOffset.configureCloud(supabaseClient, uid);
+              await FinWiseSplitOffset.syncFromSupabase(supabaseClient, uid);
+            }
+
+            renderReportPreview();
           }
-        } catch (_) {}
+        } catch (err) {
+          console.warn('Report preview cloud sync notice:', err);
+        }
       }
     })();
   </script>

@@ -1433,10 +1433,19 @@
       </div>
     </nav>
 
+    <!-- Bottom-Right Floating Quick AI Assistant FAB (Strictly Inside Centered App Shell, Safely Above Bottom Nav) -->
+    <div class="fw-fab-anchor pointer-events-none fixed bottom-[calc(84px+env(safe-area-inset-bottom,0px))] z-[45] px-4 flex justify-end">
+      <button type="button" id="aiAssistantFAB" onclick="openAiAssistant()" aria-label="Open Quick AI Assistant" title="Quick AI Assistant"
+        class="pointer-events-auto h-12 px-4 rounded-full bg-gradient-to-br from-primary to-indigo-600 dark:from-[#2F6FED] dark:to-indigo-600 text-white shadow-lg shadow-primary/30 hover:shadow-xl hover:brightness-110 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer border border-white/20">
+        <svg class="w-4 h-4 text-white shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#gemini-sparkle"/></svg>
+        <span class="text-xs font-bold tracking-tight whitespace-nowrap">Quick AI</span>
+      </button>
+    </div>
+
   </div>
 
   <!-- ═══════════════════════════════════════════════════════════════════ -->
-  <!-- AI FINANCE ASSISTANT — Floating Action Button + Chat Interface    -->
+  <!-- AI FINANCE ASSISTANT — Chat Interface Overlay                      -->
   <!-- ═══════════════════════════════════════════════════════════════════ -->
 
   <!-- Gemini Sparkle SVG (reusable inline) -->
@@ -1445,15 +1454,6 @@
       <path d="M12 2L13.09 8.26L18 6L14.74 10.91L21 12L14.74 13.09L18 18L13.09 15.74L12 22L10.91 15.74L6 18L9.26 13.09L3 12L9.26 10.91L6 6L10.91 8.26L12 2Z"/>
     </symbol>
   </svg>
-
-  <!-- Bottom-Right Floating Quick AI Assistant FAB (Strictly Anchored Inside Centered App Shell) -->
-  <div class="fw-fab-anchor pointer-events-none fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-40 px-4 flex justify-end">
-    <button type="button" id="aiAssistantFAB" onclick="openAiAssistant()" aria-label="Open Quick AI Assistant" title="Quick AI Assistant"
-      class="pointer-events-auto h-12 px-4 rounded-full bg-gradient-to-br from-primary to-indigo-600 dark:from-blue-600 dark:to-indigo-600 text-white shadow-lg shadow-primary/25 hover:shadow-xl hover:brightness-110 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer border border-white/20">
-      <svg class="w-4 h-4 text-white shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#gemini-sparkle"/></svg>
-      <span class="text-xs font-bold tracking-tight whitespace-nowrap">Quick AI</span>
-    </button>
-  </div>
 
   <!-- Chat Interface Overlay -->
   <div id="aiAssistantChat" class="hidden pointer-events-none fixed inset-0 z-[80] flex-col items-center justify-end bg-slate-950/55 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label="Quick AI Assistant" onclick="if(event.target===this) closeAiAssistant()">
