@@ -16,6 +16,7 @@
   <script src="account-picker.js?v=20261216c"></script>
   <link rel="stylesheet" href="css/finwise-theme.css">
   <script src="theme-manager.js"></script>
+  <script src="session-cleanup.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: 'class',
@@ -1941,39 +1942,19 @@
           } catch (_) {}
         }
 
-        // 3. Clear local transaction and account registries
-        try {
-          const accounts = getUserAccounts();
-          if (accounts[email]) {
-            delete accounts[email];
-            localStorage.setItem('finwise_user_accounts', JSON.stringify(accounts));
-          }
-          const storageKey = "finwise_transactions_" + email.replace(/[^a-z0-9]/g, "_");
-          localStorage.removeItem(storageKey);
-          localStorage.removeItem("finwise_user_avatar_" + email.replace(/[^a-z0-9]/g, "_"));
-          localStorage.removeItem("finwise_has_password_" + email);
-        } catch (_) {}
-
-        // 4. Scrub all session tokens and credentials
-        localStorage.removeItem('finwise_session');
-        localStorage.removeItem('finwise_user_email');
-        localStorage.removeItem('finwise_user_name');
-        localStorage.removeItem('finwise_user_id');
-        localStorage.removeItem('finwise_user_avatar');
-        localStorage.removeItem('finwise_auth_provider');
-        localStorage.removeItem('finwise_currency');
-        localStorage.removeItem('finwise_monthly_budget');
-        localStorage.removeItem('finwise_savings_goal');
-        localStorage.removeItem('finwise_user_phone');
-        localStorage.removeItem('finwise_user_occupation');
-
-        for (let i = localStorage.length - 1; i >= 0; i--) {
-          const k = localStorage.key(i);
-          if (k && (k.startsWith('sb-') || k.includes('supabase') || k.includes('auth-token'))) {
-            localStorage.removeItem(k);
-          }
+        // 3 & 4. Scrub all local registries, scoped caches, and session tokens via centralized cleanup (AIO-244)
+        if (window.FinWiseSessionCleanup && typeof FinWiseSessionCleanup.purgeOnAccountDelete === 'function') {
+          FinWiseSessionCleanup.purgeOnAccountDelete(email);
+        } else {
+          try {
+            const accounts = getUserAccounts();
+            if (accounts[email]) {
+              delete accounts[email];
+              localStorage.setItem('finwise_user_accounts', JSON.stringify(accounts));
+            }
+          } catch (_) {}
+          try { sessionStorage.clear(); } catch (_) {}
         }
-        try { sessionStorage.clear(); } catch (_) {}
 
         // 5. Redirect to login page with deleted notification flag
         window.location.replace('login.html?deleted=true');
@@ -1992,25 +1973,16 @@
         try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
       }
 
-      const preservedKeys = {};
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && (
-          k === 'finwise_theme' ||
-          k === 'finwise_user_accounts' ||
-          k === 'finwise_custom_accounts_v2' ||
-          k === 'finwise_accounts_migrated_v2' ||
-          k === 'finwise_tx_accounts_cache_v1' ||
-          k.startsWith('finwise_transactions_') ||
-          k.startsWith('finwise_receipt_items_cache_')
-        )) {
-          preservedKeys[k] = localStorage.getItem(k);
-        }
+      if (window.FinWiseSessionCleanup && typeof FinWiseSessionCleanup.purgeOnLogout === 'function') {
+        FinWiseSessionCleanup.purgeOnLogout();
+      } else {
+        const theme = localStorage.getItem('finwise_theme');
+        const themeMode = localStorage.getItem('finwise_theme_mode');
+        localStorage.clear();
+        if (theme) localStorage.setItem('finwise_theme', theme);
+        if (themeMode) localStorage.setItem('finwise_theme_mode', themeMode);
+        try { sessionStorage.clear(); } catch (_) {}
       }
-
-      localStorage.clear();
-      for (const k in preservedKeys) localStorage.setItem(k, preservedKeys[k]);
-      try { sessionStorage.clear(); } catch (_) {}
 
       window.location.replace('login.html?logout=true');
     }
