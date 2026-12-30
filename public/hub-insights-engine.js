@@ -858,6 +858,135 @@
     renderChatThread();
   }
 
+  // ==================== 4. AI MONTHLY FINANCIAL SUMMARY (AIO-230) ====================
+  let lastMonthlySummarySig = '';
+  let monthlySummaryInFlight = false;
+
+  function getMonthlySummaryEndpoint() {
+    const proto = global.location.protocol;
+    const host = global.location.hostname;
+    if (proto === 'file:' || ((host === 'localhost' || host === '127.0.0.1') && global.location.port !== '3000')) {
+      return 'https://www.finwise-app.xyz/api/ai-monthly-summary';
+    }
+    return '/api/ai-monthly-summary';
+  }
+
+  async function refreshMonthlySummary(forceRefresh) {
+    const card = document.getElementById('aiMonthlySummaryCard');
+    if (!card || monthlySummaryInFlight) return;
+
+    const curr = stateProvider.getCurrency();
+    const budget = stateProvider.getMonthlyBudget();
+    const monthStr = stateProvider.getSelectedMonth() || monthKey(new Date());
+    const allTx = stateProvider.getTransactions() || [];
+    const monthTx = allTx.filter(t => t && t.date && String(t.date).startsWith(monthStr));
+
+    const totalIncome = monthTx.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0);
+    const expenseRows = monthTx.filter(t => t.type === 'expense');
+    const totalExpenses = expenseRows.reduce((s, t) => s + getEffectiveAmount(t), 0);
+    const netSavings = totalIncome - totalExpenses;
+
+    const catMap = {};
+    for (const tx of expenseRows) {
+      const cat = tx.category || 'Other Expenses';
+      catMap[cat] = (catMap[cat] || 0) + getEffectiveAmount(tx);
+    }
+    const topEntry = Object.entries(catMap).sort((a, b) => b[1] - a[1])[0] || null;
+
+    const incEl = document.getElementById('monthlyAiIncome');
+    const expEl = document.getElementById('monthlyAiExpense');
+    const netEl = document.getElementById('monthlyAiNet');
+    const topEl = document.getElementById('monthlyAiTopCat');
+    const metaEl = document.getElementById('monthlyAiMeta');
+    const loadEl = document.getElementById('monthlyAiLoading');
+    const emptyEl = document.getElementById('monthlyAiEmpty');
+    const errEl = document.getElementById('monthlyAiError');
+    const errTextEl = document.getElementById('monthlyAiErrorText');
+    const bodyEl = document.getElementById('monthlyAiBody');
+    const headEl = document.getElementById('monthlyAiHeadline');
+    const textEl = document.getElementById('monthlyAiNarrative');
+    const tipEl = document.getElementById('monthlyAiTip');
+    const iconEl = document.getElementById('monthlyAiRefreshIcon');
+
+    if (incEl) incEl.textContent = `+${curr} ${money(totalIncome)}`;
+    if (expEl) expEl.textContent = `-${curr} ${money(totalExpenses)}`;
+    if (netEl) netEl.textContent = `${netSavings < 0 ? '-' : ''}${curr} ${money(Math.abs(netSavings))}`;
+    if (topEl) topEl.textContent = topEntry ? topEntry[0] : '—';
+
+    if (monthTx.length === 0) {
+      if (loadEl) loadEl.classList.add('hidden');
+      if (errEl) errEl.classList.add('hidden');
+      if (bodyEl) bodyEl.classList.add('hidden');
+      if (emptyEl) emptyEl.classList.remove('hidden');
+      if (metaEl) metaEl.textContent = `${monthStr} · Empty month`;
+      lastMonthlySummarySig = `${monthStr}|empty`;
+      return;
+    }
+
+    const sig = `${monthStr}|${totalIncome.toFixed(2)}|${totalExpenses.toFixed(2)}|${monthTx.length}|${budget}`;
+    if (!forceRefresh && sig === lastMonthlySummarySig) return;
+    lastMonthlySummarySig = sig;
+
+    if (emptyEl) emptyEl.classList.add('hidden');
+    if (errEl) errEl.classList.add('hidden');
+    if (bodyEl) bodyEl.classList.add('hidden');
+    if (loadEl) loadEl.classList.remove('hidden');
+    if (iconEl) iconEl.classList.add('animate-spin');
+    monthlySummaryInFlight = true;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 22000);
+    try {
+      const res = await fetch(getMonthlySummaryEndpoint(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          month: monthStr,
+          currency: curr,
+          monthlyBudget: budget,
+          forceRefresh: Boolean(forceRefresh),
+          transactions: monthTx.slice(0, 200).map(t => ({
+            type: t.type === 'income' ? 'income' : 'expense',
+            amount: Number(t.amount || 0),
+            effectiveAmount: t.type === 'expense' ? getEffectiveAmount(t) : Number(t.amount || 0),
+            category: String(t.category || 'Other Expenses'),
+            date: String(t.date || '').slice(0, 10)
+          }))
+        })
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !data.success || !data.narrative) {
+        throw new Error((data && data.message) || `HTTP ${res.status}`);
+      }
+      if (headEl) headEl.textContent = data.narrative.headline || 'Monthly Financial Summary';
+      if (textEl) textEl.textContent = data.narrative.summary || '';
+      if (tipEl) {
+        tipEl.textContent = data.narrative.actionTip ? `Tip: ${data.narrative.actionTip}` : '';
+        tipEl.classList.toggle('hidden', !data.narrative.actionTip);
+      }
+      if (metaEl) {
+        metaEl.textContent = data.degraded
+          ? `${monthStr} · Smart Offline Summary`
+          : `${monthStr} · ${data.engine || 'Gemini Flash-Lite'}`;
+      }
+      if (bodyEl) bodyEl.classList.remove('hidden');
+    } catch (err) {
+      if (errTextEl) {
+        const msg = err && err.name === 'AbortError'
+          ? 'Monthly summary timed out. Tap Retry.'
+          : `Unable to load AI monthly summary (${err && err.message ? err.message : 'network error'}).`;
+        errTextEl.textContent = msg;
+      }
+      if (errEl) errEl.classList.remove('hidden');
+    } finally {
+      clearTimeout(timer);
+      monthlySummaryInFlight = false;
+      if (loadEl) loadEl.classList.add('hidden');
+      if (iconEl) iconEl.classList.remove('animate-spin');
+    }
+  }
+
   function configure(provider) {
     stateProvider = { ...stateProvider, ...(provider || {}) };
   }
@@ -866,11 +995,13 @@
     renderForecastCard(computeForecastModel());
     renderDiagnosticCards();
     renderChatThread();
+    refreshMonthlySummary(false);
   }
 
   global.FinWiseHubInsights = {
     configure,
     renderAll,
+    refreshMonthlySummary,
     setForecastHorizon,
     selectForecastMonth,
     showForecastTooltip,

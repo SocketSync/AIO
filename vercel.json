@@ -5,6 +5,7 @@
   "functions": {
     "api/scan-receipt.js": { "maxDuration": 30 },
     "api/ai-purchase-insights.js": { "maxDuration": 30 },
+    "api/ai-monthly-summary.js": { "maxDuration": 30 },
     "api/ai-chat.js": { "maxDuration": 30 },
     "api/investing-eod.js": { "maxDuration": 25 }
   },
