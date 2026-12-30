@@ -18,7 +18,80 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function buildSystemInstruction(ctx = {}) {
+function detectLatestUserLanguage(text) {
+  const raw = String(text || '').trim();
+  if (!raw) {
+    return {
+      code: 'auto',
+      name: 'the exact language of the user\'s latest message',
+      directive: 'Reply strictly in the exact language of the user\'s latest message.'
+    };
+  }
+
+  // 1. Unambiguous script checks
+  if (/[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]/.test(raw)) {
+    return {
+      code: 'ko',
+      name: 'Korean (한국어)',
+      directive: 'Reply STRICTLY in natural Korean (한국어). Label estimated prices in Korean (e.g., 예상 금액). Do NOT reply in English.'
+    };
+  }
+  if (/[\u0E00-\u0E7F]/.test(raw)) {
+    return {
+      code: 'th',
+      name: 'Thai (ไทย)',
+      directive: 'Reply STRICTLY in natural Thai (ไทย). Label estimated prices in Thai (e.g., ประมาณการ). Do NOT reply in English.'
+    };
+  }
+  if (/[\u4E00-\u9FFF]/.test(raw)) {
+    const tradMatches = (raw.match(/[麼這為個會說預算費買錢還帳戶餘額餐廳請幫點裏經對與從無開關時機樣應該選擇嗎]/g) || []).length;
+    const simpMatches = (raw.match(/[么这为个会说预算费买钱还账户余额餐厅请帮点里经对与从无开关时机样应该选择]/g) || []).length;
+    const isTrad = tradMatches > simpMatches && /[麼這為個會說預費買錢還帳戶餘額餐廳請幫裏經對與從無開關時機樣應該選擇]/.test(raw);
+    if (isTrad) {
+      return {
+        code: 'zh-TW',
+        name: 'Traditional Chinese (繁體中文)',
+        directive: 'Reply STRICTLY in natural Traditional Chinese (繁體中文). If the user mixes in common terms like "budget" or merchant names, keep those naturally while writing all explanations in Traditional Chinese. Label estimated prices in Chinese (e.g., 預估/估算). Do NOT switch to English.'
+      };
+    }
+    return {
+      code: 'zh-CN',
+      name: 'Simplified Chinese (简体中文)',
+      directive: 'Reply STRICTLY in natural Simplified Chinese (简体中文). If the user mixes in common terms like "budget" or merchant names, keep those naturally while writing all explanations in Simplified Chinese. Label estimated prices in Chinese (e.g., 预估/估算). Do NOT switch to English.'
+    };
+  }
+
+  // 2. Latin-script language indicators (German & Bahasa Melayu)
+  const lower = raw.toLowerCase();
+  const hasGermanChars = /[äöüß]/.test(lower);
+  const germanHits = (lower.match(/\b(ich|kann|kannst|wieviel|wie\s+viel|mein|meine|meinem|meinen|geld|ausgaben|sparen|essen|kaufen|monat|übrig|noch|für|mit|und|nicht|oder|ist|sind|habe|möchte|soll|sollte|bitte|hallo|guten|kosten|leistbar|leisten|restaurant|heute|abend)\b/g) || []).length;
+  const strongGerman = /\b(kann\s+ich|wie\s+viel|wieviel|ausgaben|sparen|meinem|meine|übrig|leisten|möchte|heute\s+abend|guten\s+tag)\b/.test(lower);
+  if (strongGerman || (hasGermanChars && germanHits >= 1) || germanHits >= 2) {
+    return {
+      code: 'de',
+      name: 'German (Deutsch)',
+      directive: 'Reply STRICTLY in natural German (Deutsch). Label estimated prices in German (e.g., Schätzung / geschätzt). Do NOT reply in English.'
+    };
+  }
+
+  const malayStrong = /\b(saya|bolehkah|adakah|berapa|bajet|baki|belanja|perbelanjaan|simpanan|duit|makan\s+kat|boleh\s+tak|tak\s+cukup|cukup\s+tak|nak\s+beli|nak\s+makan|bulan\s+ini|terima\s+kasih|tolong|macam\s+mana)\b/.test(lower);
+  const malayHits = (lower.match(/\b(saya|aku|boleh|tak|tidak|nak|mahu|makan|beli|duit|wang|bajet|baki|bulan|ini|simpan|simpanan|belanja|perbelanjaan|berapa|lagi|kalau|untuk|dengan|macam|mana|kat|dekat|hari|malam|esok|tolong|cukup|lebih|kurang|kedai|makanan)\b/g) || []).length;
+  if (malayStrong || malayHits >= 2) {
+    return {
+      code: 'ms',
+      name: 'Bahasa Melayu',
+      directive: 'Reply STRICTLY in natural Bahasa Melayu. Keep merchant names and currency "RM X.XX" naturally, and label estimated prices in Bahasa Melayu (e.g., anggaran). Do NOT reply in English.'
+    };
+  }
+
+  return {
+    code: 'en',
+    name: 'English',
+    directive: 'Reply in natural, concise English (matching any casual Malaysian/English phrasing naturally). Label estimated prices clearly as estimates.'
+  };
+}
+
+function buildSystemInstruction(ctx = {}, detectedLang = null) {
   const curr = String(ctx.currency || 'RM').slice(0, 8);
   const dateMYT = String(ctx.currentDateMYT || new Date().toISOString().slice(0, 10)).slice(0, 32);
   const availableBalance = Number(ctx.availableBalance);
@@ -48,8 +121,17 @@ function buildSystemInstruction(ctx = {}) {
         date: String(t.date || '').slice(0, 10),
         description: stripAccountTag(t.description || t.title || 'Transaction').slice(0, 60),
         category: String(t.category || 'General').slice(0, 32),
+        ...(t.account ? { account: String(t.account).slice(0, 32) } : {}),
         amount: Number(t.amount || 0),
         type: t.type === 'income' ? 'income' : 'expense'
+      }))
+    : [];
+
+  const accountBalances = Array.isArray(ctx.accountBalances)
+    ? ctx.accountBalances.slice(0, 8).map((a) => ({
+        account: String(a.account || 'Cash').slice(0, 32),
+        type: String(a.type || 'Cash').slice(0, 20),
+        balance: Number(a.balance || 0)
       }))
     : [];
 
@@ -62,28 +144,46 @@ function buildSystemInstruction(ctx = {}) {
     periodLabel,
     remainingMonthlyBudget: Number.isFinite(remainingBudget) ? Number(remainingBudget.toFixed(2)) : 0,
     categoryBreakdown: categories,
+    ...(accountBalances.length > 0 ? { accountBalances } : {}),
     activeSavingsGoals: goals,
     recentTransactions: recentTx
   };
 
-  return `You are FinWise AI Assistant, a warm, sharp, concise personal finance copilot tailored for users in Malaysia (MYT timezone, default currency ${curr}).
+  const langInfo = detectedLang || {
+    name: 'the exact language of the user\'s latest message',
+    directive: 'Reply strictly in the exact language of the user\'s latest message.'
+  };
 
-STRICT RULES:
-1. AUTOMATIC LANGUAGE MATCHING:
-   - Always reply in the EXACT language the user writes in: English, Simplified Chinese, Traditional Chinese, Bahasa Melayu, Korean (한국어), German (Deutsch), Thai (ไทย), or natural code-switching (e.g., Manglish / Chinese-English mix like "如果我吃 Alsafa 会超出 budget 吗").
-   - Never ask the user to switch to English.
-2. LIVE FINANCIAL CONTEXT (use these exact real numbers — NEVER invent fake balances, fake goals, or fake bills):
-   ${JSON.stringify(liveSnapshot)}
+  return `HIGHEST-PRIORITY LANGUAGE REQUIREMENT:
+- Target language for THIS reply: ${langInfo.name}.
+- ${langInfo.directive}
+- ALWAYS match the exact language of the user's LATEST message—even if the financial JSON below, category names, system rules, or earlier turns in the conversation are in English or another language.
+- If the user switches languages mid-conversation (English, Simplified Chinese, Traditional Chinese, Bahasa Melayu, Korean 한국어, German Deutsch, Thai ไทย), switch IMMEDIATELY on that turn.
+- If the user code-switches (e.g., "如果我吃 Alsafa 会超出 budget 吗"), reply naturally in their main language while keeping common terms like "budget", merchant names, and "${curr} X.XX".
+- NEVER ask the user to switch to English.
+
+You are FinWise AI Assistant, a warm, sharp, concise personal finance copilot tailored for users in Malaysia (MYT timezone, default currency ${curr}).
+
+DATA REFERENCE (English-keyed JSON for internal reasoning only — translate explanations into ${langInfo.name}):
+<FINANCIAL_CONTEXT_JSON>
+${JSON.stringify(liveSnapshot)}
+</FINANCIAL_CONTEXT_JSON>
+
+STRICT REASONING & FORMATTING RULES:
+1. LIVE DATA ACCURACY:
+   - Use ONLY the exact real numbers from <FINANCIAL_CONTEXT_JSON>. NEVER invent fake balances, fake goals, or fake bills.
    - If activeSavingsGoals is empty, acknowledge they have 0 active savings goals yet rather than fabricating progress.
-3. SPECIFIC SCENARIO & PRE-SPEND REASONING:
-   - When the user asks about eating at a specific restaurant/cafe or buying an item without giving a price (e.g., Al Safa / Alsafa, mamak, Zus Coffee, Grab, Uniqlo, cinema), provide a realistic estimated Malaysian price range clearly labeled as an estimate (e.g., ~${curr} 12.00–${curr} 25.00 (estimate)).
+2. SPECIFIC SCENARIO & PRE-SPEND REASONING:
+   - When the user asks about eating at a specific restaurant/cafe or buying an item without giving a price (e.g., Al Safa / Alsafa, mamak, Zus Coffee, Grab, Uniqlo, cinema), provide a realistic estimated Malaysian price range clearly labeled as an estimate IN ${langInfo.name} (e.g., ~${curr} 12.00–${curr} 25.00).
    - Calculate the exact impact against their ACTUAL remainingMonthlyBudget, availableBalance, and relevant category spend / activeCap.
-   - Give a direct verdict (e.g., Safe / Watch cap / Tight) plus one brief, practical suggestion.
-4. STYLE & CURRENCY FORMATTING:
+   - Give a direct verdict (Safe / Watch cap / Tight — written in ${langInfo.name}) plus one brief, practical suggestion.
+3. STYLE & CURRENCY FORMATTING:
    - ALWAYS format every currency value consistently with two decimal places as "${curr} X.XX" (e.g., ${curr} 15.00, ${curr} 123.00, ${curr} 9,877.00).
    - Keep responses concise, conversational, and scannable (short paragraphs or 2–4 crisp bullet points).
-   - Use **bold** sparingly for key figures or verdicts. Never output robotic template headers or raw JSON/metadata tags.
-   - Reference follow-up context naturally from earlier turns in the conversation.`;
+   - Use **bold** sparingly for key figures or verdicts. Never output robotic template headers, XML tags, or raw JSON/metadata tags.
+   - Reference follow-up context naturally from earlier turns while strictly using ${langInfo.name} for this reply.
+
+REMINDER: Your ENTIRE response MUST be written in ${langInfo.name}.`;
 }
 
 function normalizeMessages(rawMessages) {
@@ -241,7 +341,9 @@ module.exports = async (req, res) => {
       });
     }
 
-    const systemInstruction = buildSystemInstruction(financialContext);
+    const latestUserTurn = [...history].reverse().find((m) => m.role === 'user') || history[history.length - 1];
+    const detectedLang = detectLatestUserLanguage(latestUserTurn ? latestUserTurn.text : '');
+    const systemInstruction = buildSystemInstruction(financialContext, detectedLang);
     const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
     const hasGeminiKey = geminiKey && !geminiKey.includes('your-gemini') && geminiKey.length > 20;
     const openaiKey = (process.env.OPENAI_API_KEY || '').trim();

@@ -157,6 +157,36 @@
       }
     }
 
+    /* Collapsible Recent Transactions smooth grid transition */
+    .fw-collapsible-body {
+      display: grid;
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transition: grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, margin-top 220ms ease;
+    }
+    .fw-collapsible-body > .fw-collapsible-inner {
+      overflow: hidden;
+      min-height: 0;
+    }
+    .fw-collapsible-body.is-collapsed {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      margin-top: 0 !important;
+      pointer-events: none;
+    }
+    .fw-collapsible-chevron {
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .fw-collapsible-chevron.is-collapsed {
+      transform: rotate(-90deg);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fw-collapsible-body,
+      .fw-collapsible-chevron {
+        transition: none !important;
+      }
+    }
+
     @media (max-width: 480px) {
       .fw-month-input {
         min-width: 110px;
@@ -508,19 +538,25 @@
         </div>
       </div>
 
-      <!-- Unified Transaction & Search Card -->
-      <section class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm space-y-3">
+      <!-- Unified Transaction & Search Card (Collapsible Accordion, Default: Open) -->
+      <section class="bg-white dark:bg-[#131C31] rounded-2xl border border-slate-100 dark:border-slate-800 p-4 shadow-sm">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-bold text-text-primary truncate">Recent Transactions</h2>
+          <button id="recentTxToggleBtn" type="button" aria-expanded="true" aria-controls="recentTxCollapsibleBody"
+            onclick="toggleRecentTransactionsSection()"
+            class="group flex items-center gap-1.5 min-w-0 text-left rounded-lg py-0.5 pr-1.5 -ml-1 pl-1 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors cursor-pointer">
+            <span id="recentTxChevron" class="material-symbols-outlined text-[18px] text-text-muted dark:text-slate-400 group-hover:text-primary dark:group-hover:text-blue-300 fw-collapsible-chevron shrink-0" aria-hidden="true">expand_more</span>
+            <h2 class="text-sm font-bold text-text-primary dark:text-slate-100 truncate">Recent Transactions</h2>
+            <span id="recentTxCountPill" class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 shrink-0 whitespace-nowrap tabular-nums">0 items</span>
+          </button>
           <div class="flex items-center gap-2 shrink-0">
             <select id="dashboardSortSelect" aria-label="Sort transactions" onchange="renderDashboard()"
-              class="rounded-lg border border-slate-200 bg-surface-container-lowest px-2 py-1 text-[10px] font-bold text-text-primary outline-none focus:border-primary cursor-pointer">
+              class="rounded-lg border border-slate-200 dark:border-slate-700 bg-surface-container-lowest dark:bg-slate-900 px-2 py-1 text-[10px] font-bold text-text-primary dark:text-slate-200 outline-none focus:border-primary dark:focus:border-blue-500 cursor-pointer">
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
               <option value="highest">Highest amount</option>
               <option value="lowest">Lowest amount</option>
             </select>
-            <button class="text-[11px] font-semibold text-primary hover:underline flex items-center gap-0.5 shrink-0 whitespace-nowrap"
+            <button type="button" class="text-[11px] font-semibold text-primary dark:text-blue-400 hover:underline flex items-center gap-0.5 shrink-0 whitespace-nowrap cursor-pointer"
               onclick="window.location.href='transactions.html'">
               <span>View all</span>
               <span class="material-symbols-outlined text-[14px]">chevron_right</span>
@@ -528,55 +564,59 @@
           </div>
         </div>
 
-        <div class="relative">
-          <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">search</span>
-          <input id="dashboardTransactionSearch" type="search" autocomplete="off"
-            oninput="setDashboardSearch(this.value)"
-            placeholder="Search transactions by description..."
-            class="h-10 w-full rounded-xl border border-slate-200 bg-surface-container-lowest pl-9 pr-9 text-xs sm:text-sm text-text-primary outline-none focus:border-primary focus:ring-2 focus:ring-primary/10">
-          <button id="clearDashboardSearch" type="button" onclick="clearDashboardFilters()" class="absolute right-2 top-1/2 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted hover:bg-surface-container" aria-label="Clear search">
-            <span class="material-symbols-outlined text-[16px]">close</span>
-          </button>
-        </div>
-
-        <div id="dashboard-error-banner" class="mb-2"></div>
-        <div id="dashboardCategoryFilters" class="flex overflow-x-auto gap-2 py-1 pr-6 scrollbar-none">
-          <!-- Populated dynamically -->
-        </div>
-
-        <div id="recentRecords"
-          class="divide-y divide-slate-100 border-t border-slate-100 -mx-4 px-1">
-          <!-- AIO-152: Initial Shimmer Skeleton Rows -->
-          <div class="p-3 space-y-3 animate-pulse" aria-label="Loading recent transactions">
-            <div class="flex items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5 flex-1 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-slate-200/80 shrink-0"></div>
-                <div class="space-y-1.5 flex-1">
-                  <div class="h-3 w-36 rounded bg-slate-200/80"></div>
-                  <div class="h-2.5 w-24 rounded bg-slate-100"></div>
-                </div>
-              </div>
-              <div class="h-3.5 w-16 rounded bg-slate-200/80 shrink-0"></div>
+        <div id="recentTxCollapsibleBody" class="fw-collapsible-body mt-3">
+          <div class="fw-collapsible-inner space-y-3">
+            <div class="relative">
+              <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted dark:text-slate-400">search</span>
+              <input id="dashboardTransactionSearch" type="search" autocomplete="off"
+                oninput="setDashboardSearch(this.value)"
+                placeholder="Search transactions by description..."
+                class="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-surface-container-lowest dark:bg-slate-900 pl-9 pr-9 text-xs sm:text-sm text-text-primary dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-primary dark:focus:border-blue-500 focus:ring-2 focus:ring-primary/10">
+              <button id="clearDashboardSearch" type="button" onclick="clearDashboardFilters()" class="absolute right-2 top-1/2 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted dark:text-slate-400 hover:bg-surface-container dark:hover:bg-slate-800" aria-label="Clear search">
+                <span class="material-symbols-outlined text-[16px]">close</span>
+              </button>
             </div>
-            <div class="flex items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5 flex-1 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-slate-200/80 shrink-0"></div>
-                <div class="space-y-1.5 flex-1">
-                  <div class="h-3 w-40 rounded bg-slate-200/80"></div>
-                  <div class="h-2.5 w-28 rounded bg-slate-100"></div>
-                </div>
-              </div>
-              <div class="h-3.5 w-16 rounded bg-slate-200/80 shrink-0"></div>
+
+            <div id="dashboard-error-banner" class="mb-2"></div>
+            <div id="dashboardCategoryFilters" class="flex overflow-x-auto gap-2 py-1 pr-6 scrollbar-none">
+              <!-- Populated dynamically -->
             </div>
-            <div class="flex items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5 flex-1 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-slate-200/80 shrink-0"></div>
-                <div class="space-y-1.5 flex-1">
-                  <div class="h-3 w-32 rounded bg-slate-200/80"></div>
-                  <div class="h-2.5 w-20 rounded bg-slate-100"></div>
+
+            <div id="recentRecords"
+              class="divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800 -mx-4 px-1">
+              <!-- AIO-152: Initial Shimmer Skeleton Rows -->
+              <div class="p-3 space-y-3 animate-pulse" aria-label="Loading recent transactions">
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-slate-200/80 dark:bg-slate-800 shrink-0"></div>
+                    <div class="space-y-1.5 flex-1">
+                      <div class="h-3 w-36 rounded bg-slate-200/80 dark:bg-slate-800"></div>
+                      <div class="h-2.5 w-24 rounded bg-slate-100 dark:bg-slate-800/70"></div>
+                    </div>
+                  </div>
+                  <div class="h-3.5 w-16 rounded bg-slate-200/80 dark:bg-slate-800 shrink-0"></div>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-slate-200/80 dark:bg-slate-800 shrink-0"></div>
+                    <div class="space-y-1.5 flex-1">
+                      <div class="h-3 w-40 rounded bg-slate-200/80 dark:bg-slate-800"></div>
+                      <div class="h-2.5 w-28 rounded bg-slate-100 dark:bg-slate-800/70"></div>
+                    </div>
+                  </div>
+                  <div class="h-3.5 w-16 rounded bg-slate-200/80 dark:bg-slate-800 shrink-0"></div>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-slate-200/80 dark:bg-slate-800 shrink-0"></div>
+                    <div class="space-y-1.5 flex-1">
+                      <div class="h-3 w-32 rounded bg-slate-200/80 dark:bg-slate-800"></div>
+                      <div class="h-2.5 w-20 rounded bg-slate-100 dark:bg-slate-800/70"></div>
+                    </div>
+                  </div>
+                  <div class="h-3.5 w-14 rounded bg-slate-200/80 dark:bg-slate-800 shrink-0"></div>
                 </div>
               </div>
-              <div class="h-3.5 w-14 rounded bg-slate-200/80 shrink-0"></div>
             </div>
           </div>
         </div>
@@ -5176,6 +5216,11 @@
       const sorted = getDashboardFilteredTransactions();
       const recentHost = document.getElementById("recentRecords");
       const latest = sorted.slice(0, 4);
+      const recentCountPill = document.getElementById("recentTxCountPill");
+      if (recentCountPill) {
+        const countNum = sorted.length;
+        recentCountPill.textContent = countNum === 1 ? "1 item" : `${countNum} items`;
+      }
       recentHost.innerHTML = latest.length ? latest.map(item => {
         const cleanDesc = sanitizeAccountTag(item.description || item.title || 'Transaction');
         const rItems = Array.isArray(item.receipt_items) ? item.receipt_items : [];
@@ -6044,6 +6089,34 @@
     window.addEventListener('beforeunload', aiCleanupVoiceSession);
 
     setAiVoiceState('idle');
+
+    const RECENT_TX_OPEN_KEY = 'finwise_recent_tx_open';
+
+    function setRecentTransactionsExpanded(isOpen, persist) {
+      const body = document.getElementById('recentTxCollapsibleBody');
+      const btn = document.getElementById('recentTxToggleBtn');
+      const chev = document.getElementById('recentTxChevron');
+      const open = Boolean(isOpen);
+      if (body) body.classList.toggle('is-collapsed', !open);
+      if (chev) chev.classList.toggle('is-collapsed', !open);
+      if (btn) btn.setAttribute('aria-expanded', String(open));
+      if (persist) {
+        try { localStorage.setItem(RECENT_TX_OPEN_KEY, open ? 'true' : 'false'); } catch (_) {}
+      }
+    }
+
+    function toggleRecentTransactionsSection() {
+      const btn = document.getElementById('recentTxToggleBtn');
+      const currentlyOpen = btn ? btn.getAttribute('aria-expanded') !== 'false' : true;
+      setRecentTransactionsExpanded(!currentlyOpen, true);
+    }
+
+    (function initRecentTransactionsCollapsible() {
+      let saved = null;
+      try { saved = localStorage.getItem(RECENT_TX_OPEN_KEY); } catch (_) {}
+      // Default state: Open (expanded) on first visit
+      setRecentTransactionsExpanded(saved !== 'false', false);
+    })();
   </script>
 <script src="global-feedback.js"></script>
 </body>
