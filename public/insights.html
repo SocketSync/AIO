@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="css/finwise-theme.css">
   <script src="theme-manager.js"></script>
   <script src="account-picker.js"></script>
+  <script src="split-offset.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -901,6 +902,10 @@
               ? FinWiseAccountPicker.normalizeTransactions(mapped)
               : mapped;
             localStorage.setItem(getStorageKey(), JSON.stringify(allTransactions));
+            if (window.FinWiseSplitOffset && typeof FinWiseSplitOffset.syncFromSupabase === 'function') {
+              FinWiseSplitOffset.configureCloud(supabaseClient, userId);
+              await FinWiseSplitOffset.syncFromSupabase(supabaseClient, userId);
+            }
             renderInsightsPage();
             return;
           }
@@ -1005,7 +1010,7 @@
           const subset = allTransactions.filter(t => t.date && t.date.startsWith(mk));
           if (subset.length > 0) hasData = true;
           const inc = subset.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount || 0), 0);
-          const exp = subset.filter(t => t.type === "expense").reduce((s, t) => s + Number(t.amount || 0), 0);
+          const exp = subset.filter(t => t.type === "expense").reduce((s, t) => s + getInsightsEffectiveAmount(t), 0);
           monthlyExpenses[i] = exp;
           netBalances[i] = inc - exp;
         }
@@ -1016,7 +1021,7 @@
       if (hasData) {
         const currentMonthSubset = allTransactions.filter(t => t.date && t.date.startsWith(monthKey(months[2])));
         const totalInc = allTransactions.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount || 0), 0);
-        const totalExp = allTransactions.filter(t => t.type === "expense").reduce((s, t) => s + Number(t.amount || 0), 0);
+        const totalExp = allTransactions.filter(t => t.type === "expense").reduce((s, t) => s + getInsightsEffectiveAmount(t), 0);
         const recentNet = currentMonthSubset.length > 0 ? netBalances[2] : (totalInc - totalExp) / Math.max(1, Math.min(3, new Set(allTransactions.map(t => String(t.date || "").slice(0, 7))).size));
         predictedSurplus = Number.isFinite(recentNet) && recentNet !== 0 ? recentNet : Math.max(budget * 0.2, 640.0);
         confidence = predictedSurplus >= 0 ? "High Confidence" : "Monitor Spend";
@@ -1297,6 +1302,13 @@
       return String(text || "").replace(/\n?\[\[fw_acc:.*?\]\]/g, "").trim();
     }
 
+    function getInsightsEffectiveAmount(t) {
+      if (window.FinWiseSplitOffset && typeof FinWiseSplitOffset.getEffectiveExpenseAmount === 'function') {
+        return FinWiseSplitOffset.getEffectiveExpenseAmount(t);
+      }
+      return Number(t && t.amount) || 0;
+    }
+
     function getActiveExpenseScope() {
       const thisMonth = monthKey(new Date());
       const expenses = allTransactions.filter(t => t.type === "expense");
@@ -1306,7 +1318,7 @@
           periodKey: thisMonth,
           periodLabel: "this month",
           expenses: currentMonthExpenses,
-          periodTotal: currentMonthExpenses.reduce((s, t) => s + Number(t.amount || 0), 0)
+          periodTotal: currentMonthExpenses.reduce((s, t) => s + getInsightsEffectiveAmount(t), 0)
         };
       }
       // Fall back consistently to the latest month that has expenses so Card 1 & Card 2 always agree
@@ -1324,7 +1336,7 @@
           periodKey: latestMonth,
           periodLabel: label,
           expenses: latestExpenses,
-          periodTotal: latestExpenses.reduce((s, t) => s + Number(t.amount || 0), 0)
+          periodTotal: latestExpenses.reduce((s, t) => s + getInsightsEffectiveAmount(t), 0)
         };
       }
       return {
@@ -1341,7 +1353,7 @@
       const scope = getActiveExpenseScope();
       const activeExpenseSet = scope.expenses;
       const totalIncome = allTransactions.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount || 0), 0);
-      const totalExpense = expenses.reduce((s, t) => s + Number(t.amount || 0), 0);
+      const totalExpense = expenses.reduce((s, t) => s + getInsightsEffectiveAmount(t), 0);
       const netBalance = totalIncome - totalExpense;
       const scopedExpenseTotal = scope.periodTotal;
 
@@ -1349,7 +1361,7 @@
       const catTotals = {};
       for (const tx of activeExpenseSet) {
         const cat = tx.category || "Other Expenses";
-        catTotals[cat] = (catTotals[cat] || 0) + Number(tx.amount || 0);
+        catTotals[cat] = (catTotals[cat] || 0) + getInsightsEffectiveAmount(tx);
       }
       const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
       const habitBadgeEl = document.getElementById("habitBadge");
@@ -1541,7 +1553,7 @@
         .reduce((s, t) => s + Number(t.amount || 0), 0);
       const totalExpense = allTransactions
         .filter(t => t.type === "expense")
-        .reduce((s, t) => s + Number(t.amount || 0), 0);
+        .reduce((s, t) => s + getInsightsEffectiveAmount(t), 0);
       const availableBalance = totalIncome - totalExpense;
       const spentThisMonth = scope.periodTotal;
       const remainingBudget = Math.max(0, budget - spentThisMonth);
@@ -1549,7 +1561,7 @@
       const catTotals = {};
       for (const tx of scope.expenses) {
         const cat = tx.category || "Other Expenses";
-        catTotals[cat] = (catTotals[cat] || 0) + Number(tx.amount || 0);
+        catTotals[cat] = (catTotals[cat] || 0) + getInsightsEffectiveAmount(tx);
       }
 
       const categoryBreakdown = Object.entries(catTotals)

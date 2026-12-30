@@ -17,6 +17,7 @@
   <script src="theme-manager.js"></script>
   <script src="currency-utils.js"></script>
   <script src="account-picker.js"></script>
+  <script src="split-offset.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: 'class',
@@ -1220,6 +1221,10 @@
               ? FinWiseAccountPicker.normalizeTransactions(mapped)
               : mapped;
             localStorage.setItem(getStorageKey(), JSON.stringify(allTransactions));
+            if (window.FinWiseSplitOffset && typeof FinWiseSplitOffset.syncFromSupabase === 'function') {
+              FinWiseSplitOffset.configureCloud(supabaseClient, userId);
+              await FinWiseSplitOffset.syncFromSupabase(supabaseClient, userId);
+            }
             renderSummaryPage();
             return;
           }
@@ -1268,8 +1273,11 @@
       const incomeRecords = monthTx.filter(t => t.type === 'income');
       const expenseRecords = monthTx.filter(t => t.type === 'expense');
 
+      const effAmt = (t) => (window.FinWiseSplitOffset && typeof FinWiseSplitOffset.getEffectiveExpenseAmount === 'function')
+        ? FinWiseSplitOffset.getEffectiveExpenseAmount(t)
+        : Number(t.amount);
       const totalIncome = incomeRecords.reduce((s, t) => s + Number(t.amount), 0);
-      const totalExpenses = expenseRecords.reduce((s, t) => s + Number(t.amount), 0);
+      const totalExpenses = expenseRecords.reduce((s, t) => s + effAmt(t), 0);
       const netCashflow = totalIncome - totalExpenses;
 
       // Savings Rate
@@ -1319,7 +1327,7 @@
       document.getElementById('category-expense-total').textContent = `${curr} ${money(totalExpenses)}`;
       const expCategoryMap = {};
       expenseRecords.forEach(t => {
-        expCategoryMap[t.category] = (expCategoryMap[t.category] || 0) + Number(t.amount);
+        expCategoryMap[t.category] = (expCategoryMap[t.category] || 0) + effAmt(t);
       });
       const expEntries = Object.entries(expCategoryMap).sort((a, b) => b[1] - a[1]);
       const maxExp = expEntries.length ? expEntries[0][1] : 0;
