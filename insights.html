@@ -26,6 +26,81 @@
       var search = window.location.search || '';
       window.location.replace('summary.html' + search + targetHash);
     })();
+    function getInsightHistoryStorageKey() {
+      const uid = getActiveEmail() || "guest";
+      return `finwise_ai_insight_history_${uid}`;
+    }
+
+    function loadAiInsightHistoryList() {
+      try {
+        const raw = localStorage.getItem(getInsightHistoryStorageKey());
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.slice(0, 20) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveAiInsightHistoryEntry(entry) {
+      if (!entry || !String(entry.insight || "").trim()) return;
+      try {
+        const current = loadAiInsightHistoryList();
+        const text = String(entry.insight).trim();
+        if (current.length > 0 && String(current[0].insight || "").trim() === text) return;
+        const next = [{
+          id: `${Date.now()}`,
+          insight: text,
+          engine: String(entry.engine || "Gemini AI"),
+          generatedAt: entry.generatedAt || new Date().toISOString()
+        }, ...current].slice(0, 20);
+        localStorage.setItem(getInsightHistoryStorageKey(), JSON.stringify(next));
+        renderAiInsightHistory();
+      } catch (_) {}
+    }
+
+    function clearAiInsightHistory() {
+      try {
+        localStorage.removeItem(getInsightHistoryStorageKey());
+      } catch (_) {}
+      renderAiInsightHistory();
+    }
+
+    function toggleInsightHistoryPanel() {
+      const listEl = document.getElementById("aiInsightHistoryList");
+      if (!listEl) return;
+      listEl.classList.toggle("hidden");
+      renderAiInsightHistory();
+    }
+
+    function renderAiInsightHistory() {
+      const listEl = document.getElementById("aiInsightHistoryList");
+      const countEl = document.getElementById("aiInsightHistoryCount");
+      const clearBtn = document.getElementById("aiInsightHistoryClearBtn");
+      const entries = loadAiInsightHistoryList();
+      if (countEl) countEl.textContent = String(entries.length);
+      if (clearBtn) clearBtn.classList.toggle("hidden", entries.length === 0);
+      if (!listEl) return;
+      if (entries.length === 0) {
+        listEl.innerHTML = '<p class="text-[11px] text-text-muted dark:text-slate-400">No saved insights yet.</p>';
+        return;
+      }
+      listEl.innerHTML = entries.map(item => {
+        const dateLabel = item.generatedAt
+          ? new Date(item.generatedAt).toLocaleString("en-MY", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+          : "";
+        return `
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0F172A] p-2.5 space-y-1">
+            <div class="flex items-center justify-between gap-2 text-[10px] text-text-muted dark:text-slate-400">
+              <span>${escapeHtml(dateLabel)}</span>
+              <span class="px-1.5 py-0.5 rounded-full bg-primary/10 dark:bg-blue-950/70 text-primary dark:text-blue-300 font-semibold">${escapeHtml(item.engine || "Gemini AI")}</span>
+            </div>
+            <p class="text-[11.5px] leading-snug text-text-primary dark:text-slate-100 break-words">${escapeHtml(item.insight || "")}</p>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.addEventListener("DOMContentLoaded", renderAiInsightHistory);
   </script>
   <noscript><meta http-equiv="refresh" content="0;url=summary.html#insights"></noscript>
 </head>
