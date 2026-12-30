@@ -183,14 +183,29 @@
         }
       }
 
-      // Case 3: Check Supabase client active session
+      // Guard: if a demo account switch is mid-transition, send cleanly to login without hijacking
+      try {
+        if (sessionStorage.getItem('finwise_switching_to_demo') === '1') {
+          window.location.replace('login.html');
+          return;
+        }
+      } catch (_) {}
+
+      // Case 3: Check Supabase client active session (never overwrite Demo Mode with a stale non-demo session)
+      const storedEmailLower = (localStorage.getItem('finwise_user_email') || '').toLowerCase().trim();
+      const isDemoActive = localStorage.getItem('finwise_demo_mode') === 'true' || storedEmailLower === 'demo@finwise-app.xyz';
       if (supabaseClient) {
         try {
           const { data: { session }, error } = await supabaseClient.auth.getSession();
           if (!error && session && session.user) {
-            saveUserSession(session.user);
-            window.location.replace('dashboard.html');
-            return;
+            const sessionEmail = (session.user.email || '').toLowerCase().trim();
+            if (isDemoActive && sessionEmail !== 'demo@finwise-app.xyz') {
+              try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
+            } else {
+              saveUserSession(session.user);
+              window.location.replace('dashboard.html');
+              return;
+            }
           }
         } catch (_) {}
       }

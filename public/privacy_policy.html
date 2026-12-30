@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html class="bg-surface-container-low" lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>FinWise - Privacy Policy</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/finwise-theme.css">
+  <link rel="stylesheet" href="css/finwise-ui-tokens.css">
+  <script src="theme-manager.js"></script>
+  <link rel="stylesheet" href="css/global-feedback.css">
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#00236f",
+            "secondary": "#006c49",
+            "surface": "#faf8ff",
+            "text-primary": "#0F172A",
+            "text-muted": "#64748B",
+            "border-neutral": "#E2E8F0"
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root { --fw-shell-max-width: 640px; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { min-height: 100%; scroll-behavior: smooth; }
+    body { min-height: 100vh; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    .fw-shell { width: 100%; max-width: var(--fw-shell-max-width); margin: 0 auto; }
+    @media (min-width: 768px) {
+      :root { --fw-shell-max-width: 880px; }
+    }
+    @media (min-width: 1280px) {
+      :root { --fw-shell-max-width: 1100px; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-[#070B14] min-h-screen text-text-primary dark:text-slate-100 antialiased transition-colors duration-300 ease-in-out">
+  <div class="fw-shell min-h-screen bg-surface dark:bg-[#0B1120] shadow-2xl border-x border-border-neutral dark:border-slate-800 transition-colors duration-300 ease-in-out">
+    <header class="sticky top-0 z-40 bg-surface/95 dark:bg-[#0F172A]/95 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80">
+      <div class="px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+        <button type="button" onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href = 'login.html'; }"
+          aria-label="Go back" class="w-10 h-10 rounded-xl flex items-center justify-center text-text-primary dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+        </button>
+        <h1 class="font-bold text-base sm:text-lg text-slate-900 dark:text-slate-100 text-center flex-1">Privacy Policy</h1>
+        <button type="button" data-theme-toggle onclick="FinWiseTheme.toggleTheme(event)" aria-label="Toggle light and dark theme"
+          class="fw-theme-toggle-btn w-10 h-10 shrink-0">
+          <span data-theme-icon class="material-symbols-outlined text-[19px]" aria-hidden="true">dark_mode</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="px-4 sm:px-6 py-5 sm:py-7 space-y-4 sm:space-y-5">
+      <section class="rounded-2xl bg-white dark:bg-[#131C31] p-5 sm:p-6 shadow-sm border border-border-neutral dark:border-slate-800">
+        <h2 class="text-xl sm:text-2xl font-bold text-text-primary dark:text-slate-100">Privacy Policy</h2>
+        <p class="mt-2 text-sm font-semibold text-text-muted dark:text-slate-400">Last Updated: December 29, 2026</p>
+        <p class="mt-4 text-sm leading-7 text-slate-700 dark:text-slate-300">Welcome to FinWise. Your privacy matters to us. This Privacy Policy explains what information we collect, how we use it, how we store and protect it, and what choices you have when using our mobile app (Flutter) and web app (HTML).</p>
+      </section>
+
+      <section class="rounded-2xl bg-white dark:bg-[#131C31] p-5 sm:p-6 shadow-sm border border-border-neutral dark:border-slate-800">
+        <h2 class="text-base sm:text-lg font-bold text-text-primary dark:text-slate-100">1. Data We Collect</h2>
+        <ul class="mt-3 space-y-2 text-sm leading-7 text-slate-700 dark:text-slate-300">
+          <li>• Account Information: Your email address and basic profile details you provide when signing up or logging in.</li>
+          <li>• Financial Records: Transactions, amounts, categories, currencies, notes, and dates that you manually enter or import.</li>
+          <li>• Receipt Images (Optional): Photos you choose to scan or upload when using the receipt scanning feature.</li>
+          <li>• Basic Technical Data: Essential session tokens and local preferences (such as theme or display settings) stored on your device to keep you signed in and ensure the app works smoothly.</li>
+        </ul>
+      </section>
+
+      <section class="rounded-2xl bg-white dark:bg-[#131C31] p-5 sm:p-6 shadow-sm border border-border-neutral dark:border-slate-800">
+        <h2 class="text-base sm:text-lg font-bold text-text-primary dark:text-slate-100">2. How We Use Your Data</h2>
+        <ul class="mt-3 space-y-2 text-sm leading-7 text-slate-700 dark:text-slate-300">
+          <li>• To authenticate your account and sync your records across mobile and web devices.</li>
+          <li>• To display your spending summaries, budgets, and financial insights.</li>
+          <li>• To process receipt scans when you explicitly use that feature.</li>
+          <li>• To maintain app security, diagnose bugs, and prevent unauthorized access.</li>
+        </ul>
+        <p class="mt-3 text-sm leading-7 text-slate-700 dark:text-slate-300">We do not sell, rent, or trade your personal data or financial records to advertisers or third-party data brokers.</p>
+      </section>
+
+      <section class="rounded-2xl bg-white dark:bg-[#131C31] p-5 sm:p-6 shadow-sm border border-border-neutral dark:border-slate-800">
+        <h2 class="text-base sm:text-lg font-bold text-text-primary dark:text-slate-100">3. Data Storage &amp; Security</h2>
+        <ul class="mt-3 space-y-2 text-sm leading-7 text-slate-700 dark:text-slate-300">
+          <li>• Your account and synced financial data are stored securely using Supabase, which provides encrypted data transmission (HTTPS/TLS) and access controls.</li>
+          <li>• Authentication credentials are handled through secure authentication flows rather than stored as plain text inside the app.</li>
+          <li>• Only authenticated requests tied to your account can access your personal records, enforced through backend security rules.</li>
+        </ul>
+      </section>
+
+      <section class="rounded-2xl bg-white dark:bg-[#131C31] p-5 sm:p-6 shadow-sm border border-border-neutral dark:border-slate-800">
+        <h2 class="text-base sm:text-lg font-bold text-text-primary dark:text-slate-100">4. Third-Party Services</h2>
+        <p class="mt-3 text-sm leading-7 text-slate-700 dark:text-slate-300">FinWise relies on the following core infrastructure service to function:</p>
+        <ul class="mt-2 space-y-2 text-sm leading-7 text-slate-700 dark:text-slate-300">
+          <li>• Supabase: Used for user authentication, cloud database storage, and cross-platform data synchronization.</li>
+          <li>• Google Fonts: Used to load the Inter typeface.</li>
+          <li>• Google OAuth: Used when you choose Google sign-in.</li>
+        </ul>
+        <p class="mt-3 text-sm leading-7 text-slate-700 dark:text-slate-300">We do not use third-party advertising networks or cross-site tracking cookies.</p>
+      </section>
+
+      <section id="ai-processing" class="scroll-mt-20 rounded-2xl bg-white dark:bg-[#131C31] p-5 sm:p-6 shadow-sm border border-border-neutral dark:border-slate-800">
+        <h2 class="text-base sm:text-lg font-bold text-text-primary dark:text-slate-100">5. AI Processing</h2>
+        <ul class="mt-3 space-y-2 text-sm leading-7 text-slate-700 dark:text-slate-300">
+          <li>• AI features run on-demand only through our backend API (/api/ai-purchase-insights, /api/scan-receipt, /api/ai-chat) — never directly from the app client.</li>
+          <li>• Depending on the feature you trigger, requests are processed using Google Gemini or OpenAI.</li>
+          <li>• Only the data required for that action is sent: recent transaction summaries (amount, category, merchant, date) with currency, uploaded receipt images, or your chat messages.</li>
+          <li>• AI-generated insights are for reference only — please review amounts and categories before saving or acting on them.</li>
+        </ul>
+      </section>
+
+      <section class="rounded-2xl bg-white dark:bg-[#131C31] p-5 sm:p-6 shadow-sm border border-border-neutral dark:border-slate-800">
+        <h2 class="text-base sm:text-lg font-bold text-text-primary dark:text-slate-100">6. Your Rights &amp; Choices</h2>
+        <ul class="mt-3 space-y-2 text-sm leading-7 text-slate-700 dark:text-slate-300">
+          <li>• Access &amp; Review: You can view your profile information and recorded transactions directly inside the app on mobile or web.</li>
+          <li>• Edit or Delete Records: You can update or remove individual transactions and expense entries whenever you wish.</li>
+          <li>• Account &amp; Data Removal: If you want your account and associated records permanently removed, you can submit a request through the contact channel below.</li>
+        </ul>
+      </section>
+
+      <section class="rounded-2xl bg-white dark:bg-[#131C31] p-5 sm:p-6 shadow-sm border border-border-neutral dark:border-slate-800">
+        <h2 class="text-base sm:text-lg font-bold text-text-primary dark:text-slate-100">7. Changes to This Policy</h2>
+        <p class="mt-3 text-sm leading-7 text-slate-700 dark:text-slate-300">We may update this Privacy Policy from time to time as new features are added to FinWise. Any updates will be reflected by the "Last Updated" date at the top of this page.</p>
+      </section>
+
+      <section class="rounded-2xl bg-white dark:bg-[#131C31] p-5 sm:p-6 shadow-sm border border-border-neutral dark:border-slate-800">
+        <h2 class="text-base sm:text-lg font-bold text-text-primary dark:text-slate-100">8. Contact Us</h2>
+        <p class="mt-3 text-sm leading-7 text-slate-700 dark:text-slate-300">If you have questions, feedback, or data removal requests regarding this Privacy Policy, please reach out through our project team on GitHub (SocketSync/AIO) by opening an issue with the label "privacy".</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

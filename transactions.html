@@ -21,6 +21,8 @@
   <script src="category-picker.js"></script>
   <script src="account-picker.js"></script>
   <script src="split-bill.js"></script>
+  <script src="trip-groups.js"></script>
+  <script src="split-offset.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -262,13 +264,52 @@
         </div>
       </div>
 
+      <!-- TRIP GROUPS STRIP (Cross-Month Trip Expense Grouping) -->
+      <section id="trip-groups-section" class="bg-white rounded-2xl p-3.5 shadow-sm border border-border-neutral space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="material-symbols-outlined text-primary text-[18px] shrink-0">flight_takeoff</span>
+            <h2 class="text-xs font-bold text-text-primary tracking-tight truncate">Trip Groups</h2>
+            <span id="trip-groups-count" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-surface-container text-text-muted shrink-0">0</span>
+          </div>
+          <button type="button" onclick="openTripCreateModal()"
+            class="px-2.5 py-1 rounded-lg bg-primary/10 text-primary hover:bg-primary/15 text-[11px] font-bold flex items-center gap-1 transition-colors shrink-0 whitespace-nowrap">
+            <span class="material-symbols-outlined text-[14px]">add</span>
+            <span>New Trip</span>
+          </button>
+        </div>
+        <div id="trip-groups-strip" class="flex gap-2.5 overflow-x-auto scrollbar-hide pb-0.5">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
       <!-- FILTERED SUMMARY STATS BAR -->
-      <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
-        <span id="filtered-count" class="font-bold text-text-muted whitespace-nowrap"><span class="fw-loading-inline"><span class="fw-spinner fw-spinner--sm" role="status" aria-live="polite"></span> Loading records...</span></span>
-        <div class="flex items-center gap-2 shrink-0 whitespace-nowrap">
-          <span id="filtered-income" class="font-bold text-secondary text-[11px] whitespace-nowrap">+RM 0.00</span>
-          <span class="text-slate-300">|</span>
-          <span id="filtered-expense" class="font-bold text-alert-coral text-[11px] whitespace-nowrap">-RM 0.00</span>
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+          <span id="filtered-count" class="font-bold text-text-muted whitespace-nowrap"><span class="fw-loading-inline"><span class="fw-spinner fw-spinner--sm" role="status" aria-live="polite"></span> Loading records...</span></span>
+          <div class="flex items-center gap-2 shrink-0 whitespace-nowrap">
+            <span id="filtered-income" class="font-bold text-secondary text-[11px] whitespace-nowrap">+RM 0.00</span>
+            <span class="text-slate-300">|</span>
+            <span id="filtered-expense" class="font-bold text-alert-coral text-[11px] whitespace-nowrap">-RM 0.00</span>
+          </div>
+        </div>
+        <div id="tx-trip-breakdown-bar"
+          class="hidden flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-indigo-50/80 border border-indigo-100 text-[11px]">
+          <div class="flex items-center gap-1.5 min-w-0 flex-wrap text-slate-700">
+            <span class="material-symbols-outlined text-primary text-[15px] shrink-0">flight_takeoff</span>
+            <span id="tx-trip-breakdown-text" class="font-semibold"></span>
+          </div>
+          <button type="button" id="tx-trip-toggle-btn" onclick="toggleExcludeTripsInView()"
+            class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-primary hover:bg-indigo-50 text-[10px] font-bold transition-colors whitespace-nowrap shrink-0">
+            Pull out trips
+          </button>
+        </div>
+        <div id="tx-payback-summary-bar"
+          class="hidden flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-[11px]">
+          <div class="flex items-center gap-1.5 min-w-0 flex-wrap text-emerald-900">
+            <span class="material-symbols-outlined text-secondary text-[15px] shrink-0">savings</span>
+            <span id="tx-payback-summary-text" class="font-semibold"></span>
+          </div>
         </div>
       </div>
 
@@ -549,25 +590,45 @@
           <input type="hidden" id="modal-type" value="expense">
         </div>
 
-        <!-- Date (MM/DD/YYYY) -->
+        <!-- Note (Single-line merchant / title — placed above Date so you know what you're calculating) -->
         <div>
-          <label class="block text-xs font-semibold text-text-muted mb-1" for="modal-date">Date <span
-              class="font-normal text-slate-400">(MM/DD/YYYY)</span></label>
+          <label class="block text-xs font-semibold text-text-muted mb-1" for="modal-desc">Note</label>
           <div class="relative flex items-center">
-            <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">calendar_today</span>
-            <input id="modal-date" type="date" required
+            <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">edit_note</span>
+            <input id="modal-desc" type="text" placeholder="e.g. Dinner, Sushi Mentai, AirAsia Flight"
               class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-text-primary outline-none focus:border-primary">
           </div>
         </div>
 
-        <!-- Amount -->
+        <!-- Date (MM/DD/YYYY) -->
+        <div class="w-full min-w-0">
+          <label class="block text-xs font-semibold text-text-muted mb-1" for="modal-date">Date <span
+              class="font-normal text-slate-400">(MM/DD/YYYY)</span></label>
+          <div class="relative flex items-center w-full min-w-0 overflow-hidden rounded-xl">
+            <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px] pointer-events-none z-10">calendar_today</span>
+            <input id="modal-date" type="date" required
+              class="fw-date-input w-full max-w-full min-w-0 h-[42px] box-border block appearance-none text-left pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary">
+          </div>
+        </div>
+
+        <!-- Amount (with built-in calculation support) -->
         <div>
           <label class="block text-xs font-semibold text-text-muted mb-1" for="modal-amount">Amount (<span
-              id="modal-curr-label">RM</span>)</label>
+              id="modal-curr-label">RM</span>) <span class="text-[10px] font-normal text-slate-400">· supports calculation</span></label>
           <div class="relative flex items-center">
             <span id="modal-curr-prefix" class="absolute left-3 text-sm font-bold text-text-muted">RM</span>
-            <input id="modal-amount" type="number" step="0.01" min="0.01" required placeholder="0.00"
+            <input id="modal-amount" type="text" inputmode="decimal" autocomplete="off" required placeholder="0.00"
+              oninput="updateModalAmountCalcPreview(); refreshModalSplitUI();"
+              onkeydown="handleModalAmountKeydown(event)"
+              onblur="applyModalAmountFormula({ silent: true })"
               class="w-full pl-11 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-text-primary outline-none focus:border-primary">
+          </div>
+          <div id="modal-amount-calc-preview" class="hidden mt-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50/80 border border-indigo-100 flex items-center justify-between gap-2 text-[11px]">
+            <span id="modal-amount-calc-text" class="font-bold text-primary tabular-nums truncate"></span>
+            <button type="button" id="modal-amount-calc-apply" onclick="applyModalAmountFormula({ silent: false })"
+              class="px-2 py-0.5 rounded bg-primary text-white text-[10px] font-bold hover:bg-primary-container shrink-0 transition-colors">
+              Apply
+            </button>
           </div>
         </div>
 
@@ -596,13 +657,113 @@
           </button>
         </div>
 
-        <!-- Note (Single-line merchant / title) -->
-        <div>
-          <label class="block text-xs font-semibold text-text-muted mb-1" for="modal-desc">Note</label>
-          <div class="relative flex items-center">
-            <span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">edit_note</span>
-            <input id="modal-desc" type="text" placeholder="e.g. Aeon, Village Grocer, Starbucks"
-              class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-text-primary outline-none focus:border-primary">
+        <!-- Trip Group (Optional, Expense only) -->
+        <div id="modal-trip-group-wrap">
+          <label class="block text-xs font-semibold text-text-muted mb-1" for="modal-trip-id">
+            Trip Group <span class="font-normal text-slate-400">(Optional — shows in both)</span>
+          </label>
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1 min-w-0">
+              <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-primary text-[17px] pointer-events-none">flight_takeoff</span>
+              <select id="modal-trip-id"
+                class="w-full pl-9 pr-7 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary appearance-none truncate">
+                <option value="">None (Regular Expense)</option>
+              </select>
+              <span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-text-muted text-[17px] pointer-events-none">expand_more</span>
+            </div>
+            <button type="button" onclick="createTripInlineFromModal()"
+              class="px-3 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 text-primary hover:bg-indigo-100 text-xs font-bold whitespace-nowrap shrink-0 transition-colors">
+              + New
+            </button>
+          </div>
+        </div>
+
+        <!-- Compact Split / Payback Toggle (Collapsed by default when Off) -->
+        <div id="modal-split-wrap" class="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/60 overflow-hidden transition-colors">
+          <button type="button" id="modal-split-toggle-btn" role="switch" aria-checked="false" onclick="toggleModalSplitExpanded()"
+            class="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-100/70 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="material-symbols-outlined text-secondary dark:text-emerald-400 text-[18px] shrink-0">call_split</span>
+              <span class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">Split / Payback</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="modal-split-status-badge"
+                class="text-[11px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">Off</span>
+              <span id="modal-split-switch-track" aria-hidden="true"
+                class="relative inline-flex h-5 w-9 items-center rounded-full bg-slate-300 dark:bg-slate-600 transition-colors">
+                <span id="modal-split-switch-thumb"
+                  class="inline-block h-4 w-4 rounded-full bg-white shadow-xs transform translate-x-0.5 transition-transform"></span>
+              </span>
+            </div>
+          </button>
+
+          <div id="modal-split-panel" class="hidden px-3 pb-3 pt-2.5 border-t border-slate-200/80 dark:border-slate-700/80 space-y-3 bg-white dark:bg-[#0F172A]">
+            <!-- Mode Switch -->
+            <div class="grid grid-cols-2 gap-1.5 p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+              <button type="button" id="modal-split-mode-payback" onclick="setModalSplitMode('payback')"
+                class="py-1.5 px-2 rounded-lg text-xs font-bold bg-primary dark:bg-blue-600 text-white transition-colors cursor-pointer">
+                Payback
+              </button>
+              <button type="button" id="modal-split-mode-equal" onclick="setModalSplitMode('equal')"
+                class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer">
+                Equal Split
+              </button>
+            </div>
+
+            <!-- Equal Split Controls -->
+            <div id="modal-split-equal-panel" class="hidden space-y-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 p-2.5 border border-slate-200/80 dark:border-slate-700">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-[11px] font-bold text-slate-800 dark:text-slate-100">Split evenly among</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="setModalSplitPeople(2)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-100 hover:border-primary cursor-pointer">2</button>
+                  <button type="button" onclick="setModalSplitPeople(3)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-100 hover:border-primary cursor-pointer">3</button>
+                  <button type="button" onclick="setModalSplitPeople(4)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-100 hover:border-primary cursor-pointer">4</button>
+                  <button type="button" onclick="setModalSplitPeople(6)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-100 hover:border-primary cursor-pointer">6</button>
+                  <button type="button" onclick="setModalSplitPeople(8)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-100 hover:border-primary cursor-pointer">8</button>
+                  <input id="modal-split-people" type="number" min="2" max="99" value="2"
+                    oninput="setModalSplitPeople(this.value, { keepInput: true })"
+                    class="w-12 h-7 px-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-center text-slate-900 dark:text-slate-100 outline-none focus:border-primary">
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2 flex-wrap text-[11px]">
+                <span id="modal-split-equal-summary" class="font-semibold text-slate-700 dark:text-slate-200">Each person: RM 0.00</span>
+                <button type="button" onclick="useEqualShareAsAmount()"
+                  class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-primary/40 dark:border-blue-500/60 text-primary dark:text-blue-300 hover:bg-indigo-50 dark:hover:bg-slate-800 text-[10px] font-bold transition-colors whitespace-nowrap cursor-pointer">
+                  Use my share
+                </button>
+              </div>
+            </div>
+
+            <!-- Received Paybacks Input -->
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300" for="modal-split-received-input">
+                Received back <span class="text-[10px] font-normal text-slate-400 dark:text-slate-500">(Enter to add)</span>
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input id="modal-split-received-input" type="text" inputmode="decimal" autocomplete="off"
+                  placeholder="0.00"
+                  oninput="updateModalSplitReceivedPreview()"
+                  onkeydown="handleModalSplitReceivedKeydown(event)"
+                  class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-slate-100 outline-none focus:border-secondary">
+                <button type="button" onclick="addModalSplitReceivedEntry()"
+                  class="px-3 py-2 rounded-xl bg-secondary dark:bg-emerald-600 text-white text-xs font-bold hover:opacity-95 shrink-0 transition-all cursor-pointer">
+                  Add
+                </button>
+              </div>
+              <p id="modal-split-received-preview" class="hidden text-[10px] font-semibold px-1"></p>
+            </div>
+
+            <!-- Added Payback Chips -->
+            <div id="modal-split-entries-list" class="flex flex-wrap gap-1.5"></div>
+
+            <!-- Live Summary Footer -->
+            <div class="rounded-lg bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 px-2.5 py-2 flex items-center justify-between gap-2 text-[11px]">
+              <span id="modal-split-net-summary" class="font-bold text-emerald-900 dark:text-emerald-200">Paid RM 0.00 − Received RM 0.00 = Net RM 0.00</span>
+              <button type="button" onclick="clearModalSplitDraft()"
+                class="text-[10px] font-bold text-slate-500 dark:text-slate-400 hover:text-alert-coral shrink-0 cursor-pointer">
+                Clear
+              </button>
+            </div>
           </div>
         </div>
 
@@ -639,6 +800,277 @@
             Save Transaction
           </button>
         </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CREATE / RENAME TRIP GROUP MODAL -->
+  <div id="tripCreateModal"
+    class="hidden fixed inset-0 z-[85] items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3"
+    onclick="if(event.target===this)closeTripCreateModal()">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-[20px]">flight_takeoff</span>
+          <h3 id="tripCreateModalTitle" class="text-sm font-bold text-text-primary">New Trip Group</h3>
+        </div>
+        <button type="button" onclick="closeTripCreateModal()"
+          class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-slate-100">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <form onsubmit="handleSaveTripForm(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-text-muted mb-1" for="trip-name-input">Trip Name</label>
+          <input id="trip-name-input" type="text" required maxlength="60" placeholder="e.g. Japan27, Bali 2027, Penang Weekend"
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-text-muted mb-1" for="trip-budget-input">
+            Target Budget (<span id="trip-budget-curr">RM</span>) <span class="font-normal text-slate-400">(Optional)</span>
+          </label>
+          <input id="trip-budget-input" type="number" step="0.01" min="0" placeholder="e.g. 5000.00"
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-text-primary outline-none focus:border-primary">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-text-muted mb-1" for="trip-note-input">
+            Note <span class="font-normal text-slate-400">(Optional)</span>
+          </label>
+          <input id="trip-note-input" type="text" maxlength="200" placeholder="e.g. Winter flight + hotels booked early"
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-medium text-text-primary outline-none focus:border-primary">
+        </div>
+        <p class="text-[11px] text-text-muted leading-relaxed">
+          Expenses inside a trip still stay in your monthly Transactions list so you see both your monthly spending and your all-time trip total.
+        </p>
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="closeTripCreateModal()"
+            class="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-text-muted hover:bg-slate-50 transition-colors">
+            Cancel
+          </button>
+          <button type="submit" id="trip-save-btn"
+            class="flex-1 py-2.5 rounded-xl bg-primary text-white text-xs font-bold shadow-sm hover:bg-primary-container transition-colors">
+            Create Trip
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TRIP GROUP DETAIL MODAL -->
+  <div id="tripDetailModal"
+    class="hidden fixed inset-0 z-[75] items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3"
+    onclick="if(event.target===this)closeTripDetailModal()">
+    <div class="w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-indigo-50 text-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]">flight_takeoff</span>
+          </div>
+          <div class="min-w-0">
+            <h3 id="trip-detail-name" class="text-sm font-bold text-text-primary truncate">Trip</h3>
+            <p id="trip-detail-dates" class="text-[11px] text-text-muted truncate">No expenses yet</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" title="Rename Trip" onclick="openTripCreateModal(activeTripDetailId)"
+            class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-primary hover:bg-slate-100 transition-colors">
+            <span class="material-symbols-outlined text-[18px]">edit</span>
+          </button>
+          <button type="button" title="Delete Trip Group" onclick="handleDeleteActiveTrip()"
+            class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-alert-coral hover:bg-red-50 transition-colors">
+            <span class="material-symbols-outlined text-[18px]">delete</span>
+          </button>
+          <button type="button" onclick="closeTripDetailModal()"
+            class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-slate-100 transition-colors">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-4">
+        <!-- Total Hero Summary -->
+        <div class="rounded-2xl bg-gradient-to-br from-primary to-primary-container text-white p-4 space-y-2 shadow-sm">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-white/80 font-medium">
+            <span>All-Time Trip Total</span>
+            <span id="trip-detail-count">0 expenses</span>
+          </div>
+          <p id="trip-detail-total" class="text-2xl font-extrabold tracking-tight tabular-nums">RM 0.00</p>
+          <p id="trip-detail-note" class="hidden text-[11px] text-white/80 leading-snug"></p>
+          <div id="trip-detail-budget-wrap" class="hidden pt-1 space-y-1">
+            <div class="flex items-center justify-between text-[10px] font-semibold text-white/90">
+              <span id="trip-detail-budget-label">Budget</span>
+              <span id="trip-detail-budget-pct">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-white/20 overflow-hidden">
+              <div id="trip-detail-budget-bar" class="h-full rounded-full bg-secondary-fixed transition-all" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Monthly Breakdown Pills -->
+        <div id="trip-detail-months-wrap" class="hidden space-y-1.5">
+          <p class="text-[11px] font-bold text-text-muted uppercase tracking-wider">Breakdown by Booking Month</p>
+          <div id="trip-detail-months" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="openAddExpenseForTrip(activeTripDetailId)"
+            class="py-2.5 px-3 rounded-xl bg-primary text-white text-xs font-bold shadow-sm hover:bg-primary-container flex items-center justify-center gap-1.5 transition-colors">
+            <span class="material-symbols-outlined text-[16px]">add</span>
+            <span>Add Expense</span>
+          </button>
+          <button type="button" onclick="openTripPullModal(activeTripDetailId)"
+            class="py-2.5 px-3 rounded-xl border border-primary text-primary bg-indigo-50/50 hover:bg-indigo-100/70 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
+            <span class="material-symbols-outlined text-[16px]">playlist_add</span>
+            <span>Pull Existing</span>
+          </button>
+        </div>
+
+        <!-- Linked Expenses List -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] font-bold text-text-muted uppercase tracking-wider">Expenses in This Trip</p>
+            <span class="text-[10px] text-text-muted">Also shown in main list</span>
+          </div>
+          <div id="trip-detail-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PULL EXISTING TRANSACTIONS INTO TRIP MODAL -->
+  <div id="tripPullModal"
+    class="hidden fixed inset-0 z-[80] items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3"
+    onclick="if(event.target===this)closeTripPullModal()">
+    <div class="w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 id="trip-pull-title" class="text-sm font-bold text-text-primary truncate">Pull Existing Expenses</h3>
+          <p class="text-[11px] text-text-muted">Select expenses from any month to include in this trip</p>
+        </div>
+        <button type="button" onclick="closeTripPullModal()"
+          class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-slate-100 shrink-0">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <div class="p-4 border-b border-slate-100 space-y-2 shrink-0">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined absolute left-2.5 text-text-muted text-[16px]">search</span>
+            <input id="trip-pull-search" type="text" placeholder="Search flight, hotel..."
+              oninput="renderTripPullList()"
+              class="w-full pl-8 pr-3 py-2 rounded-xl bg-surface-container-low border border-slate-200 text-xs font-semibold text-text-primary outline-none focus:border-primary">
+          </div>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined absolute left-2.5 text-text-muted text-[16px] pointer-events-none">calendar_month</span>
+            <input id="trip-pull-month" type="month" onchange="renderTripPullList()"
+              class="fw-month-input w-full pl-8 pr-2.5 py-2 rounded-xl bg-surface-container-low border border-slate-200 text-xs font-semibold text-text-primary outline-none focus:border-primary">
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-[11px]">
+          <button type="button" onclick="document.getElementById('trip-pull-month').value='';renderTripPullList();"
+            class="text-primary font-semibold hover:underline">Show all months</button>
+          <span id="trip-pull-summary" class="font-bold text-text-muted">0 selected · RM 0.00</span>
+        </div>
+      </div>
+
+      <div id="trip-pull-list" class="flex-1 overflow-y-auto p-4 space-y-1.5"></div>
+
+      <div class="p-4 border-t border-slate-100 flex items-center gap-2 shrink-0">
+        <button type="button" onclick="closeTripPullModal()"
+          class="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-text-muted hover:bg-slate-50">
+          Cancel
+        </button>
+        <button type="button" id="trip-pull-save-btn" onclick="saveTripPullSelection()"
+          class="flex-1 py-2.5 rounded-xl bg-primary text-white text-xs font-bold shadow-sm hover:bg-primary-container">
+          Save to Trip
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK ASSIGN EXPENSE TO TRIP MODAL -->
+  <div id="tripQuickAssignModal"
+    class="hidden fixed inset-0 z-[85] items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3"
+    onclick="if(event.target===this)closeQuickAssignTripModal()">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl border border-slate-200 space-y-3">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <div class="min-w-0">
+          <h3 class="text-sm font-bold text-text-primary">Add to Trip Group</h3>
+          <p id="trip-quick-subtitle" class="text-[11px] text-text-muted truncate"></p>
+        </div>
+        <button type="button" onclick="closeQuickAssignTripModal()"
+          class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-slate-100">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <div id="trip-quick-list" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
+      <button type="button" onclick="createTripInlineFromQuickAssign()"
+        class="w-full py-2.5 rounded-xl border border-dashed border-primary/50 text-primary bg-indigo-50/50 hover:bg-indigo-100/70 text-xs font-bold flex items-center justify-center gap-1 transition-colors">
+        <span class="material-symbols-outlined text-[16px]">add</span>
+        <span>Create New Trip &amp; Add</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- QUICK PAYBACK UPDATE MODAL -->
+  <div id="quickPaybackModal"
+    class="hidden fixed inset-0 z-[85] items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3"
+    onclick="if(event.target===this)closeQuickPaybackModal()">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl border border-slate-200 space-y-3.5">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <div class="min-w-0">
+          <h3 class="text-sm font-bold text-text-primary flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-secondary text-[19px]">payments</span>
+            <span>Update Payback</span>
+          </h3>
+          <p id="qp-subtitle" class="text-[11px] text-text-muted truncate"></p>
+        </div>
+        <button type="button" onclick="closeQuickPaybackModal()"
+          class="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-slate-100 shrink-0">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="rounded-xl bg-surface-container-low p-2">
+          <p class="text-[10px] font-semibold text-text-muted">Paid</p>
+          <p id="qp-paid" class="text-xs font-extrabold text-text-primary tabular-nums">RM 0.00</p>
+        </div>
+        <div class="rounded-xl bg-emerald-50/80 p-2">
+          <p class="text-[10px] font-semibold text-secondary">Received</p>
+          <p id="qp-received" class="text-xs font-extrabold text-secondary tabular-nums">RM 0.00</p>
+        </div>
+        <div class="rounded-xl bg-indigo-50/80 p-2">
+          <p class="text-[10px] font-semibold text-primary">My Net</p>
+          <p id="qp-net" class="text-xs font-extrabold text-primary tabular-nums">RM 0.00</p>
+        </div>
+      </div>
+
+      <p id="qp-equal-pending" class="hidden text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 text-center"></p>
+
+      <div id="qp-entries-wrap" class="space-y-1.5">
+        <p class="text-[10px] font-bold text-text-muted uppercase tracking-wider">Received Entries</p>
+        <div id="qp-entries-list" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto"></div>
+      </div>
+
+      <form onsubmit="handleQuickPaybackSubmit(event)" class="space-y-2">
+        <label class="block text-[11px] font-semibold text-text-muted" for="qp-input">
+          Add received amount <span class="text-[10px] font-normal text-slate-400">(supports calculation)</span>
+        </label>
+        <div class="flex items-center gap-2">
+          <input id="qp-input" type="text" inputmode="decimal" autocomplete="off"
+            placeholder="0.00"
+            oninput="updateQuickPaybackPreview()"
+            class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-text-primary outline-none focus:border-secondary">
+          <button type="submit"
+            class="px-3.5 py-2.5 rounded-xl bg-secondary text-white text-xs font-bold shadow-sm hover:opacity-95 whitespace-nowrap shrink-0">
+            Add &amp; Update
+          </button>
+        </div>
+        <p id="qp-preview" class="hidden text-[10px] font-semibold px-1"></p>
       </form>
     </div>
   </div>
@@ -720,6 +1152,24 @@
     let editingTxId = null;
     let pendingReceiptItems = [];
     let expandedReceiptRows = {};
+    let excludeTripsInView = false;
+    let activeTripDetailId = null;
+    let returnToTripId = null;
+    let editingTripId = null;
+    let tripCreateCallback = null;
+    let pullingTripId = null;
+    let pullSelectedIds = new Set();
+    let quickAssignTxId = null;
+    let quickPaybackTxId = null;
+    let modalSplitExpanded = false;
+    let modalSplitDraft = { mode: 'payback', peopleCount: 2, entries: [] };
+
+    function getEffectiveAmount(tx) {
+      if (window.FinWiseSplitOffset && typeof FinWiseSplitOffset.getEffectiveExpenseAmount === 'function') {
+        return FinWiseSplitOffset.getEffectiveExpenseAmount(tx);
+      }
+      return Number(tx && tx.amount) || 0;
+    }
 
     function normalizeReceiptItemsClient(rawItems, fallbackCategory = "General") {
       if (!Array.isArray(rawItems)) return [];
@@ -1042,6 +1492,13 @@
       return localStorage.getItem('finwise_currency') || 'RM';
     }
 
+    function localDateString(d = new Date()) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
     function money(v) {
       return Number(v).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
@@ -1068,11 +1525,22 @@
       if (!raw) return [];
       try {
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
+        const list = Array.isArray(parsed) ? parsed : [];
+        return (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === "function")
+          ? FinWiseAccountPicker.normalizeTransactions(list)
+          : list;
       } catch (_) {
         return [];
       }
     }
+
+    window.addEventListener('finwise:accounts-changed', () => {
+      if (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === "function") {
+        allTransactions = FinWiseAccountPicker.normalizeTransactions(allTransactions);
+        saveLocalTransactions(allTransactions);
+        filterAndRenderTransactions({ preservePage: true });
+      }
+    });
 
     function saveLocalTransactions(records) {
       localStorage.setItem(getStorageKey(), JSON.stringify(records));
@@ -1094,19 +1562,23 @@
     }
 
     async function getAuthenticatedUserId() {
+      const email = getActiveEmail().trim();
+      const isDemoActive = localStorage.getItem("finwise_demo_mode") === "true" || email === "demo@finwise-app.xyz";
       if (supabaseClient) {
         try {
           const { data: { session } } = await supabaseClient.auth.getSession();
           if (session && session.user && session.user.id) {
-            localStorage.setItem("finwise_user_id", session.user.id);
-            return session.user.id;
+            const sessionEmail = (session.user.email || "").toLowerCase().trim();
+            if (!isDemoActive || sessionEmail === "demo@finwise-app.xyz") {
+              localStorage.setItem("finwise_user_id", session.user.id);
+              return session.user.id;
+            }
           }
         } catch (_) { }
       }
+      if (isDemoActive) return "00000000-0000-4000-8000-000000000001";
       const stored = localStorage.getItem("finwise_user_id");
       if (isValidUUID(stored)) return stored;
-      const email = getActiveEmail().trim();
-      if (email === "demo@finwise-app.xyz") return "00000000-0000-4000-8000-000000000001";
       return "00000000-0000-4000-8000-000000000001";
     }
 
@@ -1182,14 +1654,14 @@
           }
 
           if (!error && Array.isArray(data)) {
-            allTransactions = data.map(row => {
+            const mapped = data.map(row => {
               const rawNotes = row.notes || "";
               const cleanNotes = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.stripAccountTag === "function")
                 ? FinWiseAccountPicker.stripAccountTag(rawNotes)
                 : String(rawNotes).replace(/\n?\[\[fw_acc:.*?\]\]/g, "").trim();
-              const extractedAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.extractAccountFromNotes === "function")
-                ? FinWiseAccountPicker.extractAccountFromNotes(rawNotes)
-                : null;
+              const resolvedAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.resolveTransactionAccount === "function")
+                ? FinWiseAccountPicker.resolveTransactionAccount(row)
+                : { id: 'acc_cash', name: 'Cash', type: 'Cash' };
               const cleanDesc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.stripAccountTag === "function")
                 ? FinWiseAccountPicker.stripAccountTag(row.title || row.description || "")
                 : String(row.title || row.description || "").replace(/\n?\[\[fw_acc:.*?\]\]/g, "").trim();
@@ -1199,16 +1671,33 @@
                 amount: Number(row.amount),
                 category: row.category || idToCategoryMap[row.category_id] || "Other Expenses",
                 description: cleanDesc,
-                account_id: row.account_id || row.accountId || (extractedAcc && extractedAcc.id) || "",
-                account_type: row.account_type || row.accountType || (extractedAcc && extractedAcc.type) || "",
-                account_name: row.account_name || row.accountName || (extractedAcc && extractedAcc.name) || "",
+                account: resolvedAcc.name,
+                account_id: resolvedAcc.id,
+                accountId: resolvedAcc.id,
+                account_type: resolvedAcc.type,
+                accountType: resolvedAcc.type,
+                account_name: resolvedAcc.name,
+                accountName: resolvedAcc.name,
                 date: row.transaction_date ? row.transaction_date.slice(0, 10) : (row.date ? row.date.slice(0, 10) : new Date().toISOString().slice(0, 10)),
                 user_id: row.user_id,
                 notes: cleanNotes,
                 receipt_items: resolveReceiptItemsForRow({ ...row, notes: cleanNotes })
               };
             });
+            allTransactions = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === "function")
+              ? FinWiseAccountPicker.normalizeTransactions(mapped)
+              : mapped;
             saveLocalTransactions(allTransactions);
+            const syncTasks = [];
+            if (window.FinWiseTripGroups && typeof FinWiseTripGroups.syncFromSupabase === 'function') {
+              FinWiseTripGroups.configureCloud(supabaseClient, userId);
+              syncTasks.push(FinWiseTripGroups.syncFromSupabase(supabaseClient, userId));
+            }
+            if (window.FinWiseSplitOffset && typeof FinWiseSplitOffset.syncFromSupabase === 'function') {
+              FinWiseSplitOffset.configureCloud(supabaseClient, userId);
+              syncTasks.push(FinWiseSplitOffset.syncFromSupabase(supabaseClient, userId));
+            }
+            if (syncTasks.length > 0) await Promise.all(syncTasks);
             filterAndRenderTransactions();
             return;
           }
@@ -1303,15 +1792,20 @@
         // Month filter
         if (monthFilter && (!item.date || !item.date.startsWith(monthFilter))) return false;
 
-        // Search query (also matches individual receipt line items!)
+        // Search query (also matches account name and individual receipt line items!)
         if (query) {
           const descMatch = (item.description || '').toLowerCase().includes(query);
           const catMatch = (item.category || '').toLowerCase().includes(query);
+          const accInfo = (window.FinWiseAccountPicker && typeof window.FinWiseAccountPicker.resolveTxAccount === 'function')
+            ? window.FinWiseAccountPicker.resolveTxAccount(item)
+            : { account_name: item.account_name || '', account_type: item.account_type || '' };
+          const accMatch = (accInfo.account_name || '').toLowerCase().includes(query) ||
+            (accInfo.account_type || '').toLowerCase().includes(query);
           const itemMatch = Array.isArray(item.receipt_items) && item.receipt_items.some(ri =>
             String(ri.item_name || '').toLowerCase().includes(query) ||
             String(ri.category || '').toLowerCase().includes(query)
           );
-          if (!descMatch && !catMatch && !itemMatch) return false;
+          if (!descMatch && !catMatch && !accMatch && !itemMatch) return false;
         }
 
         return true;
@@ -1328,18 +1822,68 @@
         filtered.sort((a, b) => Number(a.amount) - Number(b.amount));
       }
 
-      // Compute filtered metrics
-      const fIncome = filtered.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
-      const fExpense = filtered.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+      // Compute trip breakdown before optional "pull out trips" view toggle (using net personal amount)
+      const hasTripGroups = Boolean(window.FinWiseTripGroups);
+      const hasSplitOffset = Boolean(window.FinWiseSplitOffset);
+      const tripBreakdown = hasTripGroups
+        ? FinWiseTripGroups.computeViewTripBreakdown(filtered, undefined, getEffectiveAmount)
+        : { totalExpense: 0, tripExpense: 0, nonTripExpense: 0, tripTxCount: 0 };
 
-      document.getElementById('filtered-count').textContent = `${filtered.length} record${filtered.length === 1 ? '' : 's'}`;
+      const displayedTransactions = (hasTripGroups && excludeTripsInView)
+        ? filtered.filter(item => item.type !== 'expense' || !FinWiseTripGroups.resolveTripIdForTx(item))
+        : filtered;
+
+      const breakdownBar = document.getElementById('tx-trip-breakdown-bar');
+      const breakdownText = document.getElementById('tx-trip-breakdown-text');
+      const toggleBtn = document.getElementById('tx-trip-toggle-btn');
+      if (breakdownBar && breakdownText && toggleBtn) {
+        if (tripBreakdown.tripTxCount > 0 || (excludeTripsInView && hasTripGroups && FinWiseTripGroups.getTrips().length > 0)) {
+          breakdownBar.classList.remove('hidden');
+          breakdownBar.classList.add('flex');
+          breakdownText.textContent = excludeTripsInView
+            ? `Trips pulled out: ${curr} ${money(tripBreakdown.tripExpense)} (${tripBreakdown.tripTxCount}) · Full total: ${curr} ${money(tripBreakdown.totalExpense)}`
+            : `Includes ${curr} ${money(tripBreakdown.tripExpense)} in Trips (${tripBreakdown.tripTxCount}) · Excl. Trips: ${curr} ${money(tripBreakdown.nonTripExpense)}`;
+          toggleBtn.textContent = excludeTripsInView ? 'Include trips' : 'Pull out trips';
+          toggleBtn.className = excludeTripsInView
+            ? 'px-2.5 py-1 rounded-lg bg-primary text-white text-[10px] font-bold transition-colors whitespace-nowrap shrink-0'
+            : 'px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-primary hover:bg-indigo-50 text-[10px] font-bold transition-colors whitespace-nowrap shrink-0';
+        } else {
+          breakdownBar.classList.add('hidden');
+          breakdownBar.classList.remove('flex');
+        }
+      }
+
+      // Compute payback summary for the displayed view
+      const paybackBar = document.getElementById('tx-payback-summary-bar');
+      const paybackText = document.getElementById('tx-payback-summary-text');
+      if (paybackBar && paybackText) {
+        const pbSummary = hasSplitOffset
+          ? FinWiseSplitOffset.computeViewPaybackSummary(displayedTransactions)
+          : { grossExpense: 0, totalReceived: 0, netExpense: 0, offsetTxCount: 0 };
+        if (pbSummary.offsetTxCount > 0) {
+          paybackBar.classList.remove('hidden');
+          paybackBar.classList.add('flex');
+          paybackText.textContent = `Gross Paid: ${curr} ${money(pbSummary.grossExpense)} − Paybacks: ${curr} ${money(pbSummary.totalReceived)} = Net: ${curr} ${money(pbSummary.netExpense)}`;
+        } else {
+          paybackBar.classList.add('hidden');
+          paybackBar.classList.remove('flex');
+        }
+      }
+
+      // Compute filtered metrics (includes trip expenses by default, reflects net amount after paybacks)
+      const fIncome = displayedTransactions.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+      const fExpense = displayedTransactions.filter(t => t.type === 'expense').reduce((s, t) => s + getEffectiveAmount(t), 0);
+
+      document.getElementById('filtered-count').textContent = `${displayedTransactions.length} record${displayedTransactions.length === 1 ? '' : 's'}`;
       document.getElementById('filtered-income').textContent = `+${curr} ${money(fIncome)}`;
       document.getElementById('filtered-expense').textContent = `-${curr} ${money(fExpense)}`;
+
+      renderTripGroupsBar();
 
       const listContainer = document.getElementById('tx-list-container');
       const emptyState = document.getElementById('empty-state');
 
-      if (filtered.length === 0) {
+      if (displayedTransactions.length === 0) {
         listContainer.innerHTML = '';
         renderTxPaginationControls(0, 0);
         emptyState.classList.remove('hidden');
@@ -1350,7 +1894,7 @@
       emptyState.classList.add('hidden');
       emptyState.classList.remove('flex');
 
-      const paged = filtered.slice(0, visibleTxLimit);
+      const paged = displayedTransactions.slice(0, visibleTxLimit);
       listContainer.innerHTML = paged.map(item => {
         const catConfig = categoryIcons[item.category] || { icon: "receipt", color: "text-slate-600", bg: "bg-slate-50" };
         const isIncome = item.type === 'income';
@@ -1358,6 +1902,19 @@
         const hasItems = rItems.length > 0;
         const rowKey = 'txp_' + String(item.id);
         const isOpen = expandedReceiptRows[rowKey] !== false;
+        const linkedTripId = (!isIncome && hasTripGroups) ? FinWiseTripGroups.resolveTripIdForTx(item) : null;
+        const linkedTrip = linkedTripId ? FinWiseTripGroups.getTripById(linkedTripId) : null;
+        const splitInfo = (!isIncome && hasSplitOffset)
+          ? FinWiseSplitOffset.computeTxNetSummary(item)
+          : { paidAmount: Number(item.amount), receivedTotal: 0, netAmount: Number(item.amount), equalShare: Number(item.amount), hasOffset: false, record: null };
+        const isEqualSplit = Boolean(splitInfo.record && splitInfo.record.mode === 'equal' && splitInfo.record.peopleCount >= 2);
+        const splitPillText = splitInfo.receivedTotal > 0
+          ? (isEqualSplit
+              ? `÷${splitInfo.record.peopleCount} · Back ${curr} ${money(splitInfo.receivedTotal)} · + Add`
+              : `Back ${curr} ${money(splitInfo.receivedTotal)} · + Add`)
+          : (isEqualSplit
+              ? `÷${splitInfo.record.peopleCount} · ${curr} ${money(splitInfo.equalShare)}/ea · + Back`
+              : '');
 
         return `
           <div class="bg-white rounded-2xl shadow-sm border border-border-neutral overflow-hidden hover:shadow-md transition-all">
@@ -1386,14 +1943,25 @@
                   ` : ''}
                   <div class="flex items-center gap-1.5 text-[10px] text-text-muted mt-1 flex-wrap">
                     <span class="font-medium bg-surface-container px-1.5 py-0.5 rounded max-w-full truncate">${escapeHtml(item.category)}</span>
-                    ${(item.account_name || item.accountName) ? `
-                      <span class="inline-flex items-center gap-1 font-medium bg-surface-container px-1.5 py-0.5 rounded max-w-full truncate">
-                        ${(window.FinWiseAccountPicker && typeof FinWiseAccountPicker.renderLogoBadge === 'function')
-                          ? FinWiseAccountPicker.renderLogoBadge(FinWiseAccountPicker.findAccountByName ? FinWiseAccountPicker.findAccountByName(item.account_name || item.accountName) : { name: item.account_name || item.accountName, type: item.account_type || item.accountType || 'Bank' }, 'sm')
-                          : ''}
-                        <span class="truncate">${escapeHtml(item.account_name || item.accountName)}</span>
-                      </span>
+                    ${linkedTrip ? `
+                      <button type="button" onclick="event.stopPropagation(); openTripDetailModal('${escapeHtml(linkedTrip.id)}')"
+                        class="inline-flex items-center gap-1 font-bold bg-indigo-50 text-primary border border-indigo-200 hover:bg-indigo-100 px-1.5 py-0.5 rounded max-w-full truncate transition-colors"
+                        title="Open trip group ${escapeHtml(linkedTrip.name)}">
+                        <span class="material-symbols-outlined text-[12px] shrink-0">flight_takeoff</span>
+                        <span class="truncate">${escapeHtml(linkedTrip.name)}</span>
+                      </button>
                     ` : ''}
+                    ${splitPillText ? `
+                      <button type="button" onclick="event.stopPropagation(); openQuickPaybackModal('${escapeHtml(item.id)}')"
+                        class="inline-flex items-center gap-1 font-bold bg-emerald-50 text-secondary border border-emerald-200 hover:bg-emerald-100 px-1.5 py-0.5 rounded max-w-full truncate transition-colors"
+                        title="Click to update received paybacks">
+                        <span class="material-symbols-outlined text-[12px] shrink-0">payments</span>
+                        <span class="truncate">${escapeHtml(splitPillText)}</span>
+                      </button>
+                    ` : ''}
+                    ${(window.FinWiseAccountPicker && typeof FinWiseAccountPicker.renderTxAccountPill === 'function')
+                      ? FinWiseAccountPicker.renderTxAccountPill(item)
+                      : '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50/80 border border-indigo-100 text-[10px] font-semibold text-primary shrink-0">💵 Cash</span>'}
                     <span>·</span>
                     <span class="whitespace-nowrap">${escapeHtml(item.date)}</span>
                   </div>
@@ -1402,9 +1970,20 @@
 
               <div class="flex flex-col items-end gap-1 shrink-0">
                 <span class="font-extrabold text-xs whitespace-nowrap tabular-nums ${isIncome ? 'text-secondary' : 'text-alert-coral'}">
-                  ${isIncome ? '+' : '−'}${curr} ${money(item.amount)}
+                  ${isIncome ? '+' : '−'}${curr} ${money(isIncome ? item.amount : splitInfo.netAmount)}
                 </span>
+                ${(!isIncome && splitInfo.receivedTotal > 0) ? `
+                  <span class="text-[10px] font-semibold text-text-muted whitespace-nowrap tabular-nums">
+                    Paid ${curr} ${money(splitInfo.paidAmount)}
+                  </span>
+                ` : ''}
                 <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                  ${(!isIncome && !linkedTrip) ? `
+                    <button type="button" aria-label="Add to Trip" title="Add to Trip Group" onclick="openQuickAssignTripModal('${escapeHtml(item.id)}')" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-indigo-50 text-primary hover:bg-indigo-100 text-[10px] font-bold transition-colors whitespace-nowrap">
+                      <span class="material-symbols-outlined text-[13px]">flight_takeoff</span>
+                      <span>Trip</span>
+                    </button>
+                  ` : ''}
                   ${!isIncome ? `
                     <button type="button" aria-label="Split Bill" title="Split Bill" onclick="openSplitBillForTransaction('${escapeHtml(item.id)}')" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-primary/10 dark:bg-blue-600/20 text-primary dark:text-blue-300 hover:bg-primary/15 text-[10px] font-bold transition-colors whitespace-nowrap">
                       <span class="material-symbols-outlined text-[13px]">call_split</span>
@@ -1424,7 +2003,7 @@
         `;
       }).join('');
 
-      renderTxPaginationControls(filtered.length, paged.length);
+      renderTxPaginationControls(displayedTransactions.length, paged.length);
       refreshTxPageAiInsight();
     }
 
@@ -1498,8 +2077,9 @@
     }
 
     // Modal Operations
-    function openTransactionModal(id = null) {
+    function openTransactionModal(id = null, options = {}) {
       editingTxId = id;
+      returnToTripId = (options && options.returnToTripId) ? String(options.returnToTripId) : null;
       resetReceiptBannerState();
       const curr = getCurrency();
       document.getElementById('modal-curr-label').textContent = curr;
@@ -1531,9 +2111,32 @@
       const type = record ? record.type : 'expense';
       setModalType(type);
 
-      document.getElementById('modal-amount').value = record ? record.amount : '';
+      const defaultTripId = record && window.FinWiseTripGroups
+        ? (FinWiseTripGroups.resolveTripIdForTx(record) || '')
+        : ((options && options.defaultTripId) ? String(options.defaultTripId) : '');
+      populateModalTripSelect(defaultTripId);
+
+      // Hydrate lightweight Split / Payback draft (collapsed by default)
+      const existingSplit = (record && window.FinWiseSplitOffset)
+        ? FinWiseSplitOffset.getRecordForTx(record)
+        : null;
+      modalSplitDraft = existingSplit
+        ? {
+            mode: existingSplit.mode === 'equal' ? 'equal' : 'payback',
+            peopleCount: existingSplit.peopleCount || 2,
+            entries: Array.isArray(existingSplit.entries) ? existingSplit.entries.map(e => ({ ...e })) : []
+          }
+        : { mode: 'payback', peopleCount: 2, entries: [] };
+      const splitInputEl = document.getElementById('modal-split-received-input');
+      if (splitInputEl) splitInputEl.value = '';
+      setModalSplitExpanded(false);
+      updateModalAmountCalcPreview();
+      updateModalSplitReceivedPreview();
+
+      document.getElementById('modal-amount').value = record ? Number(record.amount).toFixed(2) : '';
       document.getElementById('modal-desc').value = record ? record.description : '';
-      document.getElementById('modal-date').value = record ? record.date : new Date().toISOString().slice(0, 10);
+      document.getElementById('modal-date').value = record ? record.date : localDateString();
+      refreshModalSplitUI();
 
       if (record) {
         document.getElementById('modal-category').value = record.category;
@@ -1560,7 +2163,7 @@
       const modal = document.getElementById('txModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      document.getElementById('modal-amount').focus();
+      document.getElementById('modal-desc').focus();
     }
 
     function openModalAccountPicker() {
@@ -2196,6 +2799,15 @@
           getType: () => document.getElementById('modal-type')?.value || 'expense'
         });
       }
+
+      const tripWrap = document.getElementById('modal-trip-group-wrap');
+      if (tripWrap) {
+        tripWrap.classList.toggle('hidden', type !== 'expense');
+      }
+      const splitWrap = document.getElementById('modal-split-wrap');
+      if (splitWrap) {
+        splitWrap.classList.toggle('hidden', type !== 'expense');
+      }
     }
 
     function openModalCategoryPicker() {
@@ -2209,7 +2821,20 @@
 
     async function handleSaveTransaction(event) {
       if (event && event.preventDefault) event.preventDefault();
-      const amount = parseFloat(document.getElementById('modal-amount').value);
+      const rawAmountInput = (document.getElementById('modal-amount').value || '').trim();
+      let amount = parseFloat(rawAmountInput);
+      if (window.FinWiseSplitOffset) {
+        const evalRes = FinWiseSplitOffset.evaluateExpression(rawAmountInput);
+        if (!evalRes.ok) {
+          FWFeedback.showToast({
+            message: evalRes.error || 'Please enter a valid amount or calculation.',
+            type: 'error'
+          });
+          return;
+        }
+        amount = evalRes.value;
+        document.getElementById('modal-amount').value = amount.toFixed(2);
+      }
       const rawNote = (document.getElementById('modal-desc').value || '').replace(/[<>]/g, '').trim().slice(0, 150);
       const date = document.getElementById('modal-date').value || new Date().toISOString().slice(0, 10);
       const category = (document.getElementById('modal-category').value || 'Other Expenses').replace(/[<>]/g, '').trim();
@@ -2218,9 +2843,10 @@
       const type = (rawType === 'income' || rawType === 'expense') ? rawType : 'expense';
       const rawAccountType = (document.getElementById('modal-account-type')?.value || '').trim();
       const rawAccountName = (document.getElementById('modal-bank-name')?.value || '').trim();
-      const safeResolvedAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.resolveOrFallbackToCash === 'function')
-        ? FinWiseAccountPicker.resolveOrFallbackToCash(rawAccountName, rawAccountType)
-        : { id: 'acc_cash', name: rawAccountName || 'Cash', type: rawAccountType || 'Cash' };
+      const safeResolvedAcc = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.resolveTransactionAccount === 'function')
+        ? FinWiseAccountPicker.resolveTransactionAccount({ account_name: rawAccountName, account_type: rawAccountType })
+        : { id: 'acc_cash', name: 'Cash', type: 'Cash' };
+      const accountId = safeResolvedAcc.id || 'acc_cash';
       const accountType = safeResolvedAcc.type || 'Cash';
       const accountName = safeResolvedAcc.name || 'Cash';
       if (window.FinWiseAccountPicker && (!rawAccountName || rawAccountName !== accountName || rawAccountType !== accountType)) {
@@ -2247,6 +2873,32 @@
       }
 
       const oldId = editingTxId;
+      const pendingReturnTripId = returnToTripId;
+      const selectedTripId = type === 'expense'
+        ? (document.getElementById('modal-trip-id')?.value || '')
+        : '';
+
+      // Auto-apply any unsubmitted formula in "Received back" input before saving
+      if (type === 'expense' && window.FinWiseSplitOffset) {
+        const pendingSplitInput = (document.getElementById('modal-split-received-input')?.value || '').trim();
+        if (pendingSplitInput) {
+          const parsedPending = FinWiseSplitOffset.parsePaybackEntries(pendingSplitInput);
+          if (!parsedPending.ok) {
+            FWFeedback.showToast({ message: parsedPending.error, type: 'error' });
+            return;
+          }
+          modalSplitDraft.entries = modalSplitDraft.entries.concat(parsedPending.entries);
+        }
+      }
+      const splitDraftToSave = (type === 'expense' && (modalSplitDraft.mode === 'equal' || modalSplitDraft.entries.length > 0))
+        ? {
+            mode: modalSplitDraft.mode,
+            peopleCount: modalSplitDraft.peopleCount,
+            entries: modalSplitDraft.entries.map(e => ({ ...e }))
+          }
+        : null;
+
+      returnToTripId = null;
       const isUpdate = Boolean(oldId && isValidUUID(oldId));
       const userId = await getAuthenticatedUserId();
       const categoryId = categoryIdMap[category] || "other";
@@ -2265,14 +2917,22 @@
       }
 
       const roundedAmount = Math.round(amount * 100) / 100;
+      if (window.FinWiseAccountPicker && oldId) {
+        FinWiseAccountPicker.cacheTxAccount(oldId, desc, date, accountName, accountType);
+      }
       const localRecord = {
         id: oldId || ('local_' + Date.now()),
         type: type,
         amount: roundedAmount,
         category: category,
         description: desc,
+        account: accountName,
+        account_id: accountId,
+        accountId: accountId,
         account_type: accountType,
+        accountType: accountType,
         account_name: accountName,
+        accountName: accountName,
         date: date,
         user_id: userId,
         notes: detailsText || "",
@@ -2282,9 +2942,13 @@
       closeTransactionModal();
 
       let syncedRemotely = false;
+      let confirmedSavedId = oldId || localRecord.id;
       // Cloud sync directly to Supabase (Primary Database for all accounts including Demo Accounts)
       if (supabaseClient) {
         try {
+          const notesWithAccMeta = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.encodeAccountInNotes === 'function')
+            ? FinWiseAccountPicker.encodeAccountInNotes(detailsText, accountName, accountType, accountId)
+            : (detailsText || null);
           const payload = {
             user_id: userId,
             title: desc,
@@ -2292,11 +2956,12 @@
             type: type,
             category_id: categoryId,
             category: category,
+            account_id: accountId,
             account_type: accountType,
             account_name: accountName,
             transaction_date: isoDate,
             date: isoDate,
-            notes: detailsText || null,
+            notes: notesWithAccMeta,
             receipt_items: itemsToSave
           };
 
@@ -2349,13 +3014,22 @@
             } else {
               const fb = await supabaseClient
                 .from('transactions')
-                .insert(fallbackPayload);
-              if (!fb.error) syncedRemotely = true;
+                .insert(fallbackPayload)
+                .select();
+              if (!fb.error) {
+                syncedRemotely = true;
+                if (Array.isArray(fb.data) && fb.data[0] && fb.data[0].id) {
+                  confirmedSavedId = fb.data[0].id;
+                }
+              }
             }
           } else if (!error) {
             syncedRemotely = true;
-            if (Array.isArray(data) && data[0] && itemsToSave.length > 0) {
-              cacheReceiptItemsForTx(data[0].id, desc, date, itemsToSave);
+            if (Array.isArray(data) && data[0]) {
+              if (data[0].id) confirmedSavedId = data[0].id;
+              if (itemsToSave.length > 0) {
+                cacheReceiptItemsForTx(data[0].id, desc, date, itemsToSave);
+              }
             }
           }
         } catch (e) {
@@ -2374,15 +3048,51 @@
         saveLocalTransactions(allTransactions);
       }
 
+      if (window.FinWiseTripGroups) {
+        const savedTxRef = {
+          id: confirmedSavedId,
+          description: desc,
+          amount: roundedAmount,
+          date: date,
+          type: type
+        };
+        if (selectedTripId && type === 'expense') {
+          FinWiseTripGroups.linkTransaction(savedTxRef, selectedTripId);
+        } else if (oldId) {
+          FinWiseTripGroups.unlinkTransaction(savedTxRef);
+        }
+      }
+
+      if (window.FinWiseSplitOffset) {
+        const savedTxRef = {
+          id: confirmedSavedId,
+          description: desc,
+          amount: roundedAmount,
+          date: date,
+          type: type
+        };
+        if (splitDraftToSave) {
+          FinWiseSplitOffset.saveRecordForTx(savedTxRef, splitDraftToSave);
+        } else if (oldId) {
+          FinWiseSplitOffset.removeRecordForTx(savedTxRef);
+        }
+      }
+
       pendingReceiptItems = [];
       // Force Cloud Refresh immediately to re-render confirmed database state
       await loadTransactions();
+      renderTripGroupsBar();
+      const refreshTripId = pendingReturnTripId || activeTripDetailId;
+      if (refreshTripId && window.FinWiseTripGroups && FinWiseTripGroups.getTripById(refreshTripId)) {
+        openTripDetailModal(refreshTripId);
+      }
     }
 
     async function deleteTransaction(id) {
       if (!confirm("Are you sure you want to delete this transaction record?")) return;
 
       const userId = await getAuthenticatedUserId();
+      const existingTx = allTransactions.find(t => String(t.id) === String(id));
 
       if (supabaseClient && isValidUUID(id)) {
         try {
@@ -2392,8 +3102,859 @@
         }
       }
 
+      if (window.FinWiseTripGroups) {
+        FinWiseTripGroups.unlinkTransaction(existingTx || id);
+      }
+
+      if (window.FinWiseSplitOffset) {
+        FinWiseSplitOffset.removeRecordForTx(existingTx || id);
+      }
+
       // Force Cloud Refresh immediately to re-render confirmed database state
       await loadTransactions();
+      renderTripGroupsBar();
+      if (activeTripDetailId && window.FinWiseTripGroups && FinWiseTripGroups.getTripById(activeTripDetailId)) {
+        renderTripDetailModal(activeTripDetailId);
+      }
+    }
+
+    // --- TRIP GROUPS UI CONTROLLERS ---
+    function populateModalTripSelect(selectedTripId = '') {
+      const sel = document.getElementById('modal-trip-id');
+      if (!sel || !window.FinWiseTripGroups) return;
+      const trips = FinWiseTripGroups.getTrips();
+      sel.innerHTML = `<option value="">None (Regular Expense)</option>` + trips.map(t =>
+        `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`
+      ).join('');
+      sel.value = selectedTripId && trips.some(t => t.id === selectedTripId) ? selectedTripId : '';
+    }
+
+    function toggleExcludeTripsInView() {
+      excludeTripsInView = !excludeTripsInView;
+      filterAndRenderTransactions({ preservePage: true });
+    }
+
+    function renderTripGroupsBar() {
+      const strip = document.getElementById('trip-groups-strip');
+      const countEl = document.getElementById('trip-groups-count');
+      if (!strip || !window.FinWiseTripGroups) return;
+      const trips = FinWiseTripGroups.getTrips();
+      const curr = getCurrency();
+      if (countEl) countEl.textContent = String(trips.length);
+
+      if (trips.length === 0) {
+        strip.innerHTML = `
+          <button type="button" onclick="openTripCreateModal()"
+            class="w-full py-2.5 px-3 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/40 hover:bg-indigo-50/80 text-left flex items-center justify-between gap-2 transition-colors">
+            <div class="min-w-0">
+              <p class="text-[11px] font-bold text-primary truncate">Group advance bookings into a Trip (e.g. "Japan27")</p>
+              <p class="text-[10px] text-text-muted truncate">Expenses stay in monthly view AND roll up to your Trip total</p>
+            </div>
+            <span class="material-symbols-outlined text-primary text-[18px] shrink-0">add_circle</span>
+          </button>
+        `;
+        return;
+      }
+
+      strip.innerHTML = trips.map(trip => {
+        const stats = FinWiseTripGroups.computeTripStats(trip.id, allTransactions, undefined, getEffectiveAmount);
+        const pct = trip.budget ? Math.min(100, Math.round((stats.total / trip.budget) * 100)) : null;
+        return `
+          <button type="button" onclick="openTripDetailModal('${escapeHtml(trip.id)}')"
+            class="min-w-[168px] max-w-[200px] shrink-0 text-left rounded-xl border border-indigo-100 bg-indigo-50/50 hover:bg-indigo-50 hover:border-indigo-300 p-2.5 transition-all space-y-1 active:scale-[0.98]">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-xs font-bold text-text-primary truncate">${escapeHtml(trip.name)}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white text-primary border border-indigo-100 shrink-0">${stats.count}</span>
+            </div>
+            <p class="text-sm font-extrabold text-primary tabular-nums">${curr} ${money(stats.total)}</p>
+            <p class="text-[10px] text-text-muted truncate">${escapeHtml(stats.dateSpan)}</p>
+            ${pct !== null ? `
+              <div class="w-full h-1.5 rounded-full bg-indigo-100 overflow-hidden mt-1">
+                <div class="h-full rounded-full ${pct >= 100 ? 'bg-alert-coral' : 'bg-primary'}" style="width: ${pct}%;"></div>
+              </div>
+            ` : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openTripCreateModal(editId = null, onCreated = null) {
+      editingTripId = editId ? String(editId) : null;
+      tripCreateCallback = typeof onCreated === 'function' ? onCreated : null;
+      const existing = editingTripId && window.FinWiseTripGroups ? FinWiseTripGroups.getTripById(editingTripId) : null;
+      document.getElementById('tripCreateModalTitle').textContent = existing ? 'Edit Trip Group' : 'New Trip Group';
+      document.getElementById('trip-save-btn').textContent = existing ? 'Save Changes' : 'Create Trip';
+      document.getElementById('trip-budget-curr').textContent = getCurrency();
+      document.getElementById('trip-name-input').value = existing ? existing.name : '';
+      document.getElementById('trip-budget-input').value = existing && existing.budget ? existing.budget : '';
+      document.getElementById('trip-note-input').value = existing ? (existing.note || '') : '';
+      const modal = document.getElementById('tripCreateModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('trip-name-input')?.focus(), 50);
+    }
+
+    function closeTripCreateModal() {
+      editingTripId = null;
+      tripCreateCallback = null;
+      const modal = document.getElementById('tripCreateModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleSaveTripForm(event) {
+      if (event && event.preventDefault) event.preventDefault();
+      if (!window.FinWiseTripGroups) return;
+      const name = document.getElementById('trip-name-input').value.trim();
+      const budgetRaw = document.getElementById('trip-budget-input').value;
+      const note = document.getElementById('trip-note-input').value.trim();
+      if (!name) return;
+
+      const cb = tripCreateCallback;
+      let savedTrip = null;
+      try {
+        if (editingTripId) {
+          savedTrip = FinWiseTripGroups.updateTrip(editingTripId, { name, budget: budgetRaw, note });
+        } else {
+          savedTrip = FinWiseTripGroups.createTrip({ name, budget: budgetRaw, note });
+        }
+      } catch (err) {
+        if (window.FWFeedback) FWFeedback.showToast({ message: err.message, type: 'error' });
+        return;
+      }
+
+      const wasEditing = Boolean(editingTripId);
+      closeTripCreateModal();
+      renderTripGroupsBar();
+      filterAndRenderTransactions({ preservePage: true });
+      populateModalTripSelect(savedTrip ? savedTrip.id : '');
+
+      if (cb && savedTrip) {
+        cb(savedTrip);
+      } else if (savedTrip && (wasEditing || !document.getElementById('txModal').classList.contains('flex'))) {
+        openTripDetailModal(savedTrip.id);
+      }
+      if (window.FWFeedback && savedTrip) {
+        FWFeedback.showToast({
+          message: wasEditing ? `Updated trip "${savedTrip.name}"` : `Trip "${savedTrip.name}" created!`,
+          type: 'success'
+        });
+      }
+    }
+
+    function createTripInlineFromModal() {
+      openTripCreateModal(null, (trip) => {
+        populateModalTripSelect(trip.id);
+      });
+    }
+
+    function openTripDetailModal(tripId) {
+      if (!tripId || !window.FinWiseTripGroups) return;
+      const trip = FinWiseTripGroups.getTripById(tripId);
+      if (!trip) return;
+      activeTripDetailId = trip.id;
+      renderTripDetailModal(trip.id);
+      const modal = document.getElementById('tripDetailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTripDetailModal() {
+      activeTripDetailId = null;
+      const modal = document.getElementById('tripDetailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderTripDetailModal(tripId) {
+      const trip = FinWiseTripGroups.getTripById(tripId);
+      if (!trip) {
+        closeTripDetailModal();
+        return;
+      }
+      const stats = FinWiseTripGroups.computeTripStats(trip.id, allTransactions, undefined, getEffectiveAmount);
+      const curr = getCurrency();
+
+      document.getElementById('trip-detail-name').textContent = trip.name;
+      document.getElementById('trip-detail-dates').textContent = stats.dateSpan;
+      document.getElementById('trip-detail-count').textContent = `${stats.count} expense${stats.count === 1 ? '' : 's'}`;
+      document.getElementById('trip-detail-total').textContent = `${curr} ${money(stats.total)}`;
+
+      const noteEl = document.getElementById('trip-detail-note');
+      if (noteEl) {
+        if (trip.note) {
+          noteEl.textContent = trip.note;
+          noteEl.classList.remove('hidden');
+        } else {
+          noteEl.classList.add('hidden');
+        }
+      }
+
+      const budgetWrap = document.getElementById('trip-detail-budget-wrap');
+      if (budgetWrap) {
+        if (trip.budget && trip.budget > 0) {
+          const pct = Math.round((stats.total / trip.budget) * 100);
+          const remaining = trip.budget - stats.total;
+          budgetWrap.classList.remove('hidden');
+          document.getElementById('trip-detail-budget-label').textContent =
+            remaining >= 0
+              ? `Budget: ${curr} ${money(trip.budget)} · ${curr} ${money(remaining)} left`
+              : `Budget: ${curr} ${money(trip.budget)} · Over by ${curr} ${money(Math.abs(remaining))}`;
+          document.getElementById('trip-detail-budget-pct').textContent = `${pct}%`;
+          const bar = document.getElementById('trip-detail-budget-bar');
+          bar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+          bar.className = `h-full rounded-full transition-all ${pct > 100 ? 'bg-red-300' : 'bg-secondary-fixed'}`;
+        } else {
+          budgetWrap.classList.add('hidden');
+        }
+      }
+
+      const monthsWrap = document.getElementById('trip-detail-months-wrap');
+      const monthsEl = document.getElementById('trip-detail-months');
+      if (monthsWrap && monthsEl) {
+        if (stats.byMonth.length > 0) {
+          monthsWrap.classList.remove('hidden');
+          monthsEl.innerHTML = stats.byMonth.map(m => `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-[11px] font-semibold text-text-primary">
+              <span class="text-text-muted">${escapeHtml(m.label)}:</span>
+              <span class="font-bold tabular-nums">${curr} ${money(m.total)}</span>
+            </span>
+          `).join('');
+        } else {
+          monthsWrap.classList.add('hidden');
+          monthsEl.innerHTML = '';
+        }
+      }
+
+      const listEl = document.getElementById('trip-detail-list');
+      if (!listEl) return;
+      if (stats.transactions.length === 0) {
+        listEl.innerHTML = `
+          <div class="rounded-xl border border-dashed border-slate-200 p-5 text-center space-y-1.5">
+            <span class="material-symbols-outlined text-text-muted text-[28px]">luggage</span>
+            <p class="text-xs font-bold text-text-primary">No expenses in ${escapeHtml(trip.name)} yet</p>
+            <p class="text-[11px] text-text-muted">Tap <strong>Add Expense</strong> to record a new one, or <strong>Pull Existing</strong> to group earlier bookings.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = stats.transactions.map(tx => `
+        <div class="rounded-xl border border-border-neutral bg-surface-container-low/50 p-3 flex items-center justify-between gap-2.5">
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold text-text-primary truncate">${escapeHtml(tx.description || tx.category)}</p>
+            <p class="text-[10px] text-text-muted truncate">${escapeHtml(tx.category)} · ${escapeHtml(tx.date)}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-xs font-extrabold text-alert-coral tabular-nums whitespace-nowrap">−${curr} ${money(getEffectiveAmount(tx))}</span>
+            <button type="button" title="Edit transaction" onclick="openTransactionModal('${escapeHtml(tx.id)}', { returnToTripId: '${escapeHtml(trip.id)}' })"
+              class="p-1 rounded text-text-muted hover:text-primary hover:bg-white transition-colors">
+              <span class="material-symbols-outlined text-[16px]">edit</span>
+            </button>
+            <button type="button" title="Remove from trip (keeps transaction)" onclick="removeTxFromTrip('${escapeHtml(tx.id)}', '${escapeHtml(trip.id)}')"
+              class="p-1 rounded text-text-muted hover:text-alert-coral hover:bg-white transition-colors">
+              <span class="material-symbols-outlined text-[16px]">link_off</span>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openAddExpenseForTrip(tripId) {
+      if (!tripId) return;
+      openTransactionModal(null, { defaultTripId: tripId, returnToTripId: tripId });
+    }
+
+    function removeTxFromTrip(txId, tripId) {
+      if (!window.FinWiseTripGroups) return;
+      const tx = allTransactions.find(t => String(t.id) === String(txId));
+      FinWiseTripGroups.unlinkTransaction(tx || txId);
+      renderTripGroupsBar();
+      filterAndRenderTransactions({ preservePage: true });
+      if (tripId && activeTripDetailId === tripId) {
+        renderTripDetailModal(tripId);
+      }
+      if (window.FWFeedback) {
+        FWFeedback.showToast({ message: 'Removed from trip (expense kept in Transactions).', type: 'success' });
+      }
+    }
+
+    function handleDeleteActiveTrip() {
+      if (!activeTripDetailId || !window.FinWiseTripGroups) return;
+      const trip = FinWiseTripGroups.getTripById(activeTripDetailId);
+      if (!trip) return;
+      if (!confirm(`Delete trip group "${trip.name}"?\n\nYour transactions will NOT be deleted — they will stay safely in your monthly list.`)) {
+        return;
+      }
+      FinWiseTripGroups.deleteTrip(trip.id);
+      closeTripDetailModal();
+      renderTripGroupsBar();
+      filterAndRenderTransactions({ preservePage: true });
+      if (window.FWFeedback) {
+        FWFeedback.showToast({ message: `Deleted trip group "${trip.name}".`, type: 'success' });
+      }
+    }
+
+    function openTripPullModal(tripId) {
+      if (!tripId || !window.FinWiseTripGroups) return;
+      const trip = FinWiseTripGroups.getTripById(tripId);
+      if (!trip) return;
+      pullingTripId = trip.id;
+      pullSelectedIds = new Set();
+      allTransactions.forEach(tx => {
+        if (tx.type === 'expense' && FinWiseTripGroups.resolveTripIdForTx(tx) === trip.id) {
+          pullSelectedIds.add(String(tx.id));
+        }
+      });
+      document.getElementById('trip-pull-title').textContent = `Pull Expenses into ${trip.name}`;
+      document.getElementById('trip-pull-save-btn').textContent = `Save to ${trip.name}`;
+      document.getElementById('trip-pull-search').value = '';
+      document.getElementById('trip-pull-month').value = '';
+      renderTripPullList();
+      const modal = document.getElementById('tripPullModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTripPullModal() {
+      pullingTripId = null;
+      pullSelectedIds = new Set();
+      const modal = document.getElementById('tripPullModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderTripPullList() {
+      const listEl = document.getElementById('trip-pull-list');
+      const summaryEl = document.getElementById('trip-pull-summary');
+      if (!listEl || !window.FinWiseTripGroups) return;
+      const curr = getCurrency();
+      const query = (document.getElementById('trip-pull-search')?.value || '').trim().toLowerCase();
+      const month = document.getElementById('trip-pull-month')?.value || '';
+
+      const allExpenses = allTransactions.filter(tx => tx.type === 'expense');
+      let selectedTotal = 0;
+      allExpenses.forEach(tx => {
+        if (pullSelectedIds.has(String(tx.id))) selectedTotal += Number(tx.amount) || 0;
+      });
+      if (summaryEl) {
+        summaryEl.textContent = `${pullSelectedIds.size} selected · ${curr} ${money(selectedTotal)}`;
+      }
+
+      const filtered = allExpenses
+        .filter(tx => {
+          if (month && (!tx.date || !tx.date.startsWith(month))) return false;
+          if (query) {
+            const hay = `${tx.description || ''} ${tx.category || ''} ${tx.account_name || ''}`.toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => String((b.date || '') + b.id).localeCompare(String((a.date || '') + a.id)));
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-text-muted text-center py-6">No matching expense transactions found.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(tx => {
+        const idStr = String(tx.id);
+        const checked = pullSelectedIds.has(idStr);
+        const otherTripId = FinWiseTripGroups.resolveTripIdForTx(tx);
+        const otherTrip = (otherTripId && otherTripId !== pullingTripId) ? FinWiseTripGroups.getTripById(otherTripId) : null;
+        return `
+          <label class="flex items-center gap-3 p-2.5 rounded-xl border ${checked ? 'border-primary bg-indigo-50/50' : 'border-border-neutral bg-white'} cursor-pointer hover:border-primary/50 transition-colors">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="togglePullTxSelection('${escapeHtml(idStr)}', this.checked)"
+              class="w-4 h-4 rounded accent-primary shrink-0">
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-text-primary truncate">${escapeHtml(tx.description || tx.category)}</p>
+              <div class="flex items-center gap-1.5 text-[10px] text-text-muted flex-wrap">
+                <span>${escapeHtml(tx.date)}</span>
+                <span>·</span>
+                <span class="truncate">${escapeHtml(tx.category)}</span>
+                ${otherTrip ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">In: ${escapeHtml(otherTrip.name)}</span>` : ''}
+              </div>
+            </div>
+            <span class="text-xs font-extrabold text-alert-coral tabular-nums shrink-0 whitespace-nowrap">${curr} ${money(tx.amount)}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function togglePullTxSelection(txId, isChecked) {
+      const idStr = String(txId);
+      if (isChecked) pullSelectedIds.add(idStr);
+      else pullSelectedIds.delete(idStr);
+      renderTripPullList();
+    }
+
+    function saveTripPullSelection() {
+      if (!pullingTripId || !window.FinWiseTripGroups) return;
+      const tripId = pullingTripId;
+      const trip = FinWiseTripGroups.getTripById(tripId);
+      const res = FinWiseTripGroups.setTripTransactions(tripId, allTransactions, pullSelectedIds);
+      closeTripPullModal();
+      renderTripGroupsBar();
+      filterAndRenderTransactions({ preservePage: true });
+      if (activeTripDetailId === tripId) {
+        renderTripDetailModal(tripId);
+      }
+      if (window.FWFeedback && trip) {
+        FWFeedback.showToast({
+          message: `Updated ${trip.name} (+${res.added} added, ${res.removed} removed).`,
+          type: 'success'
+        });
+      }
+    }
+
+    function openQuickAssignTripModal(txId) {
+      if (!window.FinWiseTripGroups) return;
+      const tx = allTransactions.find(t => String(t.id) === String(txId));
+      if (!tx) return;
+      quickAssignTxId = String(tx.id);
+      const curr = getCurrency();
+      document.getElementById('trip-quick-subtitle').textContent = `${tx.description || tx.category} · ${curr} ${money(tx.amount)} (${tx.date})`;
+      const trips = FinWiseTripGroups.getTrips();
+      const listEl = document.getElementById('trip-quick-list');
+      if (trips.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-text-muted text-center py-3">No trips yet — create your first one below (e.g. "Japan27").</p>`;
+      } else {
+        listEl.innerHTML = trips.map(trip => {
+          const stats = FinWiseTripGroups.computeTripStats(trip.id, allTransactions, undefined, getEffectiveAmount);
+          return `
+            <button type="button" onclick="assignQuickTxToTrip('${escapeHtml(trip.id)}')"
+              class="w-full p-2.5 rounded-xl border border-border-neutral hover:border-primary hover:bg-indigo-50/50 flex items-center justify-between gap-2 text-left transition-colors">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="material-symbols-outlined text-primary text-[18px] shrink-0">flight_takeoff</span>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-text-primary truncate">${escapeHtml(trip.name)}</p>
+                  <p class="text-[10px] text-text-muted truncate">${stats.count} expenses · ${escapeHtml(stats.dateSpan)}</p>
+                </div>
+              </div>
+              <span class="text-xs font-extrabold text-primary tabular-nums shrink-0">${curr} ${money(stats.total)}</span>
+            </button>
+          `;
+        }).join('');
+      }
+      const modal = document.getElementById('tripQuickAssignModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeQuickAssignTripModal() {
+      quickAssignTxId = null;
+      const modal = document.getElementById('tripQuickAssignModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function assignQuickTxToTrip(tripId) {
+      if (!quickAssignTxId || !tripId || !window.FinWiseTripGroups) return;
+      const tx = allTransactions.find(t => String(t.id) === String(quickAssignTxId));
+      const trip = FinWiseTripGroups.getTripById(tripId);
+      if (tx && trip) {
+        FinWiseTripGroups.linkTransaction(tx, trip.id);
+        if (window.FWFeedback) {
+          FWFeedback.showToast({ message: `Added to "${trip.name}" (kept in monthly view).`, type: 'success' });
+        }
+      }
+      closeQuickAssignTripModal();
+      renderTripGroupsBar();
+      filterAndRenderTransactions({ preservePage: true });
+    }
+
+    function createTripInlineFromQuickAssign() {
+      const targetTxId = quickAssignTxId;
+      closeQuickAssignTripModal();
+      openTripCreateModal(null, (trip) => {
+        if (!targetTxId) return;
+        const tx = allTransactions.find(t => String(t.id) === String(targetTxId));
+        if (tx) {
+          FinWiseTripGroups.linkTransaction(tx, trip.id);
+          renderTripGroupsBar();
+          filterAndRenderTransactions({ preservePage: true });
+          if (window.FWFeedback) {
+            FWFeedback.showToast({ message: `Created "${trip.name}" and added expense!`, type: 'success' });
+          }
+        }
+      });
+    }
+
+    // --- BUILT-IN FORMULA CALCULATOR & LIGHTWEIGHT SPLIT / PAYBACK CONTROLLERS ---
+    function getModalEvaluatedAmount() {
+      const raw = (document.getElementById('modal-amount')?.value || '').trim();
+      if (!raw) return 0;
+      if (window.FinWiseSplitOffset) {
+        const res = FinWiseSplitOffset.evaluateExpression(raw);
+        return res.ok ? Math.max(0, res.value) : 0;
+      }
+      const num = parseFloat(raw);
+      return Number.isFinite(num) && num > 0 ? num : 0;
+    }
+
+    function updateModalAmountCalcPreview() {
+      const wrap = document.getElementById('modal-amount-calc-preview');
+      const textEl = document.getElementById('modal-amount-calc-text');
+      const applyBtn = document.getElementById('modal-amount-calc-apply');
+      if (!wrap || !textEl || !window.FinWiseSplitOffset) return;
+      const raw = (document.getElementById('modal-amount')?.value || '').trim();
+      if (!raw) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      const res = FinWiseSplitOffset.evaluateExpression(raw);
+      if (res.ok && res.hasOperator) {
+        const curr = getCurrency();
+        wrap.className = 'mt-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50/80 border border-indigo-100 flex items-center justify-between gap-2 text-[11px]';
+        textEl.className = 'font-bold text-primary tabular-nums truncate';
+        textEl.textContent = `= ${curr} ${money(res.value)}`;
+        if (applyBtn) applyBtn.classList.remove('hidden');
+        wrap.classList.remove('hidden');
+      } else if (!res.ok) {
+        wrap.className = 'mt-1.5 px-2.5 py-1.5 rounded-lg bg-red-50 border border-red-200 flex items-center justify-between gap-2 text-[11px]';
+        textEl.className = 'font-semibold text-alert-coral truncate';
+        textEl.textContent = res.error;
+        if (applyBtn) applyBtn.classList.add('hidden');
+        wrap.classList.remove('hidden');
+      } else {
+        wrap.classList.add('hidden');
+      }
+    }
+
+    function handleModalAmountKeydown(event) {
+      if (event.key !== 'Enter') return;
+      const raw = (document.getElementById('modal-amount')?.value || '').trim();
+      if (!raw || !window.FinWiseSplitOffset) return;
+      const res = FinWiseSplitOffset.evaluateExpression(raw);
+      if (res.ok && res.hasOperator) {
+        event.preventDefault();
+        applyModalAmountFormula({ silent: false });
+      }
+    }
+
+    function applyModalAmountFormula(opts = {}) {
+      const input = document.getElementById('modal-amount');
+      if (!input || !window.FinWiseSplitOffset) return;
+      const raw = input.value.trim();
+      if (!raw) return;
+      const res = FinWiseSplitOffset.evaluateExpression(raw);
+      if (res.ok && res.hasOperator) {
+        input.value = res.value.toFixed(2);
+        updateModalAmountCalcPreview();
+        refreshModalSplitUI();
+      } else if (!res.ok && !opts.silent && window.FWFeedback) {
+        FWFeedback.showToast({ message: res.error, type: 'error' });
+      }
+    }
+
+    function setModalSplitExpanded(expanded) {
+      modalSplitExpanded = Boolean(expanded);
+      const panel = document.getElementById('modal-split-panel');
+      const toggleBtn = document.getElementById('modal-split-toggle-btn');
+      const track = document.getElementById('modal-split-switch-track');
+      const thumb = document.getElementById('modal-split-switch-thumb');
+      if (panel) panel.classList.toggle('hidden', !modalSplitExpanded);
+      if (toggleBtn) toggleBtn.setAttribute('aria-checked', modalSplitExpanded ? 'true' : 'false');
+      if (track) {
+        track.className = modalSplitExpanded
+          ? 'relative inline-flex h-5 w-9 items-center rounded-full bg-secondary dark:bg-emerald-500 transition-colors'
+          : 'relative inline-flex h-5 w-9 items-center rounded-full bg-slate-300 dark:bg-slate-600 transition-colors';
+      }
+      if (thumb) {
+        thumb.className = modalSplitExpanded
+          ? 'inline-block h-4 w-4 rounded-full bg-white shadow-xs transform translate-x-4 transition-transform'
+          : 'inline-block h-4 w-4 rounded-full bg-white shadow-xs transform translate-x-0.5 transition-transform';
+      }
+    }
+
+    function toggleModalSplitExpanded() {
+      setModalSplitExpanded(!modalSplitExpanded);
+      refreshModalSplitUI();
+    }
+
+    function setModalSplitMode(mode) {
+      modalSplitDraft.mode = mode === 'equal' ? 'equal' : 'payback';
+      if (modalSplitDraft.mode === 'equal' && (!modalSplitDraft.peopleCount || modalSplitDraft.peopleCount < 2)) {
+        modalSplitDraft.peopleCount = 2;
+      }
+      refreshModalSplitUI();
+    }
+
+    function setModalSplitPeople(val, opts = {}) {
+      const n = Math.min(99, Math.max(2, parseInt(val, 10) || 2));
+      modalSplitDraft.peopleCount = n;
+      const input = document.getElementById('modal-split-people');
+      if (input && !opts.keepInput) input.value = String(n);
+      refreshModalSplitUI();
+    }
+
+    function useEqualShareAsAmount() {
+      const total = getModalEvaluatedAmount();
+      const people = Math.max(2, parseInt(modalSplitDraft.peopleCount, 10) || 2);
+      if (total <= 0) {
+        if (window.FWFeedback) FWFeedback.showToast({ message: 'Enter the bill amount first.', type: 'error' });
+        return;
+      }
+      const share = Math.round((total / people) * 100) / 100;
+      document.getElementById('modal-amount').value = share.toFixed(2);
+      modalSplitDraft = { mode: 'payback', peopleCount: 2, entries: [] };
+      updateModalAmountCalcPreview();
+      refreshModalSplitUI();
+      if (window.FWFeedback) {
+        FWFeedback.showToast({ message: `Amount set to your share (${getCurrency()} ${money(share)}).`, type: 'success' });
+      }
+    }
+
+    function updateModalSplitReceivedPreview() {
+      const preview = document.getElementById('modal-split-received-preview');
+      const raw = (document.getElementById('modal-split-received-input')?.value || '').trim();
+      if (!preview || !window.FinWiseSplitOffset) return;
+      if (!raw) {
+        preview.classList.add('hidden');
+        return;
+      }
+      const res = FinWiseSplitOffset.parsePaybackEntries(raw);
+      if (res.ok) {
+        const curr = getCurrency();
+        const detail = res.entries.length > 1
+          ? `${res.entries.length} entries (${res.entries.map(e => money(e.amount)).join(' + ')})`
+          : (res.entries[0].expr ? `${res.entries[0].expr}` : 'Press Enter or Add');
+        preview.className = 'text-[10px] font-semibold px-1 text-secondary';
+        preview.textContent = `Will add ${curr} ${money(res.total)} · ${detail}`;
+        preview.classList.remove('hidden');
+      } else {
+        preview.className = 'text-[10px] font-semibold px-1 text-alert-coral';
+        preview.textContent = res.error;
+        preview.classList.remove('hidden');
+      }
+    }
+
+    function handleModalSplitReceivedKeydown(event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        addModalSplitReceivedEntry();
+      }
+    }
+
+    function addModalSplitReceivedEntry() {
+      const input = document.getElementById('modal-split-received-input');
+      if (!input || !window.FinWiseSplitOffset) return;
+      const raw = input.value.trim();
+      if (!raw) return;
+      const res = FinWiseSplitOffset.parsePaybackEntries(raw);
+      if (!res.ok) {
+        if (window.FWFeedback) FWFeedback.showToast({ message: res.error, type: 'error' });
+        return;
+      }
+      modalSplitDraft.entries = modalSplitDraft.entries.concat(res.entries);
+      input.value = '';
+      updateModalSplitReceivedPreview();
+      refreshModalSplitUI();
+    }
+
+    function removeModalSplitEntry(index) {
+      modalSplitDraft.entries.splice(index, 1);
+      refreshModalSplitUI();
+    }
+
+    function clearModalSplitDraft() {
+      modalSplitDraft = { mode: 'payback', peopleCount: 2, entries: [] };
+      const input = document.getElementById('modal-split-received-input');
+      if (input) input.value = '';
+      updateModalSplitReceivedPreview();
+      refreshModalSplitUI();
+    }
+
+    function refreshModalSplitUI() {
+      const curr = getCurrency();
+      const paid = getModalEvaluatedAmount();
+      const isEqual = modalSplitDraft.mode === 'equal';
+      const people = Math.max(2, parseInt(modalSplitDraft.peopleCount, 10) || 2);
+      const received = modalSplitDraft.entries.reduce((s, e) => Math.round((s + Number(e.amount)) * 100) / 100, 0);
+      const net = Math.round(Math.max(0, paid - received) * 100) / 100;
+
+      const btnPayback = document.getElementById('modal-split-mode-payback');
+      const btnEqual = document.getElementById('modal-split-mode-equal');
+      const equalPanel = document.getElementById('modal-split-equal-panel');
+      if (btnPayback && btnEqual) {
+        btnPayback.className = !isEqual
+          ? 'py-1.5 px-2 rounded-lg text-xs font-bold bg-primary dark:bg-blue-600 text-white transition-colors cursor-pointer'
+          : 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer';
+        btnEqual.className = isEqual
+          ? 'py-1.5 px-2 rounded-lg text-xs font-bold bg-primary dark:bg-blue-600 text-white transition-colors cursor-pointer'
+          : 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer';
+      }
+      if (equalPanel) equalPanel.classList.toggle('hidden', !isEqual);
+
+      const peopleInput = document.getElementById('modal-split-people');
+      if (peopleInput && document.activeElement !== peopleInput) {
+        peopleInput.value = String(people);
+      }
+
+      const equalSummaryEl = document.getElementById('modal-split-equal-summary');
+      if (equalSummaryEl) {
+        const each = Math.round((paid / people) * 100) / 100;
+        const othersOwe = Math.round(Math.max(0, paid - each) * 100) / 100;
+        equalSummaryEl.textContent = `Each: ${curr} ${money(each)} · Friends owe: ${curr} ${money(othersOwe)}`;
+      }
+
+      const listEl = document.getElementById('modal-split-entries-list');
+      if (listEl) {
+        listEl.innerHTML = modalSplitDraft.entries.map((e, idx) => `
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-secondary text-[11px] font-bold">
+            <span>+${curr} ${money(e.amount)}</span>
+            ${e.expr ? `<span class="text-[10px] font-medium text-emerald-700">(${escapeHtml(e.expr)})</span>` : ''}
+            <button type="button" onclick="removeModalSplitEntry(${idx})" class="text-emerald-700 hover:text-alert-coral leading-none font-extrabold ml-0.5">×</button>
+          </span>
+        `).join('');
+      }
+
+      const netSummaryEl = document.getElementById('modal-split-net-summary');
+      if (netSummaryEl) {
+        netSummaryEl.textContent = `Paid ${curr} ${money(paid)} − Back ${curr} ${money(received)} = Net ${curr} ${money(net)}`;
+      }
+
+      const badge = document.getElementById('modal-split-status-badge');
+      if (badge) {
+        if (!modalSplitExpanded && received <= 0 && !isEqual) {
+          badge.className = 'text-[11px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap';
+          badge.textContent = 'Off';
+        } else if (received > 0) {
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-secondary dark:text-emerald-300 whitespace-nowrap';
+          badge.textContent = `Net ${curr} ${money(net)}`;
+        } else if (isEqual) {
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950/70 text-primary dark:text-indigo-300 whitespace-nowrap';
+          badge.textContent = `÷${people}`;
+        } else {
+          badge.className = 'text-[11px] font-bold text-secondary dark:text-emerald-400 whitespace-nowrap';
+          badge.textContent = 'On';
+        }
+      }
+    }
+
+    function openQuickPaybackModal(txId) {
+      if (!window.FinWiseSplitOffset) return;
+      const tx = allTransactions.find(t => String(t.id) === String(txId));
+      if (!tx) return;
+      quickPaybackTxId = String(tx.id);
+      document.getElementById('qp-input').value = '';
+      updateQuickPaybackPreview();
+      renderQuickPaybackModal();
+      const modal = document.getElementById('quickPaybackModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('qp-input')?.focus(), 50);
+    }
+
+    function closeQuickPaybackModal() {
+      quickPaybackTxId = null;
+      const modal = document.getElementById('quickPaybackModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderQuickPaybackModal() {
+      const tx = allTransactions.find(t => String(t.id) === String(quickPaybackTxId));
+      if (!tx || !window.FinWiseSplitOffset) {
+        closeQuickPaybackModal();
+        return;
+      }
+      const curr = getCurrency();
+      const summary = FinWiseSplitOffset.computeTxNetSummary(tx);
+      document.getElementById('qp-subtitle').textContent = `${tx.description || tx.category} · ${tx.date}`;
+      document.getElementById('qp-paid').textContent = `${curr} ${money(summary.paidAmount)}`;
+      document.getElementById('qp-received').textContent = `${curr} ${money(summary.receivedTotal)}`;
+      document.getElementById('qp-net').textContent = `${curr} ${money(summary.netAmount)}`;
+
+      const equalPendingEl = document.getElementById('qp-equal-pending');
+      if (equalPendingEl) {
+        if (summary.record && summary.record.mode === 'equal' && summary.record.peopleCount >= 2) {
+          equalPendingEl.classList.remove('hidden');
+          equalPendingEl.textContent = summary.pendingFromOthers > 0
+            ? `Split ÷${summary.record.peopleCount} (${curr} ${money(summary.equalShare)}/ea) · Pending from friends: ${curr} ${money(summary.pendingFromOthers)}`
+            : `Split ÷${summary.record.peopleCount} · Fully settled from friends!`;
+        } else {
+          equalPendingEl.classList.add('hidden');
+        }
+      }
+
+      const listEl = document.getElementById('qp-entries-list');
+      const entries = (summary.record && Array.isArray(summary.record.entries)) ? summary.record.entries : [];
+      if (entries.length === 0) {
+        listEl.innerHTML = `<span class="text-[11px] text-text-muted">No paybacks recorded yet.</span>`;
+      } else {
+        listEl.innerHTML = entries.map(e => `
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-secondary text-[11px] font-bold">
+            <span>+${curr} ${money(e.amount)}</span>
+            ${e.expr ? `<span class="text-[10px] font-medium text-emerald-700">(${escapeHtml(e.expr)})</span>` : ''}
+            <button type="button" onclick="removeQuickPaybackEntry('${escapeHtml(e.id)}')" class="text-emerald-700 hover:text-alert-coral leading-none font-extrabold ml-0.5">×</button>
+          </span>
+        `).join('');
+      }
+    }
+
+    function updateQuickPaybackPreview() {
+      const preview = document.getElementById('qp-preview');
+      const raw = (document.getElementById('qp-input')?.value || '').trim();
+      if (!preview || !window.FinWiseSplitOffset) return;
+      if (!raw) {
+        preview.classList.add('hidden');
+        return;
+      }
+      const res = FinWiseSplitOffset.parsePaybackEntries(raw);
+      if (res.ok) {
+        const curr = getCurrency();
+        const detail = res.entries.length > 1
+          ? `${res.entries.length} entries (${res.entries.map(e => money(e.amount)).join(' + ')})`
+          : (res.entries[0].expr || 'Press Enter to add');
+        preview.className = 'text-[10px] font-semibold px-1 text-secondary';
+        preview.textContent = `Will add ${curr} ${money(res.total)} · ${detail}`;
+        preview.classList.remove('hidden');
+      } else {
+        preview.className = 'text-[10px] font-semibold px-1 text-alert-coral';
+        preview.textContent = res.error;
+        preview.classList.remove('hidden');
+      }
+    }
+
+    function handleQuickPaybackSubmit(event) {
+      if (event && event.preventDefault) event.preventDefault();
+      if (!quickPaybackTxId || !window.FinWiseSplitOffset) return;
+      const tx = allTransactions.find(t => String(t.id) === String(quickPaybackTxId));
+      const input = document.getElementById('qp-input');
+      if (!tx || !input) return;
+      const raw = input.value.trim();
+      if (!raw) return;
+      const res = FinWiseSplitOffset.appendPaybacksToTx(tx, raw);
+      if (!res.ok) {
+        if (window.FWFeedback) FWFeedback.showToast({ message: res.error, type: 'error' });
+        return;
+      }
+      input.value = '';
+      updateQuickPaybackPreview();
+      renderQuickPaybackModal();
+      filterAndRenderTransactions({ preservePage: true });
+      if (activeTripDetailId) renderTripDetailModal(activeTripDetailId);
+      if (window.FWFeedback) {
+        FWFeedback.showToast({ message: `Added ${getCurrency()} ${money(res.addedTotal)} payback!`, type: 'success' });
+      }
+    }
+
+    function removeQuickPaybackEntry(entryId) {
+      if (!quickPaybackTxId || !window.FinWiseSplitOffset) return;
+      const tx = allTransactions.find(t => String(t.id) === String(quickPaybackTxId));
+      if (!tx) return;
+      const existing = FinWiseSplitOffset.getRecordForTx(tx);
+      if (!existing) return;
+      const nextEntries = existing.entries.filter(e => String(e.id) !== String(entryId));
+      FinWiseSplitOffset.saveRecordForTx(tx, {
+        mode: existing.mode,
+        peopleCount: existing.peopleCount,
+        entries: nextEntries
+      });
+      renderQuickPaybackModal();
+      filterAndRenderTransactions({ preservePage: true });
+      if (activeTripDetailId) renderTripDetailModal(activeTripDetailId);
     }
 
     // Initialize on Load
@@ -2410,8 +3971,13 @@
       // Load local partition first
       allTransactions = loadLocalTransactions();
 
-      // Check URL parameters (e.g. ?add=true)
+      // Check URL parameters (e.g. ?add=true or ?account=Maybank from Card Wallet)
       const urlParams = new URLSearchParams(window.location.search);
+      const accountParam = urlParams.get('account');
+      if (accountParam) {
+        const searchEl = document.getElementById('tx-search-input');
+        if (searchEl) searchEl.value = accountParam;
+      }
       if (urlParams.get('add') === 'true') {
         openTransactionModal();
       }

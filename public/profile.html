@@ -14,8 +14,10 @@
   <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="account-picker.js?v=20261216c"></script>
+  <script src="demo-dataset.js"></script>
   <link rel="stylesheet" href="css/finwise-theme.css">
   <script src="theme-manager.js"></script>
+  <script src="session-cleanup.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: 'class',
@@ -191,10 +193,17 @@
       </div>
     </header>
 
-    <!-- Calm Demo Mode Info Banner -->
-    <div id="demo-mode-banner" class="hidden mx-4 sm:mx-5 mt-3 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/60 text-amber-800 dark:text-amber-200 text-xs font-medium flex items-center gap-2 shadow-2xs">
-      <span class="material-symbols-outlined text-[17px] text-amber-600 dark:text-amber-300 shrink-0" aria-hidden="true">info</span>
-      <span class="flex-1 min-w-0 leading-snug"><strong>Demo Mode:</strong> Settings are read-only on the shared demo account.</span>
+    <!-- Calm Demo Mode Info Banner with Safe One-Click Reset Demo Data -->
+    <div id="demo-mode-banner" class="hidden mx-4 sm:mx-5 mt-3 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/60 text-amber-800 dark:text-amber-200 text-xs font-medium flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        <span class="material-symbols-outlined text-[17px] text-amber-600 dark:text-amber-300 shrink-0" aria-hidden="true">info</span>
+        <span class="min-w-0 leading-snug"><strong>Demo Mode:</strong> Settings are read-only on the shared demo account.</span>
+      </div>
+      <button type="button" id="reset-demo-data-btn" onclick="handleResetDemoData()"
+        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shadow-2xs transition-colors shrink-0 whitespace-nowrap">
+        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">restart_alt</span>
+        <span>Reset Demo Data</span>
+      </button>
     </div>
 
     <!-- Floating Save Status Toast (Fixed Above Bottom Nav) -->
@@ -633,7 +642,7 @@
       </div>
 
       <!-- GROUP 3: Account Actions & Danger Zone (Default Collapsed) -->
-      <div class="bg-white rounded-2xl shadow-sm border border-border-neutral overflow-hidden divide-y divide-slate-100">
+      <div class="bg-white dark:bg-[#131C31] rounded-2xl shadow-sm border border-border-neutral dark:border-slate-800 overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
         <!-- SECTION 6: Account Actions -->
         <div class="profile-accordion-item" data-section="actions">
           <button type="button" onclick="toggleProfileSection('actions')" aria-expanded="false" aria-controls="section-body-actions"
@@ -649,7 +658,7 @@
             </div>
             <span id="chevron-actions" class="material-symbols-outlined text-[20px] text-slate-400 transition-transform duration-200 shrink-0">chevron_right</span>
           </button>
-          <div id="section-body-actions" class="hidden px-4 pb-4 pt-1 border-t border-slate-100 bg-slate-50/30">
+          <div id="section-body-actions" class="hidden px-4 pb-4 pt-1 border-t border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-[#0F172A]">
             <div class="space-y-2 pt-2">
               <!-- Export Data Button -->
               <button type="button" onclick="exportUserData()" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
@@ -659,6 +668,15 @@
                 </span>
                 <span class="material-symbols-outlined text-[16px] text-slate-400 shrink-0">chevron_right</span>
               </button>
+
+              <!-- Terms of Use Link -->
+              <a href="/terms.html" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
+                <span class="flex items-center gap-2 min-w-0 flex-1">
+                  <span class="material-symbols-outlined text-[18px] text-primary shrink-0">gavel</span>
+                  <span class="truncate">View Terms of Use</span>
+                </span>
+                <span class="material-symbols-outlined text-[16px] text-slate-400 shrink-0">chevron_right</span>
+              </a>
 
               <!-- Sign Out Button -->
               <button type="button" onclick="confirmSignOut()" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/50 text-xs font-semibold text-alert-coral hover:bg-red-50 transition-colors">
@@ -671,6 +689,67 @@
             </div>
           </div>
         </div>
+
+        <details class="profile-accordion-item" data-section="privacy">
+          <summary class="flex w-full cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60">
+            <span class="flex min-w-0 flex-1 items-center gap-3">
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary dark:bg-blue-900/30 dark:text-blue-300">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">privacy_tip</span>
+              </span>
+              <span class="min-w-0">
+                <span class="block text-sm font-bold text-text-primary dark:text-slate-100">Data &amp; Privacy</span>
+                <span class="block text-[11px] text-text-muted dark:text-slate-400">What we store, AI processing, and account controls</span>
+              </span>
+            </span>
+            <span class="material-symbols-outlined shrink-0 text-[20px] text-slate-400" aria-hidden="true">expand_more</span>
+          </summary>
+          <div class="border-t border-slate-100 bg-slate-50/30 px-4 pb-4 pt-3 dark:border-slate-800 dark:bg-[#0F172A]">
+            <div class="space-y-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-xs leading-relaxed text-slate-700 dark:border-slate-700 dark:bg-[#131C31] dark:text-slate-300">
+              <p>Your financial data belongs to you. Here is a summary of what we store, how AI features process your data, and how you can manage your account.</p>
+              <div>
+                <h4 class="mb-1 font-bold text-text-primary dark:text-slate-100">What Data Is Stored</h4>
+                <ul class="list-disc space-y-1 pl-4">
+                  <li>Account profile &amp; auth info: email, display name, username, phone, occupation, avatar image (stored in Supabase Storage avatars bucket), and authentication identifiers.</li>
+                  <li>Financial records: transactions (amount, category, merchant, date, receipt items), currency, monthly budget, and savings goals.</li>
+                  <li>Preferences &amp; local cache: theme, AI insights toggle, overspending alerts toggle, and essential session tokens cached locally (SharedPreferences on mobile / localStorage &amp; sessionStorage on web) to keep you signed in.</li>
+                  <li>Cloud storage is managed in Supabase PostgreSQL over HTTPS/TLS with Row Level Security (RLS) isolating each user's data. We do not sell, rent, or trade your personal or financial data to advertisers or data brokers.</li>
+                </ul>
+              </div>
+              <div>
+                <h4 class="mb-1 font-bold text-text-primary dark:text-slate-100">What Is Processed by AI</h4>
+                <ul class="list-disc space-y-1 pl-4">
+                  <li>AI features run on-demand only through our backend API (/api/ai-purchase-insights, /api/scan-receipt, /api/ai-chat) — never directly from the app client.</li>
+                  <li>Depending on the feature you trigger, requests are processed using Google Gemini or OpenAI.</li>
+                  <li>Only the data required for that action is sent: recent transaction summaries (amount, category, merchant, date) with currency, uploaded receipt images, or your chat messages.</li>
+                  <li>AI-generated insights are for reference only — please review amounts and categories before saving or acting on them.</li>
+                </ul>
+              </div>
+              <div>
+                <h4 class="mb-1 font-bold text-text-primary dark:text-slate-100">How Account Data Is Managed</h4>
+                <ul class="list-disc space-y-1 pl-4">
+                  <li>Edit Profile: Update your profile details and preferences directly in the app.</li>
+                  <li>Export Data: Export your personal profile data in JSON format anytime from your Profile page.</li>
+                  <li>Sign Out: Signing out ends your session and clears locally cached session data.</li>
+                  <li>Delete Account: Permanent account deletion removes your cloud records (transactions, savings goals, and profile) and clears local caches. This action is irreversible. (Shared Demo accounts are restricted from editing or deletion.)</li>
+                </ul>
+              </div>
+              <a href="privacy_policy.html#ai-processing" class="inline-flex max-w-full items-center font-semibold text-primary hover:underline dark:text-blue-300">For full details, view our Privacy Policy.</a>
+            </div>
+          </div>
+        </details>
+
+        <a href="privacy_policy.html" class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
+          <span class="flex items-center gap-3 min-w-0">
+            <span class="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-primary dark:text-blue-300 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">privacy_tip</span>
+            </span>
+            <span class="min-w-0">
+              <span class="block text-sm font-bold text-text-primary dark:text-slate-100">Privacy Policy</span>
+              <span class="block text-[11px] text-text-muted dark:text-slate-400">How FinWise collects and uses your data</span>
+            </span>
+          </span>
+          <span class="material-symbols-outlined text-[20px] text-slate-400 shrink-0" aria-hidden="true">chevron_right</span>
+        </a>
 
         <!-- SECTION 7: Danger Zone -->
         <div class="profile-accordion-item rounded-b-2xl border-t border-slate-100 dark:border-slate-800 bg-red-50/60 dark:bg-rose-950/25 overflow-hidden" data-section="danger">
@@ -1086,6 +1165,20 @@
     }
 
     // Show Demo Account Restriction Modal
+    function handleResetDemoData() {
+      if (!isDemoUser() || !window.FinWiseDemoDataset) {
+        showAlert('error', 'Reset Demo Data is only available in Demo Mode.');
+        return;
+      }
+      const res = FinWiseDemoDataset.resetDemoData();
+      if (res && res.ok) {
+        refreshProfileHeroStats();
+        showAlert('success', `✓ Demo dataset restored (${res.counts.transactions} MYR transactions, ${res.counts.savingsGoals} goals, ${res.counts.splitBills} split bill).`);
+      } else {
+        showAlert('error', (res && res.reason) || 'Unable to reset demo data.');
+      }
+    }
+
     function openDemoRestrictedModal() {
       const modal = document.getElementById('demoRestrictedModal');
       if (modal) {
@@ -1458,7 +1551,15 @@
       const btn = document.querySelector(`[aria-controls="section-body-${sectionKey}"]`);
       if (!body) return;
       const willOpen = body.classList.contains('hidden');
-      body.classList.toggle('hidden', !willOpen);
+      if (willOpen) {
+        body.classList.remove('hidden');
+        body.classList.remove('fw-accordion-open');
+        void body.offsetWidth;
+        body.classList.add('fw-accordion-open');
+      } else {
+        body.classList.add('hidden');
+        body.classList.remove('fw-accordion-open');
+      }
       if (chevron) chevron.classList.toggle('rotate-90', willOpen);
       if (btn) btn.setAttribute('aria-expanded', String(willOpen));
     }
@@ -1786,7 +1887,10 @@
       try {
         const rawList = JSON.parse(localStorage.getItem(storageKey) || "[]");
         if (Array.isArray(rawList)) {
-          parsedTx = rawList.map(t => ({
+          const normalizedList = (window.FinWiseAccountPicker && typeof FinWiseAccountPicker.normalizeTransactions === 'function')
+            ? FinWiseAccountPicker.normalizeTransactions(rawList)
+            : rawList;
+          parsedTx = normalizedList.map(t => ({
             ...t,
             description: stripAcc(t.description || t.title || ''),
             ...(t.title ? { title: stripAcc(t.title) } : {}),
@@ -1877,39 +1981,19 @@
           } catch (_) {}
         }
 
-        // 3. Clear local transaction and account registries
-        try {
-          const accounts = getUserAccounts();
-          if (accounts[email]) {
-            delete accounts[email];
-            localStorage.setItem('finwise_user_accounts', JSON.stringify(accounts));
-          }
-          const storageKey = "finwise_transactions_" + email.replace(/[^a-z0-9]/g, "_");
-          localStorage.removeItem(storageKey);
-          localStorage.removeItem("finwise_user_avatar_" + email.replace(/[^a-z0-9]/g, "_"));
-          localStorage.removeItem("finwise_has_password_" + email);
-        } catch (_) {}
-
-        // 4. Scrub all session tokens and credentials
-        localStorage.removeItem('finwise_session');
-        localStorage.removeItem('finwise_user_email');
-        localStorage.removeItem('finwise_user_name');
-        localStorage.removeItem('finwise_user_id');
-        localStorage.removeItem('finwise_user_avatar');
-        localStorage.removeItem('finwise_auth_provider');
-        localStorage.removeItem('finwise_currency');
-        localStorage.removeItem('finwise_monthly_budget');
-        localStorage.removeItem('finwise_savings_goal');
-        localStorage.removeItem('finwise_user_phone');
-        localStorage.removeItem('finwise_user_occupation');
-
-        for (let i = localStorage.length - 1; i >= 0; i--) {
-          const k = localStorage.key(i);
-          if (k && (k.startsWith('sb-') || k.includes('supabase') || k.includes('auth-token'))) {
-            localStorage.removeItem(k);
-          }
+        // 3 & 4. Scrub all local registries, scoped caches, and session tokens via centralized cleanup (AIO-244)
+        if (window.FinWiseSessionCleanup && typeof FinWiseSessionCleanup.purgeOnAccountDelete === 'function') {
+          FinWiseSessionCleanup.purgeOnAccountDelete(email);
+        } else {
+          try {
+            const accounts = getUserAccounts();
+            if (accounts[email]) {
+              delete accounts[email];
+              localStorage.setItem('finwise_user_accounts', JSON.stringify(accounts));
+            }
+          } catch (_) {}
+          try { sessionStorage.clear(); } catch (_) {}
         }
-        try { sessionStorage.clear(); } catch (_) {}
 
         // 5. Redirect to login page with deleted notification flag
         window.location.replace('login.html?deleted=true');
@@ -1928,25 +2012,16 @@
         try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch (_) {}
       }
 
-      const preservedKeys = {};
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && (
-          k === 'finwise_theme' ||
-          k === 'finwise_user_accounts' ||
-          k === 'finwise_custom_accounts_v2' ||
-          k === 'finwise_accounts_migrated_v2' ||
-          k === 'finwise_tx_accounts_cache_v1' ||
-          k.startsWith('finwise_transactions_') ||
-          k.startsWith('finwise_receipt_items_cache_')
-        )) {
-          preservedKeys[k] = localStorage.getItem(k);
-        }
+      if (window.FinWiseSessionCleanup && typeof FinWiseSessionCleanup.purgeOnLogout === 'function') {
+        FinWiseSessionCleanup.purgeOnLogout();
+      } else {
+        const theme = localStorage.getItem('finwise_theme');
+        const themeMode = localStorage.getItem('finwise_theme_mode');
+        localStorage.clear();
+        if (theme) localStorage.setItem('finwise_theme', theme);
+        if (themeMode) localStorage.setItem('finwise_theme_mode', themeMode);
+        try { sessionStorage.clear(); } catch (_) {}
       }
-
-      localStorage.clear();
-      for (const k in preservedKeys) localStorage.setItem(k, preservedKeys[k]);
-      try { sessionStorage.clear(); } catch (_) {}
 
       window.location.replace('login.html?logout=true');
     }

@@ -1,5 +1,11 @@
 const crypto = require('crypto');
 const { reviewAiResponse } = require('./_ai-safety');
+const {
+  isPlainObject,
+  enforceBodySize,
+  enforceMethod,
+  validateArrayField
+} = require('./_validation');
 
 const insightCache = new Map();
 const INSIGHT_CACHE_TTL_MS = 15 * 60 * 1000;
@@ -197,18 +203,55 @@ function buildDeterministicInsight(recentTransactions = [], currentReceipt = nul
  * recent transactions and receipt line items via Gemini to generate personalized spending insights.
  */
 module.exports = async (req, res) => {
-  res.setHeader('Content-Type', 'application/json');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if (req.method === 'OPTIONS') return res.status(200).end();
-
-  if (req.method !== 'POST') {
-    return res.status(405).json({ success: false, message: 'Method not allowed' });
-  }
+  if (!enforceMethod(req, res, ['POST'])) return;
 
   try {
-    const { recentTransactions = [], currentReceipt = null, currency = 'RM' } = req.body || {};
+    if (req.body !== undefined && req.body !== null && !isPlainObject(req.body)) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_BODY',
+        message: 'Request body must be a JSON object.'
+      });
+    }
+
+    const body = req.body || {};
+    const sizeCheck = enforceBodySize(body, 256 * 1024);
+    if (!sizeCheck.ok) {
+      return res.status(sizeCheck.status).json({
+        success: false,
+        code: sizeCheck.code,
+        message: sizeCheck.message
+      });
+    }
+
+    const txCheck = validateArrayField(body.recentTransactions, 'recentTransactions', {
+      maxItems: 200
+    });
+    if (!txCheck.ok) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_TRANSACTIONS',
+        message: txCheck.message
+      });
+    }
+
+    if (body.currentReceipt !== undefined && body.currentReceipt !== null && !isPlainObject(body.currentReceipt)) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_RECEIPT',
+        message: 'Field "currentReceipt" must be an object or null.'
+      });
+    }
+
+    if (body.currency !== undefined && (typeof body.currency !== 'string' || body.currency.trim().length > 10)) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_CURRENCY',
+        message: 'Field "currency" must be a string of at most 10 characters.'
+      });
+    }
+
+    const { recentTransactions = [], currentReceipt = null, currency = 'RM' } = body;
     const deterministic = buildDeterministicInsight(recentTransactions, currentReceipt, currency);
 
     const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
