@@ -15,11 +15,18 @@ This guide explains how to connect **FinWise** (both the **Web Portal** and the 
 
 ---
 
-## 2. Run the SQL Schema & Security Hardening Scripts
-Once your project is ready:
-1. In the left sidebar of the Supabase Dashboard, click **SQL Editor** -> **New Query**.
-2. Open `database/schema.sql` in this project, copy its contents into the SQL Editor, and click **Run**.
-3. Open `database/security_hardening_cia.sql` (and `database/fix_transactions_and_seed_demo.sql`), paste its contents into a new query tab, and click **Run** to enforce Row Level Security (RLS), database integrity constraints, and seed the clean demo account (`demo@finwise-app.xyz`).
+## 2. Run the SQL Schema & Security Hardening Scripts (Canonical Order)
+Once your project is ready, open **SQL Editor -> New Query** in the Supabase Dashboard and run these scripts **in exact order**:
+1. `database/schema.sql` — Core tables (`profiles`, `categories`, `transactions`), triggers, demo protection, and `delete_user_account()` RPC.
+2. `database/add_receipt_items_column.sql` — Ensures `receipt_items` `JSONB` column & GIN index exist.
+3. `database/add_account_columns.sql` — Ensures `account_type` and `account_name` columns exist.
+4. `database/savings_goals_migration.sql` — Creates `public.savings_goals` with RLS policies.
+5. `database/profile_customization_migration.sql` — Adds profile customization fields (`username`, `bio`, `theme_preference`, etc.).
+6. `database/add_performance_indexes.sql` — Adds query performance indexes.
+7. `database/security_hardening_cia.sql` — Enforces strict CIA Triad RLS policies & `CHECK` constraints.
+8. `database/fix_transactions_and_seed_demo.sql` — Fixes UUID generation and seeds `demo@finwise-app.xyz` demo transactions.
+9. `database/verify_rls_policies.sql` — Audits RLS coverage on all tables.
+10. `database/verify_clean_schema.sql` — Confirms all tables, columns, categories, triggers, constraints, and RPCs.
 
 ---
 
