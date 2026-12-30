@@ -122,19 +122,17 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify Dashboard Core Components
-    expect(find.text('Total Net Balance'), findsOneWidget);
+    expect(find.text('TOTAL AVAILABLE BALANCE'), findsOneWidget);
     expect(find.text('Recent Transactions'), findsOneWidget);
 
-    // Verify Quick Action Modules Grid
+    // Verify Quick Services (3 Core Modules matching Web)
     expect(find.text('Budgeting'), findsWidgets);
-    expect(find.text('Savings Goals'), findsWidgets);
-    expect(find.text('AI Insights'), findsWidgets);
-    expect(find.text('Forecast'), findsWidgets);
+    expect(find.text('Card Wallet'), findsWidgets);
     expect(find.text('Simulator'), findsWidgets);
 
-    // Verify Floating Action Button
-    expect(find.byType(FloatingActionButton), findsOneWidget);
-    expect(find.text('Add Transaction'), findsWidgets);
+    // Verify centered bottom-nav Add button (no duplicate floating pill FAB)
+    expect(find.byKey(const Key('nav_add')), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
   });
 
   testWidgets('Savings Goals route opens the goals screen and create dialog',

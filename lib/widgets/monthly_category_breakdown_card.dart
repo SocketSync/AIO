@@ -57,26 +57,32 @@ class _MonthlyCategoryBreakdownCardState
         (_selectedMonth.year == currentMonth.year &&
             _selectedMonth.month < currentMonth.month);
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? AppColors.darkCard : AppColors.surfaceContainerLowest;
+    final cardBorder = isDark ? AppColors.darkBorder : AppColors.borderNeutral;
+    final titleColor = isDark ? AppColors.darkTextPrimary : AppColors.onSurface;
+    final mutedColor = isDark ? AppColors.darkTextMuted : AppColors.textMuted;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: cardBg,
         borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-        border: Border.all(color: AppColors.borderNeutral),
+        border: Border.all(color: cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Monthly Category Breakdown',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.onSurface,
+                    color: titleColor,
                   ),
                 ),
               ),
@@ -85,14 +91,14 @@ class _MonthlyCategoryBreakdownCardState
                 tooltip: 'Previous month',
                 visualDensity: VisualDensity.compact,
                 onPressed: () => _changeMonth(-1),
-                icon: const Icon(Icons.chevron_left),
+                icon: Icon(Icons.chevron_left, color: titleColor),
               ),
               Text(
                 DateFormat('MMMM yyyy').format(_selectedMonth),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.onSurfaceVariant,
+                  color: mutedColor,
                 ),
               ),
               IconButton(
@@ -100,17 +106,17 @@ class _MonthlyCategoryBreakdownCardState
                 tooltip: 'Next month',
                 visualDensity: VisualDensity.compact,
                 onPressed: canAdvance ? () => _changeMonth(1) : null,
-                icon: const Icon(Icons.chevron_right),
+                icon: Icon(Icons.chevron_right, color: canAdvance ? titleColor : mutedColor),
               ),
             ],
           ),
           const SizedBox(height: 8),
           if (widget.isLoading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 28),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 28),
               child: Center(
                 child: CircularProgressIndicator(
-                  color: AppColors.primary,
+                  color: isDark ? AppColors.primaryFixedDim : AppColors.primary,
                 ),
               ),
             )
@@ -121,9 +127,9 @@ class _MonthlyCategoryBreakdownCardState
           else ...[
             Text(
               'Total expenses  ${_currencyFormat.format(totalExpenses)}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textMuted,
+                color: mutedColor,
               ),
             ),
             const SizedBox(height: 12),

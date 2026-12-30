@@ -19,19 +19,29 @@ class MainNavigationShell extends StatefulWidget {
 
 class _MainNavigationShellState extends State<MainNavigationShell> {
   late int _currentIndex;
+  late final List<Widget> _pages;
 
-  final List<Widget> _pages = const [
-    DashboardScreen(),
-    BudgetsScreen(initialTab: 1),
-    InsightsScreen(),
-    SimulatorScreen(),
-    ProfileScreen(),
-  ];
+  void _selectTab(int index) {
+    if (!mounted || index == _currentIndex) return;
+    setState(() => _currentIndex = index);
+  }
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialTab;
+    _pages = [
+      DashboardScreen(onSelectTab: _selectTab),
+      BudgetsScreen(
+        initialTab: 1,
+        onSwitchToInsights: () => _selectTab(2),
+      ),
+      InsightsScreen(
+        onSwitchToGoals: () => _selectTab(1),
+      ),
+      const SimulatorScreen(),
+      const ProfileScreen(),
+    ];
   }
 
   @override
