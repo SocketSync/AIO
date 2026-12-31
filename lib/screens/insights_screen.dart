@@ -29,7 +29,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   final TextEditingController _promptController = TextEditingController();
   String? _aiResponse;
-  bool _isAnalyzing = false;
+  final bool _isAnalyzing = false;
   bool _weekendCapActive = false;
   int _forecastHorizonMonths = 3; // 3M or 6M toggle
 
