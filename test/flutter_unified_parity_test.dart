@@ -7,6 +7,7 @@ import 'package:finwise_app/providers/transaction_provider.dart';
 import 'package:finwise_app/screens/ai_chat_screen.dart';
 import 'package:finwise_app/screens/report_preview_screen.dart';
 import 'package:finwise_app/screens/split_bill_screen.dart';
+import 'package:finwise_app/services/app_update_service.dart';
 import 'package:finwise_app/services/realtime_sync_service.dart';
 import 'package:finwise_app/services/supabase_service.dart';
 import 'package:finwise_app/utils/demo_dataset_helper.dart';
@@ -294,5 +295,103 @@ void main() {
     expect(find.text('Spending stayed well below budget.'), findsOneWidget);
     expect(find.text('Top category: Food & Dining (RM 45.00)'), findsOneWidget);
     expect(find.textContaining('Keep saving consistently.'), findsOneWidget);
+  });
+
+  test('AppUpdateFeed parses Beta 1.0.0 and detects newer build numbers accurately', () {
+    final sameBuild = AppUpdateFeed.fromJson({
+      'appVersion': 'Beta 1.0.0',
+      'buildNumber': 1,
+      'channel': 'beta',
+      'ipaDownloadPage': 'https://example.com/actions',
+      'updates': [
+        {
+          'id': 'release_beta_1_0_0',
+          'version': 'Beta 1.0.0',
+          'buildNumber': 1,
+          'date': '2026-12-31',
+          'title': 'FinWise Beta 1.0.0 Update',
+          'summary': 'Initial beta release.',
+          'highlights': ['Editable monthly budget'],
+        },
+      ],
+    });
+    expect(sameBuild.latestVersion, 'Beta 1.0.0');
+    expect(sameBuild.hasNewerUpdate, isFalse);
+
+    final newerBuild = AppUpdateFeed.fromJson({
+      'appVersion': 'Beta 1.1.0',
+      'buildNumber': 2,
+      'channel': 'beta',
+      'ipaDownloadPage': 'https://example.com/actions',
+      'updates': [
+        {
+          'id': 'release_beta_1_1_0',
+          'version': 'Beta 1.1.0',
+          'buildNumber': 2,
+          'date': '2027-01-02',
+          'title': 'FinWise Beta 1.1.0 Update',
+          'summary': 'New improvements.',
+          'highlights': ['Faster sync'],
+        },
+      ],
+    });
+    expect(newerBuild.hasNewerUpdate, isTrue);
+
+    final sameAlerts = NotificationsCenterHelper.computeNotifications(
+      transactions: const [],
+      goals: const [],
+      updateFeed: sameBuild,
+    );
+    expect(sameAlerts.any((a) => a.title == 'FinWise Beta 1.0.0 Update'), isTrue);
+    expect(sameAlerts.any((a) => a.title.startsWith('New Update Available')), isFalse);
+
+    final newerAlerts = NotificationsCenterHelper.computeNotifications(
+      transactions: const [],
+      goals: const [],
+      updateFeed: newerBuild,
+    );
+    expect(newerAlerts.first.title, 'New Update Available: Beta 1.1.0');
+    expect(newerAlerts.first.badgeLabel, 'NEW');
+  });
+
+  testWidgets('Tapping a Beta 1.0.0 release note opens Release Notes dialog', (tester) async {
+    final feed = AppUpdateService.defaultFeed;
+    final alerts = NotificationsCenterHelper.computeNotifications(
+      transactions: const [],
+      goals: const [],
+      updateFeed: feed,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showNotificationsCenterSheet(
+                context,
+                items: alerts,
+                readIds: const {},
+                onMarkedRead: () {},
+                updateFeed: feed,
+              ),
+              child: const Text('Open Bell'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open Bell'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Beta 1.0.0'), findsWidgets);
+    expect(find.text('FinWise Beta 1.0.0 Update'), findsOneWidget);
+
+    await tester.tap(find.text('FinWise Beta 1.0.0 Update'));
+    await tester.pumpAndSettle();
+
+    expect(find.text("What's New"), findsOneWidget);
+    expect(find.textContaining('Editable Monthly Budget'), findsOneWidget);
+    expect(find.text('Copy IPA Link'), findsOneWidget);
   });
 }

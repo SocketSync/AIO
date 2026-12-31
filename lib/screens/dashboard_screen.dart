@@ -9,6 +9,7 @@ import '../providers/profile_provider.dart';
 import '../providers/savings_goal_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/transaction_provider.dart';
+import '../services/app_update_service.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/add_edit_transaction_dialog.dart';
@@ -38,11 +39,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _hideBalance = false;
   bool _excludeTripsInView = false;
   Set<String> _readNotificationIds = <String>{};
+  AppUpdateFeed _appUpdateFeed = AppUpdateService.defaultFeed;
 
   Future<void> _loadReadNotifications() async {
     final ids = await NotificationsCenterHelper.loadReadIds();
     if (!mounted) return;
     setState(() => _readNotificationIds = ids);
+  }
+
+  Future<void> _loadAppUpdates() async {
+    final cached = await AppUpdateService.loadCachedFeed();
+    if (mounted) {
+      setState(() => _appUpdateFeed = cached);
+    }
+    final latest = await AppUpdateService.fetchUpdates(forceRefresh: true);
+    if (!mounted) return;
+    setState(() => _appUpdateFeed = latest);
   }
 
   bool _isDemoAccount(AppUser? user) {
@@ -91,6 +103,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     _loadReadNotifications();
+    _loadAppUpdates();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final auth = Provider.of<AuthService>(context, listen: false);
@@ -918,6 +931,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 goals: goalList,
                 ext: extProv,
                 monthlyBudget: budgetVal,
+                updateFeed: _appUpdateFeed,
               );
               final unreadCount = alerts.where((a) => !_readNotificationIds.contains(a.id)).length;
               return IconButton(
@@ -927,6 +941,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   items: alerts,
                   readIds: _readNotificationIds,
                   onMarkedRead: _loadReadNotifications,
+                  updateFeed: _appUpdateFeed,
                 ),
                 icon: Stack(
                   clipBehavior: Clip.none,

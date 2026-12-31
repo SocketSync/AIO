@@ -8,12 +8,14 @@ import '../providers/profile_provider.dart';
 import '../providers/savings_goal_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/transaction_provider.dart';
+import '../services/app_update_service.dart';
 import '../services/auth_service.dart';
 import '../services/profile_export_service.dart';
 import '../providers/finwise_extensions_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/demo_dataset_helper.dart';
 import '../widgets/global_feedback.dart';
+import '../widgets/notifications_center_sheet.dart';
 import '../widgets/profile/enhanced_account_deletion_dialog.dart';
 import '../widgets/responsive_page_container.dart';
 
@@ -1001,6 +1003,89 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Material(
+                              color: isDark
+                                  ? AppColors.darkCard
+                                  : AppColors.surfaceContainerLowest,
+                              borderRadius: BorderRadius.circular(14),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: () async {
+                                  final feed =
+                                      await AppUpdateService.fetchUpdates(
+                                    forceRefresh: true,
+                                  );
+                                  if (!context.mounted) return;
+                                  final entry = feed.latestEntry ??
+                                      AppUpdateService
+                                          .defaultFeed.updates.first;
+                                  await showAppUpdateDetailsDialog(
+                                    context,
+                                    entry: entry,
+                                    feed: feed,
+                                  );
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: isDark
+                                          ? AppColors.darkBorder
+                                          : AppColors.borderNeutral,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.new_releases_outlined,
+                                        size: 20,
+                                        color: AppColors.primary,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'FinWise ${AppUpdateService.currentVersion}',
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: isDark
+                                                    ? AppColors.darkTextPrimary
+                                                    : AppColors.onSurface,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              'View release notes & check for updates',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: isDark
+                                                    ? AppColors.darkTextMuted
+                                                    : AppColors.textMuted,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Icon(
+                                        Icons.chevron_right_rounded,
+                                        color: isDark
+                                            ? AppColors.darkTextMuted
+                                            : AppColors.textMuted,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

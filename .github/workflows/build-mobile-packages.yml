@@ -10,6 +10,7 @@ on:
   push:
     branches:
       - main
+      - 'feat/*ipa*'
 
 permissions:
   contents: read
@@ -34,7 +35,7 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Resolve public Supabase & API config
+      - name: Resolve public Supabase, API & version config
         env:
           SECRET_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SECRET_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
@@ -55,13 +56,22 @@ jobs:
               if (out && out.supabaseAnonKey) console.log("RESOLVED_KEY=" + JSON.stringify(out.supabaseAnonKey));
             ')"
           fi
+          APP_VER="$(node -e '
+            const v = require("./api/version.js");
+            const info = v.APP_RELEASE_INFO || {};
+            process.stdout.write(String(info.appVersion || "Beta 1.0.0"));
+          ')"
+          VER_SLUG="$(printf '%s' "$APP_VER" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9.]+/-/g; s/^-+|-+$//g')"
+          VER_SLUG="${VER_SLUG:-beta-1.0.0}"
           RESOLVED_API="${INPUT_API_BASE_URL:-${SECRET_API_BASE_URL:-https://www.finwise-app.xyz}}"
           {
             echo "FINWISE_SUPABASE_URL=${RESOLVED_URL}"
             echo "FINWISE_SUPABASE_ANON_KEY=${RESOLVED_KEY}"
             echo "FINWISE_API_BASE=${RESOLVED_API}"
+            echo "FINWISE_APP_VERSION=${APP_VER}"
+            echo "FINWISE_VERSION_SLUG=${VER_SLUG}"
           } >> "$GITHUB_ENV"
-          echo "Public client config resolved (API: ${RESOLVED_API})."
+          echo "Public client config resolved (API: ${RESOLVED_API}, Version: ${APP_VER}, Slug: ${VER_SLUG})."
 
       - name: Install Flutter dependencies
         run: flutter pub get
@@ -74,18 +84,19 @@ jobs:
             --dart-define="FINWISE_API_BASE_URL=${FINWISE_API_BASE}" \
             --dart-define="APP_URL=${FINWISE_API_BASE}"
 
-      - name: Package FinWise-unsigned.ipa for Sideloadly
+      - name: Package FinWise unsigned IPA for Sideloadly
         run: |
           mkdir -p build/ipa/Payload
           cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/Runner.app
-          (cd build/ipa && zip -r -y FinWise-unsigned.ipa Payload)
-          ls -lh build/ipa/FinWise-unsigned.ipa
+          IPA_FILE="FinWise-${FINWISE_VERSION_SLUG}-unsigned.ipa"
+          (cd build/ipa && zip -r -y "${IPA_FILE}" Payload)
+          ls -lh "build/ipa/${IPA_FILE}"
 
       - name: Upload iOS IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FinWise-iOS-Sideloadly-IPA
-          path: build/ipa/FinWise-unsigned.ipa
+          name: FinWise-${{ env.FINWISE_VERSION_SLUG }}-iOS-Sideloadly-IPA
+          path: build/ipa/FinWise-${{ env.FINWISE_VERSION_SLUG }}-unsigned.ipa
           retention-days: 30
 
   build-android-apk:
@@ -113,7 +124,7 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Resolve public Supabase & API config
+      - name: Resolve public Supabase, API & version config
         env:
           SECRET_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SECRET_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
@@ -134,13 +145,22 @@ jobs:
               if (out && out.supabaseAnonKey) console.log("RESOLVED_KEY=" + JSON.stringify(out.supabaseAnonKey));
             ')"
           fi
+          APP_VER="$(node -e '
+            const v = require("./api/version.js");
+            const info = v.APP_RELEASE_INFO || {};
+            process.stdout.write(String(info.appVersion || "Beta 1.0.0"));
+          ')"
+          VER_SLUG="$(printf '%s' "$APP_VER" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9.]+/-/g; s/^-+|-+$//g')"
+          VER_SLUG="${VER_SLUG:-beta-1.0.0}"
           RESOLVED_API="${INPUT_API_BASE_URL:-${SECRET_API_BASE_URL:-https://www.finwise-app.xyz}}"
           {
             echo "FINWISE_SUPABASE_URL=${RESOLVED_URL}"
             echo "FINWISE_SUPABASE_ANON_KEY=${RESOLVED_KEY}"
             echo "FINWISE_API_BASE=${RESOLVED_API}"
+            echo "FINWISE_APP_VERSION=${APP_VER}"
+            echo "FINWISE_VERSION_SLUG=${VER_SLUG}"
           } >> "$GITHUB_ENV"
-          echo "Public client config resolved (API: ${RESOLVED_API})."
+          echo "Public client config resolved (API: ${RESOLVED_API}, Version: ${APP_VER}, Slug: ${VER_SLUG})."
 
       - name: Install Flutter dependencies
         run: flutter pub get
@@ -152,12 +172,13 @@ jobs:
             --dart-define="SUPABASE_ANON_KEY=${FINWISE_SUPABASE_ANON_KEY}" \
             --dart-define="FINWISE_API_BASE_URL=${FINWISE_API_BASE}" \
             --dart-define="APP_URL=${FINWISE_API_BASE}"
-          cp build/app/outputs/flutter-apk/app-release.apk build/FinWise-release.apk
-          ls -lh build/FinWise-release.apk
+          APK_FILE="FinWise-${FINWISE_VERSION_SLUG}-release.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "build/${APK_FILE}"
+          ls -lh "build/${APK_FILE}"
 
       - name: Upload Android APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FinWise-Android-APK
-          path: build/FinWise-release.apk
+          name: FinWise-${{ env.FINWISE_VERSION_SLUG }}-Android-APK
+          path: build/FinWise-${{ env.FINWISE_VERSION_SLUG }}-release.apk
           retention-days: 30
