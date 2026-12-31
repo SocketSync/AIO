@@ -1,0 +1,162 @@
+name: Build Mobile Packages (iOS IPA & Android APK)
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Backend API base URL (defaults to https://finwise-app.xyz)'
+        required: false
+        default: 'https://finwise-app.xyz'
+  push:
+    branches:
+      - main
+      - 'feat/*ipa*'
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios-ipa:
+    name: Build iOS Unsigned IPA (Sideloadly)
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Resolve public Supabase & API config
+        env:
+          SECRET_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SECRET_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SECRET_API_BASE_URL: ${{ secrets.FINWISE_API_BASE_URL }}
+          INPUT_API_BASE_URL: ${{ inputs.api_base_url }}
+        run: |
+          RESOLVED_URL="${SECRET_SUPABASE_URL:-}"
+          RESOLVED_KEY="${SECRET_SUPABASE_ANON_KEY:-}"
+          if [ -z "$RESOLVED_URL" ] || [ -z "$RESOLVED_KEY" ]; then
+            eval "$(node -e '
+              const cfg = require("./api/config.js");
+              let out = null;
+              cfg(
+                { method: "GET" },
+                { status: () => ({ json: (b) => { out = b; } }), setHeader: () => {}, end: () => {} }
+              );
+              if (out && out.supabaseUrl) console.log("RESOLVED_URL=" + JSON.stringify(out.supabaseUrl));
+              if (out && out.supabaseAnonKey) console.log("RESOLVED_KEY=" + JSON.stringify(out.supabaseAnonKey));
+            ')"
+          fi
+          RESOLVED_API="${INPUT_API_BASE_URL:-${SECRET_API_BASE_URL:-https://finwise-app.xyz}}"
+          {
+            echo "FINWISE_SUPABASE_URL=${RESOLVED_URL}"
+            echo "FINWISE_SUPABASE_ANON_KEY=${RESOLVED_KEY}"
+            echo "FINWISE_API_BASE=${RESOLVED_API}"
+          } >> "$GITHUB_ENV"
+          echo "Public client config resolved (API: ${RESOLVED_API})."
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Build unsigned iOS release bundle
+        run: |
+          flutter build ios --release --no-codesign \
+            --dart-define="SUPABASE_URL=${FINWISE_SUPABASE_URL}" \
+            --dart-define="SUPABASE_ANON_KEY=${FINWISE_SUPABASE_ANON_KEY}" \
+            --dart-define="FINWISE_API_BASE_URL=${FINWISE_API_BASE}"
+
+      - name: Package FinWise-unsigned.ipa for Sideloadly
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/Runner.app
+          (cd build/ipa && zip -r -y FinWise-unsigned.ipa Payload)
+          ls -lh build/ipa/FinWise-unsigned.ipa
+
+      - name: Upload iOS IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FinWise-iOS-Sideloadly-IPA
+          path: build/ipa/FinWise-unsigned.ipa
+          retention-days: 30
+
+  build-android-apk:
+    name: Build Android Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Resolve public Supabase & API config
+        env:
+          SECRET_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SECRET_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SECRET_API_BASE_URL: ${{ secrets.FINWISE_API_BASE_URL }}
+          INPUT_API_BASE_URL: ${{ inputs.api_base_url }}
+        run: |
+          RESOLVED_URL="${SECRET_SUPABASE_URL:-}"
+          RESOLVED_KEY="${SECRET_SUPABASE_ANON_KEY:-}"
+          if [ -z "$RESOLVED_URL" ] || [ -z "$RESOLVED_KEY" ]; then
+            eval "$(node -e '
+              const cfg = require("./api/config.js");
+              let out = null;
+              cfg(
+                { method: "GET" },
+                { status: () => ({ json: (b) => { out = b; } }), setHeader: () => {}, end: () => {} }
+              );
+              if (out && out.supabaseUrl) console.log("RESOLVED_URL=" + JSON.stringify(out.supabaseUrl));
+              if (out && out.supabaseAnonKey) console.log("RESOLVED_KEY=" + JSON.stringify(out.supabaseAnonKey));
+            ')"
+          fi
+          RESOLVED_API="${INPUT_API_BASE_URL:-${SECRET_API_BASE_URL:-https://finwise-app.xyz}}"
+          {
+            echo "FINWISE_SUPABASE_URL=${RESOLVED_URL}"
+            echo "FINWISE_SUPABASE_ANON_KEY=${RESOLVED_KEY}"
+            echo "FINWISE_API_BASE=${RESOLVED_API}"
+          } >> "$GITHUB_ENV"
+          echo "Public client config resolved (API: ${RESOLVED_API})."
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Build Android release APK
+        run: |
+          flutter build apk --release \
+            --dart-define="SUPABASE_URL=${FINWISE_SUPABASE_URL}" \
+            --dart-define="SUPABASE_ANON_KEY=${FINWISE_SUPABASE_ANON_KEY}" \
+            --dart-define="FINWISE_API_BASE_URL=${FINWISE_API_BASE}"
+          cp build/app/outputs/flutter-apk/app-release.apk build/FinWise-release.apk
+          ls -lh build/FinWise-release.apk
+
+      - name: Upload Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FinWise-Android-APK
+          path: build/FinWise-release.apk
+          retention-days: 30

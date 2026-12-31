@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Finwise App</string>
+	<string>FinWise</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -66,6 +66,12 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>FinWise uses the camera to scan receipts and extract expenses automatically.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>FinWise accesses your photo library so you can upload receipts or set a profile photo.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>FinWise saves exported financial reports and images to your library when requested.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
