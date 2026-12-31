@@ -23,6 +23,9 @@ data/*.json
 # Editor directories and files
 .vscode/
 .idea/
+.kilo/
+test_out.txt
+*.iml
 .DS_Store
 Thumbs.db
 
@@ -35,8 +38,13 @@ __pycache__/
 build/
 .flutter-plugins
 .flutter-plugins-dependencies
-FinWiseAndroid/.gradle/
-FinWiseAndroid/app/build/
-FinWiseAndroid/local.properties
 # Widget Preview related
 .widget_preview/
+
+# Signing Keys & Legacy Local Folders (NEVER COMMIT)
+*.jks
+*.keystore
+key.properties
+*.p12
+*.mobileprovision
+FinWiseAndroid/

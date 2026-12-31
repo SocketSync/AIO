@@ -24,18 +24,28 @@ class SupabaseService {
   bool _isInitialized = false;
 
   /// Resolves the backend API base URL for `/api/*` serverless endpoints.
+  /// Always normalizes bare `finwise-app.xyz` to `www.finwise-app.xyz` because
+  /// bare domain returns HTTP 308 redirects that Dart POST clients do not follow.
   static String get apiBaseUrl {
     final override = _configuredApiBaseUrl.trim();
     if (override.isNotEmpty) {
-      return override.endsWith('/') ? override.substring(0, override.length - 1) : override;
+      final clean = override.endsWith('/') ? override.substring(0, override.length - 1) : override;
+      if (clean == 'https://finwise-app.xyz' || clean == 'http://finwise-app.xyz') {
+        return 'https://www.finwise-app.xyz';
+      }
+      return clean;
     }
     if (kIsWeb) {
       final scheme = Uri.base.scheme.toLowerCase();
       if (scheme == 'http' || scheme == 'https') {
-        return Uri.base.origin;
+        final origin = Uri.base.origin;
+        if (origin == 'https://finwise-app.xyz' || origin == 'http://finwise-app.xyz') {
+          return 'https://www.finwise-app.xyz';
+        }
+        return origin;
       }
     }
-    return 'https://finwise-app.xyz';
+    return 'https://www.finwise-app.xyz';
   }
 
   /// Active Supabase project URL (`--dart-define` or runtime `/api/config`).
@@ -50,6 +60,22 @@ class SupabaseService {
     if (_configuredAnonKey.isNotEmpty) return _configuredAnonKey;
     if (_runtimeAnonKey != null && _runtimeAnonKey!.isNotEmpty) return _runtimeAnonKey;
     return null;
+  }
+
+  /// Builds JSON request headers and attaches the active Supabase Bearer JWT
+  /// when available so backend APIs can apply authenticated rate-limit tiers.
+  static Map<String, String> authHeaders({Map<String, String>? extra}) {
+    final headers = <String, String>{
+      'Content-Type': 'application/json',
+      ...?extra,
+    };
+    try {
+      final token = SupabaseService().client?.auth.currentSession?.accessToken;
+      if (token != null && token.trim().isNotEmpty) {
+        headers['Authorization'] = 'Bearer ${token.trim()}';
+      }
+    } catch (_) {}
+    return headers;
   }
 
   /// Returns `true` when both `SUPABASE_URL` and `SUPABASE_ANON_KEY` are available

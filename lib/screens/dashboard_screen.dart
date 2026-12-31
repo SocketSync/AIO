@@ -5,9 +5,11 @@ import '../models/category_item.dart';
 import '../models/finwise_extensions_models.dart';
 import '../models/transaction_record.dart';
 import '../providers/finwise_extensions_provider.dart';
+import '../providers/profile_provider.dart';
 import '../providers/savings_goal_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/transaction_provider.dart';
+import '../services/app_update_service.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/add_edit_transaction_dialog.dart';
@@ -37,11 +39,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _hideBalance = false;
   bool _excludeTripsInView = false;
   Set<String> _readNotificationIds = <String>{};
+  AppUpdateFeed _appUpdateFeed = AppUpdateService.defaultFeed;
 
   Future<void> _loadReadNotifications() async {
     final ids = await NotificationsCenterHelper.loadReadIds();
     if (!mounted) return;
     setState(() => _readNotificationIds = ids);
+  }
+
+  Future<void> _loadAppUpdates() async {
+    final cached = await AppUpdateService.loadCachedFeed();
+    if (mounted) {
+      setState(() => _appUpdateFeed = cached);
+    }
+    final latest = await AppUpdateService.fetchUpdates(forceRefresh: true);
+    if (!mounted) return;
+    setState(() => _appUpdateFeed = latest);
   }
 
   bool _isDemoAccount(AppUser? user) {
@@ -90,6 +103,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     _loadReadNotifications();
+    _loadAppUpdates();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final auth = Provider.of<AuthService>(context, listen: false);
@@ -907,10 +921,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
               final txList = Provider.of<TransactionProvider>(bellCtx).transactions;
               final goalList = Provider.of<SavingsGoalProvider>(bellCtx).goals;
               final extProv = _watchExt();
+              double budgetVal = 2500.0;
+              try {
+                final b = Provider.of<ProfileProvider>(bellCtx).monthlyBudget;
+                if (b > 0) budgetVal = b;
+              } catch (_) {}
               final alerts = NotificationsCenterHelper.computeNotifications(
                 transactions: txList,
                 goals: goalList,
                 ext: extProv,
+                monthlyBudget: budgetVal,
+                updateFeed: _appUpdateFeed,
               );
               final unreadCount = alerts.where((a) => !_readNotificationIds.contains(a.id)).length;
               return IconButton(
@@ -920,6 +941,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   items: alerts,
                   readIds: _readNotificationIds,
                   onMarkedRead: _loadReadNotifications,
+                  updateFeed: _appUpdateFeed,
                 ),
                 icon: Stack(
                   clipBehavior: Clip.none,
@@ -1076,26 +1098,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                     ),
                   ],
-                  // 1. Total Balance Summary Card
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(AppTheme.cardPadding),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.primary, AppColors.primaryContainer],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
+                  // 1. Total Balance Summary Card (tappable -> Wallets & Assets breakdown)
+                  Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
+                    child: InkWell(
+                      key: const Key('total_balance_card_tap'),
                       borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.25),
-                          blurRadius: 14,
-                          offset: const Offset(0, 6),
+                      onTap: () => Navigator.of(context).pushNamed('/wallets'),
+                      child: Ink(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(AppTheme.cardPadding),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [AppColors.primary, AppColors.primaryContainer],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.25),
+                              blurRadius: 14,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    child: Column(
+                        child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
@@ -1184,7 +1213,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        // Savings rate + Pre-Spend Radar Pill Row
+                        // Savings rate + Wallets & Assets Pill Row
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -1203,6 +1232,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   fontWeight: FontWeight.w600,
                                   color: Color(0xFFBFDBFE),
                                 ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.account_balance_wallet_outlined,
+                                    size: 12,
+                                    color: Colors.white,
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Wallets & Assets',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  SizedBox(width: 2),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 14,
+                                    color: Colors.white,
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -1298,6 +1362,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ],
                         ),
                       ],
+                    ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 20),

@@ -1,4 +1,13 @@
-const { enforceMethod, enforceBodySize } = require('./_validation');
+const {
+  enforceMethod,
+  enforceBodySize,
+  enforceRateLimit,
+  constantTimeEquals
+} = require('./_validation');
+const { createSlidingWindowLimiter } = require('./lib/abuse-guard');
+
+const investingAuthLimiter = createSlidingWindowLimiter({ maxRequests: 30, windowMs: 60 * 1000 });
+const investingAnonLimiter = createSlidingWindowLimiter({ maxRequests: 15, windowMs: 60 * 1000 });
 
 const MYT_OFFSET_MS = 8 * 60 * 60 * 1000;
 const SYMBOL_REGEX = /^[A-Z0-9.\-^=]{1,20}$/;
@@ -136,6 +145,8 @@ function getConfiguredProvider() {
 function _clearCache() {
   slotQuoteCache.clear();
   cachedFxRate = null;
+  investingAuthLimiter.reset();
+  investingAnonLimiter.reset();
 }
 
 function getCachedQuote(symbol, slot) {
@@ -420,8 +431,16 @@ async function handler(req, res) {
   const isCron = String((req.query && req.query.cron) || '') === '1';
   if (isCron) {
     const cronSecret = (process.env.CRON_SECRET || '').trim();
+    if (!cronSecret) {
+      res.status(503).json({
+        success: false,
+        code: 'CRON_SECRET_MISSING',
+        error: 'CRON_SECRET is not configured on the server.'
+      });
+      return;
+    }
     const authHeader = String((req.headers && req.headers.authorization) || '').trim();
-    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+    if (!constantTimeEquals(authHeader, `Bearer ${cronSecret}`)) {
       res.status(401).json({
         success: false,
         code: 'UNAUTHORIZED_CRON',
@@ -429,6 +448,12 @@ async function handler(req, res) {
       });
       return;
     }
+  } else {
+    if (!enforceRateLimit(req, res, {
+      authLimiter: investingAuthLimiter,
+      anonLimiter: investingAnonLimiter,
+      endpointName: 'investing-eod',
+    })) return;
   }
   const force = isCron || String((req.query && req.query.force) || (req.body && req.body.force) || '') === '1';
   const rawSymbols = req.method === 'POST'

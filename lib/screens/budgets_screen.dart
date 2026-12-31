@@ -7,10 +7,12 @@ import '../models/category_item.dart';
 import '../models/budget_threshold_alert.dart';
 import '../models/savings_goal.dart';
 import '../models/transaction_record.dart';
+import '../providers/profile_provider.dart';
 import '../providers/savings_goal_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
 import '../widgets/budget_threshold_banner.dart';
+import '../widgets/global_feedback.dart';
 import '../widgets/goal_card.dart';
 import '../widgets/responsive_page_container.dart';
 
@@ -95,6 +97,66 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     }
   }
 
+  ProfileProvider? _maybeWatchProfile() {
+    try {
+      return Provider.of<ProfileProvider>(context);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool _isDemoUser(AuthService auth) {
+    final email = auth.currentUser?.email.toLowerCase().trim() ?? '';
+    return email == 'demo@finwise-app.xyz' ||
+        auth.currentUser?.id == '00000000-0000-4000-8000-000000000001';
+  }
+
+  Future<void> _showEditBudgetDialog(
+    BuildContext context, {
+    required double currentBudget,
+    required String currencySymbol,
+    required AuthService auth,
+    required ProfileProvider? profileProvider,
+  }) async {
+    final moneyFmt = NumberFormat('#,##0.00');
+    final isDemo = _isDemoUser(auth);
+
+    final updated = await showDialog<double>(
+      context: context,
+      builder: (_) => _EditMonthlyBudgetDialog(
+        currentBudget: currentBudget,
+        currencySymbol: currencySymbol,
+        isDemo: isDemo,
+      ),
+    );
+
+    if (updated == null || !context.mounted) return;
+
+    if (profileProvider == null) {
+      AppToast.show(
+        context,
+        'Unable to update budget right now. Please try again.',
+        isError: true,
+      );
+      return;
+    }
+
+    final ok = await profileProvider.updateMonthlyBudget(auth, updated);
+    if (!context.mounted) return;
+    if (ok) {
+      AppToast.show(
+        context,
+        'Monthly budget updated to $currencySymbol ${moneyFmt.format(updated)}',
+      );
+    } else {
+      AppToast.show(
+        context,
+        profileProvider.errorMessage ?? 'Failed to update monthly budget.',
+        isError: true,
+      );
+    }
+  }
+
   String _initialsFor(AppUser? user) {
     final src = (user?.displayName.trim().isNotEmpty == true)
         ? user!.displayName.trim()
@@ -109,6 +171,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final auth = Provider.of<AuthService>(context);
     final txProvider = _maybeWatchTx();
+    final profileProvider = _maybeWatchProfile();
     final now = DateTime.now();
     final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
     final daysLeft = (daysInMonth - now.day + 1).clamp(1, 31);
@@ -120,7 +183,12 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
         .where((t) => t.isLiquidLedgerTransaction && t.isExpense && DateFormat('yyyy-MM').format(t.date) == monthPrefix)
         .toList();
     final double totalSpent = monthExpenses.fold<double>(0.0, (s, t) => s + t.amount);
-    const double monthlyLimit = 2500.0;
+    final double profileBudget = profileProvider?.monthlyBudget ?? 0.0;
+    final double monthlyLimit = profileBudget > 0 ? profileBudget : 2500.0;
+    final String currencySymbol =
+        (profileProvider?.currency.isNotEmpty == true)
+            ? profileProvider!.currency
+            : 'RM';
     final double usedFraction = monthlyLimit > 0 ? (totalSpent / monthlyLimit).clamp(0.0, 1.0) : 0.0;
     final int usedPercent = monthlyLimit > 0 ? ((totalSpent / monthlyLimit) * 100).round() : 0;
     final double remaining = (monthlyLimit - totalSpent).clamp(0.0, double.infinity);
@@ -570,6 +638,47 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                             ),
                           ),
                           const SizedBox(width: 8),
+                          InkWell(
+                            key: const Key('edit_monthly_budget_button'),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.pillBorderRadius),
+                            onTap: () => _showEditBudgetDialog(
+                              context,
+                              currentBudget: monthlyLimit,
+                              currencySymbol: currencySymbol,
+                              auth: auth,
+                              profileProvider: profileProvider,
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(
+                                    AppTheme.pillBorderRadius),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.28),
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.edit_outlined,
+                                      size: 12, color: Colors.white),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Edit',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 4),
@@ -642,17 +751,36 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                                   crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Text(
-                                      'RM ${moneyFmt.format(totalSpent)}',
+                                      '$currencySymbol ${moneyFmt.format(totalSpent)}',
                                       style: const TextStyle(
                                           fontSize: 20,
                                           fontWeight: FontWeight.bold,
                                           color: Colors.white),
                                     ),
-                                    Text(
-                                      ' / RM ${moneyFmt.format(monthlyLimit)}',
-                                      style: const TextStyle(
-                                          fontSize: 12,
-                                          color: AppColors.primaryFixedDim),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(6),
+                                      onTap: () => _showEditBudgetDialog(
+                                        context,
+                                        currentBudget: monthlyLimit,
+                                        currencySymbol: currencySymbol,
+                                        auth: auth,
+                                        profileProvider: profileProvider,
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 2, vertical: 1),
+                                        child: Text(
+                                          ' / $currencySymbol ${moneyFmt.format(monthlyLimit)}',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            color: AppColors.primaryFixedDim,
+                                            decoration:
+                                                TextDecoration.underline,
+                                            decorationColor:
+                                                AppColors.primaryFixedDim,
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -1571,6 +1699,138 @@ class _DialogField extends StatelessWidget {
                 borderSide:
                     const BorderSide(color: AppColors.primary, width: 1.5)),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EditMonthlyBudgetDialog extends StatefulWidget {
+  final double currentBudget;
+  final String currencySymbol;
+  final bool isDemo;
+
+  const _EditMonthlyBudgetDialog({
+    required this.currentBudget,
+    required this.currencySymbol,
+    required this.isDemo,
+  });
+
+  @override
+  State<_EditMonthlyBudgetDialog> createState() =>
+      _EditMonthlyBudgetDialogState();
+}
+
+class _EditMonthlyBudgetDialogState extends State<_EditMonthlyBudgetDialog> {
+  static const List<double> _presets = [1500, 2500, 3500, 5000];
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller =
+        TextEditingController(text: widget.currentBudget.toStringAsFixed(2));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.darkTextMuted
+        : AppColors.textMuted;
+
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      title: const Row(
+        children: [
+          Icon(Icons.tune_rounded, color: AppColors.primary, size: 20),
+          SizedBox(width: 8),
+          Text(
+            'Edit Monthly Budget',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+        ],
+      ),
+      content: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextFormField(
+                controller: _controller,
+                autofocus: true,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Monthly Limit (${widget.currencySymbol})',
+                  prefixText: '${widget.currencySymbol} ',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                validator: (raw) {
+                  final parsed = double.tryParse(
+                    (raw ?? '').replaceAll(',', '').trim(),
+                  );
+                  if (parsed == null || !parsed.isFinite || parsed <= 0) {
+                    return 'Enter an amount greater than 0';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: _presets.map((amount) {
+                  return ActionChip(
+                    label: Text(
+                      '${widget.currencySymbol} ${amount.toStringAsFixed(0)}',
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () {
+                      _controller.text = amount.toStringAsFixed(2);
+                      _controller.selection = TextSelection.fromPosition(
+                        TextPosition(offset: _controller.text.length),
+                      );
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                widget.isDemo
+                    ? 'Demo mode: changes are saved locally on this device and synced across Budget, AI Chat, AI Summary & Alerts.'
+                    : 'Synced across Budget, Profile, AI Chat, AI Summary & Alerts.',
+                style: TextStyle(fontSize: 11, color: muted),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (_formKey.currentState?.validate() != true) return;
+            final parsed =
+                double.parse(_controller.text.replaceAll(',', '').trim());
+            Navigator.of(context).pop(parsed);
+          },
+          style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+          child: const Text('Save'),
         ),
       ],
     );

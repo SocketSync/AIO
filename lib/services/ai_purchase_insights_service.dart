@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../models/category_item.dart';
 import '../models/transaction_record.dart';
 import '../utils/ai_response_safety_reviewer.dart';
+import 'supabase_service.dart';
 
 class AiPurchaseInsightResult {
   final String insight;
@@ -112,7 +113,7 @@ class AiPurchaseInsightsService {
       final response = await _client
           .post(
             endpoint,
-            headers: const {'Content-Type': 'application/json'},
+            headers: SupabaseService.authHeaders(),
             body: jsonEncode({
               'recentTransactions': recentTransactions,
               'currency': 'RM',

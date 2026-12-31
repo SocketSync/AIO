@@ -3,8 +3,13 @@ const crypto = require('crypto');
 const {
   isPlainObject,
   enforceMethod,
+  enforceRateLimit,
   validateArrayField
 } = require('./_validation');
+const { createSlidingWindowLimiter } = require('./lib/abuse-guard');
+
+const scanAuthLimiter = createSlidingWindowLimiter({ maxRequests: 15, windowMs: 60 * 1000 });
+const scanAnonLimiter = createSlidingWindowLimiter({ maxRequests: 8, windowMs: 60 * 1000 });
 
 const scanCache = new Map();
 const SCAN_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -262,10 +267,15 @@ module.exports = async (req, res) => {
       imageBase64,
       mimeType = 'image/jpeg',
       filename = '',
-      apiKey = '',
       categories = null,
       accounts = null,
     } = req.body || {};
+
+    if (!enforceRateLimit(req, res, {
+      authLimiter: scanAuthLimiter,
+      anonLimiter: scanAnonLimiter,
+      endpointName: 'scan-receipt',
+    })) return;
 
     const catCheck = validateArrayField(categories, 'categories', { maxItems: 60 });
     if (!catCheck.ok) {
@@ -292,7 +302,7 @@ module.exports = async (req, res) => {
       ? accounts.map(a => sanitizeText(a, 80)).filter(Boolean).slice(0, 40)
       : null;
 
-    const geminiKey = (apiKey || process.env.GEMINI_API_KEY || '').trim();
+    const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
     const hasValidKey = geminiKey && !geminiKey.includes('your-gemini') && geminiKey.length > 20;
     const openaiKey = (process.env.OPENAI_API_KEY || '').trim();
     const hasValidOpenAiKey = openaiKey && !openaiKey.includes('your-openai') && openaiKey.length > 20;
@@ -763,4 +773,6 @@ Return pure JSON only with keys: merchant, amount, currency, category, date, rec
 module.exports._clearCache = () => {
   scanCache.clear();
   modelDiscoveryCache.clear();
+  scanAuthLimiter.reset();
+  scanAnonLimiter.reset();
 };

@@ -311,7 +311,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       final response = await client
           .post(
             uri,
-            headers: const {'Content-Type': 'application/json'},
+            headers: SupabaseService.authHeaders(),
             body: jsonEncode({
               'messages': payloadMessages,
               'financialContext': ctx,
