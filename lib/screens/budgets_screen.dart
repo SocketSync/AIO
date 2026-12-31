@@ -66,14 +66,6 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     } catch (_) {}
   }
 
-  TransactionProvider? _maybeWatchTransactions(BuildContext context) {
-    try {
-      return Provider.of<TransactionProvider>(context);
-    } on ProviderNotFoundException {
-      return null;
-    }
-  }
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();

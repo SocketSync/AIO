@@ -16,7 +16,7 @@ void main() {
       expect(cleaned.contains('✅'), isTrue);
     });
 
-    test('renders Markdown headings, bullets, and bold text without raw syntax markers', (tester) async {
+    testWidgets('renders Markdown headings, bullets, and bold text without raw syntax markers', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(

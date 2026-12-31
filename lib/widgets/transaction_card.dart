@@ -52,7 +52,6 @@ class _TransactionCardState extends State<TransactionCard> {
     final cardBorder = isDark ? const Color(0xFF1E293B) : AppColors.borderNeutral;
     final titleColor = isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface;
     final bodyColor = isDark ? const Color(0xFFCBD5E1) : AppColors.onSurfaceVariant;
-    final mutedColor = isDark ? const Color(0xFF94A3B8) : AppColors.textMuted;
     final currencyFormat = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
     final dateFormat = DateFormat('MMM d, yyyy');
     final cleanNotes = TextSanitizer.clean(
