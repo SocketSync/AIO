@@ -1732,46 +1732,124 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const SizedBox(height: 16),
                   ],
 
-                  // 5. Section Header: Recent Transactions (Unified Light/Dark Theme)
+                  // 5. Section Header: Recent Transactions (Clean Header + Working View All)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
-                        child: Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                'Recent Transactions',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: titleColor),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: isDark ? AppColors.darkSurfaceHigh : AppColors.surfaceContainerHigh,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                '${transactions.length}',
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: accentColor),
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          'Recent Transactions',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: titleColor),
                         ),
                       ),
-                      if (provider.selectedCategory != null ||
-                          provider.selectedMonth != null ||
-                          provider.searchQuery.isNotEmpty)
-                        TextButton(
-                          onPressed: () {
-                            _searchController.clear();
-                            provider.clearFilters();
-                          },
-                          child: Text('Clear Filter', style: TextStyle(fontSize: 12, color: accentColor)),
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (provider.selectedCategory != null ||
+                              provider.selectedMonth != null ||
+                              provider.searchQuery.isNotEmpty)
+                            TextButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                provider.clearFilters();
+                              },
+                              child: Text('Clear Filter', style: TextStyle(fontSize: 12, color: accentColor)),
+                            ),
+                          TextButton(
+                            key: const Key('recent_tx_view_all_btn'),
+                            onPressed: () {
+                              _searchController.clear();
+                              provider.clearFilters();
+                              showModalBottomSheet<void>(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: isDark ? AppColors.darkCard : Colors.white,
+                                shape: const RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                                ),
+                                builder: (sheetCtx) {
+                                  final allList = provider.transactions;
+                                  return DraggableScrollableSheet(
+                                    initialChildSize: 0.85,
+                                    minChildSize: 0.5,
+                                    maxChildSize: 0.95,
+                                    expand: false,
+                                    builder: (_, scrollCtrl) => SafeArea(
+                                      child: Column(
+                                        children: [
+                                          Padding(
+                                            padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+                                            child: Row(
+                                              children: [
+                                                Expanded(
+                                                  child: Text(
+                                                    'All Transactions',
+                                                    style: TextStyle(
+                                                      fontSize: 17,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: titleColor,
+                                                    ),
+                                                  ),
+                                                ),
+                                                IconButton(
+                                                  onPressed: () => Navigator.of(sheetCtx).pop(),
+                                                  icon: Icon(Icons.close, color: mutedColor),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          Divider(height: 1, color: cardBorder),
+                                          Expanded(
+                                            child: allList.isEmpty
+                                                ? Center(
+                                                    child: Text(
+                                                      'No transactions recorded yet.',
+                                                      style: TextStyle(color: mutedColor),
+                                                    ),
+                                                  )
+                                                : ListView.builder(
+                                                    controller: scrollCtrl,
+                                                    padding: const EdgeInsets.all(14),
+                                                    itemCount: allList.length,
+                                                    itemBuilder: (_, idx) {
+                                                      final tx = allList[idx];
+                                                      final sp = ext?.computeTxNetSummary(tx);
+                                                      final hasPb = sp != null && sp.receivedTotal > 0;
+                                                      return TransactionCard(
+                                                        transaction: tx,
+                                                        displayAmount: (tx.isExpense && sp != null) ? sp.netAmount : null,
+                                                        grossPaidAmount: (tx.isExpense && hasPb) ? sp.paidAmount : null,
+                                                        onEdit: () {
+                                                          Navigator.of(sheetCtx).pop();
+                                                          _openEditTransactionDialog(tx);
+                                                        },
+                                                        onDelete: () {
+                                                          Navigator.of(sheetCtx).pop();
+                                                          _confirmDeleteTransaction(tx);
+                                                        },
+                                                      );
+                                                    },
+                                                  ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text('View all', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: accentColor)),
+                                Icon(Icons.chevron_right, size: 16, color: accentColor),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                   const SizedBox(height: 8),

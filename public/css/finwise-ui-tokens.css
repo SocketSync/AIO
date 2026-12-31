@@ -29,18 +29,18 @@
 }
 
 .dark {
-  --fw-primary: #60a5fa;
-  --fw-text-primary: #f5f6fa;
-  --fw-text-secondary: #b8bdcb;
-  --fw-text-muted: #868c9e;
-  --fw-border: rgba(255, 255, 255, 0.08);
-  --fw-border-strong: rgba(255, 255, 255, 0.13);
-  --fw-card-bg: #14151a;
-  --fw-card-elevated: #1c1e26;
-  --fw-surface: #0b0c10;
-  --fw-alert-coral: #fb7185;
-  --fw-error-subtle: rgba(244, 63, 94, 0.14);
-  --fw-loading-backdrop: rgba(0, 0, 0, 0.72);
+  --fw-primary: #7cb4ff;
+  --fw-text-primary: #f8fafc;
+  --fw-text-secondary: #d0d7e3;
+  --fw-text-muted: #a3aebf;
+  --fw-border: rgba(255, 255, 255, 0.1);
+  --fw-border-strong: rgba(255, 255, 255, 0.16);
+  --fw-card-bg: #161820;
+  --fw-card-elevated: #1f222d;
+  --fw-surface: #0a0b0f;
+  --fw-alert-coral: #fda4af;
+  --fw-error-subtle: rgba(244, 63, 94, 0.15);
+  --fw-loading-backdrop: rgba(0, 0, 0, 0.74);
   --fw-error-icon: #ffffff;
 }
 

@@ -547,7 +547,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         style: TextStyle(
                                           fontSize: 12,
                                           color: isDark
-                                              ? const Color(0xFF94A3B8)
+                                              ? AppColors.darkTextMuted
                                               : AppColors.textMuted,
                                         ),
                                       ),
@@ -626,7 +626,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                           style: TextStyle(
                                             fontSize: 11.5,
                                             color: isDark
-                                                ? const Color(0xFF94A3B8)
+                                                ? AppColors.darkTextMuted
                                                 : AppColors.textMuted,
                                           ),
                                         ),
@@ -776,7 +776,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 _AccordionRow(
                                   icon: Icons.folder_zip_outlined,
                                   iconColor: isDark
-                                      ? const Color(0xFF94A3B8)
+                                      ? AppColors.darkTextMuted
                                       : AppColors.textMuted,
                                   title: 'Account Actions',
                                   subtitle: 'Export JSON data & backups',
@@ -1364,7 +1364,7 @@ class _GroupLabel extends StatelessWidget {
           fontWeight: FontWeight.w700,
           letterSpacing: 0.8,
           color: Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFF94A3B8)
+              ? AppColors.darkTextMuted
               : AppColors.textMuted,
         ),
       ),
@@ -1382,10 +1382,10 @@ class _AccordionGroupCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF131C31) : Colors.white,
+        color: isDark ? AppColors.darkCard : Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isDark ? const Color(0xFF1E293B) : AppColors.borderNeutral,
+          color: isDark ? AppColors.darkBorder : AppColors.borderNeutral,
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -1399,7 +1399,7 @@ class _AccordionGroupCard extends StatelessWidget {
                   height: 1,
                   thickness: 1,
                   color:
-                      isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                      isDark ? AppColors.darkBorder : const Color(0xFFF1F5F9),
                 ),
               children[i],
             ],
@@ -1489,7 +1489,7 @@ class _AccordionRow extends StatelessWidget {
                             fontSize: 12,
                             color: subtitleColor ??
                                 (isDark
-                                    ? const Color(0xFF94A3B8)
+                                    ? AppColors.darkTextMuted
                                     : AppColors.textMuted),
                           ),
                         ),
@@ -1503,7 +1503,7 @@ class _AccordionRow extends StatelessWidget {
                       Icons.chevron_right_rounded,
                       color: titleColor ??
                           (isDark
-                              ? const Color(0xFF94A3B8)
+                              ? AppColors.darkTextMuted
                               : AppColors.textMuted),
                     ),
                   ),
@@ -1681,10 +1681,10 @@ class _AiRoadmapCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+        color: isDark ? AppColors.darkSurfaceHigh : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+          color: isDark ? AppColors.darkBorder : const Color(0xFFE2E8F0),
         ),
       ),
       child: Column(
@@ -1750,7 +1750,7 @@ class _ScaleChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: isDark
-            ? const Color(0xFF1E293B)
+            ? AppColors.darkSurfaceHigh
             : AppColors.primary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(8),
       ),
@@ -1798,7 +1798,7 @@ class _RoadmapRow extends StatelessWidget {
               color: tag == 'Beta'
                   ? const Color(0xFF10B981).withValues(alpha: 0.16)
                   : (isDark
-                      ? const Color(0xFF1E293B)
+                      ? AppColors.darkBorder
                       : const Color(0xFFE2E8F0)),
               borderRadius: BorderRadius.circular(6),
             ),
@@ -1812,7 +1812,7 @@ class _RoadmapRow extends StatelessWidget {
                         ? const Color(0xFF34D399)
                         : const Color(0xFF047857))
                     : (isDark
-                        ? const Color(0xFF94A3B8)
+                        ? AppColors.darkTextMuted
                         : const Color(0xFF475569)),
               ),
             ),

@@ -38,13 +38,13 @@ class AppColors {
   static const Color borderNeutral = Color(0xFFE2E8F0);
   static const Color error = Color(0xFFBA1A1A);
 
-  // Unified Global Fintech Obsidian-Graphite Dark Mode palette (matching Web Portal)
-  static const Color darkCanvas = Color(0xFF0B0C10);
-  static const Color darkCard = Color(0xFF14151A);
-  static const Color darkBorder = Color(0xFF232530);
-  static const Color darkSurfaceHigh = Color(0xFF1C1E26);
-  static const Color darkTextPrimary = Color(0xFFF5F6FA);
-  static const Color darkTextMuted = Color(0xFF868C9E);
+  // Unified Global Fintech Obsidian-Graphite Dark Mode palette (WCAG AAA contrast)
+  static const Color darkCanvas = Color(0xFF0A0B0F);
+  static const Color darkCard = Color(0xFF161820);
+  static const Color darkBorder = Color(0xFF2A2E3D);
+  static const Color darkSurfaceHigh = Color(0xFF1F222D);
+  static const Color darkTextPrimary = Color(0xFFF8FAFC);
+  static const Color darkTextMuted = Color(0xFFA3AEBF);
 }
 
 /// Material 3 theme configuration for the FinWise application.
@@ -223,25 +223,25 @@ class AppTheme {
     const darkCanvas = AppColors.darkCanvas;
     const darkCard = AppColors.darkCard;
     const darkBorder = AppColors.darkBorder;
-    const darkInputFill = Color(0xFF101116);
+    const darkInputFill = Color(0xFF11131A);
 
     final darkInputTheme = InputDecorationTheme(
       filled: true,
       fillColor: darkInputFill,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       hintStyle: const TextStyle(color: AppColors.darkTextMuted),
-      labelStyle: const TextStyle(color: Color(0xFFB8BDCB)),
+      labelStyle: const TextStyle(color: Color(0xFFD0D7E3)),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(inputBorderRadius),
-        borderSide: const BorderSide(color: Color(0xFF2B2E3B)),
+        borderSide: const BorderSide(color: Color(0xFF34394A)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(inputBorderRadius),
-        borderSide: const BorderSide(color: Color(0xFF2B2E3B)),
+        borderSide: const BorderSide(color: Color(0xFF34394A)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(inputBorderRadius),
-        borderSide: const BorderSide(color: Color(0xFF60A5FA), width: 1.5),
+        borderSide: const BorderSide(color: Color(0xFF7CB4FF), width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(inputBorderRadius),

@@ -189,17 +189,17 @@ html {
 }
 
 html.dark {
-  --fw-dark-viewport: #050507;
-  --fw-dark-shell: #0b0c10;
-  --fw-dark-card: #14151a;
-  --fw-dark-elevated: #1c1e26;
-  --fw-dark-hover: #252834;
-  --fw-dark-modal: #13141a;
-  --fw-dark-border: rgba(255, 255, 255, 0.08);
-  --fw-dark-border-strong: rgba(255, 255, 255, 0.13);
-  --fw-dark-text-primary: #f5f6fa;
-  --fw-dark-text-secondary: #b8bdcb;
-  --fw-dark-text-muted: #868c9e;
+  --fw-dark-viewport: #050608;
+  --fw-dark-shell: #0a0b0f;
+  --fw-dark-card: #161820;
+  --fw-dark-elevated: #1f222d;
+  --fw-dark-hover: #282c3a;
+  --fw-dark-modal: #14161e;
+  --fw-dark-border: rgba(255, 255, 255, 0.1);
+  --fw-dark-border-strong: rgba(255, 255, 255, 0.16);
+  --fw-dark-text-primary: #f8fafc;
+  --fw-dark-text-secondary: #d0d7e3;
+  --fw-dark-text-muted: #a3aebf;
   background-color: var(--fw-dark-viewport) !important;
   color-scheme: dark;
 }
@@ -283,8 +283,10 @@ html.dark #nodeP3 {
   stroke: #14151a !important;
 }
 
-/* Level 1: Primary Elevated Obsidian Cards (Subtle top specular highlight) */
+/* Level 1: Primary Elevated Obsidian Cards (Crisp separation + subtle top specular sheen) */
 html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
 html.dark .bg-surface,
 html.dark .bg-surface-container-lowest,
 html.dark .dark\:bg-\[\#131C31\],
@@ -295,7 +297,7 @@ html.dark .dark\:bg-\[\#0F172A\] {
 html.dark .bg-white.rounded-2xl,
 html.dark .bg-white.rounded-3xl,
 html.dark .dark\:bg-\[\#131C31\].rounded-2xl {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 6px 20px rgba(0, 0, 0, 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.34) !important;
 }
 
 /* Level 0 Shell & Canvas Overrides */
@@ -310,7 +312,11 @@ html.dark .bg-surface-container-low,
 html.dark .bg-surface-container-high,
 html.dark .bg-surface-container-highest,
 html.dark .bg-slate-50,
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/30,
 html.dark .bg-slate-100,
+html.dark .bg-slate-100\/70,
 html.dark .dark\:bg-slate-900,
 html.dark .dark\:bg-slate-900\/70,
 html.dark .dark\:bg-slate-900\/60,
@@ -320,6 +326,9 @@ html.dark .dark\:bg-slate-900\/80 {
 
 /* Level 3: Raised Chips, Segmented Wells & Interactive Pill Surfaces */
 html.dark .bg-slate-200,
+html.dark .bg-slate-200\/60,
+html.dark .bg-slate-200\/70,
+html.dark .bg-slate-200\/75,
 html.dark .bg-slate-200\/80,
 html.dark .bg-slate-100\/90,
 html.dark .bg-indigo-200\/70,
@@ -327,37 +336,37 @@ html.dark .bg-indigo-200\/50,
 html.dark .dark\:bg-slate-800,
 html.dark .dark\:bg-slate-800\/90,
 html.dark .dark\:bg-slate-800\/80 {
-  background-color: #21232e !important;
+  background-color: #252936 !important;
 }
 
 /* Luxury Deep Sapphire Hero Balance / Cash Flow Cards (Pops cleanly on Obsidian) */
 html.dark .from-primary-container.to-primary,
 html.dark .bg-gradient-to-br.from-primary-container {
   background-image: linear-gradient(145deg, #17347a 0%, #0e1f4b 54%, #0a142d 100%) !important;
-  border-color: rgba(147, 197, 253, 0.2) !important;
+  border-color: rgba(147, 197, 253, 0.22) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 14px 36px rgba(0, 0, 0, 0.5) !important;
 }
 
 /* Sign In Dark Mode Badge Overrides (Luminous Emerald Glass, Zero White Glare) */
 html.dark #supabaseCloudPill {
-  background-color: rgba(16, 185, 129, 0.13) !important;
-  border-color: rgba(52, 211, 153, 0.28) !important;
+  background-color: rgba(16, 185, 129, 0.15) !important;
+  border-color: rgba(52, 211, 153, 0.32) !important;
   color: #6ee7b7 !important;
 }
 
 html.dark #aiSmartBadge {
-  background-color: rgba(16, 185, 129, 0.14) !important;
-  border-color: rgba(52, 211, 153, 0.28) !important;
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(52, 211, 153, 0.32) !important;
   color: #6ee7b7 !important;
 }
 
 html.dark #tryDemoPill {
-  background-color: rgba(16, 185, 129, 0.16) !important;
+  background-color: rgba(16, 185, 129, 0.18) !important;
   color: #6ee7b7 !important;
 }
 
 html.dark #try-demo-btn:hover #tryDemoPill {
-  background-color: rgba(16, 185, 129, 0.24) !important;
+  background-color: rgba(16, 185, 129, 0.28) !important;
   color: #a7f3d0 !important;
 }
 
@@ -372,13 +381,19 @@ html.dark #breakdownToggleIncome.bg-white {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 8px rgba(47, 111, 237, 0.35) !important;
 }
 
-/* Refined Luminous Semantic Micro-Tints (Global App 12-16% Translucency) */
-html.dark .bg-indigo-50\/70,
-html.dark .bg-indigo-50\/75,
+/* Refined Luminous Semantic Micro-Tints (Zero Pastel Bleed Anywhere in Dark Mode) */
+html.dark .bg-indigo-50\/85,
 html.dark .bg-indigo-50\/80,
+html.dark .bg-indigo-50\/75,
+html.dark .bg-indigo-50\/70,
+html.dark .bg-indigo-50\/60,
 html.dark .bg-indigo-50\/50,
 html.dark .bg-indigo-50\/40,
+html.dark .bg-indigo-50\/30,
 html.dark .bg-indigo-50,
+html.dark .bg-indigo-100,
+html.dark .bg-indigo-100\/80,
+html.dark .bg-indigo-100\/70,
 html.dark .bg-blue-50,
 html.dark .dark\:bg-indigo-950\/30,
 html.dark .dark\:bg-indigo-950\/70,
@@ -386,51 +401,80 @@ html.dark .dark\:bg-blue-950\/60,
 html.dark .dark\:bg-blue-950\/70,
 html.dark #aiPurchaseInsightCard,
 html.dark #txAiInsightBanner {
-  background: rgba(99, 102, 241, 0.11) !important;
-  border-color: rgba(129, 140, 248, 0.22) !important;
+  background: rgba(99, 102, 241, 0.14) !important;
+  border-color: rgba(129, 140, 248, 0.28) !important;
 }
 
+html.dark .bg-emerald-50\/90,
+html.dark .bg-emerald-50\/85,
 html.dark .bg-emerald-50\/80,
+html.dark .bg-emerald-50\/40,
 html.dark .bg-emerald-50,
 html.dark .bg-emerald-100,
+html.dark .bg-teal-50,
 html.dark .bg-growth-mint-subtle,
 html.dark .bg-growth-mint-subtle\/75,
-html.dark .dark\:bg-emerald-950\/60 {
-  background-color: rgba(16, 185, 129, 0.13) !important;
-  border-color: rgba(52, 211, 153, 0.24) !important;
+html.dark .dark\:bg-emerald-950\/60,
+html.dark .dark\:bg-emerald-950\/70 {
+  background-color: rgba(16, 185, 129, 0.15) !important;
+  border-color: rgba(52, 211, 153, 0.28) !important;
 }
 
 html.dark .bg-sky-50\/80,
 html.dark .bg-sky-50 {
-  background-color: rgba(56, 189, 248, 0.12) !important;
-  border-color: rgba(56, 189, 248, 0.24) !important;
+  background-color: rgba(56, 189, 248, 0.14) !important;
+  border-color: rgba(56, 189, 248, 0.28) !important;
 }
 
 html.dark .bg-violet-50\/80,
 html.dark .bg-violet-50,
+html.dark .bg-purple-50,
 html.dark .bg-purple-100 {
-  background-color: rgba(167, 139, 250, 0.13) !important;
-  border-color: rgba(167, 139, 250, 0.24) !important;
+  background-color: rgba(167, 139, 250, 0.15) !important;
+  border-color: rgba(167, 139, 250, 0.28) !important;
 }
 
+html.dark .bg-orange-50\/85,
 html.dark .bg-orange-50\/80,
 html.dark .bg-orange-50,
+html.dark .bg-orange-100,
 html.dark .bg-amber-50,
+html.dark .bg-amber-50\/80,
 html.dark .bg-amber-50\/90,
 html.dark .bg-amber-100,
+html.dark .bg-amber-200,
+html.dark .bg-amber-200\/70,
 html.dark .dark\:bg-amber-950\/50 {
-  background-color: rgba(245, 158, 11, 0.13) !important;
-  border-color: rgba(251, 191, 36, 0.26) !important;
+  background-color: rgba(245, 158, 11, 0.15) !important;
+  border-color: rgba(251, 191, 36, 0.3) !important;
 }
 
 html.dark .bg-rose-50,
-html.dark .bg-red-50\/50,
+html.dark .bg-rose-100,
 html.dark .bg-red-50,
+html.dark .bg-red-50\/80,
+html.dark .bg-red-50\/60,
+html.dark .bg-red-50\/50,
+html.dark .bg-red-50\/40,
+html.dark .bg-red-100,
+html.dark .bg-red-100\/70,
 html.dark .bg-alert-coral-subtle,
 html.dark .dark\:bg-rose-950\/40,
 html.dark .dark\:bg-rose-950\/60 {
-  background-color: rgba(244, 63, 94, 0.13) !important;
-  border-color: rgba(251, 113, 133, 0.26) !important;
+  background-color: rgba(244, 63, 94, 0.15) !important;
+  border-color: rgba(251, 113, 133, 0.3) !important;
+}
+
+/* Quick Services Cards on Home: Clean Elevated Obsidian Cards Instead of Tinted Blocks */
+html.dark section .grid.grid-cols-3 > button.rounded-2xl {
+  background: var(--fw-dark-card) !important;
+  border-color: var(--fw-dark-border) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055), 0 4px 14px rgba(0, 0, 0, 0.28) !important;
+}
+
+html.dark section .grid.grid-cols-3 > button.rounded-2xl:hover {
+  background: var(--fw-dark-elevated) !important;
+  border-color: var(--fw-dark-border-strong) !important;
 }
 
 /* Whisper-Thin Translucent Hairline Borders & Dividers */
@@ -447,21 +491,20 @@ html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
   border-color: var(--fw-dark-border) !important;
 }
 
-/* Crisp 3-Tier Typography Hierarchy (Primary #F5F6FA -> Body #B8BDCB -> Muted #868C9E) */
+/* WCAG AAA High-Contrast 3-Tier Typography Hierarchy (Zero Dark-on-Dark Text) */
 html.dark .text-text-primary,
 html.dark .text-on-surface,
+html.dark .text-slate-950,
 html.dark .text-slate-900,
 html.dark .text-slate-800,
 html.dark .text-gray-900,
+html.dark .text-black,
 html.dark .dark\:text-slate-100 {
   color: var(--fw-dark-text-primary) !important;
 }
 
 html.dark .text-slate-700,
-html.dark .dark\:text-slate-200 {
-  color: #d4d8e4 !important;
-}
-
+html.dark .dark\:text-slate-200,
 html.dark .dark\:text-slate-300 {
   color: var(--fw-dark-text-secondary) !important;
 }
@@ -471,6 +514,7 @@ html.dark .text-on-surface-variant,
 html.dark .text-outline,
 html.dark .text-slate-600,
 html.dark .text-slate-500,
+html.dark .text-slate-400,
 html.dark .text-gray-500,
 html.dark .dark\:text-slate-400 {
   color: var(--fw-dark-text-muted) !important;
@@ -478,34 +522,57 @@ html.dark .dark\:text-slate-400 {
 
 html.dark .text-primary,
 html.dark .text-primary-container,
-html.dark .text-blue-900 {
-  color: #60a5fa !important;
+html.dark .text-blue-900,
+html.dark .text-blue-700,
+html.dark .text-blue-600 {
+  color: #7cb4ff !important;
+}
+
+html.dark .text-indigo-900,
+html.dark .text-indigo-700,
+html.dark .text-indigo-600 {
+  color: #a5b4fc !important;
 }
 
 html.dark .text-secondary,
+html.dark .text-emerald-900,
+html.dark .text-emerald-800,
 html.dark .text-emerald-700,
-html.dark .text-emerald-800 {
-  color: #34d399 !important;
+html.dark .text-emerald-600,
+html.dark .text-teal-600 {
+  color: #4ade80 !important;
 }
 
-html.dark .text-amber-700,
-html.dark .text-amber-800,
+html.dark .text-amber-950,
 html.dark .text-amber-900,
-html.dark .text-orange-700 {
-  color: #fbbf24 !important;
+html.dark .text-amber-800,
+html.dark .text-amber-700,
+html.dark .text-amber-700\/80,
+html.dark .text-amber-600,
+html.dark .text-orange-700,
+html.dark .text-orange-600 {
+  color: #fcd34d !important;
 }
 
 html.dark .text-purple-800,
+html.dark .text-purple-700,
+html.dark .text-purple-600,
 html.dark .text-violet-700 {
-  color: #c4b5fd !important;
+  color: #d8b4fe !important;
 }
 
 html.dark .text-alert-coral,
-html.dark .text-rose-600,
+html.dark .text-rose-800,
 html.dark .text-rose-700,
+html.dark .text-rose-700\/90,
+html.dark .text-rose-600,
+html.dark .text-rose-500,
+html.dark .text-red-900,
+html.dark .text-red-800,
+html.dark .text-red-700,
 html.dark .text-red-600,
-html.dark .text-red-700 {
-  color: #fb7185 !important;
+html.dark .text-red-500\/80 {
+  color: #fda4af !important;
 }
 
 /* Keep White Text Crisp on Primary Buttons & Dark Hero Cards */
@@ -524,7 +591,7 @@ html.dark .from-primary-container .text-white {
 html.dark button.bg-primary,
 html.dark button.dark\:bg-blue-600 {
   background-color: #2f6fed !important;
-  border-color: rgba(147, 197, 253, 0.28) !important;
+  border-color: rgba(147, 197, 253, 0.3) !important;
   color: #ffffff !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 10px rgba(47, 111, 237, 0.3) !important;
 }
@@ -540,20 +607,25 @@ html.dark .fw-month-input {
   color: var(--fw-dark-text-secondary) !important;
 }
 
-/* Form Inputs, Selects & Textareas in Dark Mode (Clean Recessed Graphite) */
+/* Form Inputs, Selects, Options & Textareas in Dark Mode (Crisp Recessed Graphite) */
 html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bg-transparent),
 html.dark select,
 html.dark textarea {
-  background-color: #101116 !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
+  background-color: #11131a !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
   color: var(--fw-dark-text-primary) !important;
+}
+
+html.dark select option {
+  background-color: #161820 !important;
+  color: #f8fafc !important;
 }
 
 html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bg-transparent):focus,
 html.dark select:focus,
 html.dark textarea:focus {
-  border-color: rgba(96, 165, 250, 0.65) !important;
-  box-shadow: 0 0 0 3px rgba(47, 111, 237, 0.18) !important;
+  border-color: rgba(124, 180, 255, 0.72) !important;
+  box-shadow: 0 0 0 3px rgba(47, 111, 237, 0.2) !important;
 }
 
 html.dark input.bg-transparent {
@@ -564,7 +636,7 @@ html.dark input.bg-transparent {
 
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #6b7280 !important;
+  color: #8590a3 !important;
 }
 
 /* Tactile Hover Lift in Dark Mode */
