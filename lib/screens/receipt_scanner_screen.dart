@@ -1,10 +1,15 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/category_item.dart';
 import '../models/transaction_record.dart';
 import '../providers/transaction_provider.dart';
+import '../services/supabase_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/api_http_client.dart';
 
 enum ReceiptScanState {
   idle,
@@ -46,6 +51,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
 
   final _merchantController = TextEditingController();
   final _amountController = TextEditingController();
+  final ImagePicker _picker = ImagePicker();
   DateTime _selectedDate = DateTime.now();
   String _selectedCategoryId = 'food_dining';
   List<Map<String, dynamic>> _extractedItems = [];
@@ -93,6 +99,144 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
       ];
     }
     _selectedDate = DateTime.now();
+  }
+
+  String _resolveCategoryId(String rawCategory) {
+    final normalized = rawCategory.trim().toLowerCase();
+    if (normalized.isEmpty) return _modeCategories[_selectedMode];
+    for (final cat in CategoryItem.defaultCategories) {
+      if (cat.id.toLowerCase() == normalized || cat.name.toLowerCase() == normalized) {
+        return cat.id;
+      }
+    }
+    for (final cat in CategoryItem.defaultCategories) {
+      if (normalized.contains(cat.name.toLowerCase()) ||
+          cat.name.toLowerCase().contains(normalized)) {
+        return cat.id;
+      }
+    }
+    return _modeCategories[_selectedMode];
+  }
+
+  String _mimeTypeForName(String name) {
+    final lower = name.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.heic') || lower.endsWith('.heif')) return 'image/heic';
+    return 'image/jpeg';
+  }
+
+  Future<void> _captureAndScan(ImageSource source) async {
+    final epoch = ++_scanEpoch;
+    XFile? picked;
+    try {
+      picked = await _picker.pickImage(
+        source: source,
+        maxWidth: 1600,
+        imageQuality: 85,
+      );
+    } on PlatformException catch (e) {
+      if (!mounted || epoch != _scanEpoch) return;
+      final lower = '${e.code} ${e.message ?? ''}'.toLowerCase();
+      final isDenied = lower.contains('denied') || lower.contains('permission');
+      setState(() {
+        _scanState = ReceiptScanState.error;
+        _errorMessage = isDenied
+            ? 'Camera/Photo permission denied. Please enable access in iPhone Settings → FinWise.'
+            : 'Could not open ${source == ImageSource.camera ? 'camera' : 'photo library'}: ${e.message ?? e.code}';
+      });
+      return;
+    } catch (e) {
+      if (!mounted || epoch != _scanEpoch) return;
+      setState(() {
+        _scanState = ReceiptScanState.error;
+        _errorMessage = 'Could not open ${source == ImageSource.camera ? 'camera' : 'photo library'}: $e';
+      });
+      return;
+    }
+
+    if (picked == null || !mounted || epoch != _scanEpoch) return;
+
+    setState(() {
+      _scanState = ReceiptScanState.scanning;
+      _errorMessage = null;
+    });
+
+    final client = createApiHttpClient();
+    try {
+      final bytes = await picked.readAsBytes();
+      final mimeType = _mimeTypeForName(picked.name);
+      final uri = Uri.parse('${SupabaseService.apiBaseUrl}/api/scan-receipt');
+      final response = await client
+          .post(
+            uri,
+            headers: const {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'imageBase64': base64Encode(bytes),
+              'mimeType': mimeType,
+              'filename': picked.name,
+            }),
+          )
+          .timeout(const Duration(seconds: 30));
+
+      if (!mounted || epoch != _scanEpoch) return;
+
+      final decoded = jsonDecode(response.body);
+      if (response.statusCode == 200 && decoded is Map && decoded['success'] == true) {
+        final merchant = (decoded['merchant'] ?? 'Store Purchase').toString().trim();
+        final amountVal = (decoded['amount'] is num)
+            ? (decoded['amount'] as num).toDouble()
+            : (double.tryParse((decoded['amount'] ?? '0').toString()) ?? 0.0);
+        final catId = _resolveCategoryId((decoded['category'] ?? '').toString());
+        final parsedDate = DateTime.tryParse((decoded['date'] ?? '').toString());
+        final rawItems = decoded['receipt_items'];
+        final items = <Map<String, dynamic>>[];
+        if (rawItems is List) {
+          for (final entry in rawItems.whereType<Map>()) {
+            final name = (entry['item_name'] ?? entry['name'] ?? '').toString().trim();
+            if (name.isEmpty) continue;
+            items.add({
+              'item_name': name,
+              'quantity': (entry['quantity'] as num?)?.toInt() ?? 1,
+              'price': (entry['price'] as num?)?.toDouble() ?? 0.0,
+              'category': (entry['category'] ?? CategoryItem.getById(catId).name).toString(),
+            });
+          }
+        }
+        if (items.isEmpty && merchant.isNotEmpty) {
+          items.add({
+            'item_name': merchant,
+            'quantity': 1,
+            'price': amountVal,
+            'category': CategoryItem.getById(catId).name,
+          });
+        }
+        setState(() {
+          _merchantController.text = merchant;
+          _amountController.text = amountVal.toStringAsFixed(2);
+          _selectedCategoryId = catId;
+          _selectedDate = parsedDate ?? DateTime.now();
+          _extractedItems = items;
+          _scanState = ReceiptScanState.preview;
+        });
+      } else {
+        final msg = (decoded is Map ? decoded['message'] : null)?.toString().trim();
+        setState(() {
+          _scanState = ReceiptScanState.error;
+          _errorMessage = (msg != null && msg.isNotEmpty)
+              ? msg
+              : 'Receipt scan failed (HTTP ${response.statusCode}). Please try again.';
+        });
+      }
+    } catch (e) {
+      if (!mounted || epoch != _scanEpoch) return;
+      setState(() {
+        _scanState = ReceiptScanState.error;
+        _errorMessage = 'Network error while scanning receipt. Please check your connection and retry.';
+      });
+    } finally {
+      client.close();
+    }
   }
 
   Future<void> _startDemoScan() async {
@@ -405,7 +549,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
           children: [
             Expanded(
               child: FilledButton.icon(
-                onPressed: _startDemoScan,
+                onPressed: () => _captureAndScan(ImageSource.camera),
                 icon: const Icon(Icons.camera_alt, size: 18),
                 label: const Text('Take Photo'),
                 style: FilledButton.styleFrom(
@@ -418,7 +562,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: _startDemoScan,
+                onPressed: () => _captureAndScan(ImageSource.gallery),
                 icon: const Icon(Icons.upload_file, size: 18),
                 label: const Text('Upload Receipt'),
                 style: OutlinedButton.styleFrom(

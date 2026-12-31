@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       api_base_url:
-        description: 'Backend API base URL (defaults to https://finwise-app.xyz)'
+        description: 'Backend API base URL (defaults to https://www.finwise-app.xyz)'
         required: false
-        default: 'https://finwise-app.xyz'
+        default: 'https://www.finwise-app.xyz'
   push:
     branches:
       - main
@@ -56,7 +56,7 @@ jobs:
               if (out && out.supabaseAnonKey) console.log("RESOLVED_KEY=" + JSON.stringify(out.supabaseAnonKey));
             ')"
           fi
-          RESOLVED_API="${INPUT_API_BASE_URL:-${SECRET_API_BASE_URL:-https://finwise-app.xyz}}"
+          RESOLVED_API="${INPUT_API_BASE_URL:-${SECRET_API_BASE_URL:-https://www.finwise-app.xyz}}"
           {
             echo "FINWISE_SUPABASE_URL=${RESOLVED_URL}"
             echo "FINWISE_SUPABASE_ANON_KEY=${RESOLVED_KEY}"
@@ -72,7 +72,8 @@ jobs:
           flutter build ios --release --no-codesign \
             --dart-define="SUPABASE_URL=${FINWISE_SUPABASE_URL}" \
             --dart-define="SUPABASE_ANON_KEY=${FINWISE_SUPABASE_ANON_KEY}" \
-            --dart-define="FINWISE_API_BASE_URL=${FINWISE_API_BASE}"
+            --dart-define="FINWISE_API_BASE_URL=${FINWISE_API_BASE}" \
+            --dart-define="APP_URL=${FINWISE_API_BASE}"
 
       - name: Package FinWise-unsigned.ipa for Sideloadly
         run: |
@@ -134,7 +135,7 @@ jobs:
               if (out && out.supabaseAnonKey) console.log("RESOLVED_KEY=" + JSON.stringify(out.supabaseAnonKey));
             ')"
           fi
-          RESOLVED_API="${INPUT_API_BASE_URL:-${SECRET_API_BASE_URL:-https://finwise-app.xyz}}"
+          RESOLVED_API="${INPUT_API_BASE_URL:-${SECRET_API_BASE_URL:-https://www.finwise-app.xyz}}"
           {
             echo "FINWISE_SUPABASE_URL=${RESOLVED_URL}"
             echo "FINWISE_SUPABASE_ANON_KEY=${RESOLVED_KEY}"
@@ -150,7 +151,8 @@ jobs:
           flutter build apk --release \
             --dart-define="SUPABASE_URL=${FINWISE_SUPABASE_URL}" \
             --dart-define="SUPABASE_ANON_KEY=${FINWISE_SUPABASE_ANON_KEY}" \
-            --dart-define="FINWISE_API_BASE_URL=${FINWISE_API_BASE}"
+            --dart-define="FINWISE_API_BASE_URL=${FINWISE_API_BASE}" \
+            --dart-define="APP_URL=${FINWISE_API_BASE}"
           cp build/app/outputs/flutter-apk/app-release.apk build/FinWise-release.apk
           ls -lh build/FinWise-release.apk
 
