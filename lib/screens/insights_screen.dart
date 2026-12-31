@@ -593,13 +593,19 @@ class _InsightsScreenState extends State<InsightsScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: context.semanticColors.badgeIncomeBg,
                               borderRadius: BorderRadius.circular(AppTheme.pillBorderRadius),
-                              border: Border.all(color: AppColors.secondary.withValues(alpha: 0.18)),
+                              border: Border.all(
+                                color: context.semanticColors.textIncome.withValues(alpha: 0.35),
+                              ),
                             ),
-                            child: const Text(
+                            child: Text(
                               'High Confidence',
-                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.secondary),
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: context.semanticColors.textIncome,
+                              ),
                             ),
                           ),
                         ],
@@ -608,11 +614,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     const SizedBox(height: 14),
 
                     // Interactive Theme-Aware Cash Flow Forecast Chart
-                    InteractiveCashFlowForecastChart(
-                      transactions: transactions,
-                      monthDates: horizonDates,
-                      predictedSurplus: predictedSurplus,
-                      surplusLabel: pillSurplusText,
+                    RepaintBoundary(
+                      child: InteractiveCashFlowForecastChart(
+                        transactions: transactions,
+                        monthDates: horizonDates,
+                        predictedSurplus: predictedSurplus,
+                        surplusLabel: pillSurplusText,
+                      ),
                     ),
                   ],
                 ),
@@ -620,29 +628,29 @@ class _InsightsScreenState extends State<InsightsScreen> {
               const SizedBox(height: 22),
 
               // 3. Behavioral Diagnostic Section
-              const Row(
+              Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(
                     child: Row(
                       children: [
-                        Icon(Icons.insights, size: 19, color: AppColors.primary),
-                        SizedBox(width: 6),
+                        Icon(Icons.insights, size: 19, color: context.semanticColors.accentPrimary),
+                        const SizedBox(width: 6),
                         Flexible(
                           child: Text(
                             'Behavioral Diagnostic',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.primary),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.semanticColors.textPrimary),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Text(
                     'Updated just now',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textMuted),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: context.semanticColors.textSecondary),
                   ),
                 ],
               ),
@@ -811,10 +819,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
                               child: LinearProgressIndicator(
                                 value: goalFraction.clamp(0.04, 1.0),
                                 minHeight: 7,
-                                backgroundColor: isDark
-                                    ? const Color(0xFF1E293B)
-                                    : AppColors.surfaceContainerHighest,
-                                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.secondary),
+                                backgroundColor: context.semanticColors.trackBackground,
+                                valueColor: AlwaysStoppedAnimation<Color>(context.semanticColors.textIncome),
                               ),
                             ),
                           ],
@@ -867,17 +873,17 @@ class _InsightsScreenState extends State<InsightsScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Row(
                       children: [
-                        Icon(Icons.auto_awesome, size: 17, color: AppColors.primary),
-                        SizedBox(width: 6),
+                        Icon(Icons.auto_awesome, size: 17, color: context.semanticColors.accentPrimary),
+                        const SizedBox(width: 6),
                         Flexible(
                           child: Text(
                             'Ask FinWise Assistant',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.semanticColors.textPrimary),
                           ),
                         ),
                       ],

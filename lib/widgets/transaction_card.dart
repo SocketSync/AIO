@@ -47,12 +47,7 @@ class _TransactionCardState extends State<TransactionCard> {
     final transaction = widget.transaction;
     final category = CategoryItem.getById(transaction.categoryId);
     final isIncome = transaction.isIncome;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF131C31) : AppColors.surfaceContainerLowest;
-    final cardBorder = isDark ? const Color(0xFF1E293B) : AppColors.borderNeutral;
-    final titleColor = isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface;
-    final bodyColor = isDark ? const Color(0xFFCBD5E1) : AppColors.onSurfaceVariant;
-    final mutedColor = isDark ? const Color(0xFF94A3B8) : AppColors.textMuted;
+    final semantic = context.semanticColors;
     final currencyFormat = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
     final dateFormat = DateFormat('MMM d, yyyy');
     final cleanNotes = TextSanitizer.clean(
@@ -82,16 +77,9 @@ class _TransactionCardState extends State<TransactionCard> {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 5),
       decoration: BoxDecoration(
-        color: cardBg,
+        color: semantic.surfaceCard,
         borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-        border: Border.all(color: cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: semantic.borderSubtle),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
@@ -134,7 +122,7 @@ class _TransactionCardState extends State<TransactionCard> {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: titleColor,
+                              color: semantic.textPrimary,
                               fontFamilyFallback: TextSanitizer.multilingualFontFallback,
                             ),
                           ),
@@ -150,12 +138,12 @@ class _TransactionCardState extends State<TransactionCard> {
                     ),
                     if (hasReceiptItems && _isExpanded) ...[
                       const SizedBox(height: 4),
-                      const Text(
+                      Text(
                         'Details:',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textMuted,
+                          color: semantic.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -170,7 +158,7 @@ class _TransactionCardState extends State<TransactionCard> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 11,
-                              color: bodyColor,
+                              color: semantic.textSecondary,
                               height: 1.3,
                               fontFamilyFallback: TextSanitizer.multilingualFontFallback,
                             ),
@@ -181,32 +169,42 @@ class _TransactionCardState extends State<TransactionCard> {
                     const SizedBox(height: 4),
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 4,
+                      runSpacing: 4,
                       children: [
                         Text(
                           category.name,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
-                            color: AppColors.textMuted,
+                            color: semantic.textSecondary,
                           ),
                         ),
-                        const Text(' • ', style: TextStyle(fontSize: 11, color: AppColors.outlineVariant)),
+                        Text('•', style: TextStyle(fontSize: 11, color: semantic.textSecondary)),
                         Text(
                           dateFormat.format(transaction.date),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: AppColors.textMuted,
+                            color: semantic.textSecondary,
                           ),
                         ),
                         if (transaction.accountName != null &&
                             transaction.accountName!.trim().isNotEmpty) ...[
-                          const Text(' • ', style: TextStyle(fontSize: 11, color: AppColors.outlineVariant)),
-                          Text(
-                            transaction.accountName!,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primary,
+                          Text('•', style: TextStyle(fontSize: 11, color: semantic.textSecondary)),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                            decoration: BoxDecoration(
+                              color: semantic.chipBg,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: semantic.chipBorder),
+                            ),
+                            child: Text(
+                              transaction.accountName!,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: semantic.chipText,
+                              ),
                             ),
                           ),
                         ],
@@ -228,18 +226,18 @@ class _TransactionCardState extends State<TransactionCard> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primary.withValues(alpha: 0.08),
+                                  color: semantic.chipBg,
                                   borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+                                  border: Border.all(color: semantic.chipBorder),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.flight_takeoff, size: 11, color: AppColors.primary),
+                                    Icon(Icons.flight_takeoff, size: 11, color: semantic.chipText),
                                     const SizedBox(width: 3),
                                     Text(
                                       widget.tripName!,
-                                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primary),
+                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: semantic.chipText),
                                     ),
                                   ],
                                 ),
@@ -252,17 +250,18 @@ class _TransactionCardState extends State<TransactionCard> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primary.withValues(alpha: 0.06),
+                                  color: semantic.chipBg,
                                   borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: semantic.chipBorder),
                                 ),
-                                child: const Row(
+                                child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.flight_takeoff, size: 11, color: AppColors.primary),
-                                    SizedBox(width: 3),
+                                    Icon(Icons.flight_takeoff, size: 11, color: semantic.chipText),
+                                    const SizedBox(width: 3),
                                     Text(
                                       'Trip',
-                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primary),
+                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: semantic.chipText),
                                     ),
                                   ],
                                 ),
@@ -275,18 +274,18 @@ class _TransactionCardState extends State<TransactionCard> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: AppColors.growthMintSubtle,
+                                  color: semantic.badgeIncomeBg,
                                   borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: AppColors.secondary.withValues(alpha: 0.3)),
+                                  border: Border.all(color: semantic.textIncome.withValues(alpha: 0.35)),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.payments_outlined, size: 11, color: AppColors.secondary),
+                                    Icon(Icons.payments_outlined, size: 11, color: semantic.textIncome),
                                     const SizedBox(width: 3),
                                     Text(
                                       widget.paybackBadgeText!,
-                                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.secondary),
+                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: semantic.textIncome),
                                     ),
                                   ],
                                 ),
@@ -301,10 +300,10 @@ class _TransactionCardState extends State<TransactionCard> {
                         cleanNotes,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
                           fontStyle: FontStyle.italic,
-                          color: AppColors.outline,
+                          color: semantic.textSecondary,
                         ),
                       ),
                     ],
@@ -328,7 +327,7 @@ class _TransactionCardState extends State<TransactionCard> {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: isIncome ? AppColors.secondary : AppColors.onSurface,
+                          color: isIncome ? semantic.textIncome : semantic.textExpense,
                         ),
                       ),
                     ),
@@ -336,20 +335,20 @@ class _TransactionCardState extends State<TransactionCard> {
                   if (!isIncome && widget.grossPaidAmount != null) ...[
                     Text(
                       'Paid ${currencyFormat.format(widget.grossPaidAmount!)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textMuted,
+                        color: semantic.textSecondary,
                       ),
                     ),
                   ],
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
                       color: isIncome
-                          ? AppColors.growthMintSubtle
-                          : AppColors.surfaceContainerHigh,
+                          ? semantic.badgeIncomeBg
+                          : semantic.badgeExpenseBg,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -358,7 +357,7 @@ class _TransactionCardState extends State<TransactionCard> {
                         fontSize: 9,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.5,
-                        color: isIncome ? AppColors.secondary : AppColors.onSurfaceVariant,
+                        color: isIncome ? semantic.textIncome : semantic.textExpense,
                       ),
                     ),
                   ),
@@ -367,7 +366,7 @@ class _TransactionCardState extends State<TransactionCard> {
 
               // Context Menu (Edit & Delete)
               PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert, size: 20, color: AppColors.outline),
+                icon: Icon(Icons.more_vert, size: 20, color: semantic.textSecondary),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),

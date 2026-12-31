@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../models/user_profile.dart';
@@ -33,6 +34,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _bioController = TextEditingController();
   final _phoneController = TextEditingController();
   final _budgetController = TextEditingController();
+  final _budgetFocusNode = FocusNode();
   bool _isExporting = false;
   bool _hasUnsavedAvatar = false;
   String? _openSection; // null = all sections collapsed by default
@@ -44,6 +46,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _bioController.dispose();
     _phoneController.dispose();
     _budgetController.dispose();
+    _budgetFocusNode.dispose();
     super.dispose();
   }
 
@@ -263,10 +266,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
           });
         } else if (!profile.isLoading &&
             !profile.isDirty &&
+            !_budgetFocusNode.hasFocus &&
             _budgetController.text !=
                 profile.monthlyBudget.toStringAsFixed(2)) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && !profile.isDirty) {
+            if (mounted && !profile.isDirty && !_budgetFocusNode.hasFocus) {
               _budgetController.text = profile.monthlyBudget.toStringAsFixed(2);
             }
           });
@@ -689,15 +693,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       const SizedBox(height: 12),
                                       TextFormField(
                                         controller: _budgetController,
+                                        focusNode: _budgetFocusNode,
                                         keyboardType: const TextInputType
                                             .numberWithOptions(decimal: true),
+                                        inputFormatters: [
+                                          FilteringTextInputFormatter.allow(
+                                            RegExp(r'^\d*\.?\d{0,2}$'),
+                                          ),
+                                        ],
                                         decoration: const InputDecoration(
                                             labelText: 'Monthly Budget Limit'),
                                         onChanged: (value) {
-                                          final budget = double.tryParse(value);
-                                          if (budget != null) {
+                                          final trimmed = value.trim();
+                                          if (trimmed.isEmpty) return;
+                                          final budget =
+                                              double.tryParse(trimmed);
+                                          if (budget != null && budget >= 0) {
                                             profile.setMonthlyBudget(budget);
                                           }
+                                        },
+                                        onEditingComplete: () {
+                                          final parsed = double.tryParse(
+                                              _budgetController.text.trim());
+                                          if (parsed != null && parsed >= 0) {
+                                            _budgetController.text =
+                                                parsed.toStringAsFixed(2);
+                                          }
+                                          _budgetFocusNode.unfocus();
                                         },
                                       ),
                                       const SizedBox(height: 12),

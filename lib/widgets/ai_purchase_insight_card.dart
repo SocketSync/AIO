@@ -25,14 +25,15 @@ class _AiPurchaseInsightCardState extends State<AiPurchaseInsightCard> {
         final error = provider.recentAiPurchaseInsightError;
         final generatedAt = provider.recentAiPurchaseInsightGeneratedAt;
         final history = provider.aiInsightHistory;
-        final isDark = Theme.of(context).brightness == Brightness.dark;
-        final cardBg = isDark ? const Color(0xFF131C31) : AppColors.surfaceContainerLowest;
-        final cardBorder = isDark ? const Color(0xFF1E293B) : AppColors.borderNeutral;
-        final titleColor = isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface;
-        final bodyColor = isDark ? const Color(0xFFCBD5E1) : AppColors.onSurfaceVariant;
-        final mutedColor = isDark ? const Color(0xFF94A3B8) : AppColors.textMuted;
+        final semantic = context.semanticColors;
+        final cardBg = semantic.surfaceCard;
+        final cardBorder = semantic.borderSubtle;
+        final titleColor = semantic.textPrimary;
+        final bodyColor = semantic.textSecondary;
+        final mutedColor = semantic.textSecondary;
 
-        return Container(
+        return RepaintBoundary(
+          child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -49,12 +50,12 @@ class _AiPurchaseInsightCardState extends State<AiPurchaseInsightCard> {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: (isDark ? AppColors.primaryFixedDim : AppColors.primary).withValues(alpha: 0.14),
+                      color: semantic.chipBg,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.auto_awesome,
-                      color: isDark ? AppColors.primaryFixedDim : AppColors.primary,
+                      color: semantic.accentPrimary,
                       size: 19,
                     ),
                   ),
@@ -94,7 +95,7 @@ class _AiPurchaseInsightCardState extends State<AiPurchaseInsightCard> {
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: isDark ? AppColors.primaryFixedDim : AppColors.primary,
+                        color: semantic.accentPrimary,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -216,22 +217,22 @@ class _AiPurchaseInsightCardState extends State<AiPurchaseInsightCard> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
+                    color: semantic.surfaceElevated,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.borderNeutral),
+                    border: Border.all(color: semantic.borderSubtle),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          const Expanded(
+                          Expanded(
                             child: Text(
                               'Previous Insights History',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.onSurface,
+                                color: semantic.textPrimary,
                               ),
                             ),
                           ),
@@ -247,21 +248,21 @@ class _AiPurchaseInsightCardState extends State<AiPurchaseInsightCard> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 2),
                             ),
-                            child: const Text(
+                            child: Text(
                               'Clear History',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: AppColors.alertCoral,
+                                color: semantic.textExpense,
                               ),
                             ),
                           ),
                         ],
                       ),
-                      const Text(
+                      Text(
                         'Stored locally on this device • Up to 20 recent insights',
                         style: TextStyle(
                           fontSize: 10.5,
-                          color: AppColors.textMuted,
+                          color: semantic.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -271,10 +272,10 @@ class _AiPurchaseInsightCardState extends State<AiPurchaseInsightCard> {
                           child: Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceContainerLowest,
+                              color: semantic.surfaceCard,
                               borderRadius: BorderRadius.circular(10),
                               border:
-                                  Border.all(color: AppColors.borderNeutral),
+                                  Border.all(color: semantic.borderSubtle),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -285,10 +286,10 @@ class _AiPurchaseInsightCardState extends State<AiPurchaseInsightCard> {
                                       child: Text(
                                         DateFormat('MMM d, h:mm a')
                                             .format(entry.generatedAt),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w600,
-                                          color: AppColors.textMuted,
+                                          color: semantic.textSecondary,
                                         ),
                                       ),
                                     ),
@@ -297,8 +298,8 @@ class _AiPurchaseInsightCardState extends State<AiPurchaseInsightCard> {
                                       tooltip: 'Delete insight',
                                       onPressed: () => provider
                                           .deleteAiInsightHistoryEntry(entry.id),
-                                      icon: const Icon(Icons.close_rounded,
-                                          size: 14, color: AppColors.textMuted),
+                                      icon: Icon(Icons.close_rounded,
+                                          size: 14, color: semantic.textSecondary),
                                       padding: EdgeInsets.zero,
                                       constraints: const BoxConstraints(
                                           minWidth: 24, minHeight: 24),
@@ -308,10 +309,10 @@ class _AiPurchaseInsightCardState extends State<AiPurchaseInsightCard> {
                                 const SizedBox(height: 4),
                                 Text(
                                   entry.insight,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     height: 1.35,
-                                    color: AppColors.onSurface,
+                                    color: semantic.textPrimary,
                                   ),
                                 ),
                               ],
@@ -325,6 +326,7 @@ class _AiPurchaseInsightCardState extends State<AiPurchaseInsightCard> {
               ],
             ],
           ),
+        ),
         );
       },
     );
@@ -338,11 +340,11 @@ class _EngineBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.semanticColors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: (isFallback ? AppColors.textMuted : AppColors.primary)
-            .withValues(alpha: 0.1),
+        color: isFallback ? semantic.badgeBg : semantic.chipBg,
         borderRadius: BorderRadius.circular(AppTheme.pillBorderRadius),
       ),
       child: Text(
@@ -350,7 +352,7 @@ class _EngineBadge extends StatelessWidget {
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.bold,
-          color: isFallback ? AppColors.textMuted : AppColors.primary,
+          color: isFallback ? semantic.badgeText : semantic.chipText,
         ),
       ),
     );

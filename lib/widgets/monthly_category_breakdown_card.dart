@@ -57,90 +57,94 @@ class _MonthlyCategoryBreakdownCardState
         (_selectedMonth.year == currentMonth.year &&
             _selectedMonth.month < currentMonth.month);
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? AppColors.darkCard : AppColors.surfaceContainerLowest;
-    final cardBorder = isDark ? AppColors.darkBorder : AppColors.borderNeutral;
-    final titleColor = isDark ? AppColors.darkTextPrimary : AppColors.onSurface;
-    final mutedColor = isDark ? AppColors.darkTextMuted : AppColors.textMuted;
+    final semantic = context.semanticColors;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-        border: Border.all(color: cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Monthly Category Breakdown',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: titleColor,
+    return RepaintBoundary(
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: semantic.surfaceCard,
+          borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
+          border: Border.all(color: semantic.borderSubtle),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Monthly Category Breakdown',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: semantic.textPrimary,
+                    ),
                   ),
                 ),
-              ),
-              IconButton(
-                key: const Key('category_month_previous'),
-                tooltip: 'Previous month',
-                visualDensity: VisualDensity.compact,
-                onPressed: () => _changeMonth(-1),
-                icon: Icon(Icons.chevron_left, color: titleColor),
-              ),
-              Text(
-                DateFormat('MMMM yyyy').format(_selectedMonth),
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: mutedColor,
+                IconButton(
+                  key: const Key('category_month_previous'),
+                  tooltip: 'Previous month',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _changeMonth(-1),
+                  icon: Icon(Icons.chevron_left, color: semantic.textPrimary),
                 ),
-              ),
-              IconButton(
-                key: const Key('category_month_next'),
-                tooltip: 'Next month',
-                visualDensity: VisualDensity.compact,
-                onPressed: canAdvance ? () => _changeMonth(1) : null,
-                icon: Icon(Icons.chevron_right, color: canAdvance ? titleColor : mutedColor),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (widget.isLoading)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 28),
-              child: Center(
-                child: CircularProgressIndicator(
-                  color: isDark ? AppColors.primaryFixedDim : AppColors.primary,
+                Text(
+                  DateFormat('MMMM yyyy').format(_selectedMonth),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: semantic.textSecondary,
+                  ),
                 ),
-              ),
-            )
-          else if (widget.errorMessage != null)
-            _buildErrorState()
-          else if (breakdown.isEmpty)
-            _buildEmptyState()
-          else ...[
-            Text(
-              'Total expenses  ${_currencyFormat.format(totalExpenses)}',
-              style: TextStyle(
-                fontSize: 13,
-                color: mutedColor,
-              ),
+                IconButton(
+                  key: const Key('category_month_next'),
+                  tooltip: 'Next month',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: canAdvance ? () => _changeMonth(1) : null,
+                  icon: Icon(
+                    Icons.chevron_right,
+                    color: canAdvance ? semantic.textPrimary : semantic.textSecondary,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            ...breakdown.map(_buildCategoryRow),
+            const SizedBox(height: 8),
+            if (widget.isLoading)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 28),
+                child: Center(
+                  child: CircularProgressIndicator(
+                    color: semantic.accentPrimary,
+                  ),
+                ),
+              )
+            else if (widget.errorMessage != null)
+              _buildErrorState(semantic)
+            else if (breakdown.isEmpty)
+              _buildEmptyState(semantic)
+            else ...[
+              Text(
+                'Total expenses  ${_currencyFormat.format(totalExpenses)}',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: semantic.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ...breakdown.map((item) => _buildCategoryRow(item, semantic)),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildCategoryRow(MonthlyCategoryTotal item) {
+  Widget _buildCategoryRow(
+    MonthlyCategoryTotal item,
+    AppSemanticColors semantic,
+  ) {
     final category = CategoryItem.getById(item.categoryId);
     final percentage = (item.percentage * 100).round();
 
@@ -154,7 +158,7 @@ class _MonthlyCategoryBreakdownCardState
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: category.color.withValues(alpha: 0.12),
+                  color: category.color.withValues(alpha: 0.16),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(category.icon, color: category.color, size: 18),
@@ -165,20 +169,20 @@ class _MonthlyCategoryBreakdownCardState
                   category.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
+                    color: semantic.textPrimary,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 _currencyFormat.format(item.amount),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.onSurface,
+                  color: semantic.textPrimary,
                 ),
               ),
               const SizedBox(width: 8),
@@ -187,9 +191,9 @@ class _MonthlyCategoryBreakdownCardState
                 child: Text(
                   '$percentage%',
                   textAlign: TextAlign.end,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textMuted,
+                    color: semantic.textSecondary,
                   ),
                 ),
               ),
@@ -203,7 +207,7 @@ class _MonthlyCategoryBreakdownCardState
               child: LinearProgressIndicator(
                 value: item.percentage.clamp(0.0, 1.0),
                 minHeight: 6,
-                backgroundColor: AppColors.borderNeutral,
+                backgroundColor: semantic.trackBackground,
                 valueColor: AlwaysStoppedAnimation<Color>(category.color),
               ),
             ),
@@ -213,7 +217,7 @@ class _MonthlyCategoryBreakdownCardState
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(AppSemanticColors semantic) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: Center(
@@ -222,13 +226,13 @@ class _MonthlyCategoryBreakdownCardState
             Icon(
               Icons.pie_chart_outline,
               size: 34,
-              color: AppColors.textMuted.withValues(alpha: 0.7),
+              color: semantic.textSecondary.withValues(alpha: 0.75),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'No expenses recorded for this month.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+              style: TextStyle(fontSize: 13, color: semantic.textSecondary),
             ),
           ],
         ),
@@ -236,18 +240,18 @@ class _MonthlyCategoryBreakdownCardState
     );
   }
 
-  Widget _buildErrorState() {
+  Widget _buildErrorState(AppSemanticColors semantic) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 20),
       child: Center(
         child: Column(
           children: [
-            const Icon(Icons.cloud_off_outlined, color: AppColors.error),
+            Icon(Icons.cloud_off_outlined, color: semantic.textExpense),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Could not load category spending. Please try again.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+              style: TextStyle(fontSize: 13, color: semantic.textSecondary),
             ),
             if (widget.onRetry != null)
               TextButton(

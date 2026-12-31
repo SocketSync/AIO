@@ -47,6 +47,159 @@ class AppColors {
   static const Color darkTextMuted = Color(0xFFA3AEBF);
 }
 
+/// Centralized semantic theme tokens (Single Source of Truth for Light & Dark).
+///
+/// Consumed via `context.semanticColors` so UI widgets never hardcode hex colors
+/// or scatter ad-hoc `isDark ? ... : ...` branches.
+@immutable
+class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color textExpense;
+  final Color textIncome;
+  final Color accentPrimary;
+  final Color surfaceCard;
+  final Color surfaceElevated;
+  final Color borderSubtle;
+  final Color trackBackground;
+  final Color badgeBg;
+  final Color badgeText;
+  final Color badgeIncomeBg;
+  final Color badgeExpenseBg;
+  final Color chipBg;
+  final Color chipText;
+  final Color chipBorder;
+
+  const AppSemanticColors({
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.textExpense,
+    required this.textIncome,
+    required this.accentPrimary,
+    required this.surfaceCard,
+    required this.surfaceElevated,
+    required this.borderSubtle,
+    required this.trackBackground,
+    required this.badgeBg,
+    required this.badgeText,
+    required this.badgeIncomeBg,
+    required this.badgeExpenseBg,
+    required this.chipBg,
+    required this.chipText,
+    required this.chipBorder,
+  });
+
+  static const AppSemanticColors light = AppSemanticColors(
+    textPrimary: Color(0xFF0F172A),
+    textSecondary: Color(0xFF475569),
+    textExpense: Color(0xFFDC2626),
+    textIncome: Color(0xFF059669),
+    accentPrimary: Color(0xFF00236F),
+    surfaceCard: Color(0xFFFFFFFF),
+    surfaceElevated: Color(0xFFF4F3FA),
+    borderSubtle: Color(0xFFE2E8F0),
+    trackBackground: Color(0xFFE2E8F0),
+    badgeBg: Color(0xFFF1F5F9),
+    badgeText: Color(0xFF334155),
+    badgeIncomeBg: Color(0xFFD1FAE5),
+    badgeExpenseBg: Color(0xFFFEE2E2),
+    chipBg: Color(0x1400236F),
+    chipText: Color(0xFF00236F),
+    chipBorder: Color(0x3300236F),
+  );
+
+  static const AppSemanticColors dark = AppSemanticColors(
+    textPrimary: Color(0xFFF8FAFC),
+    textSecondary: Color(0xFFA3AEBF),
+    textExpense: Color(0xFFF87171),
+    textIncome: Color(0xFF34D399),
+    accentPrimary: Color(0xFF7CB4FF),
+    surfaceCard: Color(0xFF161820),
+    surfaceElevated: Color(0xFF1F222D),
+    borderSubtle: Color(0xFF2A2E3D),
+    trackBackground: Color(0xFF252936),
+    badgeBg: Color(0xFF252936),
+    badgeText: Color(0xFFE2E8F0),
+    badgeIncomeBg: Color(0x2810B981),
+    badgeExpenseBg: Color(0x28F43F5E),
+    chipBg: Color(0x2660A5FA),
+    chipText: Color(0xFF93C5FD),
+    chipBorder: Color(0x4560A5FA),
+  );
+
+  @override
+  AppSemanticColors copyWith({
+    Color? textPrimary,
+    Color? textSecondary,
+    Color? textExpense,
+    Color? textIncome,
+    Color? accentPrimary,
+    Color? surfaceCard,
+    Color? surfaceElevated,
+    Color? borderSubtle,
+    Color? trackBackground,
+    Color? badgeBg,
+    Color? badgeText,
+    Color? badgeIncomeBg,
+    Color? badgeExpenseBg,
+    Color? chipBg,
+    Color? chipText,
+    Color? chipBorder,
+  }) {
+    return AppSemanticColors(
+      textPrimary: textPrimary ?? this.textPrimary,
+      textSecondary: textSecondary ?? this.textSecondary,
+      textExpense: textExpense ?? this.textExpense,
+      textIncome: textIncome ?? this.textIncome,
+      accentPrimary: accentPrimary ?? this.accentPrimary,
+      surfaceCard: surfaceCard ?? this.surfaceCard,
+      surfaceElevated: surfaceElevated ?? this.surfaceElevated,
+      borderSubtle: borderSubtle ?? this.borderSubtle,
+      trackBackground: trackBackground ?? this.trackBackground,
+      badgeBg: badgeBg ?? this.badgeBg,
+      badgeText: badgeText ?? this.badgeText,
+      badgeIncomeBg: badgeIncomeBg ?? this.badgeIncomeBg,
+      badgeExpenseBg: badgeExpenseBg ?? this.badgeExpenseBg,
+      chipBg: chipBg ?? this.chipBg,
+      chipText: chipText ?? this.chipText,
+      chipBorder: chipBorder ?? this.chipBorder,
+    );
+  }
+
+  @override
+  AppSemanticColors lerp(ThemeExtension<AppSemanticColors>? other, double t) {
+    if (other is! AppSemanticColors) return this;
+    return AppSemanticColors(
+      textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
+      textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
+      textExpense: Color.lerp(textExpense, other.textExpense, t)!,
+      textIncome: Color.lerp(textIncome, other.textIncome, t)!,
+      accentPrimary: Color.lerp(accentPrimary, other.accentPrimary, t)!,
+      surfaceCard: Color.lerp(surfaceCard, other.surfaceCard, t)!,
+      surfaceElevated: Color.lerp(surfaceElevated, other.surfaceElevated, t)!,
+      borderSubtle: Color.lerp(borderSubtle, other.borderSubtle, t)!,
+      trackBackground: Color.lerp(trackBackground, other.trackBackground, t)!,
+      badgeBg: Color.lerp(badgeBg, other.badgeBg, t)!,
+      badgeText: Color.lerp(badgeText, other.badgeText, t)!,
+      badgeIncomeBg: Color.lerp(badgeIncomeBg, other.badgeIncomeBg, t)!,
+      badgeExpenseBg: Color.lerp(badgeExpenseBg, other.badgeExpenseBg, t)!,
+      chipBg: Color.lerp(chipBg, other.chipBg, t)!,
+      chipText: Color.lerp(chipText, other.chipText, t)!,
+      chipBorder: Color.lerp(chipBorder, other.chipBorder, t)!,
+    );
+  }
+}
+
+extension AppSemanticColorsContext on BuildContext {
+  AppSemanticColors get semanticColors {
+    final theme = Theme.of(this);
+    return theme.extension<AppSemanticColors>() ??
+        (theme.brightness == Brightness.dark
+            ? AppSemanticColors.dark
+            : AppSemanticColors.light);
+  }
+}
+
 /// Material 3 theme configuration for the FinWise application.
 ///
 /// Centralizes reusable control styling and color/typography choices for screens.
@@ -151,16 +304,22 @@ class AppTheme {
     'Noto Color Emoji',
   ];
 
-  /// Default light Material 3 [ThemeData] (`useMaterial3: true`) seeded from
-  /// [AppColors.primary] and [AppColors.secondary] with [AppColors.surface]
-  /// scaffold styling.
-  static ThemeData get lightTheme {
+  /// Cached Light Material 3 [ThemeData] (built once to eliminate rebuild jank).
+  static final ThemeData lightTheme = _buildLightTheme();
+
+  /// Cached Dark Material 3 [ThemeData] (built once to eliminate rebuild jank).
+  static final ThemeData darkTheme = _buildDarkTheme();
+
+  static ThemeData _buildLightTheme() {
     final baseText = GoogleFonts.interTextTheme();
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
       scaffoldBackgroundColor: AppColors.surface,
       canvasColor: AppColors.surface,
+      extensions: const <ThemeExtension<dynamic>>[
+        AppSemanticColors.light,
+      ],
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
         brightness: Brightness.light,
@@ -219,7 +378,7 @@ class AppTheme {
     );
   }
 
-  static ThemeData get darkTheme {
+  static ThemeData _buildDarkTheme() {
     const darkCanvas = AppColors.darkCanvas;
     const darkCard = AppColors.darkCard;
     const darkBorder = AppColors.darkBorder;
@@ -254,6 +413,9 @@ class AppTheme {
       brightness: Brightness.dark,
       scaffoldBackgroundColor: darkCanvas,
       canvasColor: darkCanvas,
+      extensions: const <ThemeExtension<dynamic>>[
+        AppSemanticColors.dark,
+      ],
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
         brightness: Brightness.dark,

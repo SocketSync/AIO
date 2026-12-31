@@ -246,7 +246,7 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final semantic = context.semanticColors;
     final txProvider = _maybeWatch<TransactionProvider>();
     final extProvider = _maybeWatch<FinWiseExtensionsProvider>();
     final monthTxs = _monthTransactions(txProvider?.transactions ?? const []);
@@ -266,51 +266,51 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
     return Container(
       padding: const EdgeInsets.all(AppTheme.cardPadding),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF131C31) : AppColors.surfaceContainerLowest,
+        color: semantic.surfaceCard,
         borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-        border: Border.all(color: isDark ? const Color(0xFF1E293B) : AppColors.borderNeutral),
+        border: Border.all(color: semantic.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.summarize_outlined, color: AppColors.primary, size: 20),
+              Icon(Icons.summarize_outlined, color: semantic.accentPrimary, size: 20),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'AI Monthly Summary',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: semantic.textPrimary),
                 ),
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: () => _shiftMonth(-1),
-                icon: const Icon(Icons.chevron_left, size: 20),
+                icon: Icon(Icons.chevron_left, size: 20, color: semantic.textPrimary),
               ),
               Text(
                 DateFormat('MMM yyyy').format(_selectedMonth),
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: semantic.textPrimary),
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: () => _shiftMonth(1),
-                icon: const Icon(Icons.chevron_right, size: 20),
+                icon: Icon(Icons.chevron_right, size: 20, color: semantic.textPrimary),
               ),
             ],
           ),
           const SizedBox(height: 10),
           Row(
             children: [
-              Expanded(child: _MiniMetric(label: 'Income', value: fmt.format(income), color: AppColors.secondary)),
+              Expanded(child: _MiniMetric(label: 'Income', value: fmt.format(income), color: semantic.textIncome)),
               const SizedBox(width: 8),
-              Expanded(child: _MiniMetric(label: 'Expenses', value: fmt.format(expenses), color: AppColors.alertCoral)),
+              Expanded(child: _MiniMetric(label: 'Expenses', value: fmt.format(expenses), color: semantic.textExpense)),
               const SizedBox(width: 8),
               Expanded(
                 child: _MiniMetric(
                   label: 'Net',
                   value: fmt.format(net),
-                  color: net >= 0 ? AppColors.primary : AppColors.alertCoral,
+                  color: net >= 0 ? semantic.accentPrimary : semantic.textExpense,
                 ),
               ),
             ],
@@ -321,8 +321,9 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E293B) : AppColors.surfaceContainerLow,
+                color: semantic.surfaceElevated,
                 borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: semantic.borderSubtle),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -332,12 +333,12 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
                       margin: const EdgeInsets.only(bottom: 6),
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.12),
+                        color: semantic.chipBg,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         _engineBadge!,
-                        style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppColors.primary),
+                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: semantic.chipText),
                       ),
                     ),
                   Text(
@@ -345,7 +346,7 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
-                      color: isDark ? const Color(0xFFF8FAFC) : AppColors.onSurface,
+                      color: semantic.textPrimary,
                     ),
                   ),
                   if (_narrative!.summary.isNotEmpty) ...[
@@ -355,7 +356,7 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
                       style: TextStyle(
                         fontSize: 12.5,
                         height: 1.45,
-                        color: isDark ? const Color(0xFFE2E8F0) : AppColors.onSurface,
+                        color: semantic.textPrimary,
                       ),
                     ),
                   ],
@@ -367,13 +368,13 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('• ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                            Text('• ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: semantic.accentPrimary)),
                             Expanded(
                               child: Text(
                                 h,
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: isDark ? const Color(0xFFCBD5E1) : AppColors.onSurfaceVariant,
+                                  color: semantic.textSecondary,
                                 ),
                               ),
                             ),
@@ -388,7 +389,7 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                       decoration: BoxDecoration(
-                        color: AppColors.secondary.withValues(alpha: isDark ? 0.18 : 0.1),
+                        color: semantic.badgeIncomeBg,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -396,7 +397,7 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: isDark ? AppColors.secondaryFixed : AppColors.secondary,
+                          color: semantic.textIncome,
                         ),
                       ),
                     ),
@@ -431,17 +432,18 @@ class _MiniMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final semantic = context.semanticColors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : color.withValues(alpha: 0.08),
+        color: semantic.surfaceElevated,
         borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: semantic.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
+          Text(label, style: TextStyle(fontSize: 10, color: semantic.textSecondary)),
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,

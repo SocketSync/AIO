@@ -377,6 +377,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
             themeMode: theme.themeMode,
+            themeAnimationDuration: Duration.zero,
             navigatorKey: _navigatorKey,
             navigatorObservers: [_routeObserver],
             initialRoute: widget.initialRoute,

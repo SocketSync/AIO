@@ -1909,45 +1909,47 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                     )
                   else
-                    ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: transactions.length,
-                      itemBuilder: (context, index) {
-                        final item = transactions[index];
-                        final trip = ext?.getTripForTx(item.id);
-                        final split = ext?.computeTxNetSummary(item);
-                        final hasPb = split != null && split.receivedTotal > 0;
-                        final isEq = split?.record?.isEqual == true;
-                        final pbText = hasPb
-                            ? 'Back ${currencyFormat.format(split.receivedTotal)}'
-                            : (isEq
-                                ? '÷${split!.record!.peopleCount} · ${currencyFormat.format(split.equalShare)}/ea'
-                                : null);
-                        return TransactionCard(
-                          transaction: item,
-                          displayAmount: (item.isExpense && split != null) ? split.netAmount : null,
-                          grossPaidAmount: (item.isExpense && hasPb) ? split.paidAmount : null,
-                          tripName: trip?.name,
-                          onTapTrip: trip != null ? () => _openTripDetailSheet(trip) : null,
-                          onAssignTrip: (item.isExpense && trip == null && ext != null)
-                              ? () => _openQuickAssignTripSheet(item)
-                              : null,
-                          paybackBadgeText: pbText,
-                          onTapPayback: (item.isExpense && ext != null)
-                              ? () => _openQuickPaybackSheet(item)
-                              : null,
-                          onSplitBill: item.isExpense
-                              ? () => Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => SplitBillScreen(initialTransaction: item),
-                                    ),
-                                  )
-                              : null,
-                          onEdit: () => _openEditTransactionDialog(item),
-                          onDelete: () => _confirmDeleteTransaction(item),
-                        );
-                      },
+                    RepaintBoundary(
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: transactions.length,
+                        itemBuilder: (context, index) {
+                          final item = transactions[index];
+                          final trip = ext?.getTripForTx(item.id);
+                          final split = ext?.computeTxNetSummary(item);
+                          final hasPb = split != null && split.receivedTotal > 0;
+                          final isEq = split?.record?.isEqual == true;
+                          final pbText = hasPb
+                              ? 'Back ${currencyFormat.format(split.receivedTotal)}'
+                              : (isEq
+                                  ? '÷${split!.record!.peopleCount} · ${currencyFormat.format(split.equalShare)}/ea'
+                                  : null);
+                          return TransactionCard(
+                            transaction: item,
+                            displayAmount: (item.isExpense && split != null) ? split.netAmount : null,
+                            grossPaidAmount: (item.isExpense && hasPb) ? split.paidAmount : null,
+                            tripName: trip?.name,
+                            onTapTrip: trip != null ? () => _openTripDetailSheet(trip) : null,
+                            onAssignTrip: (item.isExpense && trip == null && ext != null)
+                                ? () => _openQuickAssignTripSheet(item)
+                                : null,
+                            paybackBadgeText: pbText,
+                            onTapPayback: (item.isExpense && ext != null)
+                                ? () => _openQuickPaybackSheet(item)
+                                : null,
+                            onSplitBill: item.isExpense
+                                ? () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => SplitBillScreen(initialTransaction: item),
+                                      ),
+                                    )
+                                : null,
+                            onEdit: () => _openEditTransactionDialog(item),
+                            onDelete: () => _confirmDeleteTransaction(item),
+                          );
+                        },
+                      ),
                     ),
 
                   const SizedBox(height: 16),

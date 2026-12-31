@@ -62,25 +62,25 @@ class GoalCard extends StatelessWidget {
     }
   }
 
-  Widget _buildStatusBadge() {
+  Widget _buildStatusBadge(AppSemanticColors semantic) {
     switch (goal.status) {
       case GoalStatus.completed:
         return _Badge(
           label: '✓ Completed',
-          textColor: AppColors.secondary,
-          bgColor: AppColors.growthMintSubtle,
+          textColor: semantic.textIncome,
+          bgColor: semantic.badgeIncomeBg,
         );
       case GoalStatus.overdue:
         return _Badge(
           label: '⚠ Overdue',
-          textColor: AppColors.alertCoral,
-          bgColor: AppColors.alertCoralSubtle,
+          textColor: semantic.textExpense,
+          bgColor: semantic.badgeExpenseBg,
         );
       case GoalStatus.inProgress:
         return _Badge(
           label: '${goal.completionPercentage.toStringAsFixed(0)}%',
-          textColor: AppColors.primary,
-          bgColor: AppColors.primary.withValues(alpha: 0.08),
+          textColor: semantic.chipText,
+          bgColor: semantic.chipBg,
         );
     }
   }
@@ -91,19 +91,22 @@ class GoalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final currencyFmt = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
     final dateFmt = DateFormat('d MMM yyyy');
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark
-        ? (goal.status == GoalStatus.completed
-            ? const Color(0xFF064E3B).withValues(alpha: 0.35)
-            : goal.status == GoalStatus.overdue
-                ? const Color(0xFF7F1D1D).withValues(alpha: 0.32)
-                : AppColors.darkCard)
-        : _bgColor;
-    final cardBorder = isDark && goal.status == GoalStatus.inProgress
-        ? AppColors.darkBorder
-        : _borderColor;
-    final titleColor = isDark ? AppColors.darkTextPrimary : AppColors.onSurface;
-    final mutedColor = isDark ? AppColors.darkTextMuted : AppColors.textMuted;
+    final semantic = context.semanticColors;
+    final accentColor = goal.status == GoalStatus.completed
+        ? semantic.textIncome
+        : goal.status == GoalStatus.overdue
+            ? semantic.textExpense
+            : semantic.accentPrimary;
+    final cardBg = goal.status == GoalStatus.completed
+        ? semantic.badgeIncomeBg
+        : goal.status == GoalStatus.overdue
+            ? semantic.badgeExpenseBg
+            : semantic.surfaceCard;
+    final cardBorder = goal.status == GoalStatus.inProgress
+        ? semantic.borderSubtle
+        : accentColor.withValues(alpha: 0.45);
+    final titleColor = semantic.textPrimary;
+    final mutedColor = semantic.textSecondary;
 
     final isOverfunded = goal.currentSavedAmount > goal.targetAmount;
 
@@ -111,14 +114,7 @@ class GoalCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: cardBg,
         borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-        border: Border.all(color: cardBorder, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: cardBorder, width: 1.1),
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppTheme.cardPadding),
@@ -134,7 +130,7 @@ class GoalCard extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: _accentColor.withValues(alpha: isDark ? 0.22 : 0.12),
+                    color: accentColor.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
@@ -143,9 +139,7 @@ class GoalCard extends StatelessWidget {
                         : goal.isOverdue
                             ? Icons.warning_rounded
                             : Icons.savings_rounded,
-                    color: isDark && goal.status == GoalStatus.inProgress
-                        ? AppColors.primaryFixedDim
-                        : _accentColor,
+                    color: accentColor,
                     size: 22,
                   ),
                 ),
@@ -174,7 +168,7 @@ class GoalCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           color: goal.isOverdue
-                              ? AppColors.alertCoral
+                              ? semantic.textExpense
                               : mutedColor,
                           fontWeight: goal.isOverdue
                               ? FontWeight.bold
@@ -188,12 +182,12 @@ class GoalCard extends StatelessWidget {
                 const SizedBox(width: 6),
 
                 // Status badge
-                _buildStatusBadge(),
+                _buildStatusBadge(semantic),
 
                 // Context menu
                 PopupMenuButton<String>(
                   icon: Icon(Icons.more_vert,
-                      size: 20, color: AppColors.textMuted),
+                      size: 20, color: mutedColor),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                   shape: RoundedRectangleBorder(
@@ -275,10 +269,8 @@ class GoalCard extends StatelessWidget {
                 // clamp to 1.0 to avoid assertion errors for overfunded goals
                 value: goal.progressFraction.clamp(0.0, 1.0),
                 minHeight: 8,
-                backgroundColor:
-                    _accentColor.withValues(alpha: 0.12),
-                valueColor:
-                    AlwaysStoppedAnimation<Color>(_accentColor),
+                backgroundColor: semantic.trackBackground,
+                valueColor: AlwaysStoppedAnimation<Color>(accentColor),
               ),
             ),
             const SizedBox(height: 10),
@@ -291,14 +283,14 @@ class GoalCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'SAVED',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             fontSize: 9,
                             letterSpacing: 0.6,
-                            color: AppColors.textMuted,
+                            color: mutedColor,
                             fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 2),
@@ -311,7 +303,7 @@ class GoalCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
-                            color: _accentColor,
+                            color: accentColor,
                           ),
                         ),
                       ),
@@ -326,14 +318,14 @@ class GoalCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const Text(
+                      Text(
                         'TARGET',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             fontSize: 9,
                             letterSpacing: 0.6,
-                            color: AppColors.textMuted,
+                            color: mutedColor,
                             fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 2),
@@ -343,10 +335,10 @@ class GoalCard extends StatelessWidget {
                         child: Text(
                           currencyFmt.format(goal.targetAmount),
                           maxLines: 1,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.onSurface,
+                            color: titleColor,
                           ),
                         ),
                       ),
