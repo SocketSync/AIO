@@ -70,6 +70,9 @@ class AuthService extends ChangeNotifier {
     scopes: ['email', 'profile'],
   );
 
+  static const String demoEmail = 'demo@finwise-app.xyz';
+  static const String demoPassword = 'FinWise2026!';
+
   AppUser? _currentUser;
   bool _isLoading = false;
   String? _errorMessage;
@@ -80,6 +83,7 @@ class AuthService extends ChangeNotifier {
   bool _isSessionInitialized = false;
   bool _isSupabaseSession = false;
   bool _isSigningOut = false;
+  bool _isSwitchingToDemo = false;
   bool _usedDeviceGoogleSignIn = false;
   bool _lastOAuthLaunched = false;
 
@@ -87,6 +91,7 @@ class AuthService extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get isSessionInitialized => _isSessionInitialized;
+  bool get isSwitchingToDemo => _isSwitchingToDemo;
   bool get lastOAuthLaunched => _lastOAuthLaunched;
   Stream<AuthSessionEvent> get sessionEvents => _sessionEventController.stream;
 
@@ -232,6 +237,11 @@ class AuthService extends ChangeNotifier {
 
   /// AIO-93: Process auth state transitions from Supabase or tests.
   void handleAuthStateChange(AuthChangeEvent event, Session? session) {
+    // Ignore intermediate auth events while explicitly switching to Demo mode
+    if (_isSwitchingToDemo) {
+      return;
+    }
+
     if (_isSigningOut && event == AuthChangeEvent.signedOut) {
       return;
     }
@@ -338,16 +348,141 @@ class AuthService extends ChangeNotifier {
         Namespace.url.value, 'mailto:${email.trim().toLowerCase()}');
   }
 
+  /// Explicitly switch to the public Demo account (`demo@finwise-app.xyz`).
+  ///
+  /// Signs out any active non-demo Supabase session first, clears all previous
+  /// user caches/providers, guards auth listeners with [_isSwitchingToDemo],
+  /// signs into `demo@finwise-app.xyz`, and verifies the resulting user email.
+  Future<AppUser?> signInAsDemo() async {
+    _isSwitchingToDemo = true;
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      // 1 & 2. Check current Supabase session; sign out explicitly if it belongs to another user
+      if (SupabaseService.isConfigured) {
+        final client = SupabaseService().client;
+        if (client != null) {
+          final currentEmail = (client.auth.currentUser?.email ??
+                  client.auth.currentSession?.user.email ??
+                  '')
+              .toLowerCase()
+              .trim();
+          if (currentEmail.isNotEmpty && currentEmail != demoEmail) {
+            try {
+              await client.auth.signOut().timeout(const Duration(seconds: 10));
+            } catch (e) {
+              debugPrint(
+                  '[AuthService] Sign out previous session before demo notice: $e');
+            }
+          }
+        }
+      }
+
+      // 3. Clear all in-memory state and local caches tied to the previous user
+      _currentUser = null;
+      _isSupabaseSession = false;
+      DatabaseService().clearAllLocalCaches();
+      _invokeSessionResetCallbacks();
+
+      // 4. Sign in explicitly with demo@finwise-app.xyz
+      bool signedInViaSupabase = false;
+      if (SupabaseService.isConfigured) {
+        final client = SupabaseService().client;
+        if (client != null) {
+          try {
+            final response = await client.auth
+                .signInWithPassword(
+                  email: demoEmail,
+                  password: demoPassword,
+                )
+                .timeout(const Duration(seconds: 10));
+            final signedEmail =
+                (response.user?.email ?? '').toLowerCase().trim();
+            if (response.user != null && signedEmail == demoEmail) {
+              _setUserFromSupabase(response.user!, notify: false);
+              signedInViaSupabase = true;
+            } else if (response.user != null) {
+              await client.auth.signOut().timeout(const Duration(seconds: 5));
+            }
+          } catch (e) {
+            debugPrint(
+                '[AuthService] Demo Supabase signInWithPassword notice: $e');
+            // Guarantee no stale non-demo Supabase session remains active
+            final leftoverEmail =
+                (client.auth.currentUser?.email ?? '').toLowerCase().trim();
+            if (leftoverEmail.isNotEmpty && leftoverEmail != demoEmail) {
+              try {
+                await client.auth.signOut().timeout(const Duration(seconds: 5));
+              } catch (_) {}
+            }
+          }
+        }
+      }
+
+      if (!signedInViaSupabase) {
+        final demoAcc = _registeredAccounts[demoEmail]!;
+        _currentUser = AppUser(
+          id: demoAcc.id,
+          email: demoAcc.email,
+          displayName: demoAcc.name,
+          photoUrl: demoAcc.photoUrl,
+          provider: 'email',
+        );
+        _isSupabaseSession = false;
+      }
+
+      // 5. Verify active user email is strictly demo@finwise-app.xyz
+      if (_currentUser == null ||
+          _currentUser!.email.toLowerCase().trim() != demoEmail) {
+        _currentUser = null;
+        _isSupabaseSession = false;
+        _errorMessage = 'Failed to verify demo account session.';
+        throw Exception(_errorMessage);
+      }
+
+      _isSessionInitialized = true;
+      return _currentUser;
+    } finally {
+      _isSwitchingToDemo = false;
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   /// AIO-89: Sign in with Email and Password (verifies against local registry and Supabase backend).
   Future<AppUser?> signInWithPassword({
     required String email,
     required String password,
   }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail == demoEmail && password == demoPassword) {
+      return signInAsDemo();
+    }
+
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
-    final cleanEmail = email.trim().toLowerCase();
+    // If switching from another active session, clear previous user caches & sign out mismatched Supabase session
+    if (_currentUser != null &&
+        _currentUser!.email.toLowerCase().trim() != cleanEmail) {
+      if (SupabaseService.isConfigured) {
+        final client = SupabaseService().client;
+        final activeEmail =
+            (client?.auth.currentUser?.email ?? '').toLowerCase().trim();
+        if (client != null &&
+            activeEmail.isNotEmpty &&
+            activeEmail != cleanEmail) {
+          try {
+            await client.auth.signOut().timeout(const Duration(seconds: 5));
+          } catch (_) {}
+        }
+      }
+      DatabaseService().clearAllLocalCaches();
+      _invokeSessionResetCallbacks();
+    }
 
     // 1. If account exists in the local database registry, verify password hash
     if (_registeredAccounts.containsKey(cleanEmail)) {
@@ -533,6 +668,23 @@ class AuthService extends ChangeNotifier {
     if (selectedEmail != null && selectedEmail.trim().isNotEmpty) {
       final email = selectedEmail.trim();
       final cleanEmail = email.trim().toLowerCase();
+      if (cleanEmail == demoEmail) {
+        return signInAsDemo();
+      }
+      if (SupabaseService.isConfigured) {
+        final client = SupabaseService().client;
+        final activeEmail =
+            (client?.auth.currentUser?.email ?? '').toLowerCase().trim();
+        if (client != null &&
+            activeEmail.isNotEmpty &&
+            activeEmail != cleanEmail) {
+          try {
+            await client.auth.signOut().timeout(const Duration(seconds: 5));
+          } catch (_) {}
+        }
+      }
+      DatabaseService().clearAllLocalCaches();
+      _invokeSessionResetCallbacks();
       final account = _registeredAccounts[cleanEmail];
       final name = (selectedName != null && selectedName.trim().isNotEmpty)
           ? selectedName.trim()
@@ -935,4 +1087,5 @@ class AuthService extends ChangeNotifier {
 
 // AIO-84: Local/demo mode session handling.
 
+// AIO-137: Database integrity constraints.
 // AIO-91: Password reset email flow.
