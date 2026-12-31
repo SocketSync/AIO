@@ -168,4 +168,70 @@ void main() {
     expect(find.text('Per-Person Breakdown'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  test('InvestmentHolding.fromJson parses real Demo Supabase holdings and provider uses SupabaseService.apiBaseUrl', () {
+    final ext = FinWiseExtensionsProvider();
+    expect(ext.apiBaseUrlForTesting, SupabaseService.apiBaseUrl);
+    expect(ext.apiBaseUrlForTesting.contains('localhost:3456'), isFalse);
+
+    final rows = [
+      {
+        'id': 'inv_a3da9651',
+        'symbol': 'NVDA',
+        'name': 'NVIDIA',
+        'market': 'US',
+        'currency': 'USD',
+        'quantity': 0.622,
+        'avg_cost': 0.0,
+        'last_close_price': 140.11,
+      },
+      {
+        'id': 'inv_91d58228',
+        'symbol': '1295.KL',
+        'name': 'Public Bank',
+        'market': 'MY',
+        'currency': 'MYR',
+        'quantity': 400.0,
+        'avg_cost': 4.49,
+        'last_close_price': 4.62,
+      },
+      {
+        'id': 'inv_c78823d2',
+        'symbol': '1066.KL',
+        'name': 'RHB Bank',
+        'market': 'MY',
+        'currency': 'MYR',
+        'quantity': 200.0,
+        'avg_cost': 8.26,
+        'last_close_price': 7.60,
+      },
+      {
+        'id': 'inv_a58b7a05',
+        'symbol': '1155.KL',
+        'name': 'Maybank',
+        'market': 'MY',
+        'currency': 'MYR',
+        'quantity': 200.0,
+        'avg_cost': 9.838,
+        'last_close_price': 10.26,
+      },
+      {
+        'id': 'inv_ae566e66',
+        'symbol': '1155.KL',
+        'name': 'Maybank',
+        'market': 'MY',
+        'currency': 'MYR',
+        'quantity': 300.0,
+        'avg_cost': 10.23,
+        'last_close_price': 10.26,
+      },
+    ];
+
+    final parsed = rows.map(InvestmentHolding.fromJson).toList();
+    expect(parsed.length, 5);
+    expect(parsed.first.symbol, 'NVDA');
+    expect(parsed.first.avgCost, 0.0);
+    expect(parsed.first.lastClosePrice, 140.11);
+    expect(parsed.where((h) => h.symbol == '1155.KL').length, 2);
+  });
 }
