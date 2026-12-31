@@ -21,11 +21,15 @@ import 'receipt_scanner_screen.dart';
 class AddTransactionScreen extends StatefulWidget {
   final TransactionRecord? existingTransaction;
   final String? initialTripId;
+  final String? initialAccountType;
+  final String? initialAccountName;
 
   const AddTransactionScreen({
     super.key,
     this.existingTransaction,
     this.initialTripId,
+    this.initialAccountType,
+    this.initialAccountName,
   });
 
   @override
@@ -90,8 +94,16 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           }
         });
       });
-    } else if (widget.initialTripId != null && widget.initialTripId!.isNotEmpty) {
-      _selectedTripId = widget.initialTripId;
+    } else {
+      if (widget.initialTripId != null && widget.initialTripId!.isNotEmpty) {
+        _selectedTripId = widget.initialTripId;
+      }
+      final initName = (widget.initialAccountName ?? '').trim();
+      final initType = (widget.initialAccountType ?? '').trim();
+      if (initName.isNotEmpty) {
+        _selectedAccountName = initName;
+        _selectedAccountType = initType.isNotEmpty ? initType : 'Bank';
+      }
     }
   }
 

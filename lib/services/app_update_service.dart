@@ -117,8 +117,8 @@ class AppUpdateFeed {
 /// Fetches and caches FinWise Beta release notes & update status from `/api/version`
 /// so both Web and Mobile App users read identical update notes in Notifications.
 class AppUpdateService {
-  static const String currentVersion = 'Beta 1.0.0';
-  static const int currentBuildNumber = 1;
+  static const String currentVersion = 'Beta 1.0.1';
+  static const int currentBuildNumber = 2;
   static const String currentChannel = 'beta';
   static const String defaultDownloadPage =
       'https://github.com/SocketSync/AIO/actions/workflows/build-mobile-packages.yml';
@@ -130,6 +130,21 @@ class AppUpdateService {
     channel: currentChannel,
     ipaDownloadPage: defaultDownloadPage,
     updates: [
+      AppUpdateEntry(
+        id: 'release_beta_1_0_1',
+        version: 'Beta 1.0.1',
+        buildNumber: 2,
+        date: '2026-12-31',
+        title: 'FinWise Beta 1.0.1 Update',
+        summary:
+            'Interactive Wallets & Assets breakdown by bank/e-wallet, per-wallet transaction recording, Wise & MY e-wallets, and separate Investing balance.',
+        highlights: [
+          'Tap Total Available Balance on Home to open Wallets & Assets breakdown',
+          'Accurate per-bank & e-wallet balances (Maybank, RHB Bank, Wise, TnG, MAE, ShopeePay, GrabPay, BigPay & Cash)',
+          'Tap any bank/wallet to view its transactions and record directly into that account (auto-synced with Home)',
+          'Investing Balance displayed separately under Assets (excluded from Total Available Balance) with Combined Net Worth view',
+        ],
+      ),
       AppUpdateEntry(
         id: 'release_beta_1_0_0',
         version: 'Beta 1.0.0',

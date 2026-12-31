@@ -297,37 +297,37 @@ void main() {
     expect(find.textContaining('Keep saving consistently.'), findsOneWidget);
   });
 
-  test('AppUpdateFeed parses Beta 1.0.0 and detects newer build numbers accurately', () {
+  test('AppUpdateFeed parses Beta 1.0.1 and detects newer build numbers accurately', () {
     final sameBuild = AppUpdateFeed.fromJson({
-      'appVersion': 'Beta 1.0.0',
-      'buildNumber': 1,
+      'appVersion': AppUpdateService.currentVersion,
+      'buildNumber': AppUpdateService.currentBuildNumber,
       'channel': 'beta',
       'ipaDownloadPage': 'https://example.com/actions',
       'updates': [
         {
-          'id': 'release_beta_1_0_0',
-          'version': 'Beta 1.0.0',
-          'buildNumber': 1,
+          'id': 'release_beta_1_0_1',
+          'version': 'Beta 1.0.1',
+          'buildNumber': AppUpdateService.currentBuildNumber,
           'date': '2026-12-31',
-          'title': 'FinWise Beta 1.0.0 Update',
-          'summary': 'Initial beta release.',
-          'highlights': ['Editable monthly budget'],
+          'title': 'FinWise Beta 1.0.1 Update',
+          'summary': 'Wallets & Assets breakdown.',
+          'highlights': ['Tap Total Available Balance'],
         },
       ],
     });
-    expect(sameBuild.latestVersion, 'Beta 1.0.0');
+    expect(sameBuild.latestVersion, 'Beta 1.0.1');
     expect(sameBuild.hasNewerUpdate, isFalse);
 
     final newerBuild = AppUpdateFeed.fromJson({
       'appVersion': 'Beta 1.1.0',
-      'buildNumber': 2,
+      'buildNumber': AppUpdateService.currentBuildNumber + 1,
       'channel': 'beta',
       'ipaDownloadPage': 'https://example.com/actions',
       'updates': [
         {
           'id': 'release_beta_1_1_0',
           'version': 'Beta 1.1.0',
-          'buildNumber': 2,
+          'buildNumber': AppUpdateService.currentBuildNumber + 1,
           'date': '2027-01-02',
           'title': 'FinWise Beta 1.1.0 Update',
           'summary': 'New improvements.',
@@ -342,7 +342,7 @@ void main() {
       goals: const [],
       updateFeed: sameBuild,
     );
-    expect(sameAlerts.any((a) => a.title == 'FinWise Beta 1.0.0 Update'), isTrue);
+    expect(sameAlerts.any((a) => a.title == 'FinWise Beta 1.0.1 Update'), isTrue);
     expect(sameAlerts.any((a) => a.title.startsWith('New Update Available')), isFalse);
 
     final newerAlerts = NotificationsCenterHelper.computeNotifications(
@@ -354,7 +354,7 @@ void main() {
     expect(newerAlerts.first.badgeLabel, 'NEW');
   });
 
-  testWidgets('Tapping a Beta 1.0.0 release note opens Release Notes dialog', (tester) async {
+  testWidgets('Tapping a Beta 1.0.1 release note opens Release Notes dialog', (tester) async {
     final feed = AppUpdateService.defaultFeed;
     final alerts = NotificationsCenterHelper.computeNotifications(
       transactions: const [],
@@ -384,14 +384,14 @@ void main() {
     await tester.tap(find.text('Open Bell'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Beta 1.0.0'), findsWidgets);
-    expect(find.text('FinWise Beta 1.0.0 Update'), findsOneWidget);
+    expect(find.text('Beta 1.0.1'), findsWidgets);
+    expect(find.text('FinWise Beta 1.0.1 Update'), findsOneWidget);
 
-    await tester.tap(find.text('FinWise Beta 1.0.0 Update'));
+    await tester.tap(find.text('FinWise Beta 1.0.1 Update'));
     await tester.pumpAndSettle();
 
     expect(find.text("What's New"), findsOneWidget);
-    expect(find.textContaining('Editable Monthly Budget'), findsOneWidget);
+    expect(find.textContaining('Tap Total Available Balance'), findsOneWidget);
     expect(find.text('Copy IPA Link'), findsOneWidget);
   });
 }

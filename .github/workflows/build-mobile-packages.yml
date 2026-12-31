@@ -11,6 +11,7 @@ on:
     branches:
       - main
       - 'feat/*ipa*'
+      - 'feat/*beta*'
 
 permissions:
   contents: read
