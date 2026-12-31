@@ -15,13 +15,15 @@ import '../services/profile_export_service.dart';
 import '../providers/finwise_extensions_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/demo_dataset_helper.dart';
+import '../widgets/finwise_top_bar_actions.dart';
 import '../widgets/global_feedback.dart';
 import '../widgets/notifications_center_sheet.dart';
 import '../widgets/profile/enhanced_account_deletion_dialog.dart';
 import '../widgets/responsive_page_container.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final bool isPrimaryTab;
+  const ProfileScreen({super.key, this.isPrimaryTab = false});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -290,44 +292,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 overflow: TextOverflow.ellipsis,
               ),
               actions: [
-                if (_hasUnsavedAvatar && !isDemo)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: FilledButton(
-                      onPressed: profile.isSaving
-                          ? null
-                          : () => _save(profile, sectionLabel: 'Profile photo'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.secondary,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 6),
-                        minimumSize: const Size(0, 34),
-                        shape: const StadiumBorder(),
-                      ),
-                      child: profile.isSaving
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: Colors.white),
-                            )
-                          : const Text('Save Photo',
-                              style: TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.w700)),
-                    ),
-                  )
-                else
-                  IconButton(
-                    tooltip: 'Export Financial Data (JSON)',
-                    onPressed: _isExporting ? null : () => _export(profile),
-                    icon: _isExporting
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.download_rounded),
-                  ),
+                FinWiseTopBarActions(
+                  isProfileActive: true,
+                  leadingAction: (_hasUnsavedAvatar && !isDemo)
+                      ? FilledButton(
+                          onPressed: profile.isSaving
+                              ? null
+                              : () => _save(profile, sectionLabel: 'Profile photo'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.secondary,
+                            foregroundColor: AppColors.onPrimary,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
+                            minimumSize: const Size(0, 32),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: profile.isSaving
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2, color: AppColors.onPrimary),
+                                )
+                              : const Text('Save Photo',
+                                  style: TextStyle(
+                                      fontSize: 11.5, fontWeight: FontWeight.w700)),
+                        )
+                      : null,
+                ),
               ],
             ),
             body: profile.isLoading

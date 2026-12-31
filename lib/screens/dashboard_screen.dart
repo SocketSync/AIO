@@ -5,7 +5,6 @@ import '../models/category_item.dart';
 import '../models/finwise_extensions_models.dart';
 import '../models/transaction_record.dart';
 import '../providers/finwise_extensions_provider.dart';
-import '../providers/profile_provider.dart';
 import '../providers/savings_goal_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/transaction_provider.dart';
@@ -15,8 +14,8 @@ import '../theme/app_theme.dart';
 import '../widgets/add_edit_transaction_dialog.dart';
 import '../widgets/ai_purchase_insight_card.dart';
 import '../utils/demo_dataset_helper.dart';
+import '../widgets/finwise_top_bar_actions.dart';
 import '../widgets/monthly_category_breakdown_card.dart';
-import '../widgets/notifications_center_sheet.dart';
 import '../widgets/responsive_page_container.dart';
 import '../widgets/transaction_card.dart';
 import 'add_transaction_screen.dart';
@@ -38,23 +37,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final currencyFormat = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
   bool _hideBalance = false;
   bool _excludeTripsInView = false;
-  Set<String> _readNotificationIds = <String>{};
-  AppUpdateFeed _appUpdateFeed = AppUpdateService.defaultFeed;
-
-  Future<void> _loadReadNotifications() async {
-    final ids = await NotificationsCenterHelper.loadReadIds();
-    if (!mounted) return;
-    setState(() => _readNotificationIds = ids);
-  }
 
   Future<void> _loadAppUpdates() async {
     final cached = await AppUpdateService.loadCachedFeed();
     if (mounted) {
-      setState(() => _appUpdateFeed = cached);
+      FinWiseTopBarActions.setSharedUpdateFeed(cached);
     }
     final latest = await AppUpdateService.fetchUpdates(forceRefresh: true);
     if (!mounted) return;
-    setState(() => _appUpdateFeed = latest);
+    FinWiseTopBarActions.setSharedUpdateFeed(latest);
   }
 
   bool _isDemoAccount(AppUser? user) {
@@ -102,7 +93,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
-    _loadReadNotifications();
+    FinWiseTopBarActions.refreshReadNotifications();
     _loadAppUpdates();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -632,37 +623,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  void _handleSignOut() async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Sign Out'),
-        content: const Text('Do you wish to log out of your FinWise Google session?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            child: const Text('Sign Out', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
-    );
-
-    if (confirm == true && mounted) {
-      Provider.of<TransactionProvider>(context, listen: false).clear();
-      Provider.of<SavingsGoalProvider>(context, listen: false).clear();
-      await Provider.of<AuthService>(context, listen: false).signOut();
-      if (mounted) {
-        Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
-      }
-    }
-  }
-
   void _openCanIBuyRadar(
     BuildContext context, {
     required double totalBalance,
@@ -845,6 +805,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     final auth = Provider.of<AuthService>(context);
     final themeProvider = Provider.of<ThemeProvider>(context);
+    final semantic = context.semanticColors;
     final isDark = themeProvider.isDark(context);
     final user = auth.currentUser;
     final displayName = user?.displayName ?? 'Smart User';
@@ -860,7 +821,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         title: Row(
           children: [
             GestureDetector(
-              onTap: () => Navigator.of(context).pushNamed('/profile'),
+              onTap: () => widget.onSelectTab != null
+                  ? widget.onSelectTab!(4)
+                  : Navigator.of(context).pushNamed('/profile'),
               child: CircleAvatar(
                 radius: 18,
                 backgroundColor: AppColors.primary,
@@ -874,14 +837,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               fit: BoxFit.cover,
                               errorBuilder: (_, __, ___) => Text(
                                 displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U',
-                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                                style: const TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.bold, fontSize: 16),
                               ),
                             ),
                           )
                         : Text(user.photoUrl!, style: const TextStyle(fontSize: 16)))
                     : Text(
                         displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                        style: const TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.bold, fontSize: 16),
                       ),
               ),
             ),
@@ -897,7 +860,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface,
+                      color: semantic.textPrimary,
                     ),
                   ),
                   Text(
@@ -906,7 +869,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11,
-                      color: isDark ? const Color(0xFF94A3B8) : AppColors.textMuted,
+                      color: semantic.textSecondary,
                     ),
                   ),
                 ],
@@ -915,95 +878,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         actions: [
-          // Notifications Center Bell
-          Builder(
-            builder: (bellCtx) {
-              final txList = Provider.of<TransactionProvider>(bellCtx).transactions;
-              final goalList = Provider.of<SavingsGoalProvider>(bellCtx).goals;
-              final extProv = _watchExt();
-              double budgetVal = 2500.0;
-              try {
-                final b = Provider.of<ProfileProvider>(bellCtx).monthlyBudget;
-                if (b > 0) budgetVal = b;
-              } catch (_) {}
-              final alerts = NotificationsCenterHelper.computeNotifications(
-                transactions: txList,
-                goals: goalList,
-                ext: extProv,
-                monthlyBudget: budgetVal,
-                updateFeed: _appUpdateFeed,
-              );
-              final unreadCount = alerts.where((a) => !_readNotificationIds.contains(a.id)).length;
-              return IconButton(
-                tooltip: 'Notifications',
-                onPressed: () => showNotificationsCenterSheet(
-                  bellCtx,
-                  items: alerts,
-                  readIds: _readNotificationIds,
-                  onMarkedRead: _loadReadNotifications,
-                  updateFeed: _appUpdateFeed,
-                ),
-                icon: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Icon(
-                      Icons.notifications_outlined,
-                      color: isDark ? AppColors.primaryFixedDim : AppColors.primary,
-                      size: 22,
-                    ),
-                    if (unreadCount > 0)
-                      Positioned(
-                        right: -2,
-                        top: -2,
-                        child: Container(
-                          width: 9,
-                          height: 9,
-                          decoration: const BoxDecoration(
-                            color: AppColors.alertCoral,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              );
-            },
-          ),
-          // One-Tap Soft Light / Dark Theme Toggle
-          IconButton(
-            tooltip: isDark ? 'Switch to Soft Light Mode' : 'Switch to Soft Dark Mode',
-            onPressed: () => themeProvider.toggleTheme(context),
-            icon: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 280),
-              transitionBuilder: (child, anim) => RotationTransition(
-                turns: Tween<double>(begin: 0.75, end: 1.0).animate(anim),
-                child: ScaleTransition(scale: anim, child: child),
-              ),
-              child: Icon(
-                isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                key: ValueKey(isDark),
-                color: isDark ? const Color(0xFFFBBF24) : AppColors.primary,
-                size: 21,
-              ),
-            ),
-          ),
-          IconButton(
-            icon: Icon(
-              Icons.manage_accounts,
-              color: isDark ? AppColors.primaryFixedDim : AppColors.primary,
-              size: 22,
-            ),
-            tooltip: 'Profile & Settings',
-            onPressed: () => Navigator.of(context).pushNamed('/profile'),
-          ),
-          IconButton(
-            icon: Icon(
-              Icons.logout,
-              color: isDark ? const Color(0xFF94A3B8) : AppColors.outline,
-              size: 20,
-            ),
-            tooltip: 'Sign Out',
-            onPressed: _handleSignOut,
+          FinWiseTopBarActions(
+            onProfileTap: widget.onSelectTab != null
+                ? () => widget.onSelectTab!(4)
+                : null,
           ),
         ],
       ),
@@ -1016,11 +894,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             final transactions = (ext != null && _excludeTripsInView)
                 ? rawTransactions.where((t) => !t.isExpense || ext.getTripIdForTx(t.id) == null).toList()
                 : rawTransactions;
-            final cardBg = isDark ? AppColors.darkCard : AppColors.surfaceContainerLowest;
-            final cardBorder = isDark ? AppColors.darkBorder : AppColors.borderNeutral;
-            final titleColor = isDark ? AppColors.darkTextPrimary : AppColors.onSurface;
-            final mutedColor = isDark ? AppColors.darkTextMuted : AppColors.textMuted;
-            final accentColor = isDark ? AppColors.primaryFixedDim : AppColors.primary;
+            final cardBg = semantic.surfaceCard;
+            final cardBorder = semantic.borderSubtle;
+            final titleColor = semantic.textPrimary;
+            final mutedColor = semantic.textSecondary;
+            final accentColor = semantic.accentPrimary;
           final liquidRaw = rawTransactions.where((t) => t.isLiquidLedgerTransaction).toList();
           final totalIncome = provider.totalIncome;
           final totalExpense = ext != null
@@ -1446,29 +1324,49 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     child: Row(
                       children: [
                         ActionChip(
-                          avatar: const Icon(Icons.auto_awesome, size: 15, color: AppColors.primary),
-                          label: const Text('Ask AI', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                          avatar: Icon(Icons.auto_awesome, size: 15, color: semantic.accentPrimary),
+                          label: Text(
+                            'Ask AI',
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: semantic.textPrimary),
+                          ),
+                          backgroundColor: cardBg,
+                          side: BorderSide(color: cardBorder),
                           onPressed: () => Navigator.of(context).pushNamed('/ai-chat'),
                           visualDensity: VisualDensity.compact,
                         ),
                         const SizedBox(width: 8),
                         ActionChip(
-                          avatar: const Icon(Icons.call_split_rounded, size: 15, color: AppColors.secondary),
-                          label: const Text('Split Bill', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                          avatar: Icon(Icons.call_split_rounded, size: 15, color: semantic.textIncome),
+                          label: Text(
+                            'Split Bill',
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: semantic.textPrimary),
+                          ),
+                          backgroundColor: cardBg,
+                          side: BorderSide(color: cardBorder),
                           onPressed: () => Navigator.of(context).pushNamed('/split-bill'),
                           visualDensity: VisualDensity.compact,
                         ),
                         const SizedBox(width: 8),
                         ActionChip(
-                          avatar: const Icon(Icons.assessment_outlined, size: 15, color: AppColors.primary),
-                          label: const Text('Reports & Export', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                          avatar: Icon(Icons.assessment_outlined, size: 15, color: semantic.accentPrimary),
+                          label: Text(
+                            'Reports & Export',
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: semantic.textPrimary),
+                          ),
+                          backgroundColor: cardBg,
+                          side: BorderSide(color: cardBorder),
                           onPressed: () => Navigator.of(context).pushNamed('/report-preview'),
                           visualDensity: VisualDensity.compact,
                         ),
                         const SizedBox(width: 8),
                         ActionChip(
-                          avatar: const Icon(Icons.document_scanner_outlined, size: 15, color: AppColors.secondary),
-                          label: const Text('Scan Receipt', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                          avatar: Icon(Icons.document_scanner_outlined, size: 15, color: semantic.textIncome),
+                          label: Text(
+                            'Scan Receipt',
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: semantic.textPrimary),
+                          ),
+                          backgroundColor: cardBg,
+                          side: BorderSide(color: cardBorder),
                           onPressed: () => Navigator.of(context).pushNamed('/receipt-scanner'),
                           visualDensity: VisualDensity.compact,
                         ),
@@ -1626,109 +1524,154 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                   // Trip Groups Strip (synced with Supabase & Web)
                   if (ext != null) ...[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.flight_takeoff, size: 17, color: AppColors.primary),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Trip Groups (${ext.trips.length})',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface,
+                    RepaintBoundary(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(Icons.flight_takeoff, size: 17, color: semantic.accentPrimary),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Trip Groups (${ext.trips.length})',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      color: semantic.textPrimary,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                          ],
-                        ),
-                        TextButton.icon(
-                          onPressed: () => _openCreateTripDialog(),
-                          icon: const Icon(Icons.add, size: 15),
-                          label: const Text('New Trip', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                        ),
-                      ],
-                    ),
-                    if (ext.trips.isEmpty)
-                      InkWell(
-                        onTap: () => _openCreateTripDialog(),
-                        borderRadius: BorderRadius.circular(14),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.05),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+                              TextButton.icon(
+                                onPressed: () => _openCreateTripDialog(),
+                                icon: const Icon(Icons.add, size: 15),
+                                label: const Text('New Trip', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                style: TextButton.styleFrom(foregroundColor: semantic.accentPrimary),
+                              ),
+                            ],
                           ),
-                          child: const Text(
-                            'Group advance bookings into a Trip (e.g. "Japan27") — stays in monthly view & rolls up total.',
-                            style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      )
-                    else
-                      SizedBox(
-                        height: 82,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: ext.trips.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 10),
-                          itemBuilder: (_, idx) {
-                            final trip = ext.trips[idx];
-                            final stats = ext.computeTripStats(trip.id, provider.transactions);
-                            return InkWell(
-                              onTap: () => _openTripDetailSheet(trip),
+                          if (ext.trips.isEmpty)
+                            InkWell(
+                              onTap: () => _openCreateTripDialog(),
                               borderRadius: BorderRadius.circular(14),
                               child: Container(
-                                width: 170,
-                                padding: const EdgeInsets.all(10),
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primary.withValues(alpha: isDark ? 0.2 : 0.06),
+                                  color: semantic.chipBg,
                                   borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+                                  border: Border.all(color: semantic.chipBorder),
                                 ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(trip.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-                                    Text(currencyFormat.format(stats.total), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.primary)),
-                                    Text('${stats.count} · ${stats.dateSpan}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
-                                  ],
+                                child: Text(
+                                  'Group advance bookings into a Trip (e.g. "Japan27") — stays in monthly view & rolls up total.',
+                                  style: TextStyle(fontSize: 11, color: semantic.accentPrimary, fontWeight: FontWeight.w600),
                                 ),
                               ),
-                            );
-                          },
-                        ),
-                      ),
-                    if (tripExpenseInView > 0 || _excludeTripsInView) ...[
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                _excludeTripsInView
-                                    ? 'Trips pulled out (${currencyFormat.format(tripExpenseInView)})'
-                                    : 'Includes ${currencyFormat.format(tripExpenseInView)} in Trips',
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                            )
+                          else
+                            SizedBox(
+                              height: 86,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: ext.trips.length,
+                                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                                itemBuilder: (_, idx) {
+                                  final trip = ext.trips[idx];
+                                  final stats = ext.computeTripStats(trip.id, provider.transactions);
+                                  return InkWell(
+                                    onTap: () => _openTripDetailSheet(trip),
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: Container(
+                                      width: 174,
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                      decoration: BoxDecoration(
+                                        color: isDark ? semantic.surfaceElevated : semantic.chipBg,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(color: semantic.chipBorder),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            trip.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: semantic.textPrimary,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            currencyFormat.format(stats.total),
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w800,
+                                              color: semantic.accentPrimary,
+                                              fontFeatures: const [FontFeature.tabularFigures()],
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${stats.count} · ${stats.dateSpan}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w500,
+                                              color: semantic.textSecondary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
                             ),
-                            TextButton(
-                              onPressed: () => setState(() => _excludeTripsInView = !_excludeTripsInView),
-                              child: Text(_excludeTripsInView ? 'Include trips' : 'Pull out trips', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                          if (tripExpenseInView > 0 || _excludeTripsInView) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: semantic.chipBg,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: semantic.chipBorder),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      _excludeTripsInView
+                                          ? 'Trips pulled out (${currencyFormat.format(tripExpenseInView)})'
+                                          : 'Includes ${currencyFormat.format(tripExpenseInView)} in Trips',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: semantic.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => setState(() => _excludeTripsInView = !_excludeTripsInView),
+                                    style: TextButton.styleFrom(foregroundColor: semantic.accentPrimary),
+                                    child: Text(
+                                      _excludeTripsInView ? 'Include trips' : 'Pull out trips',
+                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                     const SizedBox(height: 16),
                   ],
 
@@ -1953,13 +1896,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
 
                   const SizedBox(height: 16),
-                  MonthlyCategoryBreakdownCard(
-                    transactions: provider.transactions,
-                    isLoading: provider.isLoading,
-                    errorMessage: provider.errorMessage,
-                    onRetry: user == null
-                        ? null
-                        : () => provider.fetchTransactions(user.id),
+                  RepaintBoundary(
+                    child: MonthlyCategoryBreakdownCard(
+                      transactions: provider.transactions,
+                      isLoading: provider.isLoading,
+                      errorMessage: provider.errorMessage,
+                      onRetry: user == null
+                          ? null
+                          : () => provider.fetchTransactions(user.id),
+                    ),
                   ),
 
                   // Generous bottom scroll clearance above bottom navigation bar
@@ -1983,6 +1928,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required Color backgroundColor,
     required VoidCallback onTap,
   }) {
+    final semantic = context.semanticColors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return InkWell(
       onTap: onTap,
@@ -1990,11 +1936,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF131C31) : AppColors.surfaceContainerLowest,
+          color: semantic.surfaceCard,
           borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-          border: Border.all(
-            color: isDark ? const Color(0xFF1E293B) : AppColors.borderNeutral,
-          ),
+          border: Border.all(color: semantic.borderSubtle),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.02),
@@ -2025,7 +1969,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.bold,
-                color: isDark ? const Color(0xFFF1F5F9) : AppColors.onSurface,
+                color: semantic.textPrimary,
               ),
             ),
             const SizedBox(height: 2),
@@ -2035,7 +1979,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 10,
-                color: isDark ? const Color(0xFF94A3B8) : AppColors.textMuted,
+                color: semantic.textSecondary,
                 height: 1.2,
               ),
             ),

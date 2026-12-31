@@ -12,6 +12,7 @@ import '../providers/savings_goal_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
 import '../widgets/budget_threshold_banner.dart';
+import '../widgets/finwise_top_bar_actions.dart';
 import '../widgets/global_feedback.dart';
 import '../widgets/goal_card.dart';
 import '../widgets/responsive_page_container.dart';
@@ -19,11 +20,13 @@ import '../widgets/responsive_page_container.dart';
 class BudgetsScreen extends StatefulWidget {
   final int initialTab;
   final VoidCallback? onSwitchToInsights;
+  final VoidCallback? onOpenProfile;
 
   const BudgetsScreen({
     super.key,
     this.initialTab = 0,
     this.onSwitchToInsights,
+    this.onOpenProfile,
   });
 
   @override
@@ -269,20 +272,8 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
           ],
         ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: CircleAvatar(
-              radius: 16,
-              backgroundColor: AppColors.primary,
-              child: Text(
-                initials,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
+          FinWiseTopBarActions(
+            onProfileTap: widget.onOpenProfile,
           ),
         ],
       ),

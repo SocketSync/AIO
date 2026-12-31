@@ -111,12 +111,14 @@ class _MainNavigationShellState extends State<MainNavigationShell>
       BudgetsScreen(
         initialTab: 1,
         onSwitchToInsights: () => _selectTab(2),
+        onOpenProfile: () => _selectTab(4),
       ),
       InsightsScreen(
         onSwitchToGoals: () => _selectTab(1),
+        onOpenProfile: () => _selectTab(4),
       ),
       const SimulatorScreen(),
-      const ProfileScreen(),
+      const ProfileScreen(isPrimaryTab: true),
     ];
     WidgetsBinding.instance.addPostFrameCallback((_) => _bindRealtimeSync());
   }

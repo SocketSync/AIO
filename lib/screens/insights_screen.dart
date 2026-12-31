@@ -11,6 +11,7 @@ import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ai_monthly_summary_card.dart';
 import '../widgets/ai_purchase_insight_card.dart';
+import '../widgets/finwise_top_bar_actions.dart';
 import '../widgets/formatted_ai_text.dart';
 import '../widgets/category_spending_trend_card.dart';
 import '../widgets/responsive_page_container.dart';
@@ -18,7 +19,12 @@ import 'ai_chat_screen.dart';
 
 class InsightsScreen extends StatefulWidget {
   final VoidCallback? onSwitchToGoals;
-  const InsightsScreen({super.key, this.onSwitchToGoals});
+  final VoidCallback? onOpenProfile;
+  const InsightsScreen({
+    super.key,
+    this.onSwitchToGoals,
+    this.onOpenProfile,
+  });
 
   @override
   State<InsightsScreen> createState() => _InsightsScreenState();
@@ -251,28 +257,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Diagnostic Alerts',
-            icon: const Icon(Icons.notifications_none, color: AppColors.textMuted),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('2 active advisories: Weekend outflow check & auto-debit verified.'),
-                  backgroundColor: AppColors.primary,
-                ),
-              );
-            },
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: CircleAvatar(
-              radius: 16,
-              backgroundColor: AppColors.primary,
-              child: Text(
-                initials,
-                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-              ),
-            ),
+          FinWiseTopBarActions(
+            onProfileTap: widget.onOpenProfile,
           ),
         ],
       ),
