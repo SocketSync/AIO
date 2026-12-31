@@ -195,7 +195,7 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
       final response = await client
           .post(
             uri,
-            headers: const {'Content-Type': 'application/json'},
+            headers: SupabaseService.authHeaders(),
             body: jsonEncode({
               'month': _monthKey(_selectedMonth),
               'transactions': payloadTxs,

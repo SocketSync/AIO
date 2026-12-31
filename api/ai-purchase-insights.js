@@ -4,8 +4,13 @@ const {
   isPlainObject,
   enforceBodySize,
   enforceMethod,
+  enforceRateLimit,
   validateArrayField
 } = require('./_validation');
+const { createSlidingWindowLimiter } = require('./lib/abuse-guard');
+
+const insightsAuthLimiter = createSlidingWindowLimiter({ maxRequests: 15, windowMs: 60 * 1000 });
+const insightsAnonLimiter = createSlidingWindowLimiter({ maxRequests: 8, windowMs: 60 * 1000 });
 
 const insightCache = new Map();
 const INSIGHT_CACHE_TTL_MS = 15 * 60 * 1000;
@@ -250,6 +255,12 @@ module.exports = async (req, res) => {
         message: 'Field "currency" must be a string of at most 10 characters.'
       });
     }
+
+    if (!enforceRateLimit(req, res, {
+      authLimiter: insightsAuthLimiter,
+      anonLimiter: insightsAnonLimiter,
+      endpointName: 'ai-purchase-insights',
+    })) return;
 
     const { recentTransactions = [], currentReceipt = null, currency = 'RM' } = body;
     const deterministic = buildDeterministicInsight(recentTransactions, currentReceipt, currency);
