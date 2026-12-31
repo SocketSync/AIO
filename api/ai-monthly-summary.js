@@ -18,10 +18,9 @@ const CACHE_TTL_MS = 10 * 60 * 1000;
 const CACHE_MAX = 120;
 
 const GEMINI_FLASH_LITE_CHAIN = [
-  'gemini-3.5-flash-lite',
-  'gemini-3-flash-preview',
-  'gemini-flash-lite-latest',
   'gemini-2.5-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-3-flash-preview',
   'gemini-2.5-flash'
 ];
 
@@ -198,7 +197,7 @@ ${JSON.stringify({
     const timer = setTimeout(() => controller.abort(), Math.min(8000, remaining));
     const generationConfig = {
       temperature: 0.35,
-      maxOutputTokens: 280,
+      maxOutputTokens: 220,
       responseMimeType: 'application/json'
     };
     const lower = modelName.toLowerCase();

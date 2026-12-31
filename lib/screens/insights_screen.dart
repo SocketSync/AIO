@@ -14,6 +14,7 @@ import '../widgets/ai_purchase_insight_card.dart';
 import '../widgets/formatted_ai_text.dart';
 import '../widgets/category_spending_trend_card.dart';
 import '../widgets/responsive_page_container.dart';
+import 'ai_chat_screen.dart';
 
 class InsightsScreen extends StatefulWidget {
   final VoidCallback? onSwitchToGoals;
@@ -107,46 +108,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
     required SavingsGoal? primaryGoal,
     required String? purchaseInsight,
   }) {
-    setState(() {
-      _isAnalyzing = true;
-      _aiResponse = 'Consulting your cash flow trajectory and verified transactions...';
-    });
-
-    Future.delayed(const Duration(milliseconds: 250), () {
-      if (!mounted) return;
-      final q = query.toLowerCase();
-      final fmt = NumberFormat('#,##0.00');
-      final remainingBudget = (2500.0 - monthExpenses).clamp(0.0, double.infinity);
-      final now = DateTime.now();
-      final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
-      final daysLeft = (daysInMonth - now.day + 1).clamp(1, 31);
-      final dailySafe = remainingBudget / daysLeft;
-      final String reply;
-      if (q.contains('dining') || q.contains('dinner') || q.contains('afford')) {
-        final projected = (surplus - 35).clamp(0.0, double.infinity);
-        reply =
-            'Based on your live ledger, you have **RM ${fmt.format(remainingBudget)}** remaining in your monthly budget. Dining out under **RM 35.00** keeps your projected net balance near **+RM ${fmt.format(projected)}**.';
-      } else if (q.contains('forecast') || q.contains('next month') || q.contains('budget')) {
-        reply =
-            'Your live trajectory shows a **${surplus >= 0 ? '+' : '-'}RM ${fmt.format(surplus.abs())}** net cash flow. Keeping daily spending near **RM ${fmt.format(dailySafe)}/day** over the remaining $daysLeft days preserves your monthly target.';
-      } else if (q.contains('goal') || q.contains('save') || q.contains('faster')) {
-        final targetName = primaryGoal != null ? '"${primaryGoal.goalName}"' : 'a new savings goal';
-        reply = primaryGoal != null
-            ? 'Your goal $targetName currently has **RM ${fmt.format(primaryGoal.currentSavedAmount)}** saved toward **RM ${fmt.format(primaryGoal.targetAmount)}**. Setting a monthly category cap helps route surplus directly toward completion.'
-            : 'You currently have **0 active savings goals**. Create a goal in **Budget & Goals** so FinWise can calculate your exact monthly target.';
-      } else if (q.contains('habit') || q.contains('purchase') || q.contains('spending')) {
-        reply = purchaseInsight ??
-            'Your recent spending activity looks balanced with **RM ${fmt.format(monthExpenses)}** logged this month.';
-      } else {
-        reply =
-            'Live snapshot: **RM ${fmt.format(monthExpenses)}** spent this month, **RM ${fmt.format(remainingBudget)}** budget remaining, and a safe daily pace of **RM ${fmt.format(dailySafe)}/day**.';
-      }
-
-      setState(() {
-        _isAnalyzing = false;
-        _aiResponse = reply;
-      });
-    });
+    final cleanQuery = query.trim();
+    if (cleanQuery.isEmpty) return;
+    _promptController.clear();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AiChatScreen(initialPrompt: cleanQuery),
+      ),
+    );
   }
 
   @override

@@ -2,21 +2,18 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/finwise_extensions_models.dart';
 import '../models/transaction_record.dart';
 import '../services/supabase_service.dart';
+import '../utils/api_http_client.dart';
 import '../utils/math_expression_parser.dart';
 
 /// Shared state manager syncing Trip Groups, Split/Payback Offsets, and
 /// Investing (Moomoo) holdings with the exact same Supabase tables as Web.
 class FinWiseExtensionsProvider extends ChangeNotifier {
-  static const String _configuredApiBase =
-      String.fromEnvironment('FINWISE_API_BASE_URL');
-  static const String _defaultApiBase = 'http://localhost:3456';
   static const double _defaultUsdMyr = 4.45;
   static const List<String> _months = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -47,13 +44,10 @@ class FinWiseExtensionsProvider extends ChangeNotifier {
   String get quoteSource => _quoteSource;
   bool get isSyncingQuotes => _isSyncingQuotes;
 
-  String get _apiBase {
-    final configured = _configuredApiBase.trim();
-    if (configured.isNotEmpty) {
-      return configured.replaceAll(RegExp(r'/+$'), '');
-    }
-    return _defaultApiBase;
-  }
+  String get _apiBase => SupabaseService.apiBaseUrl;
+
+  /// Exposed for tests verifying unified API base resolution.
+  String get apiBaseUrlForTesting => _apiBase;
 
   String _storageKey(String uid) =>
       'finwise_ext_v1_${uid.isEmpty ? 'guest' : uid.toLowerCase()}';
@@ -776,10 +770,11 @@ class FinWiseExtensionsProvider extends ChangeNotifier {
     _safeNotify();
     int updatedCount = 0;
 
+    final client = createApiHttpClient();
     try {
       final symbols = _holdings.map((h) => h.symbol).toSet().toList();
       final uri = Uri.parse('$_apiBase/api/investing-eod');
-      final res = await http
+      final res = await client
           .post(
             uri,
             headers: {'Content-Type': 'application/json'},
@@ -826,6 +821,7 @@ class FinWiseExtensionsProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('[FinWiseExtensions] Quote sync error: $e');
     } finally {
+      client.close();
       _isSyncingQuotes = false;
       _safeNotify();
     }

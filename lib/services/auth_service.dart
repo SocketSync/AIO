@@ -512,42 +512,56 @@ class AuthService extends ChangeNotifier {
     }
 
     // 2. If not in registry, attempt Supabase backend authentication
-    if (SupabaseService.isConfigured) {
-      final client = SupabaseService().client;
-      if (client != null) {
-        try {
-          final response = await client.auth
-              .signInWithPassword(
-                email: cleanEmail,
-                password: password,
-              )
-              .timeout(const Duration(seconds: 10));
-          if (response.user != null) {
-            _setUserFromSupabase(response.user!);
-            _isSessionInitialized = true;
-            _isLoading = false;
-            notifyListeners();
-            return _currentUser;
-          }
-        } on AuthException catch (e) {
-          debugPrint('[AuthService] Supabase AuthException: ${e.message}');
-          if (e.message.toLowerCase().contains('invalid login credentials') ||
-              e.message.toLowerCase().contains('invalid credentials')) {
-            _errorMessage = 'Incorrect password. Please try again.';
-            _isLoading = false;
-            notifyListeners();
-            throw Exception(_errorMessage);
-          } else if (e.message.toLowerCase().contains('confirm')) {
-            _errorMessage =
-                'Please confirm your email address or check your inbox.';
-            _isLoading = false;
-            notifyListeners();
-            throw Exception(_errorMessage);
-          }
-        } catch (e) {
-          debugPrint('[AuthService] Supabase signIn notice: $e');
-        }
+    if (!SupabaseService.isConfigured || SupabaseService().client == null) {
+      _errorMessage =
+          'Cloud login is unavailable right now (Supabase client not initialized). Please refresh and try again.';
+      _isLoading = false;
+      notifyListeners();
+      throw Exception(_errorMessage);
+    }
+
+    final client = SupabaseService().client!;
+    try {
+      final response = await client.auth
+          .signInWithPassword(
+            email: cleanEmail,
+            password: password,
+          )
+          .timeout(const Duration(seconds: 10));
+      if (response.user != null) {
+        _setUserFromSupabase(response.user!);
+        _isSessionInitialized = true;
+        _isLoading = false;
+        notifyListeners();
+        return _currentUser;
       }
+    } on AuthException catch (e) {
+      debugPrint('[AuthService] Supabase AuthException: ${e.message}');
+      if (e.message.toLowerCase().contains('invalid login credentials') ||
+          e.message.toLowerCase().contains('invalid credentials')) {
+        _errorMessage = 'Incorrect password. Please try again.';
+        _isLoading = false;
+        notifyListeners();
+        throw Exception(_errorMessage);
+      } else if (e.message.toLowerCase().contains('confirm')) {
+        _errorMessage =
+            'Please confirm your email address or check your inbox.';
+        _isLoading = false;
+        notifyListeners();
+        throw Exception(_errorMessage);
+      } else if (e.message.trim().isNotEmpty) {
+        _errorMessage = e.message.trim();
+        _isLoading = false;
+        notifyListeners();
+        throw Exception(_errorMessage);
+      }
+    } catch (e) {
+      debugPrint('[AuthService] Supabase signIn notice: $e');
+      _errorMessage =
+          'Unable to reach the login server. Please check your connection and try again.';
+      _isLoading = false;
+      notifyListeners();
+      throw Exception(_errorMessage);
     }
 
     _errorMessage = 'No account found with this email. Please register first.';
