@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../utils/api_http_client.dart';
 
 /// Singleton wrapper managing Supabase client initialization, runtime Web config
 /// bootstrap (`/api/config`), and unified backend API base URL resolution.
@@ -69,9 +69,10 @@ class SupabaseService {
   /// when compile-time `--dart-define` values were omitted.
   Future<void> _bootstrapRuntimeConfigFromWeb() async {
     if (!kIsWeb || isConfigured) return;
+    final client = createApiHttpClient();
     try {
       final uri = Uri.parse('$apiBaseUrl/api/config');
-      final response = await http.get(uri).timeout(const Duration(seconds: 5));
+      final response = await client.get(uri).timeout(const Duration(seconds: 5));
       if (response.statusCode != 200) return;
       final decoded = jsonDecode(response.body);
       if (decoded is Map<String, dynamic>) {
@@ -88,6 +89,8 @@ class SupabaseService {
       }
     } catch (e) {
       debugPrint('[SupabaseService] Runtime /api/config bootstrap skipped: $e');
+    } finally {
+      client.close();
     }
   }
 

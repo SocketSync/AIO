@@ -234,4 +234,65 @@ void main() {
     expect(parsed.first.lastClosePrice, 140.11);
     expect(parsed.where((h) => h.symbol == '1155.KL').length, 2);
   });
+
+  testWidgets('AiChatScreen builds exact backend context schema and AiMonthlySummaryCard renders structured narrative', (tester) async {
+    final now = DateTime.now();
+    final ctx = AiChatScreen.buildFinancialContext(
+      transactions: [
+        TransactionRecord(
+          id: 't1',
+          userId: 'u1',
+          title: 'Salary',
+          amount: 5000,
+          type: TransactionType.income,
+          categoryId: 'salary',
+          accountName: 'Maybank',
+          accountType: 'Bank',
+          date: now,
+        ),
+        TransactionRecord(
+          id: 't2',
+          userId: 'u1',
+          title: 'Lunch',
+          amount: 45,
+          type: TransactionType.expense,
+          categoryId: 'food_dining',
+          accountName: 'MAE',
+          accountType: 'E-Wallet',
+          date: now,
+        ),
+      ],
+      monthlyBudget: 2000,
+      nowOverride: now,
+    );
+
+    expect(ctx['availableBalance'], 4955.0);
+    expect(ctx['monthlyBudget'], 2000.0);
+    expect(ctx['spentThisMonth'], 45.0);
+    expect(ctx['remainingBudget'], 1955.0);
+    expect(ctx['categoryBreakdown'], isA<List>());
+    expect((ctx['categoryBreakdown'] as List).first['category'], 'Food & Dining');
+    expect((ctx['categoryBreakdown'] as List).first['amount'], 45.0);
+    expect(ctx['accountBalances'], isA<List>());
+
+    final narrative = MonthlySummaryNarrative.fromDynamic({
+      'headline': 'Healthy Month',
+      'summary': 'Spending stayed well below budget.',
+      'highlights': ['Top category: Food & Dining (RM 45.00)'],
+      'actionTip': 'Keep saving consistently.',
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AiMonthlySummaryCard(initialNarrative: narrative),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Healthy Month'), findsOneWidget);
+    expect(find.text('Spending stayed well below budget.'), findsOneWidget);
+    expect(find.text('Top category: Food & Dining (RM 45.00)'), findsOneWidget);
+    expect(find.textContaining('Keep saving consistently.'), findsOneWidget);
+  });
 }

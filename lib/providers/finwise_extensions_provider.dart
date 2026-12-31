@@ -2,13 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/finwise_extensions_models.dart';
 import '../models/transaction_record.dart';
 import '../services/supabase_service.dart';
+import '../utils/api_http_client.dart';
 import '../utils/math_expression_parser.dart';
 
 /// Shared state manager syncing Trip Groups, Split/Payback Offsets, and
@@ -770,10 +770,11 @@ class FinWiseExtensionsProvider extends ChangeNotifier {
     _safeNotify();
     int updatedCount = 0;
 
+    final client = createApiHttpClient();
     try {
       final symbols = _holdings.map((h) => h.symbol).toSet().toList();
       final uri = Uri.parse('$_apiBase/api/investing-eod');
-      final res = await http
+      final res = await client
           .post(
             uri,
             headers: {'Content-Type': 'application/json'},
@@ -820,6 +821,7 @@ class FinWiseExtensionsProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('[FinWiseExtensions] Quote sync error: $e');
     } finally {
+      client.close();
       _isSyncingQuotes = false;
       _safeNotify();
     }

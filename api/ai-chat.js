@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { reviewAiResponse } = require('./_ai-safety');
 const {
   isPlainObject,
@@ -5,6 +6,28 @@ const {
   enforceMethod,
   validateArrayField
 } = require('./_validation');
+
+const chatCache = new Map();
+const CHAT_CACHE_TTL_MS = 60 * 1000;
+const CHAT_CACHE_MAX = 100;
+
+function getChatCache(key) {
+  const hit = chatCache.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.ts > CHAT_CACHE_TTL_MS) {
+    chatCache.delete(key);
+    return null;
+  }
+  return hit.value;
+}
+
+function setChatCache(key, value) {
+  if (chatCache.size >= CHAT_CACHE_MAX) {
+    const oldest = chatCache.keys().next().value;
+    if (oldest !== undefined) chatCache.delete(oldest);
+  }
+  chatCache.set(key, { value, ts: Date.now() });
+}
 
 /**
  * FinWise Conversational Multilingual AI Advisor Endpoint (`POST /api/ai-chat`)
@@ -102,7 +125,7 @@ function buildSystemInstruction(ctx = {}, detectedLang = null) {
   const periodLabel = String(ctx.periodLabel || 'this month').slice(0, 32);
 
   const categories = Array.isArray(ctx.categoryBreakdown)
-    ? ctx.categoryBreakdown.slice(0, 8).map((c) => ({
+    ? ctx.categoryBreakdown.slice(0, 6).map((c) => ({
         category: String(c.category || 'Other').slice(0, 40),
         spent: Number(c.amount || 0),
         ...(c.cap ? { activeCap: Number(c.cap) } : {})
@@ -110,7 +133,7 @@ function buildSystemInstruction(ctx = {}, detectedLang = null) {
     : [];
 
   const goals = Array.isArray(ctx.savingsGoals)
-    ? ctx.savingsGoals.slice(0, 6).map((g) => ({
+    ? ctx.savingsGoals.slice(0, 4).map((g) => ({
         name: String(g.name || 'Savings Goal').slice(0, 50),
         saved: Number(g.saved || 0),
         target: Number(g.target || 0)
@@ -118,7 +141,7 @@ function buildSystemInstruction(ctx = {}, detectedLang = null) {
     : [];
 
   const recentTx = Array.isArray(ctx.recentTransactions)
-    ? ctx.recentTransactions.slice(0, 8).map((t) => ({
+    ? ctx.recentTransactions.slice(0, 5).map((t) => ({
         date: String(t.date || '').slice(0, 10),
         description: stripAccountTag(t.description || t.title || 'Transaction').slice(0, 60),
         category: String(t.category || 'General').slice(0, 32),
@@ -129,7 +152,7 @@ function buildSystemInstruction(ctx = {}, detectedLang = null) {
     : [];
 
   const accountBalances = Array.isArray(ctx.accountBalances)
-    ? ctx.accountBalances.slice(0, 8).map((a) => ({
+    ? ctx.accountBalances.slice(0, 6).map((a) => ({
         account: String(a.account || 'Cash').slice(0, 32),
         type: String(a.type || 'Cash').slice(0, 20),
         balance: Number(a.balance || 0)
@@ -155,45 +178,23 @@ function buildSystemInstruction(ctx = {}, detectedLang = null) {
     directive: 'Reply strictly in the exact language of the user\'s latest message.'
   };
 
-  return `HIGHEST-PRIORITY LANGUAGE REQUIREMENT:
-- Target language for THIS reply: ${langInfo.name}.
-- ${langInfo.directive}
-- ALWAYS match the exact language of the user's LATEST message—even if the financial JSON below, category names, system rules, or earlier turns in the conversation are in English or another language.
-- If the user switches languages mid-conversation (English, Simplified Chinese, Traditional Chinese, Bahasa Melayu, Korean 한국어, German Deutsch, Thai ไทย), switch IMMEDIATELY on that turn.
-- If the user code-switches (e.g., "如果我吃 Alsafa 会超出 budget 吗"), reply naturally in their main language while keeping common terms like "budget", merchant names, and "${curr} X.XX".
-- NEVER ask the user to switch to English.
-
-You are FinWise AI Assistant, a warm, sharp, concise personal finance copilot tailored for users in Malaysia (MYT timezone, default currency ${curr}).
-
-DATA REFERENCE (English-keyed JSON for internal reasoning only — translate explanations into ${langInfo.name}):
-<FINANCIAL_CONTEXT_JSON>
+  return `You are FinWise AI, a concise personal finance copilot for Malaysia (MYT, ${curr}).
+LANGUAGE: Reply strictly in ${langInfo.name}. ${langInfo.directive} Match code-switching naturally; never ask to switch to English.
+LIVE DATA (use ONLY these real numbers, never invent balances/goals/bills):
 ${JSON.stringify(liveSnapshot)}
-</FINANCIAL_CONTEXT_JSON>
-
-STRICT REASONING & FORMATTING RULES:
-1. LIVE DATA ACCURACY:
-   - Use ONLY the exact real numbers from <FINANCIAL_CONTEXT_JSON>. NEVER invent fake balances, fake goals, or fake bills.
-   - If activeSavingsGoals is empty, acknowledge they have 0 active savings goals yet rather than fabricating progress.
-2. SPECIFIC SCENARIO & PRE-SPEND REASONING:
-   - When the user asks about eating at a specific restaurant/cafe or buying an item without giving a price (e.g., Al Safa / Alsafa, mamak, Zus Coffee, Grab, Uniqlo, cinema), provide a realistic estimated Malaysian price range clearly labeled as an estimate IN ${langInfo.name} (e.g., ~${curr} 12.00–${curr} 25.00).
-   - Calculate the exact impact against their ACTUAL remainingMonthlyBudget, availableBalance, and relevant category spend / activeCap.
-   - Give a direct verdict (Safe / Watch cap / Tight — written in ${langInfo.name}) plus one brief, practical suggestion.
-3. STYLE & CURRENCY FORMATTING:
-   - ALWAYS format every currency value consistently with two decimal places as "${curr} X.XX" (e.g., ${curr} 15.00, ${curr} 123.00, ${curr} 9,877.00).
-   - Keep responses concise, conversational, and scannable (short paragraphs or 2–4 crisp bullet points).
-   - Use **bold** sparingly for key figures or verdicts. Never output robotic template headers, XML tags, or raw JSON/metadata tags.
-   - Reference follow-up context naturally from earlier turns while strictly using ${langInfo.name} for this reply.
-
-REMINDER: Your ENTIRE response MUST be written in ${langInfo.name}.`;
+RULES:
+- If activeSavingsGoals is empty, say 0 active goals.
+- For restaurants/items without a price, give a realistic MYR estimate labeled as an estimate, check impact vs remainingMonthlyBudget & availableBalance, and give a short verdict (Safe/Watch cap/Tight) + 1 tip.
+- Format money as "${curr} X.XX". Stay crisp (2-4 short bullets or 1-2 short paragraphs). No raw JSON/XML.`;
 }
 
 function normalizeMessages(rawMessages) {
   if (!Array.isArray(rawMessages)) return [];
   const cleaned = [];
-  // Cap history to last 5 turns (10 messages) to keep token consumption lean
-  for (const m of rawMessages.slice(-10)) {
+  // Cap history to last 3 turns (6 messages) × 600 chars to keep token consumption lean
+  for (const m of rawMessages.slice(-6)) {
     if (!m || typeof m.text !== 'string') continue;
-    const text = stripAccountTag(m.text).slice(0, 1500);
+    const text = stripAccountTag(m.text).slice(0, 600);
     if (!text) continue;
     const role = m.role === 'model' || m.role === 'assistant' ? 'model' : 'user';
     cleaned.push({ role, text });
@@ -220,8 +221,8 @@ async function callGeminiModel({ modelName, geminiKey, systemInstruction, gemini
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
 
   const generationConfig = {
-    temperature: 0.55,
-    maxOutputTokens: 500
+    temperature: 0.5,
+    maxOutputTokens: 320
   };
   // Minimize thinking tokens on Gemini 3.x / Flash-Lite and disable on 2.5 for instant chat latency
   const lowerModel = String(modelName || '').toLowerCase();
@@ -345,6 +346,15 @@ module.exports = async (req, res) => {
     const latestUserTurn = [...history].reverse().find((m) => m.role === 'user') || history[history.length - 1];
     const detectedLang = detectLatestUserLanguage(latestUserTurn ? latestUserTurn.text : '');
     const systemInstruction = buildSystemInstruction(financialContext, detectedLang);
+    const cacheKey = crypto
+      .createHash('sha256')
+      .update(JSON.stringify({ history, sys: systemInstruction }))
+      .digest('hex');
+    const cachedReply = getChatCache(cacheKey);
+    if (cachedReply) {
+      return res.status(200).json({ ...cachedReply, cached: true });
+    }
+
     const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
     const hasGeminiKey = geminiKey && !geminiKey.includes('your-gemini') && geminiKey.length > 20;
     const openaiKey = (process.env.OPENAI_API_KEY || '').trim();
@@ -363,10 +373,9 @@ module.exports = async (req, res) => {
 
     if (hasGeminiKey) {
       const geminiModels = [
-        'gemini-3.5-flash-lite',
-        'gemini-3-flash-preview',
-        'gemini-flash-lite-latest',
         'gemini-2.5-flash-lite',
+        'gemini-flash-lite-latest',
+        'gemini-3-flash-preview',
         'gemini-2.5-flash'
       ];
 
@@ -389,7 +398,7 @@ module.exports = async (req, res) => {
 
         if (result.ok) {
           const safetyReview = reviewAiResponse(result.reply, { context: financialContext });
-          return res.status(200).json({
+          const responsePayload = {
             success: true,
             engine: result.model.includes('flash-lite') ? 'Gemini Flash-Lite' : 'Powered by Gemini',
             model: result.model,
@@ -401,7 +410,9 @@ module.exports = async (req, res) => {
               flags: safetyReview.flags,
               disclaimer: safetyReview.disclaimer
             }
-          });
+          };
+          setChatCache(cacheKey, responsePayload);
+          return res.status(200).json(responsePayload);
         }
 
         attempts.push({
@@ -472,8 +483,8 @@ module.exports = async (req, res) => {
           body: JSON.stringify({
             model: 'gpt-4o-mini',
             messages: openAiMessages,
-            temperature: 0.55,
-            max_tokens: 500
+            temperature: 0.5,
+            max_tokens: 320
           })
         });
         if (openAiRes.ok) {

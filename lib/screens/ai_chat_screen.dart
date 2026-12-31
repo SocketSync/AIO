@@ -1,14 +1,17 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/category_item.dart';
+import '../models/savings_goal.dart';
+import '../models/transaction_record.dart';
 import '../providers/finwise_extensions_provider.dart';
+import '../providers/profile_provider.dart';
 import '../providers/savings_goal_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/api_http_client.dart';
 import '../widgets/responsive_page_container.dart';
 
 class _ChatMessage {
@@ -26,11 +29,142 @@ class _ChatMessage {
 }
 
 /// Ask FinWise multilingual conversational AI advisor backed by `/api/ai-chat`
-/// with live ledger context and deterministic offline fallback.
+/// with live ledger context matching the exact server schema and lean token usage.
 class AiChatScreen extends StatefulWidget {
   final String? initialPrompt;
 
   const AiChatScreen({super.key, this.initialPrompt});
+
+  /// Builds the exact `financialContext` payload expected by `api/ai-chat.js`.
+  static Map<String, dynamic> buildFinancialContext({
+    required List<TransactionRecord> transactions,
+    List<SavingsGoal> goals = const [],
+    FinWiseExtensionsProvider? extProvider,
+    double monthlyBudget = 2500.0,
+    DateTime? nowOverride,
+  }) {
+    final now = nowOverride ?? DateTime.now();
+    final monthTxs = transactions
+        .where((t) => t.date.year == now.year && t.date.month == now.month)
+        .toList();
+
+    double allTimeIncome = 0;
+    double allTimeExpenses = 0;
+    final accountBalancesMap = <String, Map<String, dynamic>>{};
+
+    for (final tx in transactions) {
+      final effective = (tx.isExpense && extProvider != null)
+          ? extProvider.effectiveExpenseAmount(tx)
+          : tx.amount;
+      if (tx.isIncome) {
+        allTimeIncome += tx.amount;
+      } else {
+        allTimeExpenses += effective;
+      }
+      final accName = (tx.accountName ?? '').trim().isNotEmpty
+          ? tx.accountName!.trim()
+          : 'Cash';
+      final accType = (tx.accountType ?? '').trim().isNotEmpty
+          ? tx.accountType!.trim()
+          : 'Cash';
+      final entry = accountBalancesMap.putIfAbsent(
+        accName,
+        () => <String, dynamic>{
+          'account': accName,
+          'type': accType,
+          'balance': 0.0,
+        },
+      );
+      entry['balance'] = (entry['balance'] as double) +
+          (tx.isIncome ? tx.amount : -effective);
+    }
+
+    double spentThisMonth = 0;
+    final categoryMap = <String, double>{};
+    for (final tx in monthTxs) {
+      if (!tx.isExpense) continue;
+      final effective = extProvider != null
+          ? extProvider.effectiveExpenseAmount(tx)
+          : tx.amount;
+      spentThisMonth += effective;
+      final catName = CategoryItem.getById(tx.categoryId).name;
+      categoryMap[catName] = (categoryMap[catName] ?? 0) + effective;
+    }
+
+    final sortedCategories = categoryMap.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final categoryBreakdown = sortedCategories
+        .take(6)
+        .map(
+          (e) => <String, dynamic>{
+            'category': e.key,
+            'amount': double.parse(e.value.toStringAsFixed(2)),
+          },
+        )
+        .toList();
+
+    final accountBalances = accountBalancesMap.values
+        .map(
+          (a) => <String, dynamic>{
+            'account': a['account'],
+            'type': a['type'],
+            'balance': double.parse((a['balance'] as double).toStringAsFixed(2)),
+          },
+        )
+        .take(6)
+        .toList();
+
+    final savingsGoals = goals
+        .take(4)
+        .map(
+          (g) => <String, dynamic>{
+            'name': g.goalName,
+            'saved': double.parse(g.currentSavedAmount.toStringAsFixed(2)),
+            'target': double.parse(g.targetAmount.toStringAsFixed(2)),
+          },
+        )
+        .toList();
+
+    final sortedRecent = List<TransactionRecord>.from(transactions)
+      ..sort((a, b) => b.date.compareTo(a.date));
+    final recentTransactions = sortedRecent
+        .take(5)
+        .map(
+          (t) => <String, dynamic>{
+            'date': DateFormat('yyyy-MM-dd').format(t.date),
+            'description': t.title,
+            'category': CategoryItem.getById(t.categoryId).name,
+            'account': (t.accountName ?? '').trim().isNotEmpty
+                ? t.accountName!.trim()
+                : 'Cash',
+            'amount': double.parse(
+              ((t.isExpense && extProvider != null)
+                      ? extProvider.effectiveExpenseAmount(t)
+                      : t.amount)
+                  .toStringAsFixed(2),
+            ),
+            'type': t.isIncome ? 'income' : 'expense',
+          },
+        )
+        .toList();
+
+    final availableBalance = allTimeIncome - allTimeExpenses;
+    final remainingBudget = monthlyBudget - spentThisMonth;
+
+    return <String, dynamic>{
+      'currency': 'RM',
+      'currentDateMYT': DateFormat('yyyy-MM-dd').format(now),
+      'periodLabel': DateFormat('MMM yyyy').format(now),
+      'availableBalance': double.parse(availableBalance.toStringAsFixed(2)),
+      'monthlyBudget': double.parse(monthlyBudget.toStringAsFixed(2)),
+      'spentThisMonth': double.parse(spentThisMonth.toStringAsFixed(2)),
+      'remainingBudget': double.parse(remainingBudget.toStringAsFixed(2)),
+      'categoryBreakdown': categoryBreakdown,
+      'accountBalances': accountBalances,
+      'savingsGoals': savingsGoals,
+      'recentTransactions': recentTransactions,
+    };
+  }
 
   @override
   State<AiChatScreen> createState() => _AiChatScreenState();
@@ -41,6 +175,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
   final ScrollController _scrollController = ScrollController();
   final List<_ChatMessage> _messages = [];
   bool _isSending = false;
+
+  static const String _greetingText =
+      'Hi! I am Ask FinWise. Ask me about your spending, budget, trips, savings goals, or affordability in English, 中文, or Bahasa Melayu.';
 
   static const List<String> _quickPrompts = [
     'How much can I spend today?',
@@ -57,8 +194,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       _ChatMessage(
         role: 'assistant',
         engine: 'FinWise AI',
-        text:
-            'Hi! I am Ask FinWise. Ask me about your spending, budget, trips, savings goals, or affordability in English, 中文, or Bahasa Melayu.',
+        text: _greetingText,
         timestamp: DateTime.now(),
       ),
     );
@@ -100,92 +236,55 @@ class _AiChatScreenState extends State<AiChatScreen> {
     final txProvider = _maybeRead<TransactionProvider>();
     final goalProvider = _maybeRead<SavingsGoalProvider>();
     final extProvider = _maybeRead<FinWiseExtensionsProvider>();
+    final profileProvider = _maybeRead<ProfileProvider>();
 
-    final txs = txProvider?.transactions ?? const [];
-    final now = DateTime.now();
-    final monthTxs = txs.where((t) => t.date.year == now.year && t.date.month == now.month).toList();
-    double income = 0;
-    double expenses = 0;
-    final categoryTotals = <String, double>{};
-    for (final tx in monthTxs) {
-      final effective = (tx.isExpense && extProvider != null)
-          ? extProvider.effectiveExpenseAmount(tx)
-          : tx.amount;
-      if (tx.isIncome) {
-        income += tx.amount;
-      } else {
-        expenses += effective;
-        final catName = CategoryItem.getById(tx.categoryId).name;
-        categoryTotals[catName] = (categoryTotals[catName] ?? 0) + effective;
-      }
-    }
+    final budgetVal = profileProvider?.monthlyBudget;
+    final monthlyBudget = (budgetVal != null && budgetVal > 0) ? budgetVal : 2500.0;
 
-    final goals = (goalProvider?.goals ?? const []).map((g) {
-      return {
-        'name': g.goalName,
-        'saved': g.currentSavedAmount,
-        'target': g.targetAmount,
-        'completionPercent': g.completionPercentage,
-      };
-    }).toList();
-
-    final trips = (extProvider?.trips ?? const []).map((tr) {
-      final stats = extProvider!.computeTripStats(tr.id, txs);
-      return {
-        'name': tr.name,
-        'totalSpent': stats.total,
-        'budget': tr.budget,
-      };
-    }).toList();
-
-    return {
-      'currency': 'RM',
-      'month': DateFormat('yyyy-MM').format(now),
-      'totalIncome': double.parse(income.toStringAsFixed(2)),
-      'totalExpenses': double.parse(expenses.toStringAsFixed(2)),
-      'netBalance': double.parse((income - expenses).toStringAsFixed(2)),
-      'categoryBreakdown': categoryTotals,
-      'savingsGoals': goals,
-      'tripGroups': trips,
-      'recentTransactions': monthTxs.take(15).map((t) {
-        return {
-          'title': t.title,
-          'amount': (t.isExpense && extProvider != null)
-              ? extProvider.effectiveExpenseAmount(t)
-              : t.amount,
-          'type': t.isIncome ? 'income' : 'expense',
-          'category': CategoryItem.getById(t.categoryId).name,
-          'date': DateFormat('yyyy-MM-dd').format(t.date),
-        };
-      }).toList(),
-    };
+    return AiChatScreen.buildFinancialContext(
+      transactions: txProvider?.transactions ?? const [],
+      goals: goalProvider?.goals ?? const [],
+      extProvider: extProvider,
+      monthlyBudget: monthlyBudget,
+    );
   }
 
-  String _buildOfflineFallback(String userText, Map<String, dynamic> ctx) {
+  String _buildOfflineFallback(String userText, Map<String, dynamic> ctx, {String? reason}) {
     final lower = userText.toLowerCase();
-    final income = (ctx['totalIncome'] as num?)?.toDouble() ?? 0.0;
-    final expenses = (ctx['totalExpenses'] as num?)?.toDouble() ?? 0.0;
-    final balance = income - expenses;
-    final breakdown = (ctx['categoryBreakdown'] as Map<String, double>?) ?? const {};
+    final balance = (ctx['availableBalance'] as num?)?.toDouble() ?? 0.0;
+    final spent = (ctx['spentThisMonth'] as num?)?.toDouble() ?? 0.0;
+    final remaining = (ctx['remainingBudget'] as num?)?.toDouble() ?? 0.0;
+    final cats = (ctx['categoryBreakdown'] as List?) ?? const [];
     String topCat = 'None yet';
     double topAmt = 0;
-    breakdown.forEach((k, v) {
-      if (v > topAmt) {
-        topAmt = v;
-        topCat = k;
-      }
-    });
+    if (cats.isNotEmpty && cats.first is Map) {
+      topCat = (cats.first['category'] ?? 'None yet').toString();
+      topAmt = (cats.first['amount'] as num?)?.toDouble() ?? 0.0;
+    }
     final fmt = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
     final isChinese = RegExp(r'[\u4E00-\u9FFF]').hasMatch(userText);
     final isMalay = RegExp(r'\b(saya|boleh|berapa|baki|bajet|belanja|bulan)\b').hasMatch(lower);
+    final prefix = (reason != null && reason.isNotEmpty) ? '$reason\n\n' : '';
 
     if (isChinese) {
-      return '（离线估算）本月收入 ${fmt.format(income)}，净支出 ${fmt.format(expenses)}，当前结余 ${fmt.format(balance)}。最大支出分类是「$topCat」（${fmt.format(topAmt)}）。连接线上 API 后可获得完整 Gemini 对话建议。';
+      return '$prefix（离线估算）本月已支出 ${fmt.format(spent)}，剩余预算 ${fmt.format(remaining)}，账户净余额 ${fmt.format(balance)}。最大支出分类：「$topCat」（${fmt.format(topAmt)}）。';
     }
     if (isMalay) {
-      return '(Mod luar talian) Pendapatan bulan ini ${fmt.format(income)}, perbelanjaan bersih ${fmt.format(expenses)}, baki ${fmt.format(balance)}. Kategori tertinggi ialah "$topCat" (${fmt.format(topAmt)}).';
+      return '$prefix(Mod luar talian) Belanja bulan ini ${fmt.format(spent)}, baki bajet ${fmt.format(remaining)}, baki akaun ${fmt.format(balance)}. Kategori tertinggi: "$topCat" (${fmt.format(topAmt)}).';
     }
-    return '(Offline Advisor) This month: Income ${fmt.format(income)}, Net Expenses ${fmt.format(expenses)}, Net Balance ${fmt.format(balance)}. Top spending category: $topCat (${fmt.format(topAmt)}). Connect to the FinWise API for live Gemini advice.';
+    return '$prefix(Offline Advisor) This month spent ${fmt.format(spent)}, remaining budget ${fmt.format(remaining)}, available balance ${fmt.format(balance)}. Top category: $topCat (${fmt.format(topAmt)}).';
+  }
+
+  List<Map<String, String>> _buildOutgoingHistory() {
+    final trimmed = _messages
+        .where((m) => m.text != _greetingText && m.text != 'Chat cleared! How can I help with your budget or expenses today?')
+        .map((m) => {'role': m.role, 'text': m.text})
+        .toList();
+    final sliced = trimmed.length > 6 ? trimmed.sublist(trimmed.length - 6) : trimmed;
+    while (sliced.isNotEmpty && sliced.first['role'] != 'user') {
+      sliced.removeAt(0);
+    }
+    return sliced;
   }
 
   Future<void> _sendMessage([String? overrideText]) async {
@@ -202,16 +301,14 @@ class _AiChatScreenState extends State<AiChatScreen> {
     _scrollToBottom();
 
     final ctx = _buildFinancialContext();
-    final payloadMessages = _messages
-        .where((m) => m.role == 'user' || m.role == 'assistant')
-        .map((m) => {'role': m.role, 'text': m.text})
-        .toList();
+    final payloadMessages = _buildOutgoingHistory();
+    final client = createApiHttpClient();
 
     String replyText;
     String engineLabel;
     try {
       final uri = Uri.parse('${SupabaseService.apiBaseUrl}/api/ai-chat');
-      final response = await http
+      final response = await client
           .post(
             uri,
             headers: const {'Content-Type': 'application/json'},
@@ -223,20 +320,33 @@ class _AiChatScreenState extends State<AiChatScreen> {
           .timeout(const Duration(seconds: 22));
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
-        if (decoded is Map && decoded['success'] == true && (decoded['reply'] ?? '').toString().trim().isNotEmpty) {
+        if (decoded is Map &&
+            decoded['success'] == true &&
+            (decoded['reply'] ?? '').toString().trim().isNotEmpty) {
           replyText = decoded['reply'].toString().trim();
-          engineLabel = (decoded['engine'] ?? 'Gemini AI').toString();
+          engineLabel = (decoded['cached'] == true)
+              ? '${decoded['engine'] ?? 'Gemini AI'} · Cached'
+              : (decoded['engine'] ?? 'Gemini AI').toString();
         } else {
           replyText = _buildOfflineFallback(text, ctx);
           engineLabel = 'Offline Advisor';
         }
       } else {
-        replyText = _buildOfflineFallback(text, ctx);
-        engineLabel = 'Offline Advisor';
+        String? serverMsg;
+        try {
+          final errJson = jsonDecode(response.body);
+          if (errJson is Map && (errJson['message'] ?? '').toString().trim().isNotEmpty) {
+            serverMsg = errJson['message'].toString().trim();
+          }
+        } catch (_) {}
+        replyText = _buildOfflineFallback(text, ctx, reason: serverMsg);
+        engineLabel = response.statusCode == 429 ? 'Rate Limited · Fallback' : 'Offline Advisor';
       }
     } catch (_) {
       replyText = _buildOfflineFallback(text, ctx);
       engineLabel = 'Offline Advisor';
+    } finally {
+      client.close();
     }
 
     if (!mounted) return;

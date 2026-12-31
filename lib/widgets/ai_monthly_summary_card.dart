@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/category_item.dart';
@@ -9,13 +8,56 @@ import '../providers/finwise_extensions_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/api_http_client.dart';
+
+/// Parsed structured narrative returned by `/api/ai-monthly-summary`.
+class MonthlySummaryNarrative {
+  final String headline;
+  final String summary;
+  final List<String> highlights;
+  final String actionTip;
+
+  const MonthlySummaryNarrative({
+    required this.headline,
+    required this.summary,
+    this.highlights = const [],
+    this.actionTip = '',
+  });
+
+  factory MonthlySummaryNarrative.fromDynamic(dynamic raw) {
+    if (raw is Map) {
+      final rawHighlights = raw['highlights'];
+      final highlights = rawHighlights is List
+          ? rawHighlights
+              .map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty)
+              .toList()
+          : const <String>[];
+      return MonthlySummaryNarrative(
+        headline: (raw['headline'] ?? 'Monthly Financial Summary').toString().trim(),
+        summary: (raw['summary'] ?? '').toString().trim(),
+        highlights: highlights,
+        actionTip: (raw['actionTip'] ?? '').toString().trim(),
+      );
+    }
+    return MonthlySummaryNarrative(
+      headline: 'Monthly Financial Summary',
+      summary: (raw ?? '').toString().trim(),
+    );
+  }
+}
 
 /// Executive AI monthly financial summary card wired to `/api/ai-monthly-summary`
-/// with a deterministic offline summary fallback.
+/// with structured narrative rendering and deterministic offline fallback.
 class AiMonthlySummaryCard extends StatefulWidget {
   final double monthlyBudget;
+  final MonthlySummaryNarrative? initialNarrative;
 
-  const AiMonthlySummaryCard({super.key, this.monthlyBudget = 2500.0});
+  const AiMonthlySummaryCard({
+    super.key,
+    this.monthlyBudget = 2500.0,
+    this.initialNarrative,
+  });
 
   @override
   State<AiMonthlySummaryCard> createState() => _AiMonthlySummaryCardState();
@@ -24,8 +66,14 @@ class AiMonthlySummaryCard extends StatefulWidget {
 class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
   DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
   bool _isLoading = false;
-  String? _narrative;
+  MonthlySummaryNarrative? _narrative;
   String? _engineBadge;
+
+  @override
+  void initState() {
+    super.initState();
+    _narrative = widget.initialNarrative;
+  }
 
   T? _maybeWatch<T>() {
     try {
@@ -44,7 +92,7 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
         .toList();
   }
 
-  String _buildLocalNarrative(
+  MonthlySummaryNarrative _buildLocalNarrative(
     double income,
     double expenses,
     String topCategory,
@@ -54,16 +102,30 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
     final fmt = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
     final label = DateFormat('MMMM yyyy').format(_selectedMonth);
     if (txCount == 0) {
-      return 'No transactions recorded for $label yet. Add an expense or income to generate insights.';
+      return MonthlySummaryNarrative(
+        headline: 'No Activity in $label',
+        summary: 'No transactions recorded for $label yet. Add an expense or income to generate insights.',
+      );
     }
     final net = income - expenses;
     final status = net >= 0
         ? 'positive surplus of ${fmt.format(net)}'
         : 'deficit of ${fmt.format(net.abs())}';
-    final budgetNote = expenses > widget.monthlyBudget
-        ? 'Expenses exceeded your ${fmt.format(widget.monthlyBudget)} monthly budget.'
-        : 'Expenses stayed within your ${fmt.format(widget.monthlyBudget)} monthly budget.';
-    return 'In $label ($txCount transactions), you earned ${fmt.format(income)} and spent ${fmt.format(expenses)}, ending with a $status. Your largest expense category was $topCategory (${fmt.format(topCategoryAmt)}). $budgetNote';
+    final withinBudget = expenses <= widget.monthlyBudget;
+    return MonthlySummaryNarrative(
+      headline: withinBudget ? '$label On Track' : '$label Over Budget',
+      summary:
+          'In $label ($txCount transactions), you earned ${fmt.format(income)} and spent ${fmt.format(expenses)}, ending with a $status.',
+      highlights: [
+        'Top expense category: $topCategory (${fmt.format(topCategoryAmt)})',
+        withinBudget
+            ? 'Within ${fmt.format(widget.monthlyBudget)} monthly budget'
+            : 'Exceeded ${fmt.format(widget.monthlyBudget)} monthly budget',
+      ],
+      actionTip: withinBudget
+          ? 'Consider moving part of your surplus toward an active savings goal.'
+          : 'Trim discretionary spend in $topCategory to get back within budget.',
+    );
   }
 
   Future<void> _generateSummary({bool forceRefresh = false}) async {
@@ -115,11 +177,12 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
     }
 
     setState(() => _isLoading = true);
-    String narrative;
+    final client = createApiHttpClient();
+    MonthlySummaryNarrative narrative;
     String badge;
     try {
       final uri = Uri.parse('${SupabaseService.apiBaseUrl}/api/ai-monthly-summary');
-      final response = await http
+      final response = await client
           .post(
             uri,
             headers: const {'Content-Type': 'application/json'},
@@ -134,11 +197,11 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
           .timeout(const Duration(seconds: 20));
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
-        if (decoded is Map && decoded['success'] == true && (decoded['narrative'] ?? '').toString().trim().isNotEmpty) {
-          narrative = decoded['narrative'].toString().trim();
+        if (decoded is Map && decoded['success'] == true && decoded['narrative'] != null) {
+          narrative = MonthlySummaryNarrative.fromDynamic(decoded['narrative']);
           final source = (decoded['source'] ?? '').toString();
           badge = source == 'gemini'
-              ? (decoded['engine'] ?? 'Gemini AI').toString()
+              ? (decoded['engine'] ?? 'Gemini Flash-Lite').toString()
               : 'Smart Summary';
         } else {
           narrative = _buildLocalNarrative(income, expenses, topCat, topAmt, monthTxs.length);
@@ -151,6 +214,8 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
     } catch (_) {
       narrative = _buildLocalNarrative(income, expenses, topCat, topAmt, monthTxs.length);
       badge = 'Offline Summary';
+    } finally {
+      client.close();
     }
 
     if (!mounted) return;
@@ -266,13 +331,66 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
                       ),
                     ),
                   Text(
-                    _narrative!,
+                    _narrative!.headline,
                     style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.45,
-                      color: isDark ? const Color(0xFFE2E8F0) : AppColors.onSurface,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: isDark ? const Color(0xFFF8FAFC) : AppColors.onSurface,
                     ),
                   ),
+                  if (_narrative!.summary.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      _narrative!.summary,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.45,
+                        color: isDark ? const Color(0xFFE2E8F0) : AppColors.onSurface,
+                      ),
+                    ),
+                  ],
+                  if (_narrative!.highlights.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    ..._narrative!.highlights.map(
+                      (h) => Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('• ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                            Expanded(
+                              child: Text(
+                                h,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isDark ? const Color(0xFFCBD5E1) : AppColors.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (_narrative!.actionTip.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: AppColors.secondary.withValues(alpha: isDark ? 0.18 : 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        'Tip: ${_narrative!.actionTip}',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? AppColors.secondaryFixed : AppColors.secondary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
