@@ -132,8 +132,8 @@ class AppUpdateFeed {
 /// Fetches and caches FinWise Beta release notes & update status from `/api/version`
 /// so both Web and Mobile App users read identical update notes in Notifications.
 class AppUpdateService {
-  static const String currentVersion = 'Beta 1.0.2';
-  static const int currentBuildNumber = 3;
+  static const String currentVersion = 'Beta 1.0.3';
+  static const int currentBuildNumber = 4;
   static const String currentChannel = 'beta';
   static const String defaultDownloadPage =
       'https://github.com/SocketSync/AIO/actions/workflows/build-mobile-packages.yml';
@@ -148,18 +148,18 @@ class AppUpdateService {
     ipaDownloadPage: defaultDownloadPage,
     updates: [
       AppUpdateEntry(
-        id: 'release_beta_1_0_2',
-        version: 'Beta 1.0.2',
-        buildNumber: 3,
+        id: 'release_beta_1_0_3',
+        version: 'Beta 1.0.3',
+        buildNumber: 4,
         date: '2026-12-31',
-        title: 'FinWise Beta 1.0.2',
+        title: 'FinWise Beta 1.0.3',
         summary:
-            'Wallets & Assets breakdown, editable monthly budget, live AI assistant, and general security & stability improvements.',
+            'Wallets & Assets breakdown, editable monthly budget, live AI assistant, and enhanced database & privacy protections.',
         highlights: [
           'Interactive Wallets & Assets breakdown by bank/e-wallet with separate Investing balance',
           'Editable Monthly Budget synced across Budget, Profile, AI & Alerts',
-          'Live camera receipt scanner & Ask FinWise AI assistant',
-          'General security, session reliability, and performance improvements',
+          'Improved real-time sync efficiency and local privacy cleanup on sign-out',
+          'General database, session reliability, and security improvements',
         ],
       ),
     ],

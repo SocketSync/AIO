@@ -58,17 +58,29 @@ class RealtimeSyncService {
 
     try {
       final channel = client.channel('finwise_sync_$trimmed');
+      final userFilter = PostgresChangeFilter(
+        type: PostgresChangeFilterType.eq,
+        column: 'user_id',
+        value: trimmed,
+      );
+      final profileFilter = PostgresChangeFilter(
+        type: PostgresChangeFilterType.eq,
+        column: 'id',
+        value: trimmed,
+      );
 
       channel.onPostgresChanges(
         event: PostgresChangeEvent.all,
         schema: 'public',
         table: 'transactions',
+        filter: userFilter,
         callback: (_) => schedule(_txDebounce, (t) => _txDebounce = t, onTransactionsChanged),
       );
       channel.onPostgresChanges(
         event: PostgresChangeEvent.all,
         schema: 'public',
         table: 'savings_goals',
+        filter: userFilter,
         callback: (_) => schedule(_goalsDebounce, (t) => _goalsDebounce = t, onGoalsChanged),
       );
       for (final extTable in const [
@@ -81,6 +93,7 @@ class RealtimeSyncService {
           event: PostgresChangeEvent.all,
           schema: 'public',
           table: extTable,
+          filter: userFilter,
           callback: (_) => schedule(_extDebounce, (t) => _extDebounce = t, onExtensionsChanged),
         );
       }
@@ -89,6 +102,7 @@ class RealtimeSyncService {
           event: PostgresChangeEvent.all,
           schema: 'public',
           table: 'profiles',
+          filter: profileFilter,
           callback: (_) => schedule(
             _profileDebounce,
             (t) => _profileDebounce = t,

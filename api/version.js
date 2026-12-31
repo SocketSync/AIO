@@ -1,27 +1,27 @@
 const { enforceMethod } = require('./_validation');
 
 const APP_RELEASE_INFO = {
-  appVersion: 'Beta 1.0.2',
-  buildNumber: 3,
-  minSupportedVersion: 'Beta 1.0.2',
-  minSupportedBuildNumber: 3,
+  appVersion: 'Beta 1.0.3',
+  buildNumber: 4,
+  minSupportedVersion: 'Beta 1.0.3',
+  minSupportedBuildNumber: 4,
   channel: 'beta',
   ipaDownloadPage:
     'https://github.com/SocketSync/AIO/actions/workflows/build-mobile-packages.yml',
   updates: [
     {
-      id: 'release_beta_1_0_2',
-      version: 'Beta 1.0.2',
-      buildNumber: 3,
+      id: 'release_beta_1_0_3',
+      version: 'Beta 1.0.3',
+      buildNumber: 4,
       date: '2026-12-31',
-      title: 'FinWise Beta 1.0.2',
+      title: 'FinWise Beta 1.0.3',
       summary:
-        'Wallets & Assets breakdown, editable monthly budget, live AI assistant, and general security & stability improvements.',
+        'Wallets & Assets breakdown, editable monthly budget, live AI assistant, and enhanced database & privacy protections.',
       highlights: [
         'Interactive Wallets & Assets breakdown by bank/e-wallet with separate Investing balance',
         'Editable Monthly Budget synced across Budget, Profile, AI & Alerts',
-        'Live camera receipt scanner & Ask FinWise AI assistant',
-        'General security, session reliability, and performance improvements',
+        'Improved real-time sync efficiency and local privacy cleanup on sign-out',
+        'General database, session reliability, and security improvements',
       ],
     },
   ],

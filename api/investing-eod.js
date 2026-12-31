@@ -1,7 +1,7 @@
 const {
   enforceMethod,
   enforceBodySize,
-  enforceRateLimit,
+  enforceVerifiedRateLimit,
   constantTimeEquals
 } = require('./_validation');
 const { createSlidingWindowLimiter } = require('./lib/abuse-guard');
@@ -449,11 +449,11 @@ async function handler(req, res) {
       return;
     }
   } else {
-    if (!enforceRateLimit(req, res, {
+    if (!(await enforceVerifiedRateLimit(req, res, {
       authLimiter: investingAuthLimiter,
       anonLimiter: investingAnonLimiter,
       endpointName: 'investing-eod',
-    })) return;
+    }))) return;
   }
   const force = isCron || String((req.query && req.query.force) || (req.body && req.body.force) || '') === '1';
   const rawSymbols = req.method === 'POST'

@@ -8,6 +8,7 @@ import 'package:finwise_app/screens/ai_chat_screen.dart';
 import 'package:finwise_app/screens/report_preview_screen.dart';
 import 'package:finwise_app/screens/split_bill_screen.dart';
 import 'package:finwise_app/services/app_update_service.dart';
+import 'package:finwise_app/services/auth_service.dart';
 import 'package:finwise_app/services/realtime_sync_service.dart';
 import 'package:finwise_app/services/supabase_service.dart';
 import 'package:finwise_app/utils/demo_dataset_helper.dart';
@@ -297,7 +298,7 @@ void main() {
     expect(find.textContaining('Keep saving consistently.'), findsOneWidget);
   });
 
-  test('AppUpdateFeed parses Beta 1.0.2 and detects newer or mandatory updates accurately', () {
+  test('AppUpdateFeed parses Beta 1.0.3 and detects newer or mandatory updates accurately', () {
     final sameBuild = AppUpdateFeed.fromJson({
       'appVersion': AppUpdateService.currentVersion,
       'buildNumber': AppUpdateService.currentBuildNumber,
@@ -307,26 +308,26 @@ void main() {
       'ipaDownloadPage': 'https://example.com/actions',
       'updates': [
         {
-          'id': 'release_beta_1_0_2',
-          'version': 'Beta 1.0.2',
+          'id': 'release_beta_1_0_3',
+          'version': 'Beta 1.0.3',
           'buildNumber': AppUpdateService.currentBuildNumber,
           'date': '2026-12-31',
-          'title': 'FinWise Beta 1.0.2',
-          'summary': 'Wallets & Assets breakdown and stability improvements.',
+          'title': 'FinWise Beta 1.0.3',
+          'summary': 'Wallets & Assets breakdown and privacy improvements.',
           'highlights': [
-            'General security, session reliability, and performance improvements',
+            'General database, session reliability, and security improvements',
           ],
         },
       ],
     });
-    expect(sameBuild.latestVersion, 'Beta 1.0.2');
+    expect(sameBuild.latestVersion, 'Beta 1.0.3');
     expect(sameBuild.hasNewerUpdate, isFalse);
     expect(sameBuild.requiresMandatoryUpdate, isFalse);
 
     final newerBuild = AppUpdateFeed.fromJson({
       'appVersion': 'Beta 1.1.0',
       'buildNumber': AppUpdateService.currentBuildNumber + 1,
-      'minSupportedVersion': 'Beta 1.0.2',
+      'minSupportedVersion': 'Beta 1.0.3',
       'minSupportedBuildNumber': AppUpdateService.currentBuildNumber,
       'channel': 'beta',
       'ipaDownloadPage': 'https://example.com/actions',
@@ -371,7 +372,7 @@ void main() {
       goals: const [],
       updateFeed: sameBuild,
     );
-    expect(sameAlerts.any((a) => a.title == 'FinWise Beta 1.0.2'), isTrue);
+    expect(sameAlerts.any((a) => a.title == 'FinWise Beta 1.0.3'), isTrue);
     expect(sameAlerts.any((a) => a.title.startsWith('New Update Available')), isFalse);
 
     final newerAlerts = NotificationsCenterHelper.computeNotifications(
@@ -391,7 +392,7 @@ void main() {
     expect(requiredAlerts.first.badgeLabel, 'REQUIRED');
   });
 
-  testWidgets('Tapping a Beta 1.0.2 release note opens Release Notes dialog', (tester) async {
+  testWidgets('Tapping a Beta 1.0.3 release note opens Release Notes dialog', (tester) async {
     final feed = AppUpdateService.defaultFeed;
     final alerts = NotificationsCenterHelper.computeNotifications(
       transactions: const [],
@@ -421,17 +422,36 @@ void main() {
     await tester.tap(find.text('Open Bell'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Beta 1.0.2'), findsWidgets);
-    expect(find.text('FinWise Beta 1.0.2'), findsOneWidget);
+    expect(find.text('Beta 1.0.3'), findsWidgets);
+    expect(find.text('FinWise Beta 1.0.3'), findsOneWidget);
 
-    await tester.tap(find.text('FinWise Beta 1.0.2'));
+    await tester.tap(find.text('FinWise Beta 1.0.3'));
     await tester.pumpAndSettle();
 
     expect(find.text("What's New"), findsOneWidget);
     expect(
-      find.textContaining('General security, session reliability'),
+      find.textContaining('General database, session reliability'),
       findsOneWidget,
     );
     expect(find.text('Copy IPA Link'), findsOneWidget);
+  });
+
+  test('AuthService scrubs user-scoped financial caches while preserving theme', () async {
+    SharedPreferences.setMockInitialValues({
+      'theme': 'dark',
+      'finwise_ext_v1_user-abc': '{"holdings":[]}',
+      'finwise_saved_wallets_v1_user-abc': '[]',
+      'profile_monthly_budget_User-ABC': 3200.0,
+      'finwise_ai_insight_history_User-ABC': '[]',
+      'finwise_read_notifications_v1': ['n1'],
+    });
+    await AuthService().scrubUserLocalPreferencesForTesting('User-ABC');
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('theme'), 'dark');
+    expect(prefs.getString('finwise_ext_v1_user-abc'), isNull);
+    expect(prefs.getString('finwise_saved_wallets_v1_user-abc'), isNull);
+    expect(prefs.getDouble('profile_monthly_budget_User-ABC'), isNull);
+    expect(prefs.getString('finwise_ai_insight_history_User-ABC'), isNull);
+    expect(prefs.getStringList('finwise_read_notifications_v1'), isNull);
   });
 }

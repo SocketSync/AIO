@@ -4,7 +4,7 @@ const {
   isPlainObject,
   enforceBodySize,
   enforceMethod,
-  enforceRateLimit,
+  enforceVerifiedRateLimit,
   validateArrayField
 } = require('./_validation');
 const { createSlidingWindowLimiter } = require('./lib/abuse-guard');
@@ -348,11 +348,11 @@ module.exports = async (req, res) => {
       });
     }
 
-    if (!enforceRateLimit(req, res, {
+    if (!(await enforceVerifiedRateLimit(req, res, {
       authLimiter: chatAuthLimiter,
       anonLimiter: chatAnonLimiter,
       endpointName: 'ai-chat',
-    })) return;
+    }))) return;
 
     const latestUserTurn = [...history].reverse().find((m) => m.role === 'user') || history[history.length - 1];
     const detectedLang = detectLatestUserLanguage(latestUserTurn ? latestUserTurn.text : '');
