@@ -1021,13 +1021,9 @@ class AuthService extends ChangeNotifier {
         }
       }
 
-      // 3. Remove from local database service and clear user-scoped prefs
+      // 3. Remove from local database service and scrub all user-scoped prefs
       await DatabaseService().deleteUserRecords(user.id);
-      unawaited(
-        SharedPreferences.getInstance().then((prefs) async {
-          await prefs.remove('finwise_ai_insight_history_${user.id}');
-        }).catchError((_) {}),
-      );
+      await _scrubUserLocalPreferences(user.id);
 
       // 4. Remove from registered accounts registry
       _registeredAccounts.remove(cleanEmail);
@@ -1043,8 +1039,33 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  /// Scrubs all user-scoped financial caches from local storage on sign-out or
+  /// account deletion while preserving harmless UI theme preferences.
+  Future<void> _scrubUserLocalPreferences(String? userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance()
+          .timeout(const Duration(seconds: 3));
+      final cleanId = (userId ?? '').trim();
+      if (cleanId.isNotEmpty) {
+        final lowerId = cleanId.toLowerCase();
+        await prefs.remove('finwise_ext_v1_$lowerId');
+        await prefs.remove('finwise_ext_v1_$cleanId');
+        await prefs.remove('finwise_saved_wallets_v1_$lowerId');
+        await prefs.remove('finwise_saved_wallets_v1_$cleanId');
+        await prefs.remove('profile_monthly_budget_$cleanId');
+        await prefs.remove('finwise_ai_insight_history_$cleanId');
+      }
+      await prefs.remove('finwise_read_notifications_v1');
+    } catch (_) {}
+  }
+
+  @visibleForTesting
+  Future<void> scrubUserLocalPreferencesForTesting(String? userId) =>
+      _scrubUserLocalPreferences(userId);
+
   /// Sign out and completely scrub active session state
   Future<void> signOut() async {
+    final uidToScrub = _currentUser?.id;
     final shouldSignOutGoogle = !kIsWeb &&
         (_usedDeviceGoogleSignIn ||
             (_isSupabaseSession && _currentUser?.provider == 'google'));
@@ -1070,6 +1091,7 @@ class AuthService extends ChangeNotifier {
         }
       }
     } finally {
+      await _scrubUserLocalPreferences(uidToScrub);
       _isSigningOut = false;
       _usedDeviceGoogleSignIn = false;
       _lastOAuthLaunched = false;

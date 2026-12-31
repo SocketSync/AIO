@@ -4,7 +4,7 @@ const {
   isPlainObject,
   enforceBodySize,
   enforceMethod,
-  enforceRateLimit,
+  enforceVerifiedRateLimit,
   validateArrayField
 } = require('./_validation');
 const { createSlidingWindowLimiter } = require('./lib/abuse-guard');
@@ -256,11 +256,11 @@ module.exports = async (req, res) => {
       });
     }
 
-    if (!enforceRateLimit(req, res, {
+    if (!(await enforceVerifiedRateLimit(req, res, {
       authLimiter: insightsAuthLimiter,
       anonLimiter: insightsAnonLimiter,
       endpointName: 'ai-purchase-insights',
-    })) return;
+    }))) return;
 
     const { recentTransactions = [], currentReceipt = null, currency = 'RM' } = body;
     const deterministic = buildDeterministicInsight(recentTransactions, currentReceipt, currency);

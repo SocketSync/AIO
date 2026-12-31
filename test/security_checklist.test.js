@@ -4,7 +4,13 @@ const investingHandler = require('../api/investing-eod');
 const loginHandler = require('../api/login');
 const configHandler = require('../api/config');
 const scanReceiptHandler = require('../api/scan-receipt');
-const { enforceMethod, enforceRateLimit } = require('../api/_validation');
+const {
+  enforceMethod,
+  enforceRateLimit,
+  verifySupabaseBearer,
+  enforceVerifiedRateLimit,
+  _clearAuthCache,
+} = require('../api/_validation');
 const { createSlidingWindowLimiter } = require('../api/lib/abuse-guard');
 
 function mockRes() {
@@ -152,4 +158,65 @@ test('Beta 1.0.2: enforceRateLimit returns 429 RATE_LIMITED when anonymous quota
   assert.equal(enforceRateLimit(req, blockedRes, { authLimiter: auth, anonLimiter: anon, endpointName: 'test' }), false);
   assert.equal(blockedRes.statusCode, 429);
   assert.equal(blockedRes.body.code, 'RATE_LIMITED');
+});
+
+test('Beta 1.0.3: forged 3-part Bearer JWT fails verification and cannot bypass anon rate limiter', async () => {
+  _clearAuthCache();
+  const origFetch = global.fetch;
+  global.fetch = async () => ({ ok: false, status: 401, async json() { return { message: 'invalid' }; } });
+
+  try {
+    const forgedReq = {
+      headers: {
+        authorization: 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlIn0.invalid_signature',
+        'x-forwarded-for': '203.0.113.77',
+      },
+    };
+    const verified = await verifySupabaseBearer(forgedReq);
+    assert.equal(verified.verified, false);
+    assert.equal(verified.userId, null);
+
+    const anon = createSlidingWindowLimiter({ maxRequests: 1, windowMs: 60000 });
+    const auth = createSlidingWindowLimiter({ maxRequests: 10, windowMs: 60000 });
+    assert.equal(await enforceVerifiedRateLimit(forgedReq, mockRes(), { authLimiter: auth, anonLimiter: anon, endpointName: 't' }), true);
+    const blocked = mockRes();
+    assert.equal(await enforceVerifiedRateLimit(forgedReq, blocked, { authLimiter: auth, anonLimiter: anon, endpointName: 't' }), false);
+    assert.equal(blocked.statusCode, 429);
+  } finally {
+    global.fetch = origFetch;
+    _clearAuthCache();
+  }
+});
+
+test('Beta 1.0.3: valid verified Bearer JWT is cached and receives authenticated rate-limit tier', async () => {
+  _clearAuthCache();
+  const origFetch = global.fetch;
+  let fetchCalls = 0;
+  global.fetch = async () => {
+    fetchCalls += 1;
+    return { ok: true, status: 200, async json() { return { id: 'user-verified-1' }; } };
+  };
+
+  try {
+    const validReq = {
+      headers: {
+        authorization: 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEifQ.valid_sig',
+        'x-forwarded-for': '203.0.113.88',
+      },
+    };
+    const anon = createSlidingWindowLimiter({ maxRequests: 1, windowMs: 60000 });
+    const auth = createSlidingWindowLimiter({ maxRequests: 3, windowMs: 60000 });
+
+    assert.equal(await enforceVerifiedRateLimit(validReq, mockRes(), { authLimiter: auth, anonLimiter: anon, endpointName: 't2' }), true);
+    assert.equal(await enforceVerifiedRateLimit(validReq, mockRes(), { authLimiter: auth, anonLimiter: anon, endpointName: 't2' }), true);
+    assert.equal(await enforceVerifiedRateLimit(validReq, mockRes(), { authLimiter: auth, anonLimiter: anon, endpointName: 't2' }), true);
+    assert.equal(fetchCalls, 1, 'Second and third calls must reuse cached JWT verification');
+
+    const blocked = mockRes();
+    assert.equal(await enforceVerifiedRateLimit(validReq, blocked, { authLimiter: auth, anonLimiter: anon, endpointName: 't2' }), false);
+    assert.equal(blocked.statusCode, 429);
+  } finally {
+    global.fetch = origFetch;
+    _clearAuthCache();
+  }
 });

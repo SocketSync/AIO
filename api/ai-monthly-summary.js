@@ -3,7 +3,7 @@ const {
   isPlainObject,
   enforceBodySize,
   enforceMethod,
-  enforceRateLimit,
+  enforceVerifiedRateLimit,
   validateArrayField
 } = require('./_validation');
 const { createSlidingWindowLimiter } = require('./lib/abuse-guard');
@@ -306,11 +306,11 @@ async function handler(req, res) {
       });
     }
 
-    if (!enforceRateLimit(req, res, {
+    if (!(await enforceVerifiedRateLimit(req, res, {
       authLimiter: summaryAuthLimiter,
       anonLimiter: summaryAnonLimiter,
       endpointName: 'ai-monthly-summary',
-    })) return;
+    }))) return;
 
     const metrics = aggregateMonthlyMetrics({
       month: req.body.month,

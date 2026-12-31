@@ -12,6 +12,41 @@ const ALLOWED_ORIGIN_PATTERNS = [
 ];
 const JWT_LIKE_REGEX = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
+const verifiedTokenCache = new Map();
+const TOKEN_CACHE_MAX = 500;
+const TOKEN_VALID_TTL_MS = 5 * 60 * 1000;
+const TOKEN_INVALID_TTL_MS = 60 * 1000;
+
+function _clearAuthCache() {
+  verifiedTokenCache.clear();
+}
+
+function getSupabasePublicConfig() {
+  let url = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  let anonKey = String(process.env.SUPABASE_ANON_KEY || '').trim();
+  if (!url || !anonKey) {
+    try {
+      const cfg = require('./config');
+      let out = null;
+      cfg(
+        { method: 'GET', headers: {} },
+        { status: () => ({ json: (b) => { out = b; } }), setHeader: () => {}, end: () => {} }
+      );
+      if (!url && out && out.supabaseUrl) url = String(out.supabaseUrl).trim().replace(/\/+$/, '');
+      if (!anonKey && out && out.supabaseAnonKey) anonKey = String(out.supabaseAnonKey).trim();
+    } catch (_) {}
+  }
+  return { url, anonKey };
+}
+
+function setTokenCache(key, entry) {
+  if (verifiedTokenCache.size >= TOKEN_CACHE_MAX) {
+    const oldest = verifiedTokenCache.keys().next().value;
+    if (oldest !== undefined) verifiedTokenCache.delete(oldest);
+  }
+  verifiedTokenCache.set(key, entry);
+}
+
 function isAllowedOrigin(origin) {
   const clean = String(origin || '').trim();
   if (!clean) return false;
@@ -27,6 +62,73 @@ function hasBearerJwt(req) {
   return JWT_LIKE_REGEX.test(token);
 }
 
+function extractBearerJwt(req) {
+  const headers = (req && req.headers) || {};
+  const raw = String(headers.authorization || headers.Authorization || '').trim();
+  if (!raw.toLowerCase().startsWith('bearer ')) return '';
+  const token = raw.slice(7).trim();
+  return JWT_LIKE_REGEX.test(token) ? token : '';
+}
+
+/**
+ * Verifies a Supabase Bearer JWT against `/auth/v1/user` with a short bounded
+ * SHA-256 cache. Fails closed (returns `{ verified: false, userId: null }`)
+ * whenever the token is missing, forged, expired, or verification fails.
+ */
+async function verifySupabaseBearer(req) {
+  const token = extractBearerJwt(req);
+  if (!token) return { verified: false, userId: null };
+
+  const key = crypto.createHash('sha256').update(token).digest('hex');
+  const cached = verifiedTokenCache.get(key);
+  if (cached) {
+    if (Date.now() < cached.expiresAt) {
+      return { verified: cached.verified, userId: cached.userId };
+    }
+    verifiedTokenCache.delete(key);
+  }
+
+  const { url, anonKey } = getSupabasePublicConfig();
+  if (!url || !anonKey) return { verified: false, userId: null };
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2500);
+  try {
+    const res = await fetch(`${url}/auth/v1/user`, {
+      method: 'GET',
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${token}`,
+      },
+      signal: controller.signal,
+    });
+    if (res && res.ok) {
+      const data = await res.json();
+      const userId = data && typeof data.id === 'string' && data.id.trim() ? data.id.trim() : null;
+      if (userId) {
+        setTokenCache(key, {
+          verified: true,
+          userId,
+          expiresAt: Date.now() + TOKEN_VALID_TTL_MS,
+        });
+        return { verified: true, userId };
+      }
+    }
+    if (res && (res.status === 401 || res.status === 403)) {
+      setTokenCache(key, {
+        verified: false,
+        userId: null,
+        expiresAt: Date.now() + TOKEN_INVALID_TTL_MS,
+      });
+    }
+    return { verified: false, userId: null };
+  } catch (_) {
+    return { verified: false, userId: null };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function constantTimeEquals(a, b) {
   const bufA = Buffer.from(String(a || ''), 'utf8');
   const bufB = Buffer.from(String(b || ''), 'utf8');
@@ -34,13 +136,17 @@ function constantTimeEquals(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-function enforceRateLimit(req, res, { authLimiter, anonLimiter, endpointName = 'api' } = {}) {
-  const isAuthenticated = hasBearerJwt(req);
-  const limiter = isAuthenticated ? authLimiter : anonLimiter;
+function enforceRateLimit(
+  req,
+  res,
+  { authLimiter, anonLimiter, endpointName = 'api', verifiedUserId = null } = {}
+) {
+  const isVerified = typeof verifiedUserId === 'string' && verifiedUserId.trim().length > 0;
+  const limiter = isVerified ? authLimiter : anonLimiter;
   if (!limiter || typeof limiter.check !== 'function') return true;
-  const ip = extractClientIp(req);
-  const tier = isAuthenticated ? 'auth' : 'anon';
-  const result = limiter.check(`${endpointName}:${tier}:${ip}`);
+  const clientKey = isVerified ? verifiedUserId.trim() : extractClientIp(req);
+  const tier = isVerified ? 'auth' : 'anon';
+  const result = limiter.check(`${endpointName}:${tier}:${clientKey}`);
   if (!result.allowed) {
     res.setHeader('Retry-After', String(result.retryAfterSeconds || 10));
     res.status(429).json({
@@ -52,6 +158,28 @@ function enforceRateLimit(req, res, { authLimiter, anonLimiter, endpointName = '
     return false;
   }
   return true;
+}
+
+async function enforceVerifiedRateLimit(
+  req,
+  res,
+  { authLimiter, anonLimiter, endpointName = 'api' } = {}
+) {
+  const auth = await verifySupabaseBearer(req);
+  if (process.env.FINWISE_STRICT_AUTH === '1' && !auth.verified) {
+    res.status(401).json({
+      success: false,
+      code: 'AUTH_REQUIRED',
+      message: 'Authentication required.',
+    });
+    return false;
+  }
+  return enforceRateLimit(req, res, {
+    authLimiter,
+    anonLimiter,
+    endpointName,
+    verifiedUserId: auth.verified ? auth.userId : null,
+  });
 }
 
 function isPlainObject(value) {
@@ -151,8 +279,11 @@ module.exports = {
   EMAIL_REGEX,
   isAllowedOrigin,
   hasBearerJwt,
+  verifySupabaseBearer,
   constantTimeEquals,
   enforceRateLimit,
+  enforceVerifiedRateLimit,
+  _clearAuthCache,
   isPlainObject,
   measureJsonBytes,
   enforceBodySize,

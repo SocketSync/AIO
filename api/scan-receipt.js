@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const {
   isPlainObject,
   enforceMethod,
-  enforceRateLimit,
+  enforceVerifiedRateLimit,
   validateArrayField
 } = require('./_validation');
 const { createSlidingWindowLimiter } = require('./lib/abuse-guard');
@@ -271,11 +271,11 @@ module.exports = async (req, res) => {
       accounts = null,
     } = req.body || {};
 
-    if (!enforceRateLimit(req, res, {
+    if (!(await enforceVerifiedRateLimit(req, res, {
       authLimiter: scanAuthLimiter,
       anonLimiter: scanAnonLimiter,
       endpointName: 'scan-receipt',
-    })) return;
+    }))) return;
 
     const catCheck = validateArrayField(categories, 'categories', { maxItems: 60 });
     if (!catCheck.ok) {
