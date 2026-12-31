@@ -3,8 +3,13 @@ const {
   isPlainObject,
   enforceBodySize,
   enforceMethod,
+  enforceRateLimit,
   validateArrayField
 } = require('./_validation');
+const { createSlidingWindowLimiter } = require('./lib/abuse-guard');
+
+const summaryAuthLimiter = createSlidingWindowLimiter({ maxRequests: 15, windowMs: 60 * 1000 });
+const summaryAnonLimiter = createSlidingWindowLimiter({ maxRequests: 8, windowMs: 60 * 1000 });
 
 /**
  * AIO-230: AI Monthly Financial Summary Endpoint (`POST /api/ai-monthly-summary`)
@@ -300,6 +305,12 @@ async function handler(req, res) {
         message: txCheck.message
       });
     }
+
+    if (!enforceRateLimit(req, res, {
+      authLimiter: summaryAuthLimiter,
+      anonLimiter: summaryAnonLimiter,
+      endpointName: 'ai-monthly-summary',
+    })) return;
 
     const metrics = aggregateMonthlyMetrics({
       month: req.body.month,

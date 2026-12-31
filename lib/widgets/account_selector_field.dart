@@ -41,6 +41,12 @@ const Map<String, BankLogoStyle> malaysianBankLogos = {
   'Boost Bank': BankLogoStyle(code: 'BST', bgColor: Color(0xFFEA580C)),
   'Al Rajhi Bank Malaysia': BankLogoStyle(code: 'ARB', bgColor: Color(0xFF1E3A8A)),
   'Bank of China Malaysia': BankLogoStyle(code: 'BOC', bgColor: Color(0xFFB91C1C)),
+  'Wise': BankLogoStyle(code: 'WISE', bgColor: Color(0xFF9FE870), fgColor: Color(0xFF163300)),
+  'MAE (Maybank)': BankLogoStyle(code: 'MAE', bgColor: Color(0xFFFFC400), fgColor: Color(0xFF111827)),
+  "Touch 'n Go eWallet": BankLogoStyle(code: 'TNG', bgColor: Color(0xFF005ABF)),
+  'ShopeePay': BankLogoStyle(code: 'SPAY', bgColor: Color(0xFFEE4D2D)),
+  'GrabPay': BankLogoStyle(code: 'GRAB', bgColor: Color(0xFF00B14F)),
+  'BigPay': BankLogoStyle(code: 'BIG', bgColor: Color(0xFF2563EB)),
 };
 
 Widget buildBankLogoBadge(String bankName) {
@@ -102,6 +108,41 @@ const List<String> malaysianBanks = [
   'Bank of China Malaysia',
 ];
 
+/// Popular Malaysian e-wallets and multi-currency wallets.
+const List<String> popularEWallets = [
+  "Touch 'n Go eWallet",
+  'Wise',
+  'MAE (Maybank)',
+  'ShopeePay',
+  'GrabPay',
+  'BigPay',
+];
+
+/// Opens the reusable Account/Wallet picker bottom sheet (Cash, Bank, E-Wallet).
+Future<void> showAccountPickerSheet(
+  BuildContext context, {
+  String? initialAccountType,
+  String? initialAccountName,
+  required void Function(String accountType, String accountName) onSelected,
+}) async {
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AppColors.surfaceContainerLowest,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (ctx) => _AccountPickerSheet(
+      initialAccountType: initialAccountType,
+      initialAccountName: initialAccountName,
+      onSelected: (type, name) {
+        onSelected(type, name);
+        Navigator.of(ctx).pop();
+      },
+    ),
+  );
+}
+
 /// Reusable rounded Account selector field matching FinWise light-mode form styling.
 ///
 /// Supports selecting between **Cash**, **Bank** (with a searchable Malaysian
@@ -142,21 +183,11 @@ class AccountSelectorField extends StatelessWidget {
   }
 
   Future<void> _openPicker(BuildContext context) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => _AccountPickerSheet(
-        initialAccountType: accountType,
-        initialAccountName: accountName,
-        onSelected: (type, name) {
-          onSelected(type, name);
-          Navigator.of(ctx).pop();
-        },
-      ),
+    await showAccountPickerSheet(
+      context,
+      initialAccountType: accountType,
+      initialAccountName: accountName,
+      onSelected: onSelected,
     );
   }
 
@@ -182,7 +213,11 @@ class AccountSelectorField extends StatelessWidget {
             ),
             child: Row(
               children: [
-                if (accountType == 'Bank' && _hasSelection)
+                if ((accountType == 'Bank' || accountType == 'E-Wallet') &&
+                    _hasSelection &&
+                    malaysianBankLogos.containsKey(accountName!))
+                  buildBankLogoBadge(accountName!)
+                else if (accountType == 'Bank' && _hasSelection)
                   buildBankLogoBadge(accountName!)
                 else
                   Icon(
@@ -366,8 +401,8 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
               const SizedBox(height: 8),
               _buildAccountTypeTile(
                 icon: Icons.smartphone_outlined,
-                title: 'TNG',
-                subtitle: "TNG (Touch 'n Go eWallet)",
+                title: 'E-Wallet & Multi-Currency',
+                subtitle: "Touch 'n Go, Wise, MAE, ShopeePay & more",
                 isSelected: widget.initialAccountType == 'E-Wallet',
                 showChevron: true,
                 onTap: () => setState(() => _step = _PickerStep.eWallet),
@@ -451,14 +486,58 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
                       ),
               ),
             ] else if (_step == _PickerStep.eWallet) ...[
-              _buildAccountTypeTile(
-                icon: Icons.account_balance_wallet_outlined,
-                title: "TNG (Touch 'n Go eWallet)",
-                subtitle: 'E-Wallet',
-                isSelected: widget.initialAccountType == 'E-Wallet' &&
-                    widget.initialAccountName == "Touch 'n Go eWallet",
-                onTap: () =>
-                    widget.onSelected('E-Wallet', "Touch 'n Go eWallet"),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.45,
+                ),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: popularEWallets.length,
+                  separatorBuilder: (_, __) => const Divider(
+                    height: 1,
+                    color: AppColors.borderNeutral,
+                  ),
+                  itemBuilder: (_, index) {
+                    final wallet = popularEWallets[index];
+                    final isSelected =
+                        widget.initialAccountType == 'E-Wallet' &&
+                            widget.initialAccountName == wallet;
+                    return ListTile(
+                      dense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      leading: buildBankLogoBadge(wallet),
+                      title: Text(
+                        wallet,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight:
+                              isSelected ? FontWeight.bold : FontWeight.w500,
+                          color: isSelected
+                              ? AppColors.primary
+                              : AppColors.onSurface,
+                        ),
+                      ),
+                      subtitle: const Text(
+                        'E-Wallet',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                      trailing: isSelected
+                          ? const Icon(
+                              Icons.check_circle,
+                              size: 18,
+                              color: AppColors.primary,
+                            )
+                          : null,
+                      onTap: () => widget.onSelected('E-Wallet', wallet),
+                    );
+                  },
+                ),
               ),
             ],
           ],

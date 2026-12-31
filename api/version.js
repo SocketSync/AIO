@@ -1,26 +1,27 @@
 const { enforceMethod } = require('./_validation');
 
 const APP_RELEASE_INFO = {
-  appVersion: 'Beta 1.0.0',
-  buildNumber: 1,
+  appVersion: 'Beta 1.0.2',
+  buildNumber: 3,
+  minSupportedVersion: 'Beta 1.0.2',
+  minSupportedBuildNumber: 3,
   channel: 'beta',
   ipaDownloadPage:
     'https://github.com/SocketSync/AIO/actions/workflows/build-mobile-packages.yml',
   updates: [
     {
-      id: 'release_beta_1_0_0',
-      version: 'Beta 1.0.0',
-      buildNumber: 1,
+      id: 'release_beta_1_0_2',
+      version: 'Beta 1.0.2',
+      buildNumber: 3,
       date: '2026-12-31',
-      title: 'FinWise Beta 1.0.0 Update',
+      title: 'FinWise Beta 1.0.2',
       summary:
-        'Editable monthly budget, live iPhone camera receipt scanner, Ask FinWise AI Chat & realtime Web/App sync.',
+        'Wallets & Assets breakdown, editable monthly budget, live AI assistant, and general security & stability improvements.',
       highlights: [
-        'Editable Monthly Budget on Budget & Profile pages — synced across AI Chat, AI Summary & Alerts',
-        'Real iPhone camera & gallery receipt scanner powered by Gemini Vision',
-        'Live Ask FinWise AI Chat & AI Monthly Summary with optimized token usage',
-        'Unified Web & Mobile features: Trip Groups, Split Bill & Investing 7PM EOD Tracker',
-        'Real-time cloud sync between Web and Mobile apps',
+        'Interactive Wallets & Assets breakdown by bank/e-wallet with separate Investing balance',
+        'Editable Monthly Budget synced across Budget, Profile, AI & Alerts',
+        'Live camera receipt scanner & Ask FinWise AI assistant',
+        'General security, session reliability, and performance improvements',
       ],
     },
   ],

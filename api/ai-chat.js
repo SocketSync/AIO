@@ -4,8 +4,13 @@ const {
   isPlainObject,
   enforceBodySize,
   enforceMethod,
+  enforceRateLimit,
   validateArrayField
 } = require('./_validation');
+const { createSlidingWindowLimiter } = require('./lib/abuse-guard');
+
+const chatAuthLimiter = createSlidingWindowLimiter({ maxRequests: 20, windowMs: 60 * 1000 });
+const chatAnonLimiter = createSlidingWindowLimiter({ maxRequests: 10, windowMs: 60 * 1000 });
 
 const chatCache = new Map();
 const CHAT_CACHE_TTL_MS = 60 * 1000;
@@ -342,6 +347,12 @@ module.exports = async (req, res) => {
         message: 'Please enter a question for FinWise AI Assistant.'
       });
     }
+
+    if (!enforceRateLimit(req, res, {
+      authLimiter: chatAuthLimiter,
+      anonLimiter: chatAnonLimiter,
+      endpointName: 'ai-chat',
+    })) return;
 
     const latestUserTurn = [...history].reverse().find((m) => m.role === 'user') || history[history.length - 1];
     const detectedLang = detectLatestUserLanguage(latestUserTurn ? latestUserTurn.text : '');

@@ -777,7 +777,7 @@ class FinWiseExtensionsProvider extends ChangeNotifier {
       final res = await client
           .post(
             uri,
-            headers: {'Content-Type': 'application/json'},
+            headers: SupabaseService.authHeaders(),
             body: jsonEncode({
               'symbols': symbols,
               'force': force ? '1' : '0',

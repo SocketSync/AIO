@@ -1098,26 +1098,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                     ),
                   ],
-                  // 1. Total Balance Summary Card
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(AppTheme.cardPadding),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.primary, AppColors.primaryContainer],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
+                  // 1. Total Balance Summary Card (tappable -> Wallets & Assets breakdown)
+                  Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
+                    child: InkWell(
+                      key: const Key('total_balance_card_tap'),
                       borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.25),
-                          blurRadius: 14,
-                          offset: const Offset(0, 6),
+                      onTap: () => Navigator.of(context).pushNamed('/wallets'),
+                      child: Ink(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(AppTheme.cardPadding),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [AppColors.primary, AppColors.primaryContainer],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(AppTheme.cardBorderRadius),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.25),
+                              blurRadius: 14,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    child: Column(
+                        child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
@@ -1206,7 +1213,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        // Savings rate + Pre-Spend Radar Pill Row
+                        // Savings rate + Wallets & Assets Pill Row
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -1225,6 +1232,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   fontWeight: FontWeight.w600,
                                   color: Color(0xFFBFDBFE),
                                 ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.account_balance_wallet_outlined,
+                                    size: 12,
+                                    color: Colors.white,
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Wallets & Assets',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  SizedBox(width: 2),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 14,
+                                    color: Colors.white,
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -1320,6 +1362,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ],
                         ),
                       ],
+                    ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 20),

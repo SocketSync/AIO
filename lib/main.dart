@@ -20,6 +20,7 @@ import 'screens/profile_screen.dart';
 import 'screens/terms_of_use_screen.dart';
 import 'screens/privacy_policy_screen.dart';
 import 'screens/card_wallet_screen.dart';
+import 'screens/wallets_assets_screen.dart';
 import 'screens/investing_screen.dart';
 import 'screens/ai_chat_screen.dart';
 import 'screens/report_preview_screen.dart';
@@ -75,6 +76,7 @@ class FinWiseApp extends StatefulWidget {
   /// guarded in [_FinWiseAppState._onGenerateRoute].
   static const Set<String> protectedRoutes = {
     '/dashboard',
+    '/wallets',
     '/budgets',
     '/goals',
     '/cards',
@@ -290,6 +292,11 @@ class _FinWiseAppState extends State<FinWiseApp> {
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => const CardWalletScreen(),
+        );
+      case '/wallets':
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const WalletsAssetsScreen(),
         );
       case '/investing':
         return MaterialPageRoute<void>(

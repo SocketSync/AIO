@@ -51,13 +51,30 @@ class NotificationsCenterHelper {
     final fmt = NumberFormat.currency(symbol: 'RM ', decimalDigits: 2);
     final items = <FinWiseNotificationItem>[];
 
-    // 0. App release notes & newer beta update alerts (Web & Mobile)
+    // 0. App release notes & newer/mandatory beta update alerts (Web & Mobile)
     if (updateFeed != null) {
       final latest = updateFeed.latestEntry;
-      final skipLatestId = (updateFeed.hasNewerUpdate && latest != null)
-          ? latest.id
-          : null;
-      if (updateFeed.hasNewerUpdate && latest != null) {
+      final mustUpdate = updateFeed.requiresMandatoryUpdate;
+      final skipLatestId =
+          ((mustUpdate || updateFeed.hasNewerUpdate) && latest != null)
+              ? latest.id
+              : null;
+      if (mustUpdate && latest != null) {
+        items.add(
+          FinWiseNotificationItem(
+            id: 'app_update_required_${updateFeed.minSupportedBuildNumber}',
+            title: 'Update Required: ${updateFeed.latestVersion}',
+            body:
+                'This beta build is no longer supported. Please update to ${updateFeed.latestVersion}.',
+            icon: Icons.security_update_warning_rounded,
+            color: AppColors.alertCoral,
+            badgeLabel: 'REQUIRED',
+            details: latest.highlights,
+            actionUrl: updateFeed.ipaDownloadPage,
+            updateEntry: latest,
+          ),
+        );
+      } else if (updateFeed.hasNewerUpdate && latest != null) {
         items.add(
           FinWiseNotificationItem(
             id: 'app_update_available_${updateFeed.latestBuildNumber}',
@@ -229,7 +246,8 @@ Future<void> showAppUpdateDetailsDialog(
   AppUpdateFeed? feed,
 }) async {
   final latestVersion = feed?.latestVersion ?? entry.version;
-  final hasUpdate = feed?.hasNewerUpdate ?? false;
+  final mustUpdate = feed?.requiresMandatoryUpdate ?? false;
+  final hasUpdate = mustUpdate || (feed?.hasNewerUpdate ?? false);
   final downloadUrl = feed?.ipaDownloadPage ?? AppUpdateService.defaultDownloadPage;
 
   await showDialog<void>(
@@ -237,10 +255,14 @@ Future<void> showAppUpdateDetailsDialog(
     builder: (dialogCtx) {
       final isDark = Theme.of(dialogCtx).brightness == Brightness.dark;
       final mutedColor = isDark ? AppColors.darkTextMuted : AppColors.textMuted;
-      final statusColor = hasUpdate ? const Color(0xFFD97706) : AppColors.secondary;
-      final statusBg = hasUpdate
-          ? (isDark ? const Color(0xFF78350F).withValues(alpha: 0.4) : const Color(0xFFFEF3C7))
-          : (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.4) : AppColors.growthMintSubtle);
+      final statusColor = mustUpdate
+          ? AppColors.alertCoral
+          : (hasUpdate ? const Color(0xFFD97706) : AppColors.secondary);
+      final statusBg = mustUpdate
+          ? AppColors.alertCoralSubtle
+          : (hasUpdate
+              ? (isDark ? const Color(0xFF78350F).withValues(alpha: 0.4) : const Color(0xFFFEF3C7))
+              : (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.4) : AppColors.growthMintSubtle));
 
       return AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -313,9 +335,11 @@ Future<void> showAppUpdateDetailsDialog(
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      hasUpdate
-                          ? 'Update available (download latest .ipa)'
-                          : 'Up to date',
+                      mustUpdate
+                          ? 'Update required — please install $latestVersion'
+                          : (hasUpdate
+                              ? 'Update available (download latest .ipa)'
+                              : 'Up to date'),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
