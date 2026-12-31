@@ -5,11 +5,21 @@
   "buildCommand": "bash scripts/vercel-build.sh",
   "outputDirectory": "build/web",
   "functions": {
-    "api/scan-receipt.js": { "maxDuration": 30 },
-    "api/ai-purchase-insights.js": { "maxDuration": 30 },
-    "api/ai-monthly-summary.js": { "maxDuration": 30 },
-    "api/ai-chat.js": { "maxDuration": 30 },
-    "api/investing-eod.js": { "maxDuration": 25 }
+    "api/scan-receipt.js": {
+      "maxDuration": 30
+    },
+    "api/ai-purchase-insights.js": {
+      "maxDuration": 30
+    },
+    "api/ai-monthly-summary.js": {
+      "maxDuration": 30
+    },
+    "api/ai-chat.js": {
+      "maxDuration": 30
+    },
+    "api/investing-eod.js": {
+      "maxDuration": 25
+    }
   },
   "crons": [
     {
@@ -18,28 +28,57 @@
     }
   ],
   "rewrites": [
-    { "source": "/api/transactions/version", "destination": "/api/version" },
-    { "source": "/((?!api/|legacy/|.*\\..*).*)", "destination": "/index.html" }
+    {
+      "source": "/api/transactions/version",
+      "destination": "/api/version"
+    },
+    {
+      "source": "/((?!api/|legacy/|.*\\..*).*)",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains" },
-        { "key": "Permissions-Policy", "value": "camera=(self), microphone=(self), geolocation=()" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(self), geolocation=()"
+        }
       ]
     },
     {
       "source": "/api/(.*)",
       "headers": [
-        { "key": "Access-Control-Allow-Origin", "value": "*" },
-        { "key": "Access-Control-Allow-Methods", "value": "GET,POST,OPTIONS" },
-        { "key": "Access-Control-Allow-Headers", "value": "Content-Type,Authorization" }
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET,POST,OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type,Authorization"
+        }
       ]
     }
   ]
 }
-

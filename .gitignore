@@ -40,3 +40,11 @@ build/
 .flutter-plugins-dependencies
 # Widget Preview related
 .widget_preview/
+
+# Signing Keys & Legacy Local Folders (NEVER COMMIT)
+*.jks
+*.keystore
+key.properties
+*.p12
+*.mobileprovision
+FinWiseAndroid/

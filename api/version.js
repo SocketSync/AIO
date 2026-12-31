@@ -1,12 +1,27 @@
 const { enforceMethod } = require('./_validation');
 
 const APP_RELEASE_INFO = {
-  appVersion: 'Beta 1.0.1',
-  buildNumber: 2,
+  appVersion: 'Beta 1.0.2',
+  buildNumber: 3,
   channel: 'beta',
   ipaDownloadPage:
     'https://github.com/SocketSync/AIO/actions/workflows/build-mobile-packages.yml',
   updates: [
+    {
+      id: 'release_beta_1_0_2',
+      version: 'Beta 1.0.2',
+      buildNumber: 3,
+      date: '2026-12-31',
+      title: 'FinWise Beta 1.0.2 Security Update',
+      summary:
+        'API rate limiting, authenticated AI requests, hardened cron & CORS/CSP security, and safer Android backup settings.',
+      highlights: [
+        'Added tiered server-side rate limiting across AI Chat, Receipt Scanner, Monthly Summary & Investing APIs',
+        'Flutter App & Web now attach authenticated session headers when calling AI & Investing endpoints',
+        'Hardened /api/scan-receipt (removed client API key override) and /api/investing-eod cron (fail-closed)',
+        'Tightened CORS origin allowlist, added Content-Security-Policy (CSP), and disabled Android auto-backup',
+      ],
+    },
     {
       id: 'release_beta_1_0_1',
       version: 'Beta 1.0.1',

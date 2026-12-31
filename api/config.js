@@ -8,7 +8,7 @@ module.exports = (req, res) => {
     success: true,
     supabaseUrl: process.env.SUPABASE_URL || 'https://vcxxsffdsznmqtpghrss.supabase.co',
     supabaseAnonKey: process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZjeHhzZmZkc3pubXF0cGdocnNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyMjgwOTMsImV4cCI6MjEwOTgwNDA5M30.bxxoU1PgcSeOMkss5kx71dI3P67eTL9bk9TzaJC_1VM',
-    appUrl: process.env.APP_URL || 'https://finwise-app.xyz'
+    appUrl: process.env.APP_URL || 'https://www.finwise-app.xyz'
   });
 };
 

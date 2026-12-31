@@ -170,7 +170,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
       final response = await client
           .post(
             uri,
-            headers: const {'Content-Type': 'application/json'},
+            headers: SupabaseService.authHeaders(),
             body: jsonEncode({
               'imageBase64': base64Encode(bytes),
               'mimeType': mimeType,

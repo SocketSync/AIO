@@ -117,8 +117,8 @@ class AppUpdateFeed {
 /// Fetches and caches FinWise Beta release notes & update status from `/api/version`
 /// so both Web and Mobile App users read identical update notes in Notifications.
 class AppUpdateService {
-  static const String currentVersion = 'Beta 1.0.1';
-  static const int currentBuildNumber = 2;
+  static const String currentVersion = 'Beta 1.0.2';
+  static const int currentBuildNumber = 3;
   static const String currentChannel = 'beta';
   static const String defaultDownloadPage =
       'https://github.com/SocketSync/AIO/actions/workflows/build-mobile-packages.yml';
@@ -130,6 +130,21 @@ class AppUpdateService {
     channel: currentChannel,
     ipaDownloadPage: defaultDownloadPage,
     updates: [
+      AppUpdateEntry(
+        id: 'release_beta_1_0_2',
+        version: 'Beta 1.0.2',
+        buildNumber: 3,
+        date: '2026-12-31',
+        title: 'FinWise Beta 1.0.2 Security Update',
+        summary:
+            'API rate limiting, authenticated AI requests, hardened cron & CORS/CSP security, and safer Android backup settings.',
+        highlights: [
+          'Added tiered server-side rate limiting across AI Chat, Receipt Scanner, Monthly Summary & Investing APIs',
+          'Flutter App & Web now attach authenticated session headers when calling AI & Investing endpoints',
+          'Hardened /api/scan-receipt (removed client API key override) and /api/investing-eod cron (fail-closed)',
+          'Tightened CORS origin allowlist, added Content-Security-Policy (CSP), and disabled Android auto-backup',
+        ],
+      ),
       AppUpdateEntry(
         id: 'release_beta_1_0_1',
         version: 'Beta 1.0.1',

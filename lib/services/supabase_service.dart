@@ -62,6 +62,22 @@ class SupabaseService {
     return null;
   }
 
+  /// Builds JSON request headers and attaches the active Supabase Bearer JWT
+  /// when available so backend APIs can apply authenticated rate-limit tiers.
+  static Map<String, String> authHeaders({Map<String, String>? extra}) {
+    final headers = <String, String>{
+      'Content-Type': 'application/json',
+      ...?extra,
+    };
+    try {
+      final token = SupabaseService().client?.auth.currentSession?.accessToken;
+      if (token != null && token.trim().isNotEmpty) {
+        headers['Authorization'] = 'Bearer ${token.trim()}';
+      }
+    } catch (_) {}
+    return headers;
+  }
+
   /// Returns `true` when both `SUPABASE_URL` and `SUPABASE_ANON_KEY` are available
   /// and do not contain template placeholders.
   static bool get isConfigured {
