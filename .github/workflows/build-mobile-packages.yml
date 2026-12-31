@@ -10,7 +10,6 @@ on:
   push:
     branches:
       - main
-      - 'feat/*ipa*'
 
 permissions:
   contents: read

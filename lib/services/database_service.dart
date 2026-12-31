@@ -418,7 +418,14 @@ class DatabaseService {
       );
       return _userProfiles[userId]!;
     }
-    throw Exception('User profile not found');
+    final fallback = UserProfile(
+      id: userId,
+      email: '',
+      displayName: 'User',
+      monthlyBudget: newBudget,
+    );
+    _userProfiles[userId] = fallback;
+    return fallback;
   }
 
   /// AIO-134: READ — Fetch transactions from Supabase with automatic local in-memory cache fallback for offline access.

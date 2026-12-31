@@ -233,21 +233,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final txCount = context.watch<TransactionProvider>().transactions.length;
     final goalsCount = context.watch<SavingsGoalProvider>().goals.length;
 
-    return ChangeNotifierProvider(
-      create: (_) {
-        final provider = ProfileProvider();
-        provider.load(context.read<AuthService>());
-        return provider;
-      },
-      child: Consumer<ProfileProvider>(
-        builder: (context, profile, _) {
-          if (!profile.isLoading &&
-              _nameController.text.isEmpty &&
-              profile.displayName.isNotEmpty) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _syncControllers(profile);
-            });
-          }
+    ProfileProvider? existingProfileProvider;
+    try {
+      existingProfileProvider =
+          Provider.of<ProfileProvider>(context, listen: false);
+    } catch (_) {
+      existingProfileProvider = null;
+    }
+
+    if (existingProfileProvider != null &&
+        !existingProfileProvider.hasLoaded &&
+        !existingProfileProvider.isLoading &&
+        auth.currentUser != null) {
+      final globalProvider = existingProfileProvider;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) globalProvider.load(auth);
+      });
+    }
+
+    final content = Consumer<ProfileProvider>(
+      builder: (context, profile, _) {
+        if (!profile.isLoading &&
+            _nameController.text.isEmpty &&
+            profile.displayName.isNotEmpty) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _syncControllers(profile);
+          });
+        } else if (!profile.isLoading &&
+            !profile.isDirty &&
+            _budgetController.text !=
+                profile.monthlyBudget.toStringAsFixed(2)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && !profile.isDirty) {
+              _budgetController.text = profile.monthlyBudget.toStringAsFixed(2);
+            }
+          });
+        }
 
           final initial = profile.displayName.isNotEmpty
               ? profile.displayName.characters.first.toUpperCase()
@@ -991,7 +1012,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
           );
         },
-      ),
+    );
+
+    if (existingProfileProvider != null) {
+      return content;
+    }
+
+    return ChangeNotifierProvider(
+      create: (_) {
+        final provider = ProfileProvider();
+        provider.load(context.read<AuthService>());
+        return provider;
+      },
+      child: content,
     );
   }
 }

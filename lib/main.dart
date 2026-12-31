@@ -8,6 +8,7 @@ import 'services/supabase_service.dart';
 import 'providers/transaction_provider.dart';
 import 'providers/savings_goal_provider.dart';
 import 'providers/finwise_extensions_provider.dart';
+import 'providers/profile_provider.dart';
 import 'providers/theme_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
@@ -54,6 +55,7 @@ class FinWiseApp extends StatefulWidget {
   final AuthService? authService;
   final TransactionProvider? transactionProvider;
   final SavingsGoalProvider? savingsGoalProvider;
+  final ProfileProvider? profileProvider;
 
   const FinWiseApp({
     super.key,
@@ -61,6 +63,7 @@ class FinWiseApp extends StatefulWidget {
     this.authService,
     this.transactionProvider,
     this.savingsGoalProvider,
+    this.profileProvider,
   });
 
   /// Named routes that require an authenticated user session.
@@ -141,9 +144,11 @@ class _FinWiseAppState extends State<FinWiseApp> {
   late final TransactionProvider _transactionProvider;
   late final SavingsGoalProvider _savingsGoalProvider;
   late final FinWiseExtensionsProvider _extensionsProvider;
+  late final ProfileProvider _profileProvider;
   late final ThemeProvider _themeProvider;
   late final bool _ownsTransactionProvider;
   late final bool _ownsSavingsGoalProvider;
+  late final bool _ownsProfileProvider;
   StreamSubscription<AuthSessionEvent>? _sessionSubscription;
 
   @override
@@ -155,6 +160,8 @@ class _FinWiseAppState extends State<FinWiseApp> {
     _ownsSavingsGoalProvider = widget.savingsGoalProvider == null;
     _savingsGoalProvider = widget.savingsGoalProvider ?? SavingsGoalProvider();
     _extensionsProvider = FinWiseExtensionsProvider();
+    _ownsProfileProvider = widget.profileProvider == null;
+    _profileProvider = widget.profileProvider ?? ProfileProvider();
     _themeProvider = ThemeProvider();
     _themeProvider.load();
 
@@ -173,6 +180,9 @@ class _FinWiseAppState extends State<FinWiseApp> {
     if (_ownsSavingsGoalProvider) {
       _savingsGoalProvider.dispose();
     }
+    if (_ownsProfileProvider) {
+      _profileProvider.dispose();
+    }
     _extensionsProvider.dispose();
     _themeProvider.dispose();
     super.dispose();
@@ -182,6 +192,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
     _transactionProvider.clear();
     _savingsGoalProvider.clear();
     _extensionsProvider.clear();
+    _profileProvider.clear();
   }
 
   /// AIO-93: Handles session lifecycle transitions (sign-in, sign-out, expiry) and resets caches.
@@ -347,6 +358,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
         ChangeNotifierProvider.value(value: _transactionProvider),
         ChangeNotifierProvider.value(value: _savingsGoalProvider),
         ChangeNotifierProvider.value(value: _extensionsProvider),
+        ChangeNotifierProvider.value(value: _profileProvider),
       ],
       child: ChangeNotifierProvider.value(
         value: _themeProvider,

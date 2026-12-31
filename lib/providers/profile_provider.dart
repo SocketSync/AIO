@@ -13,6 +13,7 @@ class ProfileProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool _isSaving = false;
   bool _hasLoaded = false;
+  String? _loadedUserId;
   String? _errorMessage;
   String _displayName = '';
   String _username = '';
@@ -31,6 +32,7 @@ class ProfileProvider extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
   bool get isSaving => _isSaving;
+  bool get hasLoaded => _hasLoaded;
   String? get errorMessage => _errorMessage;
   String get displayName => _displayName;
   String get username => _username;
@@ -65,9 +67,41 @@ class ProfileProvider extends ChangeNotifier {
         'avatarChanged': _avatarBytes != null,
       };
 
-  Future<void> load(AuthService auth) async {
+  bool _isDemoUser(AuthService auth) {
+    final user = auth.currentUser;
+    if (user == null) return false;
+    final email = user.email.toLowerCase().trim();
+    return email == 'demo@finwise-app.xyz' ||
+        user.id == '00000000-0000-4000-8000-000000000001';
+  }
+
+  void clear() {
+    _isLoading = false;
+    _isSaving = false;
+    _hasLoaded = false;
+    _loadedUserId = null;
+    _errorMessage = null;
+    _displayName = '';
+    _username = '';
+    _email = '';
+    _bio = '';
+    _phone = '';
+    _currency = 'RM';
+    _monthlyBudget = 2500;
+    _themePreference = 'system';
+    _aiInsightsEnabled = true;
+    _overspendingAlertsEnabled = true;
+    _avatarUrl = null;
+    _avatarBytes = null;
+    _avatarFileName = null;
+    _baseline = {};
+    notifyListeners();
+  }
+
+  Future<void> load(AuthService auth, {bool force = false}) async {
     final user = auth.currentUser;
     if (user == null) return;
+    if (!force && _hasLoaded && _loadedUserId == user.id) return;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -80,6 +114,8 @@ class ProfileProvider extends ChangeNotifier {
         photoUrl: user.photoUrl,
       );
       final preferences = await SharedPreferences.getInstance();
+      final cachedBudget =
+          preferences.getDouble('profile_monthly_budget_${user.id}');
       _displayName = profile.displayName;
       _username = profile.username.isNotEmpty
           ? profile.username
@@ -91,7 +127,15 @@ class ProfileProvider extends ChangeNotifier {
       _bio = profile.bio.isNotEmpty ? profile.bio : (profile.occupation ?? '');
       _phone = profile.phone ?? '';
       _currency = profile.currency;
-      _monthlyBudget = profile.monthlyBudget;
+      if (_isDemoUser(auth) && cachedBudget != null && cachedBudget > 0) {
+        _monthlyBudget = cachedBudget;
+      } else {
+        _monthlyBudget = profile.monthlyBudget;
+        await preferences.setDouble(
+          'profile_monthly_budget_${user.id}',
+          _monthlyBudget,
+        );
+      }
       _themePreference = preferences.getString('profile_theme_preference') ??
           profile.themePreference;
       _aiInsightsEnabled = preferences.getBool('profile_ai_insights') ??
@@ -103,6 +147,7 @@ class ProfileProvider extends ChangeNotifier {
       _avatarBytes = null;
       _avatarFileName = null;
       _baseline = _snapshot();
+      _loadedUserId = user.id;
       _hasLoaded = true;
     } catch (e) {
       _errorMessage = 'Could not load your profile. Please try again.';
@@ -141,6 +186,40 @@ class ProfileProvider extends ChangeNotifier {
   void setMonthlyBudget(double value) {
     _monthlyBudget = value;
     notifyListeners();
+  }
+
+  Future<bool> updateMonthlyBudget(AuthService auth, double newBudget) async {
+    if (!newBudget.isFinite || newBudget <= 0) {
+      _errorMessage = 'Monthly budget must be greater than 0.';
+      notifyListeners();
+      return false;
+    }
+
+    final rounded = double.parse(newBudget.toStringAsFixed(2));
+    _isSaving = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final user = auth.currentUser;
+      if (user != null && !_isDemoUser(auth)) {
+        await DatabaseService().updateMonthlyBudget(user.id, rounded);
+      }
+      _monthlyBudget = rounded;
+      _baseline['monthlyBudget'] = rounded;
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setDouble(
+        'profile_monthly_budget_${user?.id ?? 'demo'}',
+        rounded,
+      );
+      return true;
+    } catch (e) {
+      _errorMessage = 'Failed to update monthly budget. Please try again.';
+      debugPrint('[ProfileProvider] updateMonthlyBudget error: $e');
+      return false;
+    } finally {
+      _isSaving = false;
+      notifyListeners();
+    }
   }
 
   void setThemePreference(String value) {
@@ -240,6 +319,8 @@ class ProfileProvider extends ChangeNotifier {
       await preferences.setBool('profile_ai_insights', _aiInsightsEnabled);
       await preferences.setBool(
           'profile_overspending_alerts', _overspendingAlertsEnabled);
+      await preferences.setDouble(
+          'profile_monthly_budget_${auth.currentUser!.id}', _monthlyBudget);
       _avatarUrl = photoUrl;
       _avatarBytes = null;
       _avatarFileName = null;

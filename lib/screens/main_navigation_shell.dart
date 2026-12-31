@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/finwise_extensions_provider.dart';
+import '../providers/profile_provider.dart';
 import '../providers/savings_goal_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../services/auth_service.dart';
@@ -45,6 +46,10 @@ class _MainNavigationShellState extends State<MainNavigationShell>
     try {
       Provider.of<FinWiseExtensionsProvider>(context, listen: false).loadForUser(userId);
     } catch (_) {}
+    try {
+      final auth = Provider.of<AuthService>(context, listen: false);
+      Provider.of<ProfileProvider>(context, listen: false).load(auth, force: true);
+    } catch (_) {}
   }
 
   void _bindRealtimeSync() {
@@ -62,6 +67,9 @@ class _MainNavigationShellState extends State<MainNavigationShell>
       RealtimeSyncService().stop();
       return;
     }
+    try {
+      Provider.of<ProfileProvider>(context, listen: false).load(auth);
+    } catch (_) {}
     RealtimeSyncService().startForUser(
       userId: userId,
       onTransactionsChanged: () {
@@ -80,6 +88,14 @@ class _MainNavigationShellState extends State<MainNavigationShell>
         if (!mounted) return;
         try {
           Provider.of<FinWiseExtensionsProvider>(context, listen: false).loadForUser(userId);
+        } catch (_) {}
+      },
+      onProfileChanged: () {
+        if (!mounted) return;
+        try {
+          final currentAuth = Provider.of<AuthService>(context, listen: false);
+          Provider.of<ProfileProvider>(context, listen: false)
+              .load(currentAuth, force: true);
         } catch (_) {}
       },
     );

@@ -5,6 +5,7 @@ import '../models/category_item.dart';
 import '../models/finwise_extensions_models.dart';
 import '../models/transaction_record.dart';
 import '../providers/finwise_extensions_provider.dart';
+import '../providers/profile_provider.dart';
 import '../providers/savings_goal_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/transaction_provider.dart';
@@ -907,10 +908,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
               final txList = Provider.of<TransactionProvider>(bellCtx).transactions;
               final goalList = Provider.of<SavingsGoalProvider>(bellCtx).goals;
               final extProv = _watchExt();
+              double budgetVal = 2500.0;
+              try {
+                final b = Provider.of<ProfileProvider>(bellCtx).monthlyBudget;
+                if (b > 0) budgetVal = b;
+              } catch (_) {}
               final alerts = NotificationsCenterHelper.computeNotifications(
                 transactions: txList,
                 goals: goalList,
                 ext: extProv,
+                monthlyBudget: budgetVal,
               );
               final unreadCount = alerts.where((a) => !_readNotificationIds.contains(a.id)).length;
               return IconButton(

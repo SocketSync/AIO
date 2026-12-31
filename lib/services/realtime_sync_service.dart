@@ -20,6 +20,7 @@ class RealtimeSyncService {
   Timer? _txDebounce;
   Timer? _goalsDebounce;
   Timer? _extDebounce;
+  Timer? _profileDebounce;
 
   bool get isSubscribed => _channel != null && _activeUserId != null;
   String? get activeUserId => _activeUserId;
@@ -29,6 +30,7 @@ class RealtimeSyncService {
     required VoidCallback onTransactionsChanged,
     required VoidCallback onGoalsChanged,
     required VoidCallback onExtensionsChanged,
+    VoidCallback? onProfileChanged,
   }) {
     final trimmed = userId.trim();
     if (trimmed.isEmpty) {
@@ -82,6 +84,18 @@ class RealtimeSyncService {
           callback: (_) => schedule(_extDebounce, (t) => _extDebounce = t, onExtensionsChanged),
         );
       }
+      if (onProfileChanged != null) {
+        channel.onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'profiles',
+          callback: (_) => schedule(
+            _profileDebounce,
+            (t) => _profileDebounce = t,
+            onProfileChanged,
+          ),
+        );
+      }
 
       channel.subscribe((status, [error]) {
         if (error != null) {
@@ -104,6 +118,8 @@ class RealtimeSyncService {
     _goalsDebounce = null;
     _extDebounce?.cancel();
     _extDebounce = null;
+    _profileDebounce?.cancel();
+    _profileDebounce = null;
 
     final ch = _channel;
     _channel = null;

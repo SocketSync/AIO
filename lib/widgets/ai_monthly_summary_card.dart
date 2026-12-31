@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../models/category_item.dart';
 import '../models/transaction_record.dart';
 import '../providers/finwise_extensions_provider.dart';
+import '../providers/profile_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../services/supabase_service.dart';
 import '../theme/app_theme.dart';
@@ -50,12 +51,12 @@ class MonthlySummaryNarrative {
 /// Executive AI monthly financial summary card wired to `/api/ai-monthly-summary`
 /// with structured narrative rendering and deterministic offline fallback.
 class AiMonthlySummaryCard extends StatefulWidget {
-  final double monthlyBudget;
+  final double? monthlyBudget;
   final MonthlySummaryNarrative? initialNarrative;
 
   const AiMonthlySummaryCard({
     super.key,
-    this.monthlyBudget = 2500.0,
+    this.monthlyBudget,
     this.initialNarrative,
   });
 
@@ -92,6 +93,14 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
         .toList();
   }
 
+  double get _effectiveMonthlyBudget {
+    final override = widget.monthlyBudget;
+    if (override != null && override > 0) return override;
+    final profileBudget = _maybeWatch<ProfileProvider>()?.monthlyBudget;
+    if (profileBudget != null && profileBudget > 0) return profileBudget;
+    return 2500.0;
+  }
+
   MonthlySummaryNarrative _buildLocalNarrative(
     double income,
     double expenses,
@@ -107,11 +116,12 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
         summary: 'No transactions recorded for $label yet. Add an expense or income to generate insights.',
       );
     }
+    final budget = _effectiveMonthlyBudget;
     final net = income - expenses;
     final status = net >= 0
         ? 'positive surplus of ${fmt.format(net)}'
         : 'deficit of ${fmt.format(net.abs())}';
-    final withinBudget = expenses <= widget.monthlyBudget;
+    final withinBudget = expenses <= budget;
     return MonthlySummaryNarrative(
       headline: withinBudget ? '$label On Track' : '$label Over Budget',
       summary:
@@ -119,8 +129,8 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
       highlights: [
         'Top expense category: $topCategory (${fmt.format(topCategoryAmt)})',
         withinBudget
-            ? 'Within ${fmt.format(widget.monthlyBudget)} monthly budget'
-            : 'Exceeded ${fmt.format(widget.monthlyBudget)} monthly budget',
+            ? 'Within ${fmt.format(budget)} monthly budget'
+            : 'Exceeded ${fmt.format(budget)} monthly budget',
       ],
       actionTip: withinBudget
           ? 'Consider moving part of your surplus toward an active savings goal.'
@@ -189,7 +199,7 @@ class _AiMonthlySummaryCardState extends State<AiMonthlySummaryCard> {
             body: jsonEncode({
               'month': _monthKey(_selectedMonth),
               'transactions': payloadTxs,
-              'monthlyBudget': widget.monthlyBudget,
+              'monthlyBudget': _effectiveMonthlyBudget,
               'currency': 'RM',
               'forceRefresh': forceRefresh,
             }),
