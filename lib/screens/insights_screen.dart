@@ -7,7 +7,6 @@ import '../models/savings_goal.dart';
 import '../models/transaction_record.dart';
 import '../providers/savings_goal_provider.dart';
 import '../providers/transaction_provider.dart';
-import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ai_monthly_summary_card.dart';
 import '../widgets/ai_purchase_insight_card.dart';
@@ -96,16 +95,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
     }
   }
 
-  String _initialsForUser(AppUser? user) {
-    final source = (user?.displayName.trim().isNotEmpty == true)
-        ? user!.displayName.trim()
-        : (user?.email.trim().isNotEmpty == true ? user!.email.trim() : 'FinWise');
-    final parts = source.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
-  }
 
   void _triggerAiEvaluation(
     String query, {
@@ -128,11 +117,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
   Widget build(BuildContext context) {
     final txProvider = _maybeWatch<TransactionProvider>();
     final goalProvider = _maybeWatch<SavingsGoalProvider>();
-    final authService = _maybeWatch<AuthService>();
 
     final transactions = txProvider?.transactions ?? const <TransactionRecord>[];
     final goals = goalProvider?.goals ?? const <SavingsGoal>[];
-    final initials = _initialsForUser(authService?.currentUser);
 
     final now = DateTime.now();
     final monthDates = List<DateTime>.generate(
