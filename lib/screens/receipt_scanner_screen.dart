@@ -300,56 +300,72 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     final priceCtrl = TextEditingController(text: '0.00');
     final added = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Add Receipt Line Item'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(labelText: 'Item Name'),
+      builder: (ctx) {
+        final dialogTheme = Theme.of(ctx);
+        final dialogSemantic = ctx.semanticColors;
+        final isDarkDialog = dialogTheme.brightness == Brightness.dark;
+        return AlertDialog(
+          title: Text(
+            'Add Receipt Line Item',
+            style: TextStyle(color: dialogSemantic.textPrimary),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(labelText: 'Item Name'),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: qtyCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: 'Qty'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: priceCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(labelText: 'Price (RM)'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              style: TextButton.styleFrom(foregroundColor: dialogSemantic.textSecondary),
+              child: const Text('Cancel'),
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: qtyCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Qty'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: priceCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'Price (RM)'),
-                  ),
-                ),
-              ],
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: isDarkDialog ? AppColors.primaryContainer : AppColors.primary,
+                foregroundColor: AppColors.onPrimary,
+              ),
+              onPressed: () {
+                final name = nameCtrl.text.trim();
+                if (name.isEmpty) return;
+                final qty = (int.tryParse(qtyCtrl.text.trim()) ?? 1).clamp(1, 999);
+                final price = (double.tryParse(priceCtrl.text.trim()) ?? 0.0).clamp(0.0, 1000000.0);
+                Navigator.pop(ctx, {
+                  'item_name': name,
+                  'quantity': qty,
+                  'price': price,
+                  'category': CategoryItem.getById(_selectedCategoryId).name,
+                });
+              },
+              child: const Text('Add Item'),
             ),
           ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () {
-              final name = nameCtrl.text.trim();
-              if (name.isEmpty) return;
-              final qty = (int.tryParse(qtyCtrl.text.trim()) ?? 1).clamp(1, 999);
-              final price = (double.tryParse(priceCtrl.text.trim()) ?? 0.0).clamp(0.0, 1000000.0);
-              Navigator.pop(ctx, {
-                'item_name': name,
-                'quantity': qty,
-                'price': price,
-                'category': CategoryItem.getById(_selectedCategoryId).name,
-              });
-            },
-            child: const Text('Add Item'),
-          ),
-        ],
-      ),
+        );
+      },
     );
     nameCtrl.dispose();
     qtyCtrl.dispose();
@@ -425,18 +441,28 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final semantic = context.semanticColors;
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        backgroundColor: theme.scaffoldBackgroundColor,
+        foregroundColor: semantic.textPrimary,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.onSurface),
+          icon: Icon(Icons.arrow_back, color: semantic.textPrimary),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
+        title: Text(
           'Smart Receipt AI',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: semantic.textPrimary,
+          ),
         ),
         centerTitle: true,
         actions: [
@@ -444,7 +470,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
             tooltip: 'Toggle Flash',
             icon: Icon(
               _flashActive ? Icons.flash_on : Icons.flash_off,
-              color: _flashActive ? AppColors.secondary : AppColors.outline,
+              color: _flashActive ? semantic.textIncome : semantic.textPrimary,
             ),
             onPressed: () => setState(() => _flashActive = !_flashActive),
           ),
@@ -462,8 +488,9 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerHigh,
+                      color: isDark ? semantic.surfaceCard : semantic.trackBackground,
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: semantic.borderSubtle),
                     ),
                     child: Row(
                       children: List.generate(
@@ -487,7 +514,12 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   }
 
   Widget _buildIdleViewfinder() {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final semantic = context.semanticColors;
+    final isDark = theme.brightness == Brightness.dark;
     final modeName = _modeLabels[_selectedMode];
+
     return Column(
       children: [
         Container(
@@ -496,9 +528,10 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
           decoration: BoxDecoration(
             color: const Color(0xFF1E293B),
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: semantic.borderSubtle),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.15),
+                color: colorScheme.shadow.withValues(alpha: isDark ? 0.35 : 0.14),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -531,13 +564,16 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: AppColors.onPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Capture a photo, upload a file, or try a sample scan',
-                    style: TextStyle(fontSize: 11, color: Colors.white70),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppColors.onPrimary.withValues(alpha: 0.76),
+                    ),
                   ),
                 ],
               ),
@@ -553,7 +589,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                 icon: const Icon(Icons.camera_alt, size: 18),
                 label: const Text('Take Photo'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: isDark ? AppColors.primaryContainer : AppColors.primary,
+                  foregroundColor: AppColors.onPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
@@ -566,6 +603,9 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                 icon: const Icon(Icons.upload_file, size: 18),
                 label: const Text('Upload Receipt'),
                 style: OutlinedButton.styleFrom(
+                  foregroundColor: semantic.textPrimary,
+                  backgroundColor: semantic.surfaceCard,
+                  side: BorderSide(color: semantic.borderSubtle),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
@@ -580,6 +620,9 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
             onPressed: _startDemoScan,
             icon: const Icon(Icons.auto_awesome, size: 16),
             label: Text('Try Sample $modeName Extraction'),
+            style: TextButton.styleFrom(
+              foregroundColor: semantic.accentPrimary,
+            ),
           ),
         ),
       ],
@@ -587,33 +630,42 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   }
 
   Widget _buildScanningView() {
+    final semantic = context.semanticColors;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 42, horizontal: 20),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: semantic.surfaceCard,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderNeutral),
+        border: Border.all(color: semantic.borderSubtle),
       ),
       child: Column(
         children: [
-          const CircularProgressIndicator(color: AppColors.primary),
+          CircularProgressIndicator(color: semantic.accentPrimary),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Extracting merchant & line items...',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: semantic.textPrimary,
+            ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Gemini Vision AI is reading totals, tax, and individual receipt items.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+            style: TextStyle(fontSize: 12, color: semantic.textSecondary),
           ),
           const SizedBox(height: 18),
           OutlinedButton.icon(
             onPressed: _cancelScan,
             icon: const Icon(Icons.close, size: 16),
             label: const Text('Cancel Scan'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: semantic.textPrimary,
+              side: BorderSide(color: semantic.borderSubtle),
+            ),
           ),
         ],
       ),
@@ -621,27 +673,35 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   }
 
   Widget _buildErrorView() {
+    final theme = Theme.of(context);
+    final semantic = context.semanticColors;
+    final isDark = theme.brightness == Brightness.dark;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.alertCoralSubtle.withValues(alpha: 0.45),
+        color: semantic.badgeExpenseBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.alertCoral.withValues(alpha: 0.4)),
+        border: Border.all(color: semantic.textExpense.withValues(alpha: 0.45)),
       ),
       child: Column(
         children: [
-          const Icon(Icons.error_outline, color: AppColors.alertCoral, size: 36),
+          Icon(Icons.error_outline, color: semantic.textExpense, size: 36),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Receipt Extraction Failed',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: semantic.textPrimary,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
             _errorMessage ?? 'Unable to read receipt image. Please check lighting and try again.',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+            style: TextStyle(fontSize: 12, color: semantic.textSecondary),
           ),
           const SizedBox(height: 16),
           Row(
@@ -651,12 +711,20 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                   onPressed: _startDemoScan,
                   icon: const Icon(Icons.refresh, size: 16),
                   label: const Text('Retry Scan'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: isDark ? AppColors.primaryContainer : AppColors.primary,
+                    foregroundColor: AppColors.onPrimary,
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton(
                   onPressed: _resetToCapture,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: semantic.textPrimary,
+                    side: BorderSide(color: semantic.borderSubtle),
+                  ),
                   child: const Text('Back to Capture'),
                 ),
               ),
@@ -668,6 +736,9 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   }
 
   Widget _buildPreviewSheet() {
+    final theme = Theme.of(context);
+    final semantic = context.semanticColors;
+    final isDark = theme.brightness == Brightness.dark;
     final expenseCategories = CategoryItem.defaultCategories.where((c) => c.isExpense).toList();
     if (!expenseCategories.any((c) => c.id == _selectedCategoryId)) {
       _selectedCategoryId = expenseCategories.first.id;
@@ -679,9 +750,9 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: semantic.surfaceCard,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.borderNeutral),
+            border: Border.all(color: semantic.borderSubtle),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -689,32 +760,44 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Review & Edit Extracted Details',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.onSurface),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: semantic.textPrimary,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: AppColors.growthMintSubtle,
+                      color: semantic.badgeIncomeBg,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Text('Parsed', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.secondary)),
+                    child: Text(
+                      'Parsed',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: semantic.textIncome,
+                      ),
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _merchantController,
-                decoration: const InputDecoration(
+                style: TextStyle(color: semantic.textPrimary),
+                decoration: InputDecoration(
                   labelText: 'Merchant / Description',
-                  prefixIcon: Icon(Icons.storefront, size: 18),
-                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.storefront, size: 18, color: semantic.textSecondary),
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 10),
@@ -723,6 +806,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                   Expanded(
                     child: TextFormField(
                       controller: _amountController,
+                      style: TextStyle(color: semantic.textPrimary),
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(
                         labelText: 'Total Amount (RM)',
@@ -741,7 +825,10 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                           labelText: 'Date',
                           border: OutlineInputBorder(),
                         ),
-                        child: Text(DateFormat('yyyy-MM-dd').format(_selectedDate)),
+                        child: Text(
+                          DateFormat('yyyy-MM-dd').format(_selectedDate),
+                          style: TextStyle(color: semantic.textPrimary),
+                        ),
                       ),
                     ),
                   ),
@@ -751,12 +838,23 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
               DropdownButtonFormField<String>(
                 initialValue: _selectedCategoryId,
                 isExpanded: true,
+                dropdownColor: semantic.surfaceCard,
+                style: TextStyle(color: semantic.textPrimary, fontSize: 14),
                 decoration: const InputDecoration(
                   labelText: 'Category',
                   border: OutlineInputBorder(),
                 ),
                 items: expenseCategories
-                    .map((c) => DropdownMenuItem(value: c.id, child: Text(c.name, overflow: TextOverflow.ellipsis)))
+                    .map(
+                      (c) => DropdownMenuItem(
+                        value: c.id,
+                        child: Text(
+                          c.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: semantic.textPrimary),
+                        ),
+                      ),
+                    )
                     .toList(),
                 onChanged: (val) {
                   if (val != null) setState(() => _selectedCategoryId = val);
@@ -771,22 +869,27 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                       'Extracted Line Items (${_extractedItems.length})',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textMuted),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: semantic.textSecondary,
+                      ),
                     ),
                   ),
                   TextButton.icon(
                     onPressed: _showAddItemDialog,
                     icon: const Icon(Icons.add, size: 16),
                     label: const Text('Add Item'),
+                    style: TextButton.styleFrom(foregroundColor: semantic.accentPrimary),
                   ),
                 ],
               ),
               if (_extractedItems.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(
                     'No line items extracted. Tap "Add Item" if you want itemized tracking.',
-                    style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                    style: TextStyle(fontSize: 11, color: semantic.textSecondary),
                   ),
                 )
               else
@@ -798,17 +901,24 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                   return ListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    title: Text('${qty}x $name', style: const TextStyle(fontSize: 13)),
+                    title: Text(
+                      '${qty}x $name',
+                      style: TextStyle(fontSize: 13, color: semantic.textPrimary),
+                    ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           'RM ${price.toStringAsFixed(2)}',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: semantic.textPrimary,
+                          ),
                         ),
                         IconButton(
                           tooltip: 'Remove item',
-                          icon: const Icon(Icons.close, size: 16, color: AppColors.alertCoral),
+                          icon: Icon(Icons.close, size: 16, color: semantic.textExpense),
                           onPressed: () => _removeItemAt(idx),
                         ),
                       ],
@@ -820,18 +930,23 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                 builder: (context, txProv, _) => Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.alertCoralSubtle,
+                    color: semantic.chipBg,
                     borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: semantic.chipBorder),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.auto_awesome, size: 16, color: AppColors.primary),
+                      Icon(Icons.auto_awesome, size: 16, color: semantic.accentPrimary),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           txProv.aiPurchaseInsight,
-                          style: const TextStyle(fontSize: 11, color: AppColors.onSurface, height: 1.3),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: semantic.textPrimary,
+                            height: 1.3,
+                          ),
                         ),
                       ),
                     ],
@@ -848,13 +963,20 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
           child: ElevatedButton(
             onPressed: _isConfirming ? null : _confirmAndLogExpense,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
+              backgroundColor: isDark ? AppColors.primaryContainer : AppColors.primary,
+              foregroundColor: AppColors.onPrimary,
               elevation: 2,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: _isConfirming
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.onPrimary,
+                    ),
+                  )
                 : const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -871,8 +993,11 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
           height: 44,
           child: TextButton.icon(
             onPressed: _resetToCapture,
-            icon: const Icon(Icons.refresh, size: 16, color: AppColors.textMuted),
-            label: const Text('Retake / Scan Another Receipt', style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+            icon: Icon(Icons.refresh, size: 16, color: semantic.textSecondary),
+            label: Text(
+              'Retake / Scan Another Receipt',
+              style: TextStyle(color: semantic.textSecondary, fontSize: 13),
+            ),
           ),
         ),
       ],
@@ -880,7 +1005,12 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   }
 
   Widget _buildModeTab(int index, String label) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final semantic = context.semanticColors;
+    final isDark = theme.brightness == Brightness.dark;
     final isSelected = _selectedMode == index;
+
     return Expanded(
       child: GestureDetector(
         onTap: () => setState(() {
@@ -894,9 +1024,23 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.surfaceContainerLowest : Colors.transparent,
+            color: isSelected
+                ? (isDark ? semantic.trackBackground : semantic.surfaceCard)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
-            boxShadow: isSelected ? [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4)] : null,
+            border: isSelected
+                ? Border.all(
+                    color: isDark ? semantic.chipBorder : semantic.borderSubtle,
+                  )
+                : null,
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: colorScheme.shadow.withValues(alpha: isDark ? 0.25 : 0.05),
+                      blurRadius: 4,
+                    ),
+                  ]
+                : null,
           ),
           child: Text(
             label,
@@ -904,7 +1048,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: isSelected ? AppColors.primary : AppColors.textMuted,
+              color: isSelected ? semantic.textPrimary : semantic.textSecondary,
             ),
           ),
         ),
