@@ -98,7 +98,7 @@ jobs:
         with:
           name: FinWise-${{ env.FINWISE_VERSION_SLUG }}-iOS-Sideloadly-IPA
           path: build/ipa/FinWise-${{ env.FINWISE_VERSION_SLUG }}-unsigned.ipa
-          retention-days: 30
+          retention-days: 7
 
   build-android-apk:
     name: Build Android Release APK
@@ -182,4 +182,4 @@ jobs:
         with:
           name: FinWise-${{ env.FINWISE_VERSION_SLUG }}-Android-APK
           path: build/FinWise-${{ env.FINWISE_VERSION_SLUG }}-release.apk
-          retention-days: 30
+          retention-days: 7

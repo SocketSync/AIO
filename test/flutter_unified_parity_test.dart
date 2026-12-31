@@ -297,10 +297,12 @@ void main() {
     expect(find.textContaining('Keep saving consistently.'), findsOneWidget);
   });
 
-  test('AppUpdateFeed parses Beta 1.0.2 and detects newer build numbers accurately', () {
+  test('AppUpdateFeed parses Beta 1.0.2 and detects newer or mandatory updates accurately', () {
     final sameBuild = AppUpdateFeed.fromJson({
       'appVersion': AppUpdateService.currentVersion,
       'buildNumber': AppUpdateService.currentBuildNumber,
+      'minSupportedVersion': AppUpdateService.currentVersion,
+      'minSupportedBuildNumber': AppUpdateService.currentBuildNumber,
       'channel': 'beta',
       'ipaDownloadPage': 'https://example.com/actions',
       'updates': [
@@ -309,18 +311,23 @@ void main() {
           'version': 'Beta 1.0.2',
           'buildNumber': AppUpdateService.currentBuildNumber,
           'date': '2026-12-31',
-          'title': 'FinWise Beta 1.0.2 Security Update',
-          'summary': 'Security hardening release.',
-          'highlights': ['Added tiered server-side rate limiting'],
+          'title': 'FinWise Beta 1.0.2',
+          'summary': 'Wallets & Assets breakdown and stability improvements.',
+          'highlights': [
+            'General security, session reliability, and performance improvements',
+          ],
         },
       ],
     });
     expect(sameBuild.latestVersion, 'Beta 1.0.2');
     expect(sameBuild.hasNewerUpdate, isFalse);
+    expect(sameBuild.requiresMandatoryUpdate, isFalse);
 
     final newerBuild = AppUpdateFeed.fromJson({
       'appVersion': 'Beta 1.1.0',
       'buildNumber': AppUpdateService.currentBuildNumber + 1,
+      'minSupportedVersion': 'Beta 1.0.2',
+      'minSupportedBuildNumber': AppUpdateService.currentBuildNumber,
       'channel': 'beta',
       'ipaDownloadPage': 'https://example.com/actions',
       'updates': [
@@ -336,13 +343,35 @@ void main() {
       ],
     });
     expect(newerBuild.hasNewerUpdate, isTrue);
+    expect(newerBuild.requiresMandatoryUpdate, isFalse);
+
+    final mandatoryBuild = AppUpdateFeed.fromJson({
+      'appVersion': 'Beta 1.2.0',
+      'buildNumber': AppUpdateService.currentBuildNumber + 2,
+      'minSupportedVersion': 'Beta 1.2.0',
+      'minSupportedBuildNumber': AppUpdateService.currentBuildNumber + 2,
+      'channel': 'beta',
+      'ipaDownloadPage': 'https://example.com/actions',
+      'updates': [
+        {
+          'id': 'release_beta_1_2_0',
+          'version': 'Beta 1.2.0',
+          'buildNumber': AppUpdateService.currentBuildNumber + 2,
+          'date': '2027-01-10',
+          'title': 'FinWise Beta 1.2.0',
+          'summary': 'Required update.',
+          'highlights': ['Updated platform baseline'],
+        },
+      ],
+    });
+    expect(mandatoryBuild.requiresMandatoryUpdate, isTrue);
 
     final sameAlerts = NotificationsCenterHelper.computeNotifications(
       transactions: const [],
       goals: const [],
       updateFeed: sameBuild,
     );
-    expect(sameAlerts.any((a) => a.title == 'FinWise Beta 1.0.2 Security Update'), isTrue);
+    expect(sameAlerts.any((a) => a.title == 'FinWise Beta 1.0.2'), isTrue);
     expect(sameAlerts.any((a) => a.title.startsWith('New Update Available')), isFalse);
 
     final newerAlerts = NotificationsCenterHelper.computeNotifications(
@@ -352,6 +381,14 @@ void main() {
     );
     expect(newerAlerts.first.title, 'New Update Available: Beta 1.1.0');
     expect(newerAlerts.first.badgeLabel, 'NEW');
+
+    final requiredAlerts = NotificationsCenterHelper.computeNotifications(
+      transactions: const [],
+      goals: const [],
+      updateFeed: mandatoryBuild,
+    );
+    expect(requiredAlerts.first.title, 'Update Required: Beta 1.2.0');
+    expect(requiredAlerts.first.badgeLabel, 'REQUIRED');
   });
 
   testWidgets('Tapping a Beta 1.0.2 release note opens Release Notes dialog', (tester) async {
@@ -385,13 +422,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Beta 1.0.2'), findsWidgets);
-    expect(find.text('FinWise Beta 1.0.2 Security Update'), findsOneWidget);
+    expect(find.text('FinWise Beta 1.0.2'), findsOneWidget);
 
-    await tester.tap(find.text('FinWise Beta 1.0.2 Security Update'));
+    await tester.tap(find.text('FinWise Beta 1.0.2'));
     await tester.pumpAndSettle();
 
     expect(find.text("What's New"), findsOneWidget);
-    expect(find.textContaining('Added tiered server-side rate limiting'), findsOneWidget);
+    expect(
+      find.textContaining('General security, session reliability'),
+      findsOneWidget,
+    );
     expect(find.text('Copy IPA Link'), findsOneWidget);
   });
 }

@@ -61,6 +61,8 @@ class AppUpdateEntry {
 class AppUpdateFeed {
   final String latestVersion;
   final int latestBuildNumber;
+  final String minSupportedVersion;
+  final int minSupportedBuildNumber;
   final String channel;
   final String ipaDownloadPage;
   final List<AppUpdateEntry> updates;
@@ -68,6 +70,8 @@ class AppUpdateFeed {
   const AppUpdateFeed({
     required this.latestVersion,
     required this.latestBuildNumber,
+    this.minSupportedVersion = AppUpdateService.currentVersion,
+    this.minSupportedBuildNumber = 1,
     required this.channel,
     required this.ipaDownloadPage,
     required this.updates,
@@ -75,6 +79,9 @@ class AppUpdateFeed {
 
   bool get hasNewerUpdate =>
       latestBuildNumber > AppUpdateService.currentBuildNumber;
+
+  bool get requiresMandatoryUpdate =>
+      minSupportedBuildNumber > AppUpdateService.currentBuildNumber;
 
   AppUpdateEntry? get latestEntry => updates.isNotEmpty ? updates.first : null;
 
@@ -97,17 +104,25 @@ class AppUpdateFeed {
           (updates.isNotEmpty
               ? updates.first.buildNumber
               : AppUpdateService.currentBuildNumber),
+      minSupportedVersion:
+          (json['minSupportedVersion'] ?? AppUpdateService.currentVersion)
+              .toString(),
+      minSupportedBuildNumber:
+          (json['minSupportedBuildNumber'] as num?)?.toInt() ?? 1,
       channel: (json['channel'] ?? AppUpdateService.currentChannel).toString(),
       ipaDownloadPage: (json['ipaDownloadPage'] ??
               AppUpdateService.defaultDownloadPage)
           .toString(),
-      updates: updates.isNotEmpty ? updates : AppUpdateService.defaultFeed.updates,
+      updates:
+          updates.isNotEmpty ? updates : AppUpdateService.defaultFeed.updates,
     );
   }
 
   Map<String, dynamic> toJson() => {
         'appVersion': latestVersion,
         'buildNumber': latestBuildNumber,
+        'minSupportedVersion': minSupportedVersion,
+        'minSupportedBuildNumber': minSupportedBuildNumber,
         'channel': channel,
         'ipaDownloadPage': ipaDownloadPage,
         'updates': updates.map((e) => e.toJson()).toList(),
@@ -127,6 +142,8 @@ class AppUpdateService {
   static const AppUpdateFeed defaultFeed = AppUpdateFeed(
     latestVersion: currentVersion,
     latestBuildNumber: currentBuildNumber,
+    minSupportedVersion: currentVersion,
+    minSupportedBuildNumber: currentBuildNumber,
     channel: currentChannel,
     ipaDownloadPage: defaultDownloadPage,
     updates: [
@@ -135,45 +152,14 @@ class AppUpdateService {
         version: 'Beta 1.0.2',
         buildNumber: 3,
         date: '2026-12-31',
-        title: 'FinWise Beta 1.0.2 Security Update',
+        title: 'FinWise Beta 1.0.2',
         summary:
-            'API rate limiting, authenticated AI requests, hardened cron & CORS/CSP security, and safer Android backup settings.',
+            'Wallets & Assets breakdown, editable monthly budget, live AI assistant, and general security & stability improvements.',
         highlights: [
-          'Added tiered server-side rate limiting across AI Chat, Receipt Scanner, Monthly Summary & Investing APIs',
-          'Flutter App & Web now attach authenticated session headers when calling AI & Investing endpoints',
-          'Hardened /api/scan-receipt (removed client API key override) and /api/investing-eod cron (fail-closed)',
-          'Tightened CORS origin allowlist, added Content-Security-Policy (CSP), and disabled Android auto-backup',
-        ],
-      ),
-      AppUpdateEntry(
-        id: 'release_beta_1_0_1',
-        version: 'Beta 1.0.1',
-        buildNumber: 2,
-        date: '2026-12-31',
-        title: 'FinWise Beta 1.0.1 Update',
-        summary:
-            'Interactive Wallets & Assets breakdown by bank/e-wallet, per-wallet transaction recording, Wise & MY e-wallets, and separate Investing balance.',
-        highlights: [
-          'Tap Total Available Balance on Home to open Wallets & Assets breakdown',
-          'Accurate per-bank & e-wallet balances (Maybank, RHB Bank, Wise, TnG, MAE, ShopeePay, GrabPay, BigPay & Cash)',
-          'Tap any bank/wallet to view its transactions and record directly into that account (auto-synced with Home)',
-          'Investing Balance displayed separately under Assets (excluded from Total Available Balance) with Combined Net Worth view',
-        ],
-      ),
-      AppUpdateEntry(
-        id: 'release_beta_1_0_0',
-        version: 'Beta 1.0.0',
-        buildNumber: 1,
-        date: '2026-12-31',
-        title: 'FinWise Beta 1.0.0 Update',
-        summary:
-            'Editable monthly budget, live iPhone camera receipt scanner, Ask FinWise AI Chat & realtime Web/App sync.',
-        highlights: [
-          'Editable Monthly Budget on Budget & Profile pages — synced across AI Chat, AI Summary & Alerts',
-          'Real iPhone camera & gallery receipt scanner powered by Gemini Vision',
-          'Live Ask FinWise AI Chat & AI Monthly Summary with optimized token usage',
-          'Unified Web & Mobile features: Trip Groups, Split Bill & Investing 7PM EOD Tracker',
-          'Real-time cloud sync between Web and Mobile apps',
+          'Interactive Wallets & Assets breakdown by bank/e-wallet with separate Investing balance',
+          'Editable Monthly Budget synced across Budget, Profile, AI & Alerts',
+          'Live camera receipt scanner & Ask FinWise AI assistant',
+          'General security, session reliability, and performance improvements',
         ],
       ),
     ],
