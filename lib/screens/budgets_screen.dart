@@ -160,14 +160,6 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     }
   }
 
-  String _initialsFor(AppUser? user) {
-    final src = (user?.displayName.trim().isNotEmpty == true)
-        ? user!.displayName.trim()
-        : (user?.email.trim().isNotEmpty == true ? user!.email.trim() : 'FW');
-    final parts = src.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.length >= 2) return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -238,7 +230,6 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
     final titleColor = isDark ? AppColors.darkTextPrimary : AppColors.onSurface;
     final mutedColor = isDark ? AppColors.darkTextMuted : AppColors.textMuted;
     final accentColor = isDark ? AppColors.primaryFixedDim : AppColors.primary;
-    final initials = _initialsFor(auth.currentUser);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
