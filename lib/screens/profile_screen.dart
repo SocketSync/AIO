@@ -20,6 +20,7 @@ import '../widgets/global_feedback.dart';
 import '../widgets/notifications_center_sheet.dart';
 import '../widgets/profile/enhanced_account_deletion_dialog.dart';
 import '../widgets/responsive_page_container.dart';
+import '../widgets/theme_reveal_host.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isPrimaryTab;
@@ -575,44 +576,81 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
                                     children: [
-                                      SegmentedButton<ThemeMode>(
-                                        showSelectedIcon: false,
-                                        segments: const [
-                                          ButtonSegment<ThemeMode>(
-                                            value: ThemeMode.light,
-                                            label: Text('Light',
-                                                style: TextStyle(fontSize: 12)),
-                                            icon: Icon(Icons.light_mode_rounded,
-                                                size: 16),
-                                          ),
-                                          ButtonSegment<ThemeMode>(
-                                            value: ThemeMode.dark,
-                                            label: Text('Dark',
-                                                style: TextStyle(fontSize: 12)),
-                                            icon: Icon(Icons.dark_mode_rounded,
-                                                size: 16),
-                                          ),
-                                          ButtonSegment<ThemeMode>(
-                                            value: ThemeMode.system,
-                                            label: Text('System',
-                                                style: TextStyle(fontSize: 12)),
-                                            icon: Icon(
-                                                Icons.desktop_windows_rounded,
-                                                size: 16),
-                                          ),
-                                        ],
-                                        selected: {themeProvider.themeMode},
-                                        onSelectionChanged: (selection) async {
-                                          final selected = selection.first;
-                                          final name = selected == ThemeMode.dark
-                                              ? 'dark'
-                                              : selected == ThemeMode.system
-                                                  ? 'system'
-                                                  : 'light';
-                                          profile.setThemePreference(name);
-                                          await themeProvider
-                                              .setThemeMode(selected);
-                                        },
+                                      Builder(
+                                        builder: (segCtx) =>
+                                            SegmentedButton<ThemeMode>(
+                                          showSelectedIcon: false,
+                                          segments: const [
+                                            ButtonSegment<ThemeMode>(
+                                              value: ThemeMode.light,
+                                              label: Text('Light',
+                                                  style:
+                                                      TextStyle(fontSize: 12)),
+                                              icon: Icon(
+                                                  Icons.light_mode_rounded,
+                                                  size: 16),
+                                            ),
+                                            ButtonSegment<ThemeMode>(
+                                              value: ThemeMode.dark,
+                                              label: Text('Dark',
+                                                  style:
+                                                      TextStyle(fontSize: 12)),
+                                              icon: Icon(
+                                                  Icons.dark_mode_rounded,
+                                                  size: 16),
+                                            ),
+                                            ButtonSegment<ThemeMode>(
+                                              value: ThemeMode.system,
+                                              label: Text('System',
+                                                  style:
+                                                      TextStyle(fontSize: 12)),
+                                              icon: Icon(
+                                                  Icons.desktop_windows_rounded,
+                                                  size: 16),
+                                            ),
+                                          ],
+                                          selected: {themeProvider.themeMode},
+                                          onSelectionChanged:
+                                              (selection) async {
+                                            final selected = selection.first;
+                                            final name =
+                                                selected == ThemeMode.dark
+                                                    ? 'dark'
+                                                    : selected ==
+                                                            ThemeMode.system
+                                                        ? 'system'
+                                                        : 'light';
+                                            final platformDark = MediaQuery
+                                                    .platformBrightnessOf(
+                                                        context) ==
+                                                Brightness.dark;
+                                            final nextIsDark =
+                                                selected == ThemeMode.dark ||
+                                                    (selected ==
+                                                            ThemeMode.system &&
+                                                        platformDark);
+                                            profile.setThemePreference(name);
+                                            if (nextIsDark != isDark) {
+                                              await ThemeRevealHost.transition(
+                                                context,
+                                                originContext: segCtx,
+                                                onSwitch: () => themeProvider
+                                                    .setThemeMode(
+                                                  selected,
+                                                  instantForReveal: true,
+                                                ),
+                                                fallbackSwitch: () =>
+                                                    themeProvider
+                                                        .setThemeMode(selected),
+                                                onComplete: themeProvider
+                                                    .clearSkipMaterialLerp,
+                                              );
+                                            } else {
+                                              await themeProvider
+                                                  .setThemeMode(selected);
+                                            }
+                                          },
+                                        ),
                                       ),
                                       if (themeProvider.themeMode ==
                                           ThemeMode.system) ...[

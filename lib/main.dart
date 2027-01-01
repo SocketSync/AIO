@@ -25,6 +25,7 @@ import 'screens/investing_screen.dart';
 import 'screens/ai_chat_screen.dart';
 import 'screens/report_preview_screen.dart';
 import 'screens/split_bill_screen.dart';
+import 'widgets/theme_reveal_host.dart';
 
 /// Application entry point (AIO-67, AIO-79).
 ///
@@ -377,8 +378,13 @@ class _FinWiseAppState extends State<FinWiseApp> {
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
             themeMode: theme.themeMode,
-            themeAnimationDuration: const Duration(milliseconds: 180),
-            themeAnimationCurve: Curves.easeOutCubic,
+            themeAnimationDuration: theme.skipMaterialLerp
+                ? Duration.zero
+                : const Duration(milliseconds: 240),
+            themeAnimationCurve: Curves.easeInOutCubic,
+            builder: (context, child) => ThemeRevealHost(
+              child: child ?? const SizedBox.shrink(),
+            ),
             navigatorKey: _navigatorKey,
             navigatorObservers: [_routeObserver],
             initialRoute: widget.initialRoute,

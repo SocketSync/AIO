@@ -9,6 +9,7 @@ import '../providers/transaction_provider.dart';
 import '../services/app_update_service.dart';
 import '../theme/app_theme.dart';
 import 'notifications_center_sheet.dart';
+import 'theme_reveal_host.dart';
 
 /// Shared persistent top-right utility controls rendered identically across
 /// all primary navigation screens (`Home`, `Goals`, `Insights`, `Profile`):
@@ -152,31 +153,47 @@ class _FinWiseTopBarActionsState extends State<FinWiseTopBarActions> {
             );
           },
         ),
-        // 2. Light / Dark Mode Toggle
-        IconButton(
-          key: const Key('topbar_theme_toggle_btn'),
-          tooltip: isDark
-              ? 'Switch to Soft Light Mode'
-              : 'Switch to Soft Dark Mode',
-          visualDensity: VisualDensity.compact,
-          constraints: const BoxConstraints(
-            minWidth: 40,
-            minHeight: 40,
-          ),
-          onPressed: themeProvider == null
-              ? null
-              : () => themeProvider.toggleTheme(context),
-          icon: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
-            transitionBuilder: (child, anim) => RotationTransition(
-              turns: Tween<double>(begin: 0.75, end: 1.0).animate(anim),
-              child: ScaleTransition(scale: anim, child: child),
+        // 2. Light / Dark Mode Toggle (with GPU circular reveal from button center)
+        Builder(
+          builder: (toggleBtnCtx) => IconButton(
+            key: const Key('topbar_theme_toggle_btn'),
+            tooltip: isDark
+                ? 'Switch to Soft Light Mode'
+                : 'Switch to Soft Dark Mode',
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(
+              minWidth: 40,
+              minHeight: 40,
             ),
-            child: Icon(
-              isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-              key: ValueKey<bool>(isDark),
-              color: isDark ? const Color(0xFFFBBF24) : semantic.accentPrimary,
-              size: 21,
+            onPressed: themeProvider == null
+                ? null
+                : () => ThemeRevealHost.transition(
+                      context,
+                      originContext: toggleBtnCtx,
+                      onSwitch: () => themeProvider.toggleTheme(
+                        context,
+                        instantForReveal: true,
+                      ),
+                      fallbackSwitch: () => themeProvider.toggleTheme(context),
+                      onComplete: themeProvider.clearSkipMaterialLerp,
+                    ),
+            icon: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 340),
+              switchInCurve: Curves.easeOutBack,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, anim) => RotationTransition(
+                turns: Tween<double>(begin: 0.72, end: 1.0).animate(anim),
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.65, end: 1.0).animate(anim),
+                  child: FadeTransition(opacity: anim, child: child),
+                ),
+              ),
+              child: Icon(
+                isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                key: ValueKey<bool>(isDark),
+                color: isDark ? const Color(0xFFFBBF24) : semantic.accentPrimary,
+                size: 21,
+              ),
             ),
           ),
         ),

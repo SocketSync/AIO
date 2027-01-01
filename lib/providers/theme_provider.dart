@@ -5,9 +5,14 @@ class ThemeProvider extends ChangeNotifier {
   static const String _modeKey = 'finwise_theme_mode';
   ThemeMode _themeMode = ThemeMode.light;
   bool _loaded = false;
+  bool _skipMaterialLerp = false;
 
   ThemeMode get themeMode => _themeMode;
   bool get isLoaded => _loaded;
+
+  /// When true, [MaterialApp] swaps themes in a single frame underneath the
+  /// GPU circular-reveal snapshot so the revealed area is immediately crisp.
+  bool get skipMaterialLerp => _skipMaterialLerp;
 
   bool isDark(BuildContext context) {
     if (_themeMode == ThemeMode.dark) return true;
@@ -17,9 +22,18 @@ class ThemeProvider extends ChangeNotifier {
 
   /// Header Sun/Moon toggle: simple one-tap switch between Light and Dark
   /// based on the currently resolved theme.
-  Future<void> toggleTheme(BuildContext context) async {
+  Future<void> toggleTheme(
+    BuildContext context, {
+    bool instantForReveal = false,
+  }) async {
     final next = isDark(context) ? ThemeMode.light : ThemeMode.dark;
-    await setThemeMode(next);
+    await setThemeMode(next, instantForReveal: instantForReveal);
+  }
+
+  void clearSkipMaterialLerp() {
+    if (!_skipMaterialLerp) return;
+    _skipMaterialLerp = false;
+    notifyListeners();
   }
 
   Future<void> load() async {
@@ -32,7 +46,11 @@ class ThemeProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setThemeMode(ThemeMode mode) async {
+  Future<void> setThemeMode(
+    ThemeMode mode, {
+    bool instantForReveal = false,
+  }) async {
+    _skipMaterialLerp = instantForReveal;
     _themeMode = mode;
     notifyListeners();
     final preferences = await SharedPreferences.getInstance();
