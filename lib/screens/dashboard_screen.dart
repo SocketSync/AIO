@@ -7,7 +7,6 @@ import '../models/transaction_record.dart';
 import '../providers/category_provider.dart';
 import '../providers/finwise_extensions_provider.dart';
 import '../providers/savings_goal_provider.dart';
-import '../providers/theme_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../services/app_update_service.dart';
 import '../services/auth_service.dart';
@@ -808,9 +807,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     try {
       Provider.of<CategoryProvider>(context);
     } catch (_) {}
-    final themeProvider = Provider.of<ThemeProvider>(context);
     final semantic = context.semanticColors;
-    final isDark = themeProvider.isDark(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final user = auth.currentUser;
     final displayName = user?.displayName ?? 'Smart User';
     final email = user?.email ?? 'verified@gmail.com';

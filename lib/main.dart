@@ -386,7 +386,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
             themeMode: theme.themeMode,
             themeAnimationDuration: theme.skipMaterialLerp
                 ? Duration.zero
-                : const Duration(milliseconds: 240),
+                : const Duration(milliseconds: 420),
             themeAnimationCurve: Curves.easeInOutCubic,
             builder: (context, child) => ThemeRevealHost(
               child: child ?? const SizedBox.shrink(),

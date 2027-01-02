@@ -28,7 +28,7 @@ html.fw-theme-transitioning *::after {
   transition: none !important;
 }
 
-/* Graceful fallback surface transitions for browsers without startViewTransition */
+/* Graceful fallback gradual surface transitions for browsers without startViewTransition */
 html:not(.fw-theme-transitioning) body,
 html:not(.fw-theme-transitioning) .fw-shell,
 html:not(.fw-theme-transitioning) .fw-shell header,
@@ -38,7 +38,7 @@ html:not(.fw-theme-transitioning) .fw-shell button,
 html:not(.fw-theme-transitioning) .fw-shell input,
 html:not(.fw-theme-transitioning) .fw-shell select,
 html:not(.fw-theme-transitioning) .fw-shell textarea {
-  transition: background-color 300ms ease-in-out, border-color 300ms ease-in-out, color 300ms ease-in-out;
+  transition: background-color 420ms cubic-bezier(0.4, 0, 0.2, 1), border-color 420ms cubic-bezier(0.4, 0, 0.2, 1), color 420ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Respect reduced-motion preference for spatial/layout motion while allowing

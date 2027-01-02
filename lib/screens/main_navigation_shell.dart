@@ -354,12 +354,13 @@ class _MainNavigationShellState extends State<MainNavigationShell>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final semantic = context.semanticColors;
     final isDark = theme.brightness == Brightness.dark;
     final scaffoldBg = theme.scaffoldBackgroundColor;
-    final navBg = isDark
-        ? const Color(0xFF0E1015).withValues(alpha: 0.96)
-        : AppColors.surface.withValues(alpha: 0.95);
-    final navBorder = isDark ? AppColors.darkBorder : AppColors.borderNeutral;
+    final navBg = (theme.bottomNavigationBarTheme.backgroundColor ??
+            semantic.surfaceCard)
+        .withValues(alpha: 0.96);
+    final navBorder = semantic.borderSubtle;
     final showQuickAiFab =
         _currentIndex == 0 || _currentIndex == 1 || _currentIndex == 2;
 

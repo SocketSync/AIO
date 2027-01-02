@@ -192,31 +192,16 @@
 
       try {
         await transition.ready;
-        if (prefersReducedMotion) {
-          // Gentle opacity fade (no spatial motion) when OS Reduce Motion is enabled
-          root.animate(
-            { opacity: [0, 1] },
-            {
-              duration: 240,
-              easing: 'ease-out',
-              pseudoElement: '::view-transition-new(root)'
-            }
-          );
-        } else {
-          root.animate(
-            {
-              clipPath: [
-                `circle(0px at ${x}px ${y}px)`,
-                `circle(${endRadius}px at ${x}px ${y}px)`
-              ]
-            },
-            {
-              duration: 450,
-              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-              pseudoElement: '::view-transition-new(root)'
-            }
-          );
-        }
+        // Smooth, gradual cross-dissolve across the whole viewport (eye-friendly
+        // gradual morph with zero harsh snap or jarring hard-edged cut)
+        root.animate(
+          { opacity: [0, 1] },
+          {
+            duration: prefersReducedMotion ? 220 : 420,
+            easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+            pseudoElement: '::view-transition-new(root)'
+          }
+        );
       } catch (_) {
         root.classList.remove('fw-theme-transitioning');
       }
