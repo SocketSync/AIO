@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'theme/app_theme.dart';
 import 'services/auth_service.dart';
 import 'services/supabase_service.dart';
+import 'providers/category_provider.dart';
 import 'providers/transaction_provider.dart';
 import 'providers/savings_goal_provider.dart';
 import 'providers/finwise_extensions_provider.dart';
@@ -144,6 +145,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
   final _AppRouteObserver _routeObserver = _AppRouteObserver();
 
   late final AuthService _authService;
+  late final CategoryProvider _categoryProvider;
   late final TransactionProvider _transactionProvider;
   late final SavingsGoalProvider _savingsGoalProvider;
   late final FinWiseExtensionsProvider _extensionsProvider;
@@ -158,6 +160,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
   void initState() {
     super.initState();
     _authService = widget.authService ?? AuthService();
+    _categoryProvider = CategoryProvider();
     _ownsTransactionProvider = widget.transactionProvider == null;
     _transactionProvider = widget.transactionProvider ?? TransactionProvider();
     _ownsSavingsGoalProvider = widget.savingsGoalProvider == null;
@@ -186,12 +189,14 @@ class _FinWiseAppState extends State<FinWiseApp> {
     if (_ownsProfileProvider) {
       _profileProvider.dispose();
     }
+    _categoryProvider.dispose();
     _extensionsProvider.dispose();
     _themeProvider.dispose();
     super.dispose();
   }
 
   void _resetProviderCaches() {
+    _categoryProvider.clear();
     _transactionProvider.clear();
     _savingsGoalProvider.clear();
     _extensionsProvider.clear();
@@ -363,6 +368,7 @@ class _FinWiseAppState extends State<FinWiseApp> {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: _authService),
+        ChangeNotifierProvider.value(value: _categoryProvider),
         ChangeNotifierProvider.value(value: _transactionProvider),
         ChangeNotifierProvider.value(value: _savingsGoalProvider),
         ChangeNotifierProvider.value(value: _extensionsProvider),

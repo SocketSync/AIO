@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/category_item.dart';
 import '../models/finwise_extensions_models.dart';
 import '../models/transaction_record.dart';
+import '../providers/category_provider.dart';
 import '../providers/finwise_extensions_provider.dart';
 import '../providers/savings_goal_provider.dart';
 import '../providers/theme_provider.dart';
@@ -804,6 +805,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = Provider.of<AuthService>(context);
+    try {
+      Provider.of<CategoryProvider>(context);
+    } catch (_) {}
     final themeProvider = Provider.of<ThemeProvider>(context);
     final semantic = context.semanticColors;
     final isDark = themeProvider.isDark(context);
@@ -1494,7 +1498,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             onSelected: (_) => provider.setCategoryFilter(null),
                           ),
                         ),
-                        ...CategoryItem.defaultCategories.map((cat) {
+                        ...CategoryItem.allCategories.map((cat) {
                           final isSelected = provider.selectedCategory == cat.id;
                           return Padding(
                             padding: const EdgeInsets.only(right: 8),

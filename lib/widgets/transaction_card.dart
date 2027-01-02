@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/category_item.dart';
 import '../models/transaction_record.dart';
 import '../theme/app_theme.dart';
+import 'account_selector_field.dart';
 import 'formatted_ai_text.dart';
 
 /// Expandable card widget rendering a single [TransactionRecord] with category
@@ -192,19 +193,32 @@ class _TransactionCardState extends State<TransactionCard> {
                             transaction.accountName!.trim().isNotEmpty) ...[
                           Text('•', style: TextStyle(fontSize: 11, color: semantic.textSecondary)),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
                               color: semantic.chipBg,
                               borderRadius: BorderRadius.circular(6),
                               border: Border.all(color: semantic.chipBorder),
                             ),
-                            child: Text(
-                              transaction.accountName!,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: semantic.chipText,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (malaysianBankLogos.containsKey(transaction.accountName!.trim())) ...[
+                                  buildBankLogoBadge(
+                                    transaction.accountName!.trim(),
+                                    width: 16,
+                                    height: 14,
+                                  ),
+                                  const SizedBox(width: 4),
+                                ],
+                                Text(
+                                  transaction.accountName!,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: semantic.chipText,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],

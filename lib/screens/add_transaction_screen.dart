@@ -4,11 +4,13 @@ import 'package:provider/provider.dart';
 import '../models/category_item.dart';
 import '../models/finwise_extensions_models.dart';
 import '../models/transaction_record.dart';
+import '../providers/category_provider.dart';
 import '../providers/finwise_extensions_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/math_expression_parser.dart';
 import '../widgets/account_selector_field.dart';
+import '../widgets/custom_category_widgets.dart';
 import '../widgets/responsive_page_container.dart';
 import 'receipt_scanner_screen.dart';
 
@@ -391,7 +393,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
       final suggestedCategory = (result['categoryId'] ?? '').toString().trim();
       if (suggestedCategory.isNotEmpty &&
-          CategoryItem.defaultCategories.any((c) => c.id == suggestedCategory)) {
+          CategoryItem.allCategories.any((c) => c.id == suggestedCategory)) {
         _selectedCategoryId = suggestedCategory;
       }
 
@@ -413,9 +415,15 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final availableCategories = CategoryItem.defaultCategories
-        .where((c) => _selectedType == TransactionType.expense ? c.isExpense : !c.isExpense)
-        .toList();
+    CategoryProvider? catProvider;
+    try {
+      catProvider = Provider.of<CategoryProvider>(context);
+    } catch (_) {
+      catProvider = null;
+    }
+    final isExpense = _selectedType == TransactionType.expense;
+    final availableCategories = catProvider?.forType(isExpense: isExpense) ??
+        CategoryItem.forType(isExpense: isExpense);
 
     // Ensure selected category is valid for chosen type
     if (!availableCategories.any((c) => c.id == _selectedCategoryId)) {
@@ -811,48 +819,16 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // 4. Category Selector Chips
-                const Text(
+                // 4. Category Selector Chips (with "+ Custom" for both Expense & Income)
+                Text(
                   'Category',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.semanticColors.textSecondary),
                 ),
                 const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: availableCategories.map((cat) {
-                    final isSelected = cat.id == _selectedCategoryId;
-                    return GestureDetector(
-                      onTap: () => setState(() => _selectedCategoryId = cat.id),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 150),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: isSelected ? cat.color.withValues(alpha: 0.16) : AppColors.surfaceContainerLowest,
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                            color: isSelected ? cat.color : AppColors.borderNeutral,
-                            width: isSelected ? 1.5 : 1,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(cat.icon, size: 16, color: isSelected ? cat.color : AppColors.textMuted),
-                            const SizedBox(width: 6),
-                            Text(
-                              cat.name,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                                color: isSelected ? cat.color : AppColors.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                CategoryChipsSelector(
+                  isExpense: isExpense,
+                  selectedCategoryId: _selectedCategoryId,
+                  onSelected: (catId) => setState(() => _selectedCategoryId = catId),
                 ),
                 const SizedBox(height: 20),
 

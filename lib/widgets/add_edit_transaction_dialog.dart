@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../models/category_item.dart';
 import '../models/transaction_record.dart';
+import '../providers/category_provider.dart';
 import '../theme/app_theme.dart';
 import 'account_selector_field.dart';
+import 'custom_category_widgets.dart';
 
 /// Modal dialog UI for creating or editing a transaction record.
 ///
@@ -172,10 +175,18 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.semanticColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isEditing = widget.transactionToEdit != null;
-    final availableCategories = CategoryItem.defaultCategories
-        .where((c) => _selectedType == TransactionType.expense ? c.isExpense : !c.isExpense)
-        .toList();
+    CategoryProvider? catProvider;
+    try {
+      catProvider = Provider.of<CategoryProvider>(context);
+    } catch (_) {
+      catProvider = null;
+    }
+    final isExpense = _selectedType == TransactionType.expense;
+    final availableCategories = catProvider?.forType(isExpense: isExpense) ??
+        CategoryItem.forType(isExpense: isExpense);
 
     // If current selected category is not in the filtered category list, select the first available
     if (!availableCategories.any((c) => c.id == _selectedCategoryId)) {
@@ -183,8 +194,11 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
     }
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      backgroundColor: Theme.of(context).dialogTheme.backgroundColor ?? Theme.of(context).scaffoldBackgroundColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: semantic.borderSubtle),
+      ),
+      backgroundColor: semantic.surfaceCard,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480, maxHeight: 680),
@@ -202,14 +216,14 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                   children: [
                     Text(
                       isEditing ? 'Edit Transaction' : 'New Transaction',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.onSurface,
+                        color: semantic.textPrimary,
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: AppColors.textMuted),
+                      icon: Icon(Icons.close, color: semantic.textSecondary),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],
@@ -220,7 +234,7 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerHigh,
+                    color: semantic.trackBackground,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -238,13 +252,13 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             decoration: BoxDecoration(
                               color: _selectedType == TransactionType.expense
-                                  ? AppColors.surfaceContainerLowest
+                                  ? semantic.surfaceCard
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(10),
                               boxShadow: _selectedType == TransactionType.expense
                                   ? [
                                       BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.05),
+                                        color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
                                         blurRadius: 4,
                                         offset: const Offset(0, 2),
                                       ),
@@ -258,8 +272,8 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                                   Icons.arrow_downward,
                                   size: 16,
                                   color: _selectedType == TransactionType.expense
-                                      ? AppColors.alertCoral
-                                      : AppColors.textMuted,
+                                      ? semantic.textExpense
+                                      : semantic.textSecondary,
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
@@ -268,8 +282,8 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
                                     color: _selectedType == TransactionType.expense
-                                        ? AppColors.onSurface
-                                        : AppColors.textMuted,
+                                        ? semantic.textPrimary
+                                        : semantic.textSecondary,
                                   ),
                                 ),
                               ],
@@ -290,13 +304,13 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             decoration: BoxDecoration(
                               color: _selectedType == TransactionType.income
-                                  ? AppColors.surfaceContainerLowest
+                                  ? semantic.surfaceCard
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(10),
                               boxShadow: _selectedType == TransactionType.income
                                   ? [
                                       BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.05),
+                                        color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
                                         blurRadius: 4,
                                         offset: const Offset(0, 2),
                                       ),
@@ -310,8 +324,8 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                                   Icons.arrow_upward,
                                   size: 16,
                                   color: _selectedType == TransactionType.income
-                                      ? AppColors.secondary
-                                      : AppColors.textMuted,
+                                      ? semantic.textIncome
+                                      : semantic.textSecondary,
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
@@ -320,8 +334,8 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
                                     color: _selectedType == TransactionType.income
-                                        ? AppColors.onSurface
-                                        : AppColors.textMuted,
+                                        ? semantic.textPrimary
+                                        : semantic.textSecondary,
                                   ),
                                 ),
                               ],
@@ -335,9 +349,9 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                 const SizedBox(height: 16),
 
                 // Date Picker Row (MM/DD/YYYY)
-                const Text(
+                Text(
                   'Date',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: semantic.textSecondary),
                 ),
                 const SizedBox(height: 6),
                 InkWell(
@@ -346,24 +360,24 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLowest,
+                      color: semantic.surfaceElevated,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.borderNeutral),
+                      border: Border.all(color: semantic.borderSubtle),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.calendar_today_outlined, size: 18, color: AppColors.textMuted),
+                            Icon(Icons.calendar_today_outlined, size: 18, color: semantic.textSecondary),
                             const SizedBox(width: 10),
                             Text(
                               DateFormat('MM/dd/yyyy').format(_selectedDate),
-                              style: const TextStyle(fontSize: 13, color: AppColors.onSurface, fontWeight: FontWeight.w500),
+                              style: TextStyle(fontSize: 13, color: semantic.textPrimary, fontWeight: FontWeight.w500),
                             ),
                           ],
                         ),
-                        const Icon(Icons.edit_calendar, size: 16, color: AppColors.primary),
+                        Icon(Icons.edit_calendar, size: 16, color: semantic.accentPrimary),
                       ],
                     ),
                   ),
@@ -371,33 +385,36 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                 const SizedBox(height: 14),
 
                 // Amount Input
-                const Text(
+                Text(
                   'Amount',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: semantic.textSecondary),
                 ),
                 const SizedBox(height: 6),
                 Container(
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLowest,
+                    color: semantic.surfaceElevated,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.borderNeutral),
+                    border: Border.all(color: semantic.borderSubtle),
                   ),
                   child: TextFormField(
                     controller: _amountController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.primary),
-                    decoration: const InputDecoration(
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: semantic.accentPrimary),
+                    decoration: InputDecoration(
+                      filled: false,
                       prefixIcon: Padding(
-                        padding: EdgeInsets.only(left: 14, right: 8, top: 10),
+                        padding: const EdgeInsets.only(left: 14, right: 8, top: 10),
                         child: Text(
                           'RM',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textMuted),
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: semantic.textSecondary),
                         ),
                       ),
-                      prefixIconConstraints: BoxConstraints(minWidth: 0, minHeight: 0),
+                      prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
                       hintText: '0.00',
                       border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     ),
                     // Inline validation: require a positive numeric amount (> 0, <= 1,000,000,000).
                     validator: (val) {
@@ -411,55 +428,24 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                 ),
                 const SizedBox(height: 14),
 
-                // Category Chips Selector
-                const Text(
+                // Category Chips Selector (with "+ Custom" for both Expense & Income)
+                Text(
                   'Category',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: semantic.textSecondary),
                 ),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: availableCategories.map((cat) {
-                    final isSelected = cat.id == _selectedCategoryId;
-                    return GestureDetector(
-                      onTap: () => setState(() => _selectedCategoryId = cat.id),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 150),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: isSelected ? cat.color.withValues(alpha: 0.15) : AppColors.surfaceContainerLowest,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: isSelected ? cat.color : AppColors.borderNeutral,
-                            width: isSelected ? 1.5 : 1,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(cat.icon, size: 14, color: isSelected ? cat.color : AppColors.textMuted),
-                            const SizedBox(width: 6),
-                            Text(
-                              cat.name,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                color: isSelected ? cat.color : AppColors.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                CategoryChipsSelector(
+                  isExpense: isExpense,
+                  selectedCategoryId: _selectedCategoryId,
+                  compact: true,
+                  onSelected: (catId) => setState(() => _selectedCategoryId = catId),
                 ),
                 const SizedBox(height: 14),
 
                 // Account Selection
-                const Text(
+                Text(
                   'Account',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: semantic.textSecondary),
                 ),
                 const SizedBox(height: 6),
                 AccountSelectorField(
@@ -479,49 +465,55 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                 const SizedBox(height: 14),
 
                 // Note Input (optional)
-                const Text(
+                Text(
                   'Note',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: semantic.textSecondary),
                 ),
                 const SizedBox(height: 6),
                 Container(
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLowest,
+                    color: semantic.surfaceElevated,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.borderNeutral),
+                    border: Border.all(color: semantic.borderSubtle),
                   ),
                   child: TextFormField(
                     controller: _titleController,
-                    style: const TextStyle(fontSize: 14, color: AppColors.onSurface),
-                    decoration: const InputDecoration(
+                    style: TextStyle(fontSize: 14, color: semantic.textPrimary),
+                    decoration: InputDecoration(
+                      filled: false,
                       hintText: 'e.g. Aeon, Village Grocer, Starbucks',
-                      prefixIcon: Icon(Icons.edit_note, size: 20, color: AppColors.textMuted),
+                      prefixIcon: Icon(Icons.edit_note, size: 20, color: semantic.textSecondary),
                       border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                     ),
                   ),
                 ),
                 const SizedBox(height: 14),
 
                 // Description Field (multiline)
-                const Text(
+                Text(
                   'Description',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: semantic.textSecondary),
                 ),
                 const SizedBox(height: 6),
                 Container(
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLowest,
+                    color: semantic.surfaceElevated,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.borderNeutral),
+                    border: Border.all(color: semantic.borderSubtle),
                   ),
                   child: TextFormField(
                     controller: _notesController,
                     maxLines: 3,
-                    style: const TextStyle(fontSize: 13, color: AppColors.onSurface),
+                    style: TextStyle(fontSize: 13, color: semantic.textPrimary),
                     decoration: const InputDecoration(
+                      filled: false,
                       hintText: 'Enter transaction details or receipt items...',
                       border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                       contentPadding: EdgeInsets.all(12),
                     ),
                   ),
@@ -535,7 +527,7 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                   child: ElevatedButton(
                     onPressed: _isSubmitting ? null : _handleSubmit,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: isDark ? AppColors.primaryContainer : AppColors.primary,
                       foregroundColor: AppColors.onPrimary,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       elevation: 2,

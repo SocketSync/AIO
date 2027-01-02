@@ -18,32 +18,64 @@
   z-index: 9999;
 }
 
+/* Pause per-element CSS color transitions ONLY while View Transitions API
+   captures the new theme snapshot so ::view-transition-new(root) renders the
+   final colors immediately instead of an un-transitioned t=0ms frame. */
+html.fw-theme-transitioning,
+html.fw-theme-transitioning *,
+html.fw-theme-transitioning *::before,
+html.fw-theme-transitioning *::after {
+  transition: none !important;
+}
+
 /* Graceful fallback surface transitions for browsers without startViewTransition */
-body,
-.fw-shell,
-.fw-shell header,
-.fw-bottom-nav,
-.fw-shell .bg-white,
-.fw-shell button,
-.fw-shell input,
-.fw-shell select,
-.fw-shell textarea {
+html:not(.fw-theme-transitioning) body,
+html:not(.fw-theme-transitioning) .fw-shell,
+html:not(.fw-theme-transitioning) .fw-shell header,
+html:not(.fw-theme-transitioning) .fw-bottom-nav,
+html:not(.fw-theme-transitioning) .fw-shell .bg-white,
+html:not(.fw-theme-transitioning) .fw-shell button,
+html:not(.fw-theme-transitioning) .fw-shell input,
+html:not(.fw-theme-transitioning) .fw-shell select,
+html:not(.fw-theme-transitioning) .fw-shell textarea {
   transition: background-color 300ms ease-in-out, border-color 300ms ease-in-out, color 300ms ease-in-out;
 }
 
+/* Respect reduced-motion preference for spatial/layout motion while allowing
+   gentle theme color/opacity fades instead of harsh instant snaps. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  html {
     scroll-behavior: auto !important;
   }
 
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
+  #transactionDialog:not(.hidden),
+  #txModal:not(.hidden),
+  #fwSplitBillModal:not(.hidden),
+  #fwSplitHistoryModal:not(.hidden),
+  #canIBuyModal:not(.hidden),
+  #goalModal:not(.hidden),
+  #hubAiChatModal:not(.hidden),
+  #finwiseAccountPickerModal:not(.hidden),
+  #finwiseCategoryPickerModal:not(.hidden),
+  #transactionDialog:not(.hidden) > form,
+  #txModal:not(.hidden) > div,
+  #fwSplitBillModal:not(.hidden) > div,
+  #fwSplitHistoryModal:not(.hidden) > div,
+  #canIBuyModal:not(.hidden) > div,
+  #goalModal:not(.hidden) > div,
+  #hubAiChatModal:not(.hidden) > div,
+  #finwiseAccountPickerModal:not(.hidden) > div,
+  #finwiseCategoryPickerModal:not(.hidden) > div,
+  .fw-accordion-open,
+  .fw-modal-closing,
+  .fw-modal-closing > form,
+  .fw-modal-closing > div {
     animation: none !important;
+  }
+
+  .profile-accordion-item [id^="chevron-"],
+  .fw-progress-fill {
+    transition: none !important;
   }
 }
 

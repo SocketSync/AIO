@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../providers/category_provider.dart';
 import '../providers/finwise_extensions_provider.dart';
 import '../providers/profile_provider.dart';
 import '../providers/savings_goal_provider.dart';
@@ -38,6 +39,9 @@ class _MainNavigationShellState extends State<MainNavigationShell>
   void _refreshAllForUser(String userId) {
     if (!mounted || userId.isEmpty) return;
     try {
+      Provider.of<CategoryProvider>(context, listen: false).loadForUser(userId);
+    } catch (_) {}
+    try {
       Provider.of<TransactionProvider>(context, listen: false).fetchTransactions(userId);
     } catch (_) {}
     try {
@@ -67,6 +71,9 @@ class _MainNavigationShellState extends State<MainNavigationShell>
       RealtimeSyncService().stop();
       return;
     }
+    try {
+      Provider.of<CategoryProvider>(context, listen: false).loadForUser(userId);
+    } catch (_) {}
     try {
       Provider.of<ProfileProvider>(context, listen: false).load(auth);
     } catch (_) {}

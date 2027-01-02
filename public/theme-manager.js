@@ -62,7 +62,7 @@
     systemMediaQuery = global.matchMedia('(prefers-color-scheme: dark)');
     systemChangeListener = () => {
       if (getThemeMode() === 'system') {
-        applyResolvedTheme('system');
+        applyWithOptionalTransition('system');
       }
     };
     try {
@@ -123,57 +123,103 @@
   }
 
   function resolveOriginCoords(evt) {
-    const e = evt || global.event;
-    if (e && typeof e.clientX === 'number' && typeof e.clientY === 'number' && (e.clientX !== 0 || e.clientY !== 0)) {
+    const e = (evt && typeof evt === 'object') ? evt : global.event;
+    if (
+      e &&
+      typeof e.clientX === 'number' &&
+      typeof e.clientY === 'number' &&
+      (e.clientX !== 0 || e.clientY !== 0)
+    ) {
       return { x: e.clientX, y: e.clientY };
     }
-    const target = (e && e.currentTarget) || document.querySelector('[data-theme-toggle]');
+    const target =
+      (e && (e.currentTarget || e.target)) ||
+      document.querySelector('[data-theme-toggle]');
     if (target && typeof target.getBoundingClientRect === 'function') {
       const rect = target.getBoundingClientRect();
-      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      if (rect.width > 0 || rect.height > 0) {
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      }
     }
     return { x: Math.max(0, global.innerWidth - 48), y: 48 };
   }
 
-  function applyWithOptionalTransition(nextMode, evt) {
-    const prevResolved = isDark() ? 'dark' : 'light';
+  async function applyWithOptionalTransition(nextMode, evt) {
+    const root = document.documentElement;
+    const prevResolved = root.classList.contains('dark') ? 'dark' : 'light';
     const nextResolved = resolveTheme(nextMode);
     const prefersReducedMotion =
       typeof global.matchMedia === 'function' &&
       global.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (
-      evt &&
       prevResolved !== nextResolved &&
-      !prefersReducedMotion &&
       typeof document.startViewTransition === 'function'
     ) {
       const { x, y } = resolveOriginCoords(evt);
-      const maxRadius = Math.hypot(
+      const endRadius = Math.hypot(
         Math.max(x, global.innerWidth - x),
         Math.max(y, global.innerHeight - y)
       );
 
-      const transition = document.startViewTransition(() => {
+      // Pause element-level CSS color transitions during snapshot capture so
+      // ::view-transition-new(root) captures the final new theme colors cleanly
+      // instead of the t=0ms intermediate state.
+      root.classList.add('fw-theme-transitioning');
+
+      let transition;
+      try {
+        transition = document.startViewTransition(() => {
+          const saved = persistMode(nextMode);
+          applyResolvedTheme(saved);
+          // Flush style recalculation before the browser takes the new snapshot
+          void root.offsetWidth;
+        });
+      } catch (_) {
+        root.classList.remove('fw-theme-transitioning');
         const saved = persistMode(nextMode);
         applyResolvedTheme(saved);
-      });
+        return saved;
+      }
 
-      transition.ready.then(() => {
-        document.documentElement.animate(
-          {
-            clipPath: [
-              `circle(0px at ${x}px ${y}px)`,
-              `circle(${maxRadius}px at ${x}px ${y}px)`
-            ]
-          },
-          {
-            duration: 400,
-            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-            pseudoElement: '::view-transition-new(root)'
-          }
-        );
-      }).catch(() => {});
+      if (transition && transition.finished && typeof transition.finished.finally === 'function') {
+        transition.finished.finally(() => {
+          root.classList.remove('fw-theme-transitioning');
+        }).catch(() => {});
+      } else {
+        setTimeout(() => root.classList.remove('fw-theme-transitioning'), 500);
+      }
+
+      try {
+        await transition.ready;
+        if (prefersReducedMotion) {
+          // Gentle opacity fade (no spatial motion) when OS Reduce Motion is enabled
+          root.animate(
+            { opacity: [0, 1] },
+            {
+              duration: 240,
+              easing: 'ease-out',
+              pseudoElement: '::view-transition-new(root)'
+            }
+          );
+        } else {
+          root.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${endRadius}px at ${x}px ${y}px)`
+              ]
+            },
+            {
+              duration: 450,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              pseudoElement: '::view-transition-new(root)'
+            }
+          );
+        }
+      } catch (_) {
+        root.classList.remove('fw-theme-transitioning');
+      }
 
       return nextMode;
     }
@@ -191,7 +237,7 @@
   // Header Sun/Moon button: simple one-tap toggle between 'light' and 'dark' based on resolved theme
   function toggleTheme(evt) {
     const next = isDark() ? 'light' : 'dark';
-    return applyWithOptionalTransition(next, evt || true);
+    return applyWithOptionalTransition(next, evt);
   }
 
   function ensureDualIcons(btn) {
@@ -270,6 +316,7 @@
     setTheme: setThemeMode,
     setThemeMode,
     toggleTheme,
+    toggle: toggleTheme,
     syncThemeButtons: syncThemeControls,
     cleanup: detachSystemListener
   };

@@ -1,80 +1,272 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Brand badge metadata for a Malaysian bank.
+/// Brand logo + fallback badge metadata for a Malaysian bank or e-wallet.
 class BankLogoStyle {
   final String code;
   final Color bgColor;
   final Color fgColor;
+  final String? assetPath;
 
   const BankLogoStyle({
     required this.code,
     required this.bgColor,
     this.fgColor = Colors.white,
+    this.assetPath,
   });
 }
 
-/// Lookup table mapping Malaysian bank names to their brand monogram badge.
+/// Lookup table mapping Malaysian bank / e-wallet names to their real local PNG
+/// logo assets (`assets/banks/<slug>.png`) plus colored abbreviation fallback.
 const Map<String, BankLogoStyle> malaysianBankLogos = {
-  'Maybank': BankLogoStyle(code: 'MBB', bgColor: Color(0xFFFFC400), fgColor: Color(0xFF111827)),
-  'CIMB Bank': BankLogoStyle(code: 'CIMB', bgColor: Color(0xFFDC2626)),
-  'Public Bank': BankLogoStyle(code: 'PBB', bgColor: Color(0xFFB91C1C)),
-  'RHB Bank': BankLogoStyle(code: 'RHB', bgColor: Color(0xFF0284C7)),
-  'Hong Leong Bank': BankLogoStyle(code: 'HLB', bgColor: Color(0xFF1D4ED8)),
-  'AmBank': BankLogoStyle(code: 'AM', bgColor: Color(0xFFE11D48)),
-  'Bank Islam Malaysia': BankLogoStyle(code: 'BIMB', bgColor: Color(0xFF991B1B)),
-  'Bank Muamalat': BankLogoStyle(code: 'BMMB', bgColor: Color(0xFFEA580C)),
-  'Bank Rakyat': BankLogoStyle(code: 'BR', bgColor: Color(0xFF0369A1)),
-  'BSN (Bank Simpanan Nasional)': BankLogoStyle(code: 'BSN', bgColor: Color(0xFF0284C7)),
-  'OCBC Bank Malaysia': BankLogoStyle(code: 'OCBC', bgColor: Color(0xFFDC2626)),
-  'UOB Malaysia': BankLogoStyle(code: 'UOB', bgColor: Color(0xFF1E3A8A)),
-  'HSBC Malaysia': BankLogoStyle(code: 'HSBC', bgColor: Color(0xFFDB0011)),
-  'Standard Chartered Malaysia': BankLogoStyle(code: 'SCB', bgColor: Color(0xFF059669)),
-  'Alliance Bank': BankLogoStyle(code: 'ALB', bgColor: Color(0xFF0F766E)),
-  'Affin Bank': BankLogoStyle(code: 'AB', bgColor: Color(0xFF1E40AF)),
-  'MBSB Bank': BankLogoStyle(code: 'MBSB', bgColor: Color(0xFF0E7490)),
-  'Agrobank': BankLogoStyle(code: 'AGRO', bgColor: Color(0xFF15803D)),
-  'Kuwait Finance House Malaysia': BankLogoStyle(code: 'KFH', bgColor: Color(0xFF047857)),
-  'Citibank Malaysia': BankLogoStyle(code: 'CITI', bgColor: Color(0xFF1D4ED8)),
-  'GXBank': BankLogoStyle(code: 'GX', bgColor: Color(0xFF4F46E5)),
-  'AEON Bank': BankLogoStyle(code: 'AEON', bgColor: Color(0xFF9333EA)),
-  'Boost Bank': BankLogoStyle(code: 'BST', bgColor: Color(0xFFEA580C)),
-  'Al Rajhi Bank Malaysia': BankLogoStyle(code: 'ARB', bgColor: Color(0xFF1E3A8A)),
-  'Bank of China Malaysia': BankLogoStyle(code: 'BOC', bgColor: Color(0xFFB91C1C)),
-  'Wise': BankLogoStyle(code: 'WISE', bgColor: Color(0xFF9FE870), fgColor: Color(0xFF163300)),
-  'MAE (Maybank)': BankLogoStyle(code: 'MAE', bgColor: Color(0xFFFFC400), fgColor: Color(0xFF111827)),
-  "Touch 'n Go eWallet": BankLogoStyle(code: 'TNG', bgColor: Color(0xFF005ABF)),
-  'ShopeePay': BankLogoStyle(code: 'SPAY', bgColor: Color(0xFFEE4D2D)),
-  'GrabPay': BankLogoStyle(code: 'GRAB', bgColor: Color(0xFF00B14F)),
-  'BigPay': BankLogoStyle(code: 'BIG', bgColor: Color(0xFF2563EB)),
+  'Maybank': BankLogoStyle(
+    code: 'MBB',
+    bgColor: Color(0xFFFFC400),
+    fgColor: Color(0xFF111827),
+    assetPath: 'assets/banks/maybank.png',
+  ),
+  'CIMB Bank': BankLogoStyle(
+    code: 'CIMB',
+    bgColor: Color(0xFFDC2626),
+    assetPath: 'assets/banks/cimb.png',
+  ),
+  'Public Bank': BankLogoStyle(
+    code: 'PBB',
+    bgColor: Color(0xFFB91C1C),
+    assetPath: 'assets/banks/public-bank.png',
+  ),
+  'RHB Bank': BankLogoStyle(
+    code: 'RHB',
+    bgColor: Color(0xFF0284C7),
+    assetPath: 'assets/banks/rhb.png',
+  ),
+  'Hong Leong Bank': BankLogoStyle(
+    code: 'HLB',
+    bgColor: Color(0xFF1D4ED8),
+    assetPath: 'assets/banks/hong-leong.png',
+  ),
+  'AmBank': BankLogoStyle(
+    code: 'AM',
+    bgColor: Color(0xFFE11D48),
+    assetPath: 'assets/banks/ambank.png',
+  ),
+  'Bank Islam Malaysia': BankLogoStyle(
+    code: 'BIMB',
+    bgColor: Color(0xFF991B1B),
+    assetPath: 'assets/banks/bank-islam.png',
+  ),
+  'Bank Islam': BankLogoStyle(
+    code: 'BIMB',
+    bgColor: Color(0xFF991B1B),
+    assetPath: 'assets/banks/bank-islam.png',
+  ),
+  'Bank Muamalat': BankLogoStyle(
+    code: 'BMMB',
+    bgColor: Color(0xFFEA580C),
+    assetPath: 'assets/banks/muamalat.png',
+  ),
+  'Bank Rakyat': BankLogoStyle(
+    code: 'BR',
+    bgColor: Color(0xFF0369A1),
+    assetPath: 'assets/banks/bank-rakyat.png',
+  ),
+  'BSN (Bank Simpanan Nasional)': BankLogoStyle(
+    code: 'BSN',
+    bgColor: Color(0xFF0284C7),
+    assetPath: 'assets/banks/bsn.png',
+  ),
+  'OCBC Bank Malaysia': BankLogoStyle(
+    code: 'OCBC',
+    bgColor: Color(0xFFDC2626),
+    assetPath: 'assets/banks/ocbc.png',
+  ),
+  'UOB Malaysia': BankLogoStyle(
+    code: 'UOB',
+    bgColor: Color(0xFF1E3A8A),
+    assetPath: 'assets/banks/uob.png',
+  ),
+  'HSBC Malaysia': BankLogoStyle(
+    code: 'HSBC',
+    bgColor: Color(0xFFDB0011),
+    assetPath: 'assets/banks/hsbc.png',
+  ),
+  'Standard Chartered Malaysia': BankLogoStyle(
+    code: 'SCB',
+    bgColor: Color(0xFF059669),
+    assetPath: 'assets/banks/sc.png',
+  ),
+  'Alliance Bank': BankLogoStyle(
+    code: 'ALB',
+    bgColor: Color(0xFF0F766E),
+    assetPath: 'assets/banks/alliance.png',
+  ),
+  'Affin Bank': BankLogoStyle(
+    code: 'AB',
+    bgColor: Color(0xFF1E40AF),
+    assetPath: 'assets/banks/affin.png',
+  ),
+  'MBSB Bank': BankLogoStyle(
+    code: 'MBSB',
+    bgColor: Color(0xFF0E7490),
+    assetPath: 'assets/banks/mbsb.png',
+  ),
+  'Agrobank': BankLogoStyle(
+    code: 'AGRO',
+    bgColor: Color(0xFF15803D),
+    assetPath: 'assets/banks/agrobank.png',
+  ),
+  'Kuwait Finance House Malaysia': BankLogoStyle(
+    code: 'KFH',
+    bgColor: Color(0xFF047857),
+    assetPath: 'assets/banks/kfh.png',
+  ),
+  'Citibank Malaysia': BankLogoStyle(
+    code: 'CITI',
+    bgColor: Color(0xFF1D4ED8),
+    assetPath: 'assets/banks/citibank.png',
+  ),
+  'GXBank': BankLogoStyle(
+    code: 'GX',
+    bgColor: Color(0xFF4F46E5),
+    assetPath: 'assets/banks/gxbank.png',
+  ),
+  'AEON Bank': BankLogoStyle(
+    code: 'AEON',
+    bgColor: Color(0xFF9333EA),
+    assetPath: 'assets/banks/aeon-bank.png',
+  ),
+  'Boost Bank': BankLogoStyle(
+    code: 'BST',
+    bgColor: Color(0xFFEA580C),
+    assetPath: 'assets/banks/boost-bank.png',
+  ),
+  'Al Rajhi Bank Malaysia': BankLogoStyle(
+    code: 'ARB',
+    bgColor: Color(0xFF1E3A8A),
+    assetPath: 'assets/banks/alrajhi.png',
+  ),
+  'Bank of China Malaysia': BankLogoStyle(
+    code: 'BOC',
+    bgColor: Color(0xFFB91C1C),
+    assetPath: 'assets/banks/boc.png',
+  ),
+  'Wise': BankLogoStyle(
+    code: 'WISE',
+    bgColor: Color(0xFF9FE870),
+    fgColor: Color(0xFF163300),
+    assetPath: 'assets/banks/wise.png',
+  ),
+  'MAE (Maybank)': BankLogoStyle(
+    code: 'MAE',
+    bgColor: Color(0xFFFFC400),
+    fgColor: Color(0xFF111827),
+    assetPath: 'assets/banks/mae.png',
+  ),
+  "Touch 'n Go eWallet": BankLogoStyle(
+    code: 'TNG',
+    bgColor: Color(0xFF005ABF),
+    assetPath: 'assets/banks/tng.png',
+  ),
+  'ShopeePay': BankLogoStyle(
+    code: 'SPAY',
+    bgColor: Color(0xFFEE4D2D),
+    assetPath: 'assets/banks/shopeepay.png',
+  ),
+  'GrabPay': BankLogoStyle(
+    code: 'GRAB',
+    bgColor: Color(0xFF00B14F),
+    assetPath: 'assets/banks/grabpay.png',
+  ),
+  'BigPay': BankLogoStyle(
+    code: 'BIG',
+    bgColor: Color(0xFF2563EB),
+    assetPath: 'assets/banks/bigpay.png',
+  ),
 };
 
-Widget buildBankLogoBadge(String bankName) {
-  final style = malaysianBankLogos[bankName] ??
-      BankLogoStyle(
-        code: bankName.length >= 3
-            ? bankName.substring(0, 3).toUpperCase()
-            : bankName.toUpperCase(),
-        bgColor: AppColors.primary,
-      );
+BankLogoStyle _resolveBankStyle(String bankName) {
+  final exact = malaysianBankLogos[bankName];
+  if (exact != null) return exact;
+  final lower = bankName.trim().toLowerCase();
+  for (final entry in malaysianBankLogos.entries) {
+    if (entry.key.toLowerCase() == lower) return entry.value;
+  }
+  return BankLogoStyle(
+    code: bankName.length >= 3
+        ? bankName.substring(0, 3).toUpperCase()
+        : bankName.toUpperCase(),
+    bgColor: AppColors.primary,
+  );
+}
+
+Widget _buildFallbackPill(BankLogoStyle style, {double width = 34, double height = 26}) {
+  final fontSize = height <= 18 ? 7.5 : 9.0;
   return Container(
-    width: 34,
-    height: 24,
+    width: width,
+    height: height,
     alignment: Alignment.center,
     decoration: BoxDecoration(
       color: style.bgColor,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(height <= 18 ? 4 : 7),
     ),
     child: Text(
       style.code,
       style: TextStyle(
-        fontSize: 9,
+        fontSize: fontSize,
         fontWeight: FontWeight.w800,
         color: style.fgColor,
         letterSpacing: -0.2,
       ),
       maxLines: 1,
       overflow: TextOverflow.clip,
+    ),
+  );
+}
+
+/// Renders a real Malaysian bank or e-wallet logo asset inside a crisp white
+/// rounded container (so Dark Mode never washes out dark logos), falling back
+/// cleanly to the colored abbreviation pill only if the asset is missing or
+/// fails to load.
+Widget buildBankLogoBadge(
+  String bankName, {
+  double width = 34,
+  double height = 28,
+}) {
+  final style = _resolveBankStyle(bankName);
+  final assetPath = style.assetPath;
+  if (assetPath == null || assetPath.isEmpty) {
+    return _buildFallbackPill(style, width: width, height: height);
+  }
+
+  final radius = height <= 18 ? 4.0 : 8.0;
+  final pad = height <= 18 ? 1.5 : 3.5;
+
+  return ClipRRect(
+    borderRadius: BorderRadius.circular(radius),
+    child: Image.asset(
+      assetPath,
+      width: width,
+      height: height,
+      fit: BoxFit.contain,
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+        return Container(
+          width: width,
+          height: height,
+          padding: EdgeInsets.all(pad),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFFFF),
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(
+              color: const Color(0xFFE2E8F0),
+              width: 0.8,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: child,
+        );
+      },
+      errorBuilder: (_, __, ___) =>
+          _buildFallbackPill(style, width: width, height: height),
     ),
   );
 }
@@ -125,10 +317,11 @@ Future<void> showAccountPickerSheet(
   String? initialAccountName,
   required void Function(String accountType, String accountName) onSelected,
 }) async {
+  final semantic = context.semanticColors;
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surfaceContainerLowest,
+    backgroundColor: semantic.surfaceCard,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -143,10 +336,10 @@ Future<void> showAccountPickerSheet(
   );
 }
 
-/// Reusable rounded Account selector field matching FinWise light-mode form styling.
+/// Reusable rounded Account selector field matching FinWise Light & Dark styling.
 ///
 /// Supports selecting between **Cash**, **Bank** (with a searchable Malaysian
-/// bank list), and **E-Wallet** (**Touch 'n Go eWallet**).
+/// bank list), and **E-Wallet** (**Touch 'n Go eWallet**, Wise, MAE, etc.).
 class AccountSelectorField extends StatelessWidget {
   final String? accountType;
   final String? accountName;
@@ -193,6 +386,8 @@ class AccountSelectorField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.semanticColors;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -202,12 +397,12 @@ class AccountSelectorField extends StatelessWidget {
           child: Container(
             padding: contentPadding,
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
+              color: semantic.surfaceCard,
               borderRadius: BorderRadius.circular(borderRadius),
               border: Border.all(
                 color: errorText != null
-                    ? AppColors.error
-                    : AppColors.borderNeutral,
+                    ? semantic.textExpense
+                    : semantic.borderSubtle,
                 width: errorText != null ? 1.2 : 1.0,
               ),
             ),
@@ -223,7 +418,9 @@ class AccountSelectorField extends StatelessWidget {
                   Icon(
                     _leadingIcon(),
                     size: 20,
-                    color: _hasSelection ? AppColors.primary : AppColors.textMuted,
+                    color: _hasSelection
+                        ? semantic.accentPrimary
+                        : semantic.textSecondary,
                   ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -234,8 +431,8 @@ class AccountSelectorField extends StatelessWidget {
                       fontWeight:
                           _hasSelection ? FontWeight.w500 : FontWeight.normal,
                       color: _hasSelection
-                          ? AppColors.onSurface
-                          : AppColors.textMuted,
+                          ? semantic.textPrimary
+                          : semantic.textSecondary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -247,24 +444,25 @@ class AccountSelectorField extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.08),
+                      color: semantic.chipBg,
                       borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: semantic.chipBorder),
                     ),
                     child: Text(
                       accountType!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
+                        color: semantic.chipText,
                       ),
                     ),
                   ),
                 ],
                 const SizedBox(width: 6),
-                const Icon(
+                Icon(
                   Icons.keyboard_arrow_down,
                   size: 20,
-                  color: AppColors.textMuted,
+                  color: semantic.textSecondary,
                 ),
               ],
             ),
@@ -276,7 +474,7 @@ class AccountSelectorField extends StatelessWidget {
             padding: const EdgeInsets.only(left: 12),
             child: Text(
               errorText!,
-              style: const TextStyle(fontSize: 12, color: AppColors.error),
+              style: TextStyle(fontSize: 12, color: semantic.textExpense),
             ),
           ),
         ],
@@ -326,6 +524,7 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final semantic = context.semanticColors;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final filteredBanks = malaysianBanks
         .where((b) => b.toLowerCase().contains(_searchQuery.toLowerCase()))
@@ -343,7 +542,7 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.borderNeutral,
+                  color: semantic.borderSubtle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -353,8 +552,8 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
               children: [
                 if (_step != _PickerStep.main)
                   IconButton(
-                    icon: const Icon(Icons.arrow_back,
-                        size: 20, color: AppColors.onSurface),
+                    icon: Icon(Icons.arrow_back,
+                        size: 20, color: semantic.textPrimary),
                     onPressed: () {
                       setState(() {
                         _step = _PickerStep.main;
@@ -366,16 +565,16 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
                 Expanded(
                   child: Text(
                     _title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.onSurface,
+                      color: semantic.textPrimary,
                     ),
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close,
-                      size: 20, color: AppColors.textMuted),
+                  icon: Icon(Icons.close,
+                      size: 20, color: semantic.textSecondary),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -383,6 +582,7 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
             const SizedBox(height: 8),
             if (_step == _PickerStep.main) ...[
               _buildAccountTypeTile(
+                context,
                 icon: Icons.payments_outlined,
                 title: 'Cash',
                 subtitle: 'Physical cash on hand',
@@ -391,6 +591,7 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
               ),
               const SizedBox(height: 8),
               _buildAccountTypeTile(
+                context,
                 icon: Icons.account_balance_outlined,
                 title: 'Bank',
                 subtitle: 'Maybank, CIMB, Public Bank & more',
@@ -400,6 +601,7 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
               ),
               const SizedBox(height: 8),
               _buildAccountTypeTile(
+                context,
                 icon: Icons.smartphone_outlined,
                 title: 'E-Wallet & Multi-Currency',
                 subtitle: "Touch 'n Go, Wise, MAE, ShopeePay & more",
@@ -412,15 +614,15 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
                 controller: _searchController,
                 autofocus: false,
                 onChanged: (val) => setState(() => _searchQuery = val.trim()),
-                style: const TextStyle(fontSize: 14, color: AppColors.onSurface),
+                style: TextStyle(fontSize: 14, color: semantic.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Search Malaysian bank...',
                   prefixIcon:
-                      const Icon(Icons.search, color: AppColors.textMuted),
+                      Icon(Icons.search, color: semantic.textSecondary),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear,
-                              size: 18, color: AppColors.textMuted),
+                          icon: Icon(Icons.clear,
+                              size: 18, color: semantic.textSecondary),
                           onPressed: () {
                             _searchController.clear();
                             setState(() => _searchQuery = '');
@@ -435,14 +637,14 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
                   maxHeight: MediaQuery.of(context).size.height * 0.45,
                 ),
                 child: filteredBanks.isEmpty
-                    ? const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
                         child: Center(
                           child: Text(
                             'No matching Malaysian bank found',
                             style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textMuted,
+                              color: semantic.textSecondary,
                             ),
                           ),
                         ),
@@ -450,9 +652,9 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
                     : ListView.separated(
                         shrinkWrap: true,
                         itemCount: filteredBanks.length,
-                        separatorBuilder: (_, __) => const Divider(
+                        separatorBuilder: (_, __) => Divider(
                           height: 1,
-                          color: AppColors.borderNeutral,
+                          color: semantic.borderSubtle,
                         ),
                         itemBuilder: (_, index) {
                           final bank = filteredBanks[index];
@@ -462,8 +664,8 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
                           return ListTile(
                             dense: true,
                             contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 2),
-                            leading: buildBankLogoBadge(bank),
+                                horizontal: 8, vertical: 3),
+                            leading: buildBankLogoBadge(bank, width: 38, height: 30),
                             title: Text(
                               bank,
                               style: TextStyle(
@@ -472,13 +674,13 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
                                     ? FontWeight.bold
                                     : FontWeight.w500,
                                 color: isSelected
-                                    ? AppColors.primary
-                                    : AppColors.onSurface,
+                                    ? semantic.accentPrimary
+                                    : semantic.textPrimary,
                               ),
                             ),
                             trailing: isSelected
-                                ? const Icon(Icons.check_circle,
-                                    size: 18, color: AppColors.primary)
+                                ? Icon(Icons.check_circle,
+                                    size: 18, color: semantic.accentPrimary)
                                 : null,
                             onTap: () => widget.onSelected('Bank', bank),
                           );
@@ -493,9 +695,9 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: popularEWallets.length,
-                  separatorBuilder: (_, __) => const Divider(
+                  separatorBuilder: (_, __) => Divider(
                     height: 1,
-                    color: AppColors.borderNeutral,
+                    color: semantic.borderSubtle,
                   ),
                   itemBuilder: (_, index) {
                     final wallet = popularEWallets[index];
@@ -508,7 +710,7 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
                         horizontal: 8,
                         vertical: 4,
                       ),
-                      leading: buildBankLogoBadge(wallet),
+                      leading: buildBankLogoBadge(wallet, width: 38, height: 30),
                       title: Text(
                         wallet,
                         style: TextStyle(
@@ -516,22 +718,22 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
                           fontWeight:
                               isSelected ? FontWeight.bold : FontWeight.w500,
                           color: isSelected
-                              ? AppColors.primary
-                              : AppColors.onSurface,
+                              ? semantic.accentPrimary
+                              : semantic.textPrimary,
                         ),
                       ),
-                      subtitle: const Text(
+                      subtitle: Text(
                         'E-Wallet',
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: AppColors.textMuted,
+                          color: semantic.textSecondary,
                         ),
                       ),
                       trailing: isSelected
-                          ? const Icon(
+                          ? Icon(
                               Icons.check_circle,
                               size: 18,
-                              color: AppColors.primary,
+                              color: semantic.accentPrimary,
                             )
                           : null,
                       onTap: () => widget.onSelected('E-Wallet', wallet),
@@ -546,7 +748,8 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
     );
   }
 
-  Widget _buildAccountTypeTile({
+  Widget _buildAccountTypeTile(
+    BuildContext context, {
     required IconData icon,
     required String title,
     required String subtitle,
@@ -554,18 +757,17 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
     bool showChevron = false,
     required VoidCallback onTap,
   }) {
+    final semantic = context.semanticColors;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppTheme.inputBorderRadius),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primary.withValues(alpha: 0.05)
-              : AppColors.surfaceContainerLowest,
+          color: isSelected ? semantic.chipBg : semantic.surfaceElevated,
           borderRadius: BorderRadius.circular(AppTheme.inputBorderRadius),
           border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.borderNeutral,
+            color: isSelected ? semantic.accentPrimary : semantic.borderSubtle,
             width: isSelected ? 1.5 : 1.0,
           ),
         ),
@@ -575,10 +777,10 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.08),
+                color: semantic.chipBg,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, size: 18, color: AppColors.primary),
+              child: Icon(icon, size: 18, color: semantic.accentPrimary),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -587,28 +789,28 @@ class _AccountPickerSheetState extends State<_AccountPickerSheet> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.onSurface,
+                      color: semantic.textPrimary,
                     ),
                   ),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.textMuted,
+                      color: semantic.textSecondary,
                     ),
                   ),
                 ],
               ),
             ),
             if (showChevron)
-              const Icon(Icons.chevron_right,
-                  size: 20, color: AppColors.textMuted)
+              Icon(Icons.chevron_right,
+                  size: 20, color: semantic.textSecondary)
             else if (isSelected)
-              const Icon(Icons.check_circle,
-                  size: 18, color: AppColors.primary),
+              Icon(Icons.check_circle,
+                  size: 18, color: semantic.accentPrimary),
           ],
         ),
       ),

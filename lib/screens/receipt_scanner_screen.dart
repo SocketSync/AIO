@@ -104,12 +104,12 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   String _resolveCategoryId(String rawCategory) {
     final normalized = rawCategory.trim().toLowerCase();
     if (normalized.isEmpty) return _modeCategories[_selectedMode];
-    for (final cat in CategoryItem.defaultCategories) {
+    for (final cat in CategoryItem.allCategories) {
       if (cat.id.toLowerCase() == normalized || cat.name.toLowerCase() == normalized) {
         return cat.id;
       }
     }
-    for (final cat in CategoryItem.defaultCategories) {
+    for (final cat in CategoryItem.allCategories) {
       if (normalized.contains(cat.name.toLowerCase()) ||
           cat.name.toLowerCase().contains(normalized)) {
         return cat.id;
@@ -739,7 +739,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     final theme = Theme.of(context);
     final semantic = context.semanticColors;
     final isDark = theme.brightness == Brightness.dark;
-    final expenseCategories = CategoryItem.defaultCategories.where((c) => c.isExpense).toList();
+    final expenseCategories = CategoryItem.forType(isExpense: true);
     if (!expenseCategories.any((c) => c.id == _selectedCategoryId)) {
       _selectedCategoryId = expenseCategories.first.id;
     }

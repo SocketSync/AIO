@@ -547,6 +547,50 @@ class TransactionProvider extends ChangeNotifier {
     }
   }
 
+  /// Reassigns all transactions matching [oldCategoryId] to [fallbackCategoryId]
+  /// (e.g. `other` or `other_income`) when a user deletes a custom category.
+  Future<void> reassignCategory(
+    String oldCategoryId,
+    String fallbackCategoryId,
+  ) async {
+    if (oldCategoryId.isEmpty || oldCategoryId == fallbackCategoryId) return;
+    final affected = <TransactionRecord>[];
+    _transactions = _transactions.map((tx) {
+      if (tx.categoryId != oldCategoryId) return tx;
+      final updated = TransactionRecord(
+        id: tx.id,
+        userId: tx.userId,
+        title: tx.title,
+        amount: tx.amount,
+        type: tx.type,
+        categoryId: fallbackCategoryId,
+        accountType: tx.accountType,
+        accountName: tx.accountName,
+        date: tx.date,
+        notes: tx.notes,
+        receiptItems: tx.receiptItems,
+        createdAt: tx.createdAt,
+        updatedAt: DateTime.now(),
+      );
+      affected.add(updated);
+      return updated;
+    }).toList();
+
+    if (_selectedCategory == oldCategoryId) {
+      _selectedCategory = null;
+    }
+
+    if (!_disposed) {
+      notifyListeners();
+    }
+
+    for (final updated in affected) {
+      try {
+        await _databaseService.updateTransaction(updated);
+      } catch (_) {}
+    }
+  }
+
   @override
   void dispose() {
     _disposed = true;
